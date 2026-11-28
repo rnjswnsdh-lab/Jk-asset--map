@@ -50,6 +50,8 @@ function mapInfo() {
   return {
     innerW: w.innerWidth, innerH: w.innerHeight,
     mapW: el.clientWidth, mapH: el.clientHeight,
+    mapChildren: el.children.length, scaleBars: el.querySelectorAll('[class*="scale"], .wrap_scale').length,
+    initStarted: !!s.mapInitStarted,
     hiddenAtCreate: s._mapHiddenAtCreate, createdSize: s._mapCreatedSize, failed: s._mapFailed || '',
     preview: !!s.preview, mapReady: s.mapReady,
     lat: c ? +c.getLat().toFixed(4) : null, lng: c ? +c.getLng().toFixed(4) : null,
@@ -87,6 +89,7 @@ steps.push(function step2() {
     log('지도가 보이는 크기로 재생성됨', m.mapW > 300 && m.mapH > 300);
     log('중심 ' + m.lat + ', ' + m.lng + ' · 레벨 ' + m.level + (m.failed ? ' · 실패사유 ' + m.failed : ''));
     log('중심이 서울/전국 범위(33~39N, 124~132E)', m.lat > 33 && m.lat < 39.5 && m.lng > 124 && m.lng < 132.5);
+    log('지도 컨테이너 자식 ' + m.mapChildren + '개 · 축척표 ' + m.scaleBars + '개 (중복 생성 없음이면 1개 이하)', m.scaleBars <= 1);
     log('지도 준비됨(미리보기 아님)', m.mapReady === true && m.preview === false);
     next();
   }, 1500);

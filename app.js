@@ -1835,12 +1835,18 @@
     });
   }
 
-  function initMap() {
+  function initMap(opts) {
+    opts = opts || {};
     var key = String(CFG.KAKAO_JS_KEY || '').trim();
     if (!key) { startPreview('no-key'); return; }
+    /* 지도 초기화는 한 번만 시작합니다. (탭 재시도와 접속 완료 훅이 겹치면
+       같은 컨테이너에 지도가 두 번 만들어져 타일·축척이 겹치는 원인이 됩니다.) */
+    if (state.mapInitStarted && !opts.retry) return;
+    state.mapInitStarted = true;
     loadKakaoSDK(key).then(function () {
       try {
         startKakaoMap();
+        state._mapFailReason = '';
       } catch (e) {
         console.warn(e);
         state._mapFailReason = String((e && e.message) || e || 'init-fail');
@@ -1855,6 +1861,8 @@
 
   function startKakaoMap() {
     var el = $('#map');
+    /* 이전에 반쯤 만든 지도·타일이 컨테이너에 남아 있으면 지우고 새로 그립니다. */
+    try { if (el) el.innerHTML = ''; } catch (e0) { /* noop */ }
     /* 컨테이너가 숨김·0px 인 상태에서 만들면 내부 투영이 틀어져 타일이 일부만 그려지거나
        엉뚱한 곳으로 쏠립니다. 만들기 전에 상태를 재고, 그랬다면 탭이 열릴 때 재생성합니다. */
     state._mapHiddenAtCreate = !el || !el.offsetParent || el.clientWidth < 8 || el.clientHeight < 8;
@@ -3514,10 +3522,7 @@
     onShow: function () {
       /* 지도가 아직 없거나(초기화 실패 포함) 숨김 상태에서 만들어졌으면 탭이 보이는 지금 다시 만듭니다. */
       if (!state.mapReady || !state.map) {
-        if (!state.preview && !state._mapRetried) {
-          state._mapRetried = true;
-          initMap();
-        }
+        if (!state.preview && state._mapFailReason) initMap({ retry: true });
         return;
       }
       if (state._mapHiddenAtCreate) {

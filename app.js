@@ -67,7 +67,16 @@
     preview: null,
     overlay: { savedAt: 0, added: [], updated: {}, deleted: [] },
     listExpanded: false,
-    mapInitDone: false
+    mapInitDone: false,
+    /* 지도 위치가 엉뚱하게 그려지던 문제 대응 (2026-11-29)
+       — 숨김·0px 컨테이너에 지도를 만들었는지, 만들다 실패했는지,
+         보이기 전에 요청된 중심 이동이 무엇인지 기억해 두고 탭이 열릴 때 반영합니다. */
+    _mapHiddenAtCreate: false,
+    _mapCreatedSize: '',
+    _mapFailed: '',
+    _pendingFocus: null,
+    _pendingFit: false,
+    _ro: null
   };
 
   /* ────────────────────────────── 유틸 ────────────────────────────── */
@@ -1169,15 +1178,67 @@
 
   function cssEscape(s) { return String(s).replace(/["\\]/g, '\\$&'); }
 
-  function panTo(a) {
-    if (!a.lat || !a.lng) return;
-    if (state.map) {
-      var pos = new kakao.maps.LatLng(a.lat, a.lng);
-      state.map.panTo(pos);
-      if (state.map.getLevel() > 6) state.map.setLevel(5);
-    } else if (state.preview) {
-      state.preview.focus(a);
+  /* ── 지도 좌표·크기 헬퍼 (2026-11-29) ────────────────────────────────
+     지도 위치가 이상하게 뜨는 원인은 대부분 (1) 숨김·0px 상태에서 만든 지도,
+     (2) 보이지 않는 지도에 panTo/setBounds 를 호출해 투영이 틀어진 경우입니다.
+     아래 헬퍼가 그 두 가지를 막습니다. */
+  function coordOf(a) {
+    if (!a) return null;
+    var la = Number(a.lat), ln = Number(a.lng);
+    if (!isFinite(la) || !isFinite(ln)) return null;
+    if (la < -90 || la > 90 || ln < -180 || ln > 180) return null;
+    if (Math.abs(la) < 0.5 && Math.abs(ln) < 0.5) return null;   /* (0,0) 쓰레기 좌표 */
+    return { lat: la, lng: ln };
+  }
+
+  function mapVisible() {
+    var el = $('#map');
+    if (!el) return false;
+    if (el.classList.contains('hidden') || el.closest('.hidden')) return false;
+    return el.clientWidth > 0 && el.clientHeight > 0;
+  }
+
+  /* 모바일에서 상세 패널(바텀시트)이 지도 아래를 가리면, 선택한 물건이 가려진 영역
+     한가운데 놓여 '지도가 엉뚱한 곳에 있다'처럼 보입니다. 패널 높이의 절반만큼
+     중심을 아래로 밀어 물건이 보이는 띠 안에 오도록 합니다. */
+  function panelShift() {
+    if (window.innerWidth > 900) return 0;
+    var p = $('#detailPanel');
+    if (!p || p.classList.contains('hidden')) return 0;
+    var h = p.getBoundingClientRect().height || 0;
+    if (!h) return 0;
+    var area = $('.map-area');
+    var ah = area ? area.getBoundingClientRect().height : window.innerHeight;
+    return Math.round(Math.min(h, ah) / 2);
+  }
+
+  /** 지도 중심을 좌표로 옮깁니다 — 바텀시트가 있으면 그만큼 위로 올려 보이게. */
+  function centerOn(p, opts) {
+    opts = opts || {};
+    var c = coordOf(p);
+    if (!state.map || !c) return;
+    var pos = new kakao.maps.LatLng(c.lat, c.lng);
+    var dy = (opts.offset === false) ? 0 : panelShift();
+    if (opts.level) { try { state.map.setLevel(opts.level); } catch (e0) { /* noop */ } }
+    if (!dy) { state.map.panTo(pos); return; }
+    try {
+      var proj = state.map.getProjection();
+      var pt = proj.pointFromCoords(pos);
+      state.map.setCenter(proj.coordsFromPoint(new kakao.maps.Point(pt.x, pt.y + dy)));
+    } catch (e) { state.map.panTo(pos); }
+  }
+
+  function panTo(a, opts) {
+    var c = coordOf(a);
+    if (!c) return;
+    if (state.preview && (!state.map || !state.mapReady)) { state.preview.focus(c); return; }
+    if (!state.map || !mapVisible()) {
+      /* 아직 지도 탭이 열리지 않았거나 크기가 0 — 지금 옮기면 투영이 틀어집니다.
+         탭이 열릴 때(onShow) 반영하도록 예약만 합니다. */
+      state._pendingFocus = { lat: c.lat, lng: c.lng, level: 5 };
+      return;
     }
+    centerOn(c, { level: (state.map.getLevel() > 6 ? 5 : 0) });
   }
 
   /* ────────────────────────────── 상세 패널 ────────────────────────────── */
@@ -1782,35 +1843,56 @@
         startKakaoMap();
       } catch (e) {
         console.warn(e);
+        state._mapFailReason = String((e && e.message) || e || 'init-fail');
         startPreview('init-fail');
       }
     }).catch(function (e) {
       console.warn('Kakao SDK load failed', e);
+      state._mapFailReason = String((e && e.message) || e || 'load-fail');
       startPreview('load-fail');
     });
   }
 
   function startKakaoMap() {
+    var el = $('#map');
+    /* 컨테이너가 숨김·0px 인 상태에서 만들면 내부 투영이 틀어져 타일이 일부만 그려지거나
+       엉뚱한 곳으로 쏠립니다. 만들기 전에 상태를 재고, 그랬다면 탭이 열릴 때 재생성합니다. */
+    state._mapHiddenAtCreate = !el || !el.offsetParent || el.clientWidth < 8 || el.clientHeight < 8;
+    state._mapCreatedSize = el ? (el.clientWidth + 'x' + el.clientHeight) : '';
+    state._mapFailed = '';
     $('#previewMap').classList.add('hidden');
     $('#previewBanner').classList.add('hidden');
     $('#mapNotice').classList.add('hidden');
     $('#map').classList.remove('hidden');
     $('#btnRoadview').disabled = false;
 
-    state.map = new kakao.maps.Map($('#map'), {
-      center: new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng),
-      level: DEFAULT_LEVEL
-    });
-    state.mapReady = true;
-    /* 홈이 첫 화면이 되면서 지도 탭은 숨김 상태로 생성될 수 있음 — 그 경우 내부 뷰포트가
-       0/좁은 폭으로 굳어 타일이 일부만 그려지므로, 탭을 열 때 재생성한다. */
-    state._mapHiddenAtCreate = !$('#map').offsetParent;
-    state.geocoder = new kakao.maps.services.Geocoder();
-    state.rvClient = new kakao.maps.RoadviewClient();
-    state.rv = new kakao.maps.Roadview($('#roadview'));
-    /* SDK 가 컨테이너에 inline position:relative 를 넣어 .map-canvas 의 inset:0 배치가 풀리고
-       높이가 0 이 되는 문제를 막습니다 (style.css #roadview 규칙과 함께 동작, 2026-11-27). */
-    relayoutRoadview();
+    try {
+      state.map = new kakao.maps.Map(el, {
+        center: new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng),
+        level: DEFAULT_LEVEL
+      });
+      state.mapReady = true;
+      state.geocoder = new kakao.maps.services.Geocoder();
+    } catch (e) {
+      /* 만들다 실패하면 반쯤 만들어진 상태를 남기지 않습니다 — 남기면 mapReady=true 인데
+         화면은 미리보기인 어중간한 상태가 되어 위치가 더 이상하게 보입니다. */
+      state._mapFailed = String((e && e.message) || e || 'map-init-fail');
+      try { if (state.map) state.map = null; } catch (e0) { /* noop */ }
+      state.mapReady = false;
+      throw e;
+    }
+
+    /* 로드뷰는 지도와 따로 초기화합니다 — 로드뷰가 실패해도 지도는 살립니다. */
+    try {
+      state.rvClient = new kakao.maps.RoadviewClient();
+      state.rv = new kakao.maps.Roadview($('#roadview'));
+      /* SDK 가 컨테이너에 inline position:relative 를 넣어 .map-canvas 의 inset:0 배치가 풀리고
+         높이가 0 이 되는 문제를 막습니다 (style.css #roadview 규칙과 함께 동작, 2026-11-27). */
+      relayoutRoadview();
+    } catch (eRv) {
+      state.rvClient = null; state.rv = null;
+      console.warn('roadview init failed', eRv);
+    }
 
     kakao.maps.event.addListener(state.map, 'click', function (e) {
       onMapClick(e.latLng.getLat(), e.latLng.getLng());
@@ -1826,8 +1908,37 @@
     });
 
     renderMarkers();
-    fitBounds();
+    /* 숨김 상태에서 만들었다면 여기서 맞추지 않습니다 — 탭이 열릴 때(onShow) 다시 맞춥니다. */
+    if (!state._mapHiddenAtCreate) fitBounds();
+    else state._pendingFit = true;
     buildLegend();
+    watchMapSize();
+  }
+
+  /* 컨테이너 크기가 바뀌면(모바일 주소창·바텀시트·회전) 다시 배치합니다. */
+  function watchMapSize() {
+    if (state._ro || typeof ResizeObserver === 'undefined') return;
+    var el = $('#map');
+    if (!el) return;
+    var last = el.clientWidth + 'x' + el.clientHeight;
+    try {
+      state._ro = new ResizeObserver(function () {
+        var now = el.clientWidth + 'x' + el.clientHeight;
+        if (now === last) return;
+        last = now;
+        relayoutMap();
+      });
+      state._ro.observe(el);
+    } catch (e) { state._ro = null; }
+  }
+
+  /* 지도 재배치 — 레이아웃이 늦게 끝나는 모바일을 고려해 여러 번 호출합니다. */
+  function relayoutMap() {
+    if (!state.map) return;
+    var run = function () { try { state.map.relayout(); } catch (e) { /* noop */ } };
+    run();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+    [60, 180, 420, 900].forEach(function (t) { setTimeout(run, t); });
   }
 
   function onMapClick(lat, lng) {
@@ -1968,16 +2079,26 @@
     }
   }
 
+  /** 전체 보기 — 좌표 이상치를 걸러 한 점이 지도 전체를 축소시키지 않게 합니다. */
   function fitBounds() {
-    var pts = state.filtered.filter(function (a) { return a.lat && a.lng; });
-    if (state.mapReady && pts.length) {
+    var pts = [];
+    state.filtered.forEach(function (a) { var c = coordOf(a); if (c) pts.push(c); });
+    /* 중앙값에서 너무 먼 점(해외·오입력 좌표)은 빼고 맞춥니다. */
+    if (pts.length > 2) {
+      var las = pts.map(function (p) { return p.lat; }).sort(function (x, y) { return x - y; });
+      var lns = pts.map(function (p) { return p.lng; }).sort(function (x, y) { return x - y; });
+      var mla = las[Math.floor(las.length / 2)], mln = lns[Math.floor(lns.length / 2)];
+      var inlier = pts.filter(function (p) { return Math.abs(p.lat - mla) <= 10 && Math.abs(p.lng - mln) <= 10; });
+      if (inlier.length) pts = inlier;
+    }
+    if (state.mapReady && state.map && pts.length) {
+      if (!mapVisible()) { state._pendingFit = true; return; }
       var b = new kakao.maps.LatLngBounds();
-      pts.forEach(function (a) { b.extend(new kakao.maps.LatLng(a.lat, a.lng)); });
+      pts.forEach(function (p) { b.extend(new kakao.maps.LatLng(p.lat, p.lng)); });
       if (pts.length === 1) {
-        state.map.setCenter(new kakao.maps.LatLng(pts[0].lat, pts[0].lng));
-        state.map.setLevel(4);
+        centerOn(pts[0], { level: 5, offset: false });
       } else {
-        state.map.setBounds(b, 70, 70, 70, 70);
+        state.map.setBounds(b, 70, 70, 70, 110);   /* 아래쪽은 상세 패널을 감안해 여유 */
       }
     } else if (state.preview) {
       state.preview.fit();
@@ -2077,6 +2198,10 @@
 
   /* ─────────────────────── 좌표 미리보기(키 없을 때) ─────────────────────── */
   function startPreview(reason) {
+    /* 지도 탭은 보이지만 지도가 없을 때 — 미리보기 캔버스를 보여 주고, 실패 이유를 남겨 둡니다
+       (진단: #previewBanner 의 data-map-reason 속성). 2026-11-29 */
+    state._mapFailReason = state._mapFailReason || reason || '';
+    try { $('#previewBanner').setAttribute('data-map-reason', reason + (state._mapFailed ? ':' + state._mapFailed : '')); } catch (e0) { /* noop */ }
     $('#map').classList.add('hidden');
     $('#roadview').classList.add('hidden');
     $('#previewMap').classList.remove('hidden');
@@ -3387,32 +3512,55 @@
     /* 지도 탭이 보일 때 호출 — 숨김 상태에서 생성되면 중심이 (0,0)으로 잡혀
        타일이 엉뚱한 곳을 그리는 문제를 고칩니다(홈 첫 화면 도입 2026-11-23). */
     onShow: function () {
-      if (!state.mapReady || !state.map) return;
+      /* 지도가 아직 없거나(초기화 실패 포함) 숨김 상태에서 만들어졌으면 탭이 보이는 지금 다시 만듭니다. */
+      if (!state.mapReady || !state.map) {
+        if (!state.preview && !state._mapRetried) {
+          state._mapRetried = true;
+          initMap();
+        }
+        return;
+      }
       if (state._mapHiddenAtCreate) {
         state._mapHiddenAtCreate = false;
         try { if (state.clusterer) { state.clusterer.clear(); state.clusterer.setMap(null); } } catch (e) { /* noop */ }
-        try { $('#map').innerHTML = ''; } catch (e) { /* noop */ }
+        var keepFocus = state._pendingFocus;
+        try { $('#map').innerHTML = ''; } catch (e2) { /* noop */ }
         startKakaoMap();
-        return;
+        if (keepFocus) state._pendingFocus = keepFocus;
+      } else {
+        relayoutMap();
       }
-      var relayout = function () { try { state.map.relayout(); } catch (e) { /* noop */ } };
-      var centerOk = function () {
+      var applied = false;
+      var apply = function () {
+        if (!state.map || !mapVisible()) return;
+        try { state.map.relayout(); } catch (e) { /* noop */ }
+        if (state._pendingFocus) {
+          var f = state._pendingFocus;
+          state._pendingFocus = null;
+          state._pendingFit = false;
+          applied = true;
+          centerOn(f, { level: f.level || 0 });
+          return;
+        }
+        if (state._pendingFit) { state._pendingFit = false; applied = true; fitBounds(); return; }
         var c = null;
         try { c = state.map.getCenter(); } catch (e) { /* noop */ }
-        return !!(c && (Math.abs(c.getLat()) > 1 || Math.abs(c.getLng()) > 1));
+        var ok = !!(c && Math.abs(c.getLat()) > 1 && Math.abs(c.getLng()) > 1);
+        if (!ok) {
+          centerOn(DEFAULT_CENTER, { level: DEFAULT_LEVEL, offset: false });
+          fitBounds();
+        }
       };
-      var recenter = function () {
-        state.map.setCenter(new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng));
-        state.map.setLevel(DEFAULT_LEVEL);
-      };
-      relayout();
-      if (!centerOk()) recenter();
-      /* 컨테이너가 숨김→표시되면 크기가 0에서 복구되므로 레이아웃이 끝난 뒤 한 번 더 */
-      setTimeout(relayout, 80);
+      apply();
+      if (applied) { setTimeout(apply, 60); }
+      /* 숨김→표시되면 크기가 0에서 복구되므로 레이아웃이 끝난 뒤 한 번 더 맞춥니다. */
+      setTimeout(apply, 260);
       setTimeout(function () {
-        relayout();
-        if (!centerOk()) { recenter(); fitBounds(); }
-      }, 260);
+        if (!state.map || !mapVisible()) return;
+        try { state.map.relayout(); } catch (e) { /* noop */ }
+        if (!state._pendingFocus && !state._pendingFit) return;
+        apply();
+      }, 520);
     },
     openAdd: function (prefill) { state._addPrefill = prefill || {}; state.panelMode = 'add'; renderDetail(); $('#detailPanel').classList.remove('hidden'); }
   };

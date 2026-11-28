@@ -1,28 +1,31 @@
 /* =========================================================================
-   딜브릿지 — backnav.js  (첫 화면 · 뒤로가기 공통 처리, 2026-11-28)
+   딜브릿지 — backnav.js (첫 화면 · 뒤로가기 공통 처리)
    -------------------------------------------------------------------------
-   증상
-   1) 즐겨찾기·새 탭으로 들어오면 홈이 아니라 지도가 먼저 떴습니다.
-   2) 접수 내역 같은 창(모달)을 열었다가 브라우저 뒤로가기를 누르면
-      창만 닫히는 게 아니라 사이트 자체를 벗어나(빈 탭·이전 페이지) 버렸습니다.
+   겪은 증상
+   1) 즐겨찾기·새 탭으로 들어오면 홈이 아니라 지도가 먼저 떴습니다.   (11-28 수정)
+   2) 창(모달)을 열었다가 뒤로가기를 누르면 창은 닫히고 홈으로 돌아오는 게
+      아니라 브라우저가 사이트를 벗어났습니다.                        (11-28 수정)
+   3) 그런데도 **폰(Android Chrome·삼성 인터넷·인앱 웹뷰)에서 열어 되돌아가면
+      페이지 아웃**된다는 제보가 다시 왔습니다.                        (11-29 수정)
 
-   원인 (수정 전 코드)
-   - index.html 기본값이 '지도 선택'이었고, investors.js boot() 는 남은 해시가
-     #pool·#fi·#ship·#valuation·#match·#admin·#lm·#vdr·#nai 일 때만 화면을 골랐습니다.
-     정작 화면 전환이 남기는 해시(#home·#rfp·#advise·#portal·#adminhq)와
-     해시 없는 지도 북마크는 처리하지 않아, 그대로 '지도' 기본값이 보였습니다.
-   - 앱 어디에서도 history.pushState 를 쓰지 않았습니다(모두 replaceState).
-     그래서 모달을 열어도 히스토리 항목이 쌓이지 않고, 뒤로가기는 곰장
-     '이전 페이지(사이트 밖)'로 넘어갔습니다.
+   11-28 코드의 문제 (원인)
+   - 페이지 로드 직후(사용자 제스처 전) `history.pushState` 로 '바닥' 칸을 심었습니다.
+     Android Chromium 은 **사용자 제스처 없이 만들어진 히스토리 칸을 뒤로가기에서
+     건너뜁니다**(Browser History Manipulation Intervention). 그래서 심어 둔 칸이
+     통째로 무시되고, 뒤로가기는 곧장 사이트 밖(이전 페이지)으로 나갔습니다.
+   - 화면 상태(탭·창)와 히스토리 칸 수가 따로 놀았습니다. 칸은 최대 1개였고,
+     popstate 뒤 다시 쌓는 칸은 또 '제스처 밖' 호출이라 같은 이유로 건너뛰어졌습니다.
 
-   고친 방식
-   - 진입 화면: investors.js boot() 가 해시와 무관하게 showView('home') 를 부릅니다.
-     (index.html 기본 마크업도 홈이 선택된 상태로 바꿨습니다 — 스크립트 전에 지도가 번뜩이지 않음)
-   - 뒤로가기: 이 파일이 '바닥(floor)' 히스토리 항목을 하나 심고, 뒤로가기가
-     사이트 밖으로 나가기 전에 가로채서
-       · 열려 있는 창(모달)을 위에서부터 하나씩 닫고,
-       · 창이 다 닫히면 홈 화면으로 복귀합니다.
-     ========================================================================= */
+   11-29 방식 (고친 방식)
+   - 로드 시점에는 히스토리를 **전혀 건드리지 않습니다**.
+   - 화면이 한 층 깊어질 때(탭 열기 · 상세 패널 · 창)만 칸을 하나 쌓고,
+     한 층 얕아질 때(닫기 버튼·뒤로가기)는 칸을 하나 소비합니다.
+     → 화면 단계 수 = 히스토리 칸 수. 뒤로가기 한 번에 한 층씩 정확히 닫힙니다.
+   - 뒤로가기는 창 → 상세 패널 → 홈(#home) 순서로 닫고, 보호할 화면이 더 없으면
+     브라우저 기본 동작(이전 페이지)에 맡깁니다.
+   - 칸은 **사용자 클릭/키 입력 안에서(활성화된 상태에서)만** 쌓습니다. 이래야
+     Android 가 칸을 건너뛰지 않습니다.
+   ========================================================================= */
 (function () {
   'use strict';
   if (window.OAAB_BACK) return;
@@ -34,7 +37,10 @@
     '[data-sh="close"],[data-sl-close],[data-tft-modal-close],[data-tr="close"],[data-im="cancel"],' +
     '.hm-close,.rp-close,.tr-x:not(.hub-full),.rfp-x,.sl-x,[data-close-modal],[data-close]';
 
-  var guards = 0;               /* 이 페이지에서 우리가 쌓은 히스토리 항목 수 */
+  var depth = 0;            /* 이 페이지에서 우리가 쌓은 히스토리 칸 수 */
+  var lastCnt = 0;          /* 마지막으로 히스토리에 반영한 화면 층 수 */
+  var ignorePop = 0;        /* 우리가 스스로 부른 history.back() 의 popstate 무시 횟수 */
+  var suppressUntil = 0;    /* 우리가 프로그램으로 닫는 동안에는 다시 쌓지 않음 */
 
   function visible(el) {
     if (!el || !el.getClientRects) return false;
@@ -56,12 +62,22 @@
   }
   function hasDialog() { return dialogs().length > 0; }
 
-  function homeTab() { return document.querySelector('.vt-btn[data-view="home"]'); }
-  function isHome() {
-    var b = homeTab();
-    if (b && b.classList.contains('is-active')) return true;
-    return false;
+  /** 물건 상세 패널(모바일에서는 바텀시트) — 창은 아니지만 뒤로가기로 닫히는 층입니다. */
+  function panelEl() {
+    var p = document.getElementById('detailPanel');
+    if (!p || !visible(p)) return null;
+    return p;
   }
+
+  function activeView() {
+    var b = document.querySelector('.vt-btn.is-active');
+    return (b && b.getAttribute('data-view')) || '';
+  }
+  function isHome() {
+    var v = activeView();
+    return !v || v === 'home';
+  }
+  function homeTab() { return document.querySelector('.vt-btn[data-view="home"]'); }
   function showHome() {
     if (isHome()) return;
     if (window.naiShowView) {
@@ -75,8 +91,15 @@
   function pressEscape() {
     try {
       var ev;
-      try { ev = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }); }
-      catch (e1) { ev = document.createEvent('Event'); ev.initEvent('keydown', true, true); ev.key = 'Escape'; ev.keyCode = 27; ev.which = 27; }
+      try {
+        ev = new KeyboardEvent('keydown', {
+          key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true
+        });
+      } catch (e1) {
+        ev = document.createEvent('Event');
+        ev.initEvent('keydown', true, true);
+        ev.key = 'Escape'; ev.keyCode = 27; ev.which = 27;
+      }
       document.dispatchEvent(ev);
     } catch (e2) { /* noop */ }
   }
@@ -108,73 +131,145 @@
     var el = list[list.length - 1];
     var btn = el.querySelector(CLOSE_SEL);
     if (!btn && el.parentElement) btn = el.parentElement.querySelector(CLOSE_SEL);
+    suppressUntil = Date.now() + 500;
     if (btn) { try { btn.click(); } catch (e) { /* noop */ } }
     if (visible(el)) pressEscape();
     if (visible(el)) hideOverlay(el);
     return true;
   }
 
-  /* ───────────── 뒤로가기 가로채기 ───────────── */
+  /** 상세 패널(바텀시트)을 닫습니다. 닫았으면 true. */
+  function closePanel() {
+    var p = panelEl();
+    if (!p) return false;
+    suppressUntil = Date.now() + 500;
+    var btn = p.querySelector('[data-act="close"]') || p.querySelector('[data-close]');
+    if (btn) { try { btn.click(); } catch (e) { /* noop */ } }
+    if (panelEl()) { try { p.classList.add('hidden'); } catch (e2) { /* noop */ } }
+    return true;
+  }
 
-  /** 지금 상태를 보호할 필요가 있을 때만 히스토리 항목을 하나 쌓습니다. */
-  function ensureGuard() {
-    if (!hasDialog() && isHome()) return;
-    if (guards > 0) return;
-    try { history.pushState({ oaabGuard: 1 }, '', location.href); guards++; } catch (e) { /* noop */ }
+  /* ───────────── 히스토리 칸 관리 ───────────── */
+
+  /** 화면 층 수 — 홈(0) / 탭(1) / 상세 패널(2) / 창(3 이상) */
+  function layers() {
+    return (isHome() ? 0 : 1) + (panelEl() ? 1 : 0) + dialogs().length;
+  }
+
+  /**
+   * 이 페이지가 사용자 제스처로 '활성화'된 적이 있는지.
+   * Chromium 은 활성화 전에 만들어진 히스토리 칸을 뒤로가기에서 건너뛰므로,
+   * 활성화 전에는 칸을 쌓지 않습니다(쌓아 봐야 무시됩니다).
+   */
+  function hasActivation() {
+    try { if (navigator.userActivation) return !!navigator.userActivation.hasBeenActive; } catch (e) { /* noop */ }
+    return true;   /* userActivation 미지원 브라우저는 종전대로 동작 */
+  }
+
+  function push(why) {
+    try {
+      history.pushState({ oaab: 1, n: layers(), why: why || '' }, '', location.href);
+      depth++;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** UI 가 한 층 얕아졌을 때(닫기 버튼 등) 우리가 쌓아 둔 칸 하나를 소비합니다. */
+  function shrink() {
+    if (depth <= 0) return false;
+    if (ignorePop > 0) return false;
+    ignorePop++;
+    depth--;
+    try { history.back(); return true; } catch (e) { ignorePop--; depth++; return false; }
+  }
+
+  /** 지금 화면 층 수를 히스토리에 반영합니다. */
+  function sync(why) {
+    if (Date.now() < suppressUntil) return;
+    var n = layers();
+    if (n === lastCnt) return;
+    if (n > lastCnt) {
+      if (!hasActivation()) return;   /* 아직 활성화 전 — 쌓아도 뒤로가기에서 무시되므로 다음 제스처에서 쌓습니다 */
+      if (push(why)) lastCnt = n;
+      return;
+    }
+    /* n < lastCnt — 화면이 닫혔습니다. 그만큼 칸을 소비합니다. */
+    var need = lastCnt - n;
+    lastCnt = n;
+    for (var i = 0; i < need; i++) { if (!shrink()) break; }
   }
 
   function onPop() {
-    if (guards > 0) guards--;
-    var closed = closeTopDialog();
-    var still = hasDialog();
-    if (closed) {
-      /* 창이 다 닫혔으면 홈으로, 남아 있으면 다음 뒤로가기에서 그 다음 창을 닫습니다. */
-      if (!still && !isHome()) showHome();
-      ensureGuard();
-      return;
+    if (ignorePop > 0) { ignorePop--; lastCnt = layers(); return; }
+    if (depth > 0) depth--;
+    suppressUntil = Date.now() + 500;
+    if (hasDialog()) {
+      closeTopDialog();
+    } else if (panelEl()) {
+      closePanel();
+    } else if (!isHome()) {
+      showHome();
     }
-    if (!isHome()) { showHome(); ensureGuard(); return; }
-    /* 이미 홈이고 열린 창도 없습니다 — 한 번 더 누르면 브라우저 기본 동작(이전 페이지)에 맡깁니다. */
-  }
-
-  function seedFloor() {
-    /* 현재 항목을 '바닥'으로 표시하고 그 위에 한 칸을 쌓습니다.
-       → 첫 뒤로가기가 사이트 밖으로 나가지 않고 이 페이지 안에서 끝납니다. */
-    try {
-      history.replaceState(history.state || { oaabApp: 1 }, '', location.href);
-      history.pushState({ oaabApp: 1 }, '', location.href);
-      guards = 1;
-    } catch (e) { /* file:// 등 — 뒤로가기 보호만 생략 */ }
+    lastCnt = layers();
+    depth = Math.max(0, depth);
+    /* 남은 층은 남은 칸이 그대로 담당합니다. 칸이 모자란 경우(브라우저가 칸을 건너뛴
+       경우)만 한 칸 보충해, 다음 뒤로가기가 사이트 밖으로 나가지 않게 합니다. */
+    if (lastCnt > 0 && depth === 0) {
+      setTimeout(function () {
+        if (layers() > 0 && depth === 0 && hasActivation()) {
+          if (push('restack')) lastCnt = layers();
+        }
+      }, 60);
+    }
   }
 
   function bind() {
     window.addEventListener('popstate', function () { try { onPop(); } catch (e) { /* noop */ } });
 
-    /* 창이 열리거나 화면이 바뀌는 순간을 놓치지 않도록 클릭·키 입력 뒤에 한 번 점검합니다. */
-    function later() { setTimeout(function () { try { ensureGuard(); } catch (e) { /* noop */ } }, 0); }
-    document.addEventListener('click', later, true);
+    /* 화면을 바꾸는 것은 거의 항상 클릭/키 입력입니다. 그 직후(같은 제스처의 활성화가
+       살아 있는 동안) 화면 층 수가 바뀌었는지 보고 칸을 맞춥니다. */
+    document.addEventListener('click', function () {
+      setTimeout(function () { try { sync('click'); } catch (e) { /* noop */ } }, 0);
+    }, true);
+    document.addEventListener('pointerup', function () {
+      setTimeout(function () { try { sync('tap'); } catch (e) { /* noop */ } }, 0);
+    }, true);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') later();
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        setTimeout(function () { try { sync('key'); } catch (e2) { /* noop */ } }, 0);
+      }
     }, true);
 
-    /* 클릭 없이 열리는 창(자동 안내 등)도 잡습니다. */
+    /* 클릭 없이 열리는 창(자동 안내·딥링크·다른 스크립트)도 잡습니다 — 120ms 로 묶어서. */
     try {
-      var mo = new MutationObserver(function () { try { ensureGuard(); } catch (e) { /* noop */ } });
-      mo.observe(document.body, { childList: true });
+      var timer = null;
+      var queue = function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { try { sync('dom'); } catch (e) { /* noop */ } }, 120);
+      };
+      var mo = new MutationObserver(queue);
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     } catch (e2) { /* noop */ }
+
+    /* 뒤로가기로 페이지를 떠났다가 bfcache 로 돌아오면 칸 수를 다시 셉니다. */
+    window.addEventListener('pageshow', function (e) {
+      if (!e || !e.persisted) return;
+      depth = 0; ignorePop = 0; lastCnt = layers();
+    });
   }
 
   function start() {
-    seedFloor();
+    /* ★ 로드 시점에는 pushState 를 쓰지 않습니다(Android 뒤로가기 건너뛰기 방지). */
+    depth = 0; ignorePop = 0; lastCnt = layers();
     bind();
   }
 
-  /* app.js·investors.js 가 먼저 화면을 정리한 뒤(홈) 바닥 항목을 심습니다. */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 
   window.OAAB_BACK = {
     dialogs: dialogs, hasDialog: hasDialog, closeTop: closeTopDialog,
-    home: showHome, guard: ensureGuard
+    closePanel: closePanel, home: showHome, guard: function () { return sync('manual'); },
+    depth: function () { return depth; }, layers: layers
   };
 })();

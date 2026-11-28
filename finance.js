@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — finance.js  (🧩 매칭 마켓, 2026-11-28)
+   딜브릿지 — finance.js  (🧩 매칭 마켓, 2026-11-28)
    -------------------------------------------------------------------------
    화면: 「🧩 매칭 마켓」 — 자금·실사·운영·보험을 올리고 찾는 곳.
      · 카테고리 4종 × 품목을 첫 화면에 그대로 펼쳐 보여 줍니다.
@@ -436,7 +436,7 @@
     var s = ss() || {};
     var body = '<p class="rfp-note">' + esc(recLabel(kind, rec)) + '</p>' +
       '<div class="rfp-formgrid">' +
-      C.field('from_company', '보내는 곳', s.holder || (isStaff() ? ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge') : ''), 'text', { req: true }) +
+      C.field('from_company', '보내는 곳', s.holder || (isStaff() ? ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지') : ''), 'text', { req: true }) +
       C.field('from_contact', '담당·연락', (C.me() && C.me().name) || s.name || '', 'text') +
       C.field('message', '문의 내용', '', 'textarea', { wide: true, rows: 3, ph: '조건 확인·추가 요청·미팅 제안' }) +
       '</div>';

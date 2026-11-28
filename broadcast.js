@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — broadcast.js  (📰 아티클 배포 대상 선택, 2026-11-27)
+   딜브릿지 — broadcast.js  (📰 아티클 배포 대상 선택, 2026-11-27)
    -------------------------------------------------------------------------
    목적: 아티클 하나를 골라 "누구에게 보낼지"를 정하고, 수신자 명단을 확인·
    내보내는 화면입니다. **실제 메일 발송은 하지 않습니다** — 발송은 별도 승인
@@ -850,7 +850,7 @@
 
   function draftText() {
     var a = currentArticle();
-    var lines = ['안녕하세요, ' + ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge') + '입니다.', '', '오늘의 딜 아티클을 공유드립니다.', ''];
+    var lines = ['안녕하세요, ' + ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지') + '입니다.', '', '오늘의 딜 아티클을 공유드립니다.', ''];
     if (a) {
       lines.push('■ ' + String(a.title || '').replace(/^\[[^\]]*\]\s*/, ''));
       var meta = [String(a.date || ''), String(a.source || '')].filter(Boolean).join(' · ');

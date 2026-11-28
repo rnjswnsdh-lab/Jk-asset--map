@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — rfpflow.js  (📁 RFP 제출 폴더 · 2026-11-28)
+   딜브릿지 — rfpflow.js  (📁 RFP 제출 폴더 · 2026-11-28)
    -------------------------------------------------------------------------
    RFP 한 건(= 자문사 딜 1건)의 제출 폴더입니다. 한 화면에 모읍니다.
 
@@ -656,7 +656,7 @@
         ? '아직 제안서가 접수되지 않았습니다. 마감 전까지 🤝 자문사 포털에서 승인 코드로 접속해 제출해 주세요.\n· ' +
           missing.map(function (m) { return m.company + ' (' + m.code + ')'; }).join('\n· ')
         : '모든 초청 자문사가 제안서를 제출했습니다.') +
-      '\n\n문의: ' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'));
+      '\n\n문의: ' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'));
     var body = '<p class="rfp-note">미제출 자문사에게 보낼 안내 문안입니다. 복사해서 메일로 보내세요(자동 발송 없음).</p>' +
       '<div class="rfp-mailbox"><pre>' + esc(text) + '</pre><button type="button" class="mini-btn" data-fl-copy="1">문구 복사</button></div>';
     var m = C.modal('미제출 안내문 (' + missing.length + '명)', body, { wide: true, footer: '<button type="button" class="btn btn-primary" data-rfp="close">확인</button>' });
@@ -736,7 +736,7 @@
       '<h1>' + esc(rfp.title) + ' — 제안 비교·평가 결과</h1>' +
       '<p>' + esc([rfp.client, rfp.asset_name, '기준일 ' + C.today()].filter(Boolean).join(' · ')) + '</p></div>' +
       '<p class="rfp-doc-note">이 보고서의 점수·의견 초안은 플랫폼이 제출 제안서를 평가항목과 대조해 만든 것이며, NAI 담당자 검토를 거쳐 확정된 내용입니다. ' +
-      '출처: Open AI Asset Bridge · 제출 제안서(버전 표기) · 기준일 ' + esc(C.today()) + '.</p>' +
+      '출처: 딜브릿지 · 제출 제안서(버전 표기) · 기준일 ' + esc(C.today()) + '.</p>' +
       '<table class="rfp-doc-meta"><tbody><tr><th>대상 물건</th><td>' + esc(rfp.asset_name) + '</td><th>소재지</th><td>' + esc(C.locLine(loc)) + '</td></tr>' +
       '<tr><th>제출 마감</th><td>' + esc(rfp.due_date || '-') + '</td><th>제출</th><td>' + subs.length + '건 / 초청 ' + (rfp.invites || []).length + '명</td></tr></tbody></table>';
     h += '<table class="rfp-doc-table"><thead><tr><th>자문사</th><th>제출</th><th>성공보수</th><th>매각가</th><th>기간</th><th>총점</th><th>순위</th></tr></thead><tbody>' +
@@ -768,7 +768,7 @@
     h += '<h3>선정</h3><p><b>' + esc(sel.company || '미선정') + '</b>' + (sel.total ? ' · ' + sel.total + '점 · ' + (sel.rank || '') + '위' : '') +
       (sel.basis ? '<br>사유: ' + esc(sel.basis) : '') + '</p>' +
       '<p>' + (sel.review ? '운용사 담당자 확인: <b>' + esc(sel.review.result) + '</b> (' + esc([sel.review.client_name, sel.review.client_title, C.when(sel.review.at)].filter(Boolean).join(' · ')) + ')' : '운용사 담당자 확인 미기록') + '</p>' +
-      '<p class="rfp-doc-foot">Open AI Asset Bridge · RFP 제출 폴더 · ' + esc(C.today()) + '</p></div>';
+      '<p class="rfp-doc-foot">딜브릿지 · RFP 제출 폴더 · ' + esc(C.today()) + '</p></div>';
     return h;
   }
 
@@ -788,7 +788,7 @@
     }
     sheet('요약', [
       ['RFP 제안 비교·평가 리포트'],
-      ['출처', 'Open AI Asset Bridge · 플랫폼 초안(자동 분석) + 담당자 검토'],
+      ['출처', '딜브릿지 · 플랫폼 초안(자동 분석) + 담당자 검토'],
       ['기준일', C.today()],
       ['주의', '점수·의견은 플랫폼이 만든 초안을 담당자가 검토한 결과입니다. 확정 판단은 담당자·운용사 확인을 따릅니다.'],
       [],
@@ -850,7 +850,7 @@
       '제출 ' + C.submissionsOf(rfp.id).length + '건 / 초청 ' + (rfp.invites || []).length + '명\n' +
       rows.map(function (r, i) { return (i + 1) + '. ' + r.sub.advisor_company + ' — ' + r.total + '점 (제안 v' + (r.sub.version || 1) + ')'; }).join('\n') +
       '\n\n선정(안): ' + (sel.company || '미정') + (sel.total ? ' (' + sel.total + '점)' : '') +
-      '\n\n첨부: RFP_평가리포트 엑셀\n\n확인 부탁드립니다. 회신 주시면 선정 확정하겠습니다.\n' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'));
+      '\n\n첨부: RFP_평가리포트 엑셀\n\n확인 부탁드립니다. 회신 주시면 선정 확정하겠습니다.\n' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'));
   }
 
   /* ─────────────────────────── 이벤트 ─────────────────────────── */

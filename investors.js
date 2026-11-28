@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — 🤝 SI·화주 풀 / 🏦 FI 풀 (investors 시트)
+   딜브릿지 — 🤝 SI·화주 풀 / 🏦 FI 풀 (investors 시트)
    - 하나의 비공개 시트(investors) + Apps Script type=investors GET/POST
    - 5개 분류: 오피스 SI / 물류 화주 | 블라인드펀드 / 리츠·해외투자사 / 연기금·LP
    - 상단 탭에서 🤝 SI·화주 풀(kind: office_si, shipper)과
@@ -120,7 +120,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   /* 플랫폼 표기 — 개인 실명·회사명을 화면에 고정하지 않습니다 (config.js PLATFORM) */
-  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'; }
+  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'; }
   function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function toast(msg, isErr) {
     var el = $('#toast');

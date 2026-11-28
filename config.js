@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — 설정 파일 (NAI Korea 통합 지도 프로토타입)
+   딜브릿지 (DealBridge) — 설정 파일 · 풀네임 Open AI Deal Bridge (NAI Korea 통합 지도 프로토타입)
    -------------------------------------------------------------------------
    ▶ 카카오맵을 쓰려면 아래 KAKAO_JS_KEY 에 'JavaScript 키'를 넣으세요.
      1) https://developers.kakao.com → 내 애플리케이션 → 앱 선택
@@ -120,11 +120,13 @@ window.NAI_MAP_CONFIG = {
 
   /* 🏷️ 플랫폼 표기 — 운영 주체·문의처·푸터 (2026-11-28)
      지금은 개인·회사 이름 없이 중립 표기로 운영합니다. 나중에 법인을 만들면 아래 세 값만 채우면
-     상단·푸터·문의·발신 표기가 한 번에 바뀝니다. 비워 두면 플랫폼 이름(Open AI Asset Bridge)을 씁니다.
+     상단·푸터·문의·발신 표기가 한 번에 바뀝니다. 비워 두면 플랫폼 이름(딜브릿지)을 씁니다.
        operator: 운영 주체 (법인명)   contact: 문의처(이메일·전화)   footer: 저작권·푸터 문구
      dataSources 는 '데이터 출처' 표기에만 씁니다(운영 주체 표기와 별개). */
   PLATFORM: {
-    name: "Open AI Asset Bridge",
+    name: "딜브릿지",          /* 메인 브랜드명 — 화면·문서·발신 문구의 기본 표기 (2026-11-29 개편) */
+    enName: "DealBridge",      /* 영문 병기 — 로고·타이틀·약칭 ("딜브릿지 (DealBridge)") */
+    fullName: "Open AI Deal Bridge",  /* 풀네임·부제 표기 */
     operator: "",
     contact: "",
     footer: "",
@@ -158,7 +160,8 @@ window.NAI_MAP_CONFIG = {
    🏷️ 플랫폼 표기 헬퍼 — 운영 주체·문의처·푸터·데이터 출처를 한 곳에서 (2026-11-28)
    -------------------------------------------------------------------------
    · 화면·문서·발신 문구에 개인 실명·직함·연락처를 하드코딩하지 않고 이 값을 씁니다.
-   · 지금은 운영 주체가 비어 있어 플랫폼 이름(Open AI Asset Bridge)으로 표기됩니다.
+   · 지금은 운영 주체가 비어 있어 플랫폼 이름(딜브릿지 (DealBridge))으로 표기됩니다.
+   · 풀네임 표기가 필요한 곳(타이틀·부제·메타데이터)은 fullName() 을 씁니다.
      법인 설립 시 NAI_MAP_CONFIG.PLATFORM.operator 만 채우면 전체에 반영됩니다.
    · NAI Korea 는 '데이터 출처'로만 씁니다 — sourceOf('nai').
    ========================================================================= */
@@ -167,9 +170,15 @@ window.NAI_MAP_CONFIG = {
   var CFG = window.NAI_MAP_CONFIG || {};
   var P = CFG.PLATFORM || {};
   function clean(s) { return String(s == null ? '' : s).trim(); }
-  var NAME = clean(P.name) || 'Open AI Asset Bridge';
+  var NAME = clean(P.name) || '딜브릿지';
+  var EN = clean(P.enName) || 'DealBridge';
+  var FULL = clean(P.fullName) || 'Open AI Deal Bridge';
   window.NAI_PLATFORM = {
     name: function () { return NAME; },
+    enName: function () { return EN; },
+    fullName: function () { return FULL; },
+    /* "딜브릿지 (DealBridge)" — 로고·타이틀·문서 표제용 */
+    title: function () { return NAME + ' (' + EN + ')'; },
     operator: function () { return clean(P.operator); },
     operatorOrName: function () { return clean(P.operator) || NAME; },
     contact: function () { return clean(P.contact); },

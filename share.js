@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — share.js  (📧 파트너 메일 공유, 2026-11-25)
+   딜브릿지 — share.js  (📧 파트너 메일 공유, 2026-11-25)
    -------------------------------------------------------------------------
    수요(TR·매입/투자)와 매물을 에스원·알스퀘어 등 파트너에게 **블라인드 기준**으로
    정리해 메일로 넘깁니다. 앱이 직접 보내지 않고, 제목·본문을 만들어 복사하거나
@@ -26,7 +26,7 @@
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function isAdmin() { return role() === 'admin'; }
   /* 발신 표기 — 개인 실명·직함·회사명을 쓰지 않고 플랫폼 표기만 사용합니다 (2026-11-28) */
-  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'; }
+  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'; }
   function platContact() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.contact) ? window.NAI_PLATFORM.contact() : ''; }
 
   /* 파트너 기관 — 물건별 공유는 폐지(2026-11-27). PR(임차의뢰) 접수만 관련 파트너에게 공유합니다.

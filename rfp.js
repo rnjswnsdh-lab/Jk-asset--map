@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — rfp.js  (📑 RFP 발주 — 의뢰인 화면, 2026-11-27)
+   딜브릿지 — rfp.js  (📑 RFP 발주 — 의뢰인 화면, 2026-11-27)
    -------------------------------------------------------------------------
    자산운용사·리츠·매도인(의뢰인)이 물건을 맡길 때 쓰는 화면입니다.
 
@@ -831,10 +831,10 @@
         var text = '[매각 자문 RFP] ' + rfp.title + '\n' +
           '대상: ' + (rfp.asset_name || '-') + '\n' +
           '제출 마감: ' + (rfp.due_date || '-') + '\n\n' +
-          '아래 승인 코드로 Open AI Asset Bridge → 🤝 자문사 포털에 접속해 RFP를 열람하고 제안서를 제출해 주세요.\n' +
+          '아래 승인 코드로 딜브릿지 → 🤝 자문사 포털에 접속해 RFP를 열람하고 제안서를 제출해 주세요.\n' +
           '제안서 작성에 필요한 자료는 ' + (rfp.signature_doc || 'CA(비밀유지약정서)') + ' 날인·회신 후 VDR에서 제공됩니다.\n\n' +
           '수신: ' + picked2.map(function (c) { return c.company + ' ' + (c.name || ''); }).join(', ') + '\n' +
-          '(코드는 배부 후 별도 안내)\n\n문의: ' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'));
+          '(코드는 배부 후 별도 안내)\n\n문의: ' + (rfp.client || ((window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'));
         try { navigator.clipboard.writeText(text); C.toast('메일 초안을 복사했습니다(발송은 직접).'); } catch (er) { C.toast('복사하지 못했습니다.', true); }
         return;
       }
@@ -921,7 +921,7 @@
       '<div class="rfp-mailbox"><b>전달 문구</b><pre>' +
       esc('[매각 자문 RFP] ' + rfp.title + '\n' +
         '제출 마감: ' + (rfp.due_date || '-') + '\n' +
-        '접속: Open AI Asset Bridge → 🤝 자문사 포털 → 승인 코드 입력\n' +
+        '접속: 딜브릿지 → 🤝 자문사 포털 → 승인 코드 입력\n' +
         issued.map(function (i) { return '· ' + i.company + ': ' + i.code; }).join('\n')) +
       '</pre><button type="button" class="mini-btn" data-copy-text="1">문구 복사</button></div>';
     var m = C.modal('승인 코드가 발급되었습니다', body, { wide: true, footer: '<button type="button" class="btn btn-primary" data-rfp="close">확인</button>' });
@@ -1046,7 +1046,7 @@
     return '[매각 자문 RFP] ' + rfp.title + '\n' +
       '대상: ' + (rfp.asset_name || '-') + '\n' +
       '발주일: ' + (rfp.issue_date || '-') + ' / 제출 마감: ' + (rfp.due_date || '-') + '\n' +
-      '제출: Open AI Asset Bridge → 🤝 자문사 포털 → 승인 코드 입력\n' +
+      '제출: 딜브릿지 → 🤝 자문사 포털 → 승인 코드 입력\n' +
       (inv.length ? inv.map(function (i) { return '· ' + i.company + ': ' + i.code; }).join('\n') : '· (배부 전)') + '\n' +
       '문의: ' + (rfp.client || '') ;
   }
@@ -1187,7 +1187,7 @@
       if (act === 'asset-add') openAssetPicker();
       else if (act === 'rfp-new') openRfpEditor(null);
       else if (act === 'reload') { C.SYNC.checked = false; C.pullServer().then(paint); }
-      else if (act === 'export') { C.download('AssetBridge_RFP_' + C.today().replace(/-/g, '') + '.json', C.exportAll(), 'application/json'); C.toast('RFP 데이터를 JSON으로 저장했습니다.'); }
+      else if (act === 'export') { C.download('DealBridge_RFP_' + C.today().replace(/-/g, '') + '.json', C.exportAll(), 'application/json'); C.toast('RFP 데이터를 JSON으로 저장했습니다.'); }
       else if (act === 'import') importJson();
     });
     h.addEventListener('change', function (e) {

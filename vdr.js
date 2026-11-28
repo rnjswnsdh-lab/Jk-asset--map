@@ -1,8 +1,8 @@
 /* =========================================================================
-   Open AI Asset Bridge — vdr.js  (🏢 자문사 VDR · 입찰 워크룸, 2026-11-24)
+   딜브릿지 — vdr.js  (🏢 자문사 VDR · 입찰 워크룸, 2026-11-24)
    ─ JK Value CA·블라인드·VDR·LOI 게이트 추가 (2026-11-28)
    -------------------------------------------------------------------------
-   운영 주체 법인: **JK Value** (OAAB 법인). 자산운용사·매도자와 투자자 사이의
+   운영 주체 법인: **JK Value** (딜브릿지 운영 법인). 자산운용사·매도자와 투자자 사이의
    매각자문사로서 딜 데이터를 받아 블라인드로 소개하고, CA 체결 후 상세자료를
    열어 주고, LOI 제출까지 한 흐름으로 연결합니다.
 
@@ -790,7 +790,7 @@
     if (!hasTm && !hasIm) h += '<p class="vdr-doc-empty">등록된 파일이 없습니다. 아래 <b>IM·티저 열람 요청</b>을 보내면 JK Value가 워터마크 사본을 발송합니다.</p>';
     h += '<div class="jkv-im-actions">' +
       '<button type="button" class="btn jkv-btn-primary" data-vdr="im-request">📩 IM·티저 열람 요청</button>' +
-      '<button type="button" class="mini-btn" data-vdr="val-open">📊 OAAB 밸류에이션으로 검토</button>' +
+      '<button type="button" class="mini-btn" data-vdr="val-open">📊 딜브릿지 밸류에이션으로 검토</button>' +
       '</div>';
     h += '<p class="jkv-note">발송 파일에는 열람자 회사명·이름·발송일 워터마크가 들어가며, 열람 시각이 로그로 기록됩니다.</p>';
     h += '</div></section>';

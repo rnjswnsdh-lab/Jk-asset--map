@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — investors 5개년 재무 폴백 데이터 (window.NAI_INV_FIN)
+   딜브릿지 — investors 5개년 재무 폴백 데이터 (window.NAI_INV_FIN)
    -------------------------------------------------------------------------
    Apps Script(type=investors) 응답에 fin_json 이 없을 때 상세 화면이 읽는 정적 사본입니다.
    ★ 공개 저장소 파일 — inv_id 키와 재무 수치(fin_src·fin_asof·fin_unit·fin_json)만 담습니다.

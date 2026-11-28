@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — trreview.js  (🧠 접수 → AI 매칭 → 관리자 승인 → 담당자 연결)
+   딜브릿지 — trreview.js  (🧠 접수 → AI 매칭 → 관리자 승인 → 담당자 연결)
    -------------------------------------------------------------------------
    접수(TR 임차 · 매입 · 매각 · 임대 · 호텔운영 · 금융 · 자문사딜) 처리 파이프라인의
    '운영자(관리자) 매칭 검토' 단계입니다. (2026-11-28)
@@ -48,7 +48,7 @@
 
    개인정보·브랜딩 원칙 (2026-11-28)
      · 화면·발신 문구에 개인 실명·직함·연락처, 개인 초대 링크, NAI Korea 운영자 표기를 쓰지 않습니다.
-     · 운영자 표기는 '관리자', 플랫폼 표기는 config.js PLATFORM(기본 'Open AI Asset Bridge').
+     · 운영자 표기는 '관리자', 플랫폼 표기는 config.js PLATFORM(기본 '딜브릿지').
      · NAI Korea 는 자산 '출처' 열에만, 실제 출처가 NAI 인 건에 한해 남깁니다.
    ========================================================================= */
 (function () {
@@ -75,7 +75,7 @@
     var st = window.naiMap && window.naiMap.state;
     return (st && st.assets) ? st.assets : [];
   }
-  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'; }
+  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'; }
   function platContact() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.contact) ? window.NAI_PLATFORM.contact() : ''; }
   function nai() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.sourceOf) ? (window.NAI_PLATFORM.sourceOf('nai') || 'NAI Korea') : 'NAI Korea'; }
 
@@ -1539,7 +1539,7 @@
   }
   function exportJSON() {
     var out = { v: 1, exportedAt: nowISO(), model: 'rule-v1', settings: DB.settings, reviews: DB.reviews };
-    if (download('OAAB_접수매칭_검토이력_' + stamp() + '.json', JSON.stringify(out, null, 2), 'application/json;charset=utf-8')) {
+    if (download('DealBridge_접수매칭_검토이력_' + stamp() + '.json', JSON.stringify(out, null, 2), 'application/json;charset=utf-8')) {
       toast('JSON 으로 내보냈습니다 (레코드 ' + Object.keys(DB.reviews).length + '건).');
     }
   }
@@ -1573,7 +1573,7 @@
     });
     var cell = function (v) { var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var csv = '\ufeff' + head.join(',') + '\n' + lines.map(function (l) { return l.map(cell).join(','); }).join('\n');
-    if (download('OAAB_접수매칭_판단이력_' + stamp() + '.csv', csv, 'text/csv;charset=utf-8')) {
+    if (download('DealBridge_접수매칭_판단이력_' + stamp() + '.csv', csv, 'text/csv;charset=utf-8')) {
       toast('CSV 로 내보냈습니다 (' + lines.length + '행).');
     }
   }

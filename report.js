@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — report.js  (📊 2026 3Q 통합 마켓 리포트 뷰어, 2026-11-28)
+   딜브릿지 — report.js  (📊 2026 3Q 통합 마켓 리포트 뷰어, 2026-11-28)
    - market_report_2026q3.js (window.OAAB_MARKET_REPORT_2026Q3)를 읽어 모달로 렌더
    - 2026-11-28 개편: 섹터 탭(요약·오피스·리테일·물류·호텔·DC·전망·출처) + 창 확대
    - 원칙: 모든 지표에 basis(면적·객실 기준)·sample(표본)·source·as_of 병기
@@ -274,7 +274,7 @@
   function coverHTML(d) {
     var m = d.meta || {};
     return '<section class="rp-cover">' +
-      '<p class="rp-kicker">' + esc(m.kicker || 'OAAB') + '</p>' +
+      '<p class="rp-kicker">' + esc(m.kicker || '딜브릿지') + '</p>' +
       '<h2>2026 3Q <em>통합 마켓 리포트</em></h2>' +
       '<p class="rp-msg">' + esc(m.subtitle || '') + '</p>' +
       '<div class="rp-meta">' +
@@ -338,7 +338,7 @@
       sourcesHTML(d.sources, d.limits, d.sectors_next) + '</div>';
 
     return '<div class="rp-tabs" role="tablist">' + tabs + '</div>' + panels +
-      '<p class="rp-foot">OAAB 통합 마켓 리포트 · ' + esc((d.meta || {}).as_of || '') + ' 기준 · ' + esc((d.meta || {}).published || '') + ' 발간<br>' +
+      '<p class="rp-foot">딜브릿지 통합 마켓 리포트 · ' + esc((d.meta || {}).as_of || '') + ' 기준 · ' + esc((d.meta || {}).published || '') + ' 발간<br>' +
       esc((d.meta || {}).note || '') + '<br>본 리포트는 내부·고객 검토용이며, 수치의 기준(표본·면적)을 확인한 뒤 인용해야 합니다.</p>';
   }
 
@@ -407,7 +407,7 @@
   function open(sectorKey) {
     BOOT.panel = sectorKey || 'summary';
     if (BOOT.data) {
-      openModal('📊 2026 3Q 통합 마켓 리포트', bodyHTML(BOOT.data), 'OAAB · 2026-09-30 기준 · 2026-11-28 발간');
+      openModal('📊 2026 3Q 통합 마켓 리포트', bodyHTML(BOOT.data), '딜브릿지 · 2026-09-30 기준 · 2026-11-28 발간');
       return;
     }
     openModal('📊 2026 3Q 통합 마켓 리포트', '<p class="rp-loading">리포트 데이터를 불러오는 중…</p>', '');

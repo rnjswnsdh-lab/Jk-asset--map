@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — rfpcore.js  (📑 RFP 발주 · 자문사 포털 공통 코어, 2026-11-27)
+   딜브릿지 — rfpcore.js  (📑 RFP 발주 · 자문사 포털 공통 코어, 2026-11-27)
    -------------------------------------------------------------------------
    📑 RFP(의뢰인) 와 🤝 자문사 포털 두 탭이 함께 쓰는 저장·파싱·문서·권한 계층입니다.
 
@@ -525,7 +525,7 @@
       '· 평가 결과·배점은 외부에 공개하지 않습니다.'
     ];
     return {
-      id: '', asset_id: assetId, asset_name: a.name || '', client: (me() && me().company) || (window.NAI_PLATFORM ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'),
+      id: '', asset_id: assetId, asset_name: a.name || '', client: (me() && me().company) || (window.NAI_PLATFORM ? window.NAI_PLATFORM.name() : '딜브릿지'),
       title: (a.name || '물건') + ' 매각 자문 RFP',
       issue_date: today(), due_date: d(sch.offer_days || 14), loi_due: d(sch.loi_days || 49),
       status: '초안', guide_eok: price || '',
@@ -619,7 +619,7 @@
           }).join('') + '</tbody></table>'
         : '<p class="rfp-doc-note">아직 배부하지 않았습니다.</p>') + '</section>';
     }
-    h += '<p class="rfp-doc-foot">' + esc(rfp.client || '') + ' · Open AI Asset Bridge RFP · ' + esc(today()) + '</p>';
+    h += '<p class="rfp-doc-foot">' + esc(rfp.client || '') + ' · 딜브릿지 RFP · ' + esc(today()) + '</p>';
     h += '</div>';
     return h;
   }

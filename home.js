@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — home.js  (🏠 딜 브릿지 홈, 2026-11-23)
+   딜브릿지 — home.js  (🏠 딜 브릿지 홈, 2026-11-23)
    - 로그인 후 첫 화면: 매각 물건 D-Day · 아티클 · 공지 · 물건검색 ·
      물건등록(TM/IM/직접) · 인수·임차의향서 · 대출요청/조건제시 · TM/IM 제작
    - 데이터: 비공개 시트(assets/articles/notices/lois/loans/doc_requests/asset_proposals)
@@ -51,7 +51,7 @@
     return String(s == null ? '' : s)
       .replace(/NAI\s*Korea\s*리서치/g, '리서치')
       .replace(/NAI\s*Korea\s*(Research|MarketReview)/gi, '마켓 리포트')
-      .replace(/NAIKorea/gi, 'Asset Bridge')
+      .replace(/NAIKorea/gi, '딜브릿지')
       .replace(/NAI\s*Korea/gi, '당사')
       .replace(/\s{2,}/g, ' ')
       .trim();
@@ -63,7 +63,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   /* 플랫폼 표기 — 개인 실명·회사명을 화면에 고정하지 않습니다 (config.js PLATFORM) */
-  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : 'Open AI Asset Bridge'; }
+  function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'; }
   function platContact() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.contact) ? window.NAI_PLATFORM.contact() : ''; }
   function platFooter() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.footer) ? window.NAI_PLATFORM.footer() : platName(); }
   /* 접속자 표기는 역할만 — 개인 실명을 화면에 쓰지 않습니다 (2026-11-28) */
@@ -616,8 +616,8 @@
       '<span class="hh-rf-hint">업데이트된 물건·아티클·접수를 다시 받아옵니다 (지금 보던 화면·필터는 그대로)</span></div>';
     html += '<div class="home-hero">';
     html += '<div class="hh-left">';
-    html += '<p class="hh-kicker">딜 브릿지</p>';
-    html += '<h1 class="hh-title">오늘의 <b>딜 브릿지</b></h1>';
+    html += '<p class="hh-kicker">딜브릿지 · Open AI Deal Bridge</p>';
+    html += '<h1 class="hh-title">오늘의 <b>딜브릿지</b></h1>';
     html += '<button type="button" class="hh-report" data-home="report">' +
       '<span class="hr-i">📊</span>' +
       '<span class="hr-t"><b>2026 3Q 통합 마켓 리포트<span class="hr-new">NEW</span></b><em>오피스 · 리테일 · 물류 · 호텔 · DC 섹터별 · 2026-11-28 갱신</em></span>' +
@@ -1116,7 +1116,7 @@
     var secLabel = KPL.sector === 'ALL' ? '전체섹터' : (KPL.sector === '_none' ? '섹터미분류' : sectorLabel(KPL.sector));
     var kindLabel = KPL.kind === 'sale' ? '매각중' : (KPL.kind === 'lease' ? '임대중' : (KPL.kind === 'auc' ? '경공매' : '물건DB전체'));
     var stamp = todayStr().replace(/-/g, '');
-    var base = 'AssetBridge_' + kindLabel + '_' + secLabel + '_' + stamp;
+    var base = 'DealBridge_' + kindLabel + '_' + secLabel + '_' + stamp;
     var rows = list.map(function (a) {
       var tss = tradeStatesOf(a);
       return {

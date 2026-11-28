@@ -1,8 +1,8 @@
 /* =========================================================================
-   Open AI Asset Bridge — advisordata.js
+   딜브릿지 — advisordata.js
    자문사별 매각 자문 진행현황판 데이터 (2026-11-28 기준)
    -------------------------------------------------------------------------
-   - 원칙: 공개 보도·딜북·SPI·각사 발표와 OAAB 자산 DB(assets)에서 확인된
+   - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
      으로 비워 둡니다.
    - 단계: tf(티저·마케팅) → rfp(RFP·입찰) → ex(우협) → spa(매매계약)
@@ -191,7 +191,7 @@ window.NAI_ADVISOR_DATA = {
       point: '11/23 JLL·에스원 선정. 무신사 세일앤리스백(2033-01 임대 종료), 공실 0%.',
       asOf: '2026-11-23',
       src: [ { label: '서울경제 2026-11-23', url: 'https://www.sedaily.com/article/20106579' },
-             { label: 'OAAB 자산 DB off-056', url: '' } ] },
+             { label: '딜브릿지 자산 DB off-056', url: '' } ] },
     { id: 'dogok', name: '도곡동 448-2 오피스', sector: 'office', region: 'GBD',
       where: '서울 강남구 도곡동 448-2', size: '연면적 2만2,317㎡(6,751평)',
       price: '미공개', val: null,
@@ -223,7 +223,7 @@ window.NAI_ADVISOR_DATA = {
       point: '7/16 와이드크릭-하인즈 컨소시엄 우협(MOU), 실사·하드디파짓 전환. 인천 도화는 제외하고 5개 우선 매각.',
       asOf: '2026-07-16',
       src: [ { label: 'SPI 2026-04-02', url: 'https://seoulpi.io/article/00536323432964710400' },
-             { label: 'OAAB 자산 DB log-092', url: '' } ] },
+             { label: '딜브릿지 자산 DB log-092', url: '' } ] },
     { id: 'arenas-yangji', name: '아레나스 양지 물류센터', sector: 'logistics', region: '수도권',
       where: '경기 용인시 처인구 양지면', size: '연면적 34만9,722㎡(10만5,791평)',
       price: '6,000억~7,000억원 거론', val: 6500, est: true,
@@ -246,7 +246,7 @@ window.NAI_ADVISOR_DATA = {
       point: '11/23 딜북 배포, 재추진. 태은물류 2029년까지 통임차(범LG 계열 3PL). 2025-07 1차 매각 미성사.',
       asOf: '2026-11-23',
       src: [ { label: '딜북뉴스 2026-11-23', url: 'https://www.dealbook.co.kr/tag/opiseumaegag/' },
-             { label: 'OAAB 자산 DB log-fnd-004', url: '' } ] },
+             { label: '딜브릿지 자산 DB log-fnd-004', url: '' } ] },
     { id: 'icheon-dancheon', name: '이천 단천리 물류센터', sector: 'logistics', region: '수도권',
       where: '경기 이천시 단천리', size: '—',
       price: '미공개', val: null,
@@ -260,7 +260,7 @@ window.NAI_ADVISOR_DATA = {
       advisors: ['kpmg', 'nai'], stage: 'tf', seller: '매도인 미공개',
       point: '11/6 KPMG&NAI Teaser. 법정 용적률 350% 대비 현 47% — 추가개발 밸류애드.',
       asOf: '2026-11-06',
-      src: [ { label: 'OAAB 자산 DB nai-uiwang-lastmile', url: '' } ] },
+      src: [ { label: '딜브릿지 자산 DB nai-uiwang-lastmile', url: '' } ] },
     { id: 'pyeongtaek-rnr', name: '평택 알앤알 물류센터', sector: 'logistics', region: '수도권',
       where: '경기 평택시', size: '—',
       price: '미공개', val: null,
@@ -283,7 +283,7 @@ window.NAI_ADVISOR_DATA = {
       advisors: ['kpmg', 'nai'], stage: 'tf', seller: '㈜코오롱',
       point: 'KPMG&NAI 컨소 IM 42p 배포·현장투어·LOI 단계. 분할매각 검토, 제3종 인접으로 용도전환 시나리오 다수.',
       asOf: '2026-11-20',
-      src: [ { label: 'OAAB 자산 DB nai-kolon-yongin', url: '' },
+      src: [ { label: '딜브릿지 자산 DB nai-kolon-yongin', url: '' },
              { label: 'CM 사내 트래커 2026-11-20', url: '' } ] },
     { id: 'seorae', name: '서래마을 개발부지 (방배동 1-4 등)', sector: 'land', region: '서울',
       where: '서울 서초구 방배동 1-4 등', size: '391평',
@@ -291,7 +291,7 @@ window.NAI_ADVISOR_DATA = {
       advisors: ['kpmg'], stage: 'tf', seller: '소유자 미공개',
       point: '2026-04 기준 시행사 등 30곳에 마케팅했으나 원매자 발굴 난항. 지구단위계획(안)으로 용적률 250% 상향 여지.',
       asOf: '2026-11-25',
-      src: [ { label: 'OAAB 자산 DB nai-kpmg-seorae-maeul', url: '' } ] },
+      src: [ { label: '딜브릿지 자산 DB nai-kpmg-seorae-maeul', url: '' } ] },
     { id: 'homeplus-19', name: '홈플러스 비핵심 점포 19곳', sector: 'retail', region: '전국',
       where: '중계·하남·일산킨텍스 등 19개 점포', size: '단독 11곳 대지 9.6만㎡·연면적 39.5만㎡ + 구분소유 12.4만㎡',
       price: '미공개 — 개별·패키지 입찰', val: null,

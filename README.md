@@ -1,4 +1,6 @@
-# Open AI Asset Bridge
+# 딜브릿지 (DealBridge) — Open AI Deal Bridge
+
+> **2026-11-29 브랜드명 개편** — 기존 이름 `Open AI Asset Bridge`(약칭 `OAAB`)에서 화면 표기를 **딜브릿지 (DealBridge)** 로 바꿨습니다. 풀네임은 `Open AI Deal Bridge`이며, 저장소·파일·`localStorage` 키·`window.OAAB_*` 모듈명 등 기능 식별자는 그대로 둡니다.
 
 NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 · 데이터센터 · 화주·임차수요)와
 투자자 풀(SI·화주 / FI)을 카카오맵·카드 목록 위에서 조회·검색·필터·수정하는 단일 페이지 웹앱입니다.
@@ -89,7 +91,7 @@ NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 �
 | --- | --- | --- |
 | **🔒 업체명 블라인드** | 딜·참여 접수(6종 허브)의 **실제 업체명은 관리자(`kj`)에게만** 노출. 내부 CM팀·물류TF·외부 방문자에게는 서버(`Hub.gs`)가 `blind_name`(예: `비공개 자산운용사 (금융·투자)`)만 내려보내고, 외부에는 담당자 이름·직책·이메일·전화까지 제거한다. 프런트(`hub.js`·`trmap.js`)도 같은 규칙으로 한 번 더 가린다(서버+프런트 이중 보호) | `Hub.gs` `hub.js` `trmap.js` |
 | **📋 수요 핀 지도** | `📋 수요 핀` 버튼으로 TR 임차의뢰 + 매입·투자 의향을 희망 권역 대표 좌표(`region`·`lat`·`lng`)에 표시. 핀의 운용사·담당 표기도 블라인드 규칙을 따른다 | `trmap.js` |
-| **📧 파트너 메일 공유** | 접수 행·물건 상세·AI 매칭 결과의 `📧` 버튼 → **에스원 / 알스퀘어 / 직접 입력** 선택, **블라인드 기준 제목·본문 자동 생성**(`안녕하세요, Open AI Asset Bridge 담당자입니다` 양식), `📋 제목+본문 복사` · `✉️ 메일 앱으로 열기(mailto)`. 앱이 직접 발송하지 않는다 | `share.js` `hub.js` `app.js` `match.js` |
+| **📧 파트너 메일 공유** | 접수 행·물건 상세·AI 매칭 결과의 `📧` 버튼 → **에스원 / 알스퀘어 / 직접 입력** 선택, **블라인드 기준 제목·본문 자동 생성**(`안녕하세요, 딜브릿지 담당자입니다` 양식), `📋 제목+본문 복사` · `✉️ 메일 앱으로 열기(mailto)`. 앱이 직접 발송하지 않는다 | `share.js` `hub.js` `app.js` `match.js` |
 
 - 담당자 메일 프리셋은 **정적 파일에 싣지 않고** 서버 `GET ?type=partners`(관리자 전용)에서만 내려받는다. 비관리자는 수신처를 직접 입력한다.
 - API: `GET ?type=requests` 응답에 `blinded` 플래그 추가 — 관리자 `false`, 그 외 `true`.
@@ -170,7 +172,7 @@ python3 work_tm_im/generate_tm_im.py --json <물건 JSON> --kind TM --preview
 - `GET ?type=lois|loans|doc_requests|proposals` — 관리자 전용
 - `POST {action:'submit_loi'|'submit_loan'}` · `{action:'request_doc', doc_type:'TM'|'IM'}` · `{action:'submit_asset', proposal:{…}}` — 전 권한(신원·권한은 세션에서 기록)
 - `POST {action:'article_save'|'article_delete'|'notice_save'|'notice_delete'|'proposal_approve'|'submission_status'}` — 관리자 전용
-**`Open AI Asset Bridge`**는 NAI Korea 물건 DB를 기반으로 만든 프로토타입입니다.
+**`딜브릿지 (DealBridge)`** — 풀네임 `Open AI Deal Bridge` — 는 NAI Korea 물건 DB를 기반으로 만든 프로토타입입니다.
 빌드 도구 없이 정적 파일만으로 동작하며, GitHub Pages에서 서빙됩니다.
 
 - 배포 주소: <https://rnjswnsdh-lab.github.io/Jk-asset--map/>

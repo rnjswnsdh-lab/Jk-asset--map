@@ -933,7 +933,7 @@ button { font-family: inherit; }
 .pool-view .btn-ghost:hover { background: var(--panel-2); }
 .pc-actions .btn[disabled] { opacity: .45; }
 
-/* ── 플랫폼 명칭(Open AI Asset Bridge (가칭)) ── */
+/* ── 플랫폼 명칭(딜브릿지 (DealBridge) · 풀네임 Open AI Deal Bridge, 2026-11-29 개편) ── */
 .brand-text .brand-pseudo,
 .gate-title .brand-pseudo {
   font-style: normal;
@@ -944,6 +944,19 @@ button { font-family: inherit; }
   letter-spacing: 0;
 }
 .gate-title .brand-pseudo { font-size: 13px; color: #8ea3ba; }
+/* 접속 게이트 부제 — 풀네임(Open AI Deal Bridge) 보조 표기 */
+.gate-fullname {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #5b7ea6;
+  margin-bottom: 3px;
+}
+/* 좁은 화면에서는 로고의 영문 병기((DealBridge))를 감춰 이름이 잘리지 않게 */
+@media (max-width: 520px) {
+  .brand-text .brand-pseudo { display: none; }
+}
 .pool-title .pool-meta { margin-top: 2px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ── 🏦 FI 풀: 펀드 메타데이터 ── */

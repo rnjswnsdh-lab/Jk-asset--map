@@ -1,12 +1,12 @@
 /* =========================================================================
-   Open AI Asset Bridge — advisor.js  (🧾 자문사 딜, 2026-11-28 개편)
+   딜브릿지 — advisor.js  (🧾 자문사 딜, 2026-11-28 개편)
    -------------------------------------------------------------------------
    [개편 내용]
    기존 '자문사 딜 참여 접수(lois) 처리 시트' → '자문사별 매각 자문 진행현황판'
    - 상단: 자문사 그룹(Big4·글로벌PM·국내) · 자문사 · 진행단계 필터, 요약 타일
    - 본문: 자산 카드(자산·섹터·권역·규모·자문사·단계·매도자·포인트·출처)
    - 하단: 자문사별 요약 매트릭스 + 자문사 동향 + (접이식) 참여 접수 처리 시트
-   데이터는 advisordata.js(공개 보도·딜북·SPI·OAAB 자산 DB 확인분)에서 읽습니다.
+   데이터는 advisordata.js(공개 보도·딜북·SPI·딜브릿지 자산 DB 확인분)에서 읽습니다.
    접수(lois) 시트는 읽기 전용으로 그대로 유지합니다.
    ========================================================================= */
 (function () {
@@ -114,7 +114,7 @@
       '투자자·자문사 모두 타사 진행 딜까지 비교할 수 있습니다.</p>' +
       '<p class="adx-meta">기준 <b>' + esc(DATA.asOf) + '</b> · 자문사 <b>' + (DATA.advisors.length - 1) + '곳</b>+기타 · ' +
       '수록 <b>' + DATA.deals.length + '건</b> · 규모 확인분 합계 <b>' + fmtNum(v.sum) + '억원</b>(' + v.n + '건, 거론가·추산 포함) ' +
-      '· 출처: 보도·딜북·SPI·각사 발표 + OAAB 자산 DB</p>' +
+      '· 출처: 보도·딜북·SPI·각사 발표 + 딜브릿지 자산 DB</p>' +
       '</div>';
     h += '<div class="adx-tools">' +
       '<button type="button" class="btn btn-primary" data-adx="intake">＋ 자문사 딜 참여 접수</button>' +
@@ -320,7 +320,7 @@
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'OAAB_자문사딜_' + todayStr().replace(/-/g, '') + '.csv';
+    a.href = url; a.download = 'DealBridge_자문사딜_' + todayStr().replace(/-/g, '') + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
     toast(list.length + '건을 CSV로 저장했습니다.');
@@ -483,7 +483,7 @@
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'AssetBridge_자문사딜접수_' + todayStr().replace(/-/g, '') + '.csv';
+    a.href = url; a.download = 'DealBridge_자문사딜접수_' + todayStr().replace(/-/g, '') + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
     toast(list.length + '건을 CSV로 저장했습니다.');

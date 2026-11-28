@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — portal.js  (🤝 자문사 포털 · 입찰·금융기관, 2026-11-27)
+   딜브릿지 — portal.js  (🤝 자문사 포털 · 입찰·금융기관, 2026-11-27)
    -------------------------------------------------------------------------
    선정된 자문사가 매도측 자료를 인계받아 실무를 진행하는 공간입니다.
 
@@ -473,7 +473,7 @@
         '<div class="rfp-codebig">' + esc(rec.code) + '</div>' +
         '<p class="rfp-hint">' + esc(rec.holder) + ' · ' + esc(rec.holder_type) + ' · 만료 ' + esc(rec.expires_at) +
         ' · 공개 ' + esc((rec.scope || []).map(kindLabel).join(', ')) + '</p>' +
-        '<p class="rfp-hint">접속: Open AI Asset Bridge → 🤝 자문사 포털 → 코드 입력</p>';
+        '<p class="rfp-hint">접속: 딜브릿지 → 🤝 자문사 포털 → 코드 입력</p>';
       var m2 = C.modal('승인 코드 발급 완료', body2, { footer: '<button type="button" class="btn btn-primary" data-rfp="close">확인</button>' });
       m2.querySelector('.rfp-codebig').onclick = function () { copyText(rec.code); };
     });

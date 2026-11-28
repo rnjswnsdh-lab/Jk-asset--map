@@ -1,5 +1,5 @@
 /* =========================================================================
-   Open AI Asset Bridge — hub.js  (📝 딜·참여 등록 허브, 2026-11-24)
+   딜브릿지 — hub.js  (📝 딜·참여 등록 허브, 2026-11-24)
    -------------------------------------------------------------------------
    기존 📋 TR 임차의뢰 단일 모달을 7가지 유형(자문사 딜 참여 포함)을 받는 참여 허브로 확장했습니다.
 
@@ -750,7 +750,7 @@
     var d = new Date();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     var stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
-    var fname = 'AssetBridge_접수내역_' + (LIST.filter === 'ALL' ? '전체유형' : LIST.filter) + '_' + stamp;
+    var fname = 'DealBridge_접수내역_' + (LIST.filter === 'ALL' ? '전체유형' : LIST.filter) + '_' + stamp;
     try {
       if (window.XLSX && XLSX.utils && XLSX.writeFile) {
         var ws = XLSX.utils.json_to_sheet(data);
@@ -805,7 +805,7 @@
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = url; a.download = 'AssetBridge_PR접수_' + stamp + '.csv';
+    a.href = url; a.download = 'DealBridge_PR접수_' + stamp + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
     toast(rows.length + '건을 PR CSV로 저장했습니다. (발송·연동은 하지 않습니다)');

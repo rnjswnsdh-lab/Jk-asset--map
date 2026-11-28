@@ -53,6 +53,7 @@ NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 �
 - **서버가 붙으면**: `GET ?type=rfp` → `{ok:true, data:{rfps:[…], submissions:[…], …}}`, `POST {action:'rfp_save'|'rfp_delete', entity, item}` 로 자동 전환(`rfpcore.js` 의 `pullServer`·`pushServer`). 응답이 없으면 로컬로 폴백합니다.
 - 시트에는 RFP 탭 18종(`rfp`, `rfp_docs`, `rfp_items`, `rfp_invites`, `rfp_submissions`, `rfp_scores`, `rfp_codes`, `rfp_access`, `rfp_ca`, `rfp_marketing`, `rfp_notices`, `rfp_buyers`, `rfp_bid_subs`, `rfp_lenders`, `rfp_loi_conf`, `rfp_advisors`, `rfp_sessions`, `rfp_works`)과 헤더를 **미리 만들어 두었습니다**(기존 탭은 그대로). Apps Script 코드는 아직 배포 전이라 현재는 로컬 모드입니다.
 - Apps Script 코드(`Rfp.gs`)·연결 위치·권한 판정·배포 순서는 **`docs/RFP_서버_패치.md`** 에 정리했습니다(서버 배포는 담당자가 진행).
+- **시트 행 번호 밀림(빈 A열) 수정 (2026-11-29)**: `assets` 시트 중간에 A열(`id`)이 빈 행이 있으면 `rows_()` 가 그 행을 걸러내 `index_()` 의 행 번호가 한 칸씩 밀려 **upsert 가 이웃 행을 덮어쓰고 delete 가 엉뚱한 행을 지우는** 문제가 있었습니다. 실제 행 번호로 매핑하는 `rowsAt_`/`indexFrom_`, 쓰기 전 id 확인 안전장치, **읽기 전용 진단(`GET ?type=diag`)** 을 **`docs/시트행번호_인덱스_서버패치.md`** 에 정리했습니다(다음 Apps Script 재배포 때 함께 적용).
 - 로컬 데이터는 `📑 RFP → 내보내기(JSON)`로 백업·이전할 수 있습니다.
 
 ## 🧾 홈 재배치 · 물건 지도 구분 정리 (2026-11-27 저녁)

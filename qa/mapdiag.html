@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>QA — 지도 초기화 타임라인</title>
+<title>QA — 지도 초기화 타임라인(지연 클릭)</title>
 <style>
   body { margin: 0; padding: 12px; background: #0f1722; color: #e6edf5; font: 12px/1.6 ui-monospace, monospace; display: flex; gap: 14px; }
   .phone { width: 390px; height: 844px; border: 2px solid #3b4a5e; border-radius: 20px; overflow: hidden; background: #fff; flex: none; }
@@ -11,29 +11,45 @@
 </style>
 </head>
 <body>
-<div class="phone"><iframe id="f" src="../index.html?qa=diag"></iframe></div>
+<div class="phone"><iframe id="f" src="../index.html?qa=diag2"></iframe></div>
 <pre id="log"></pre>
 <script>
+/* 홈이 먼저 뜬 상태에서 지도가 0x0 컨테이너에 만들어지고, 그 뒤에 지도 탭을 열면
+   제대로 재생성/전체보기가 되는지 확인합니다. */
 var L = [], t0 = performance.now();
 function log(s) { L.push(((performance.now() - t0) | 0) + 'ms  ' + s); document.getElementById('log').textContent = L.join('\n'); }
-var clicked = false;
+function W() { return document.getElementById('f').contentWindow; }
+function D() { return document.getElementById('f').contentDocument; }
+function info() {
+  var w = W(), d = D(), s = w.naiMap && w.naiMap.state, el = d.getElementById('map');
+  if (!s || !el) return null;
+  var c = s.map ? s.map.getCenter() : null;
+  return {
+    ready: !!s.mapReady, created: s._mapCreatedSize || '-', hid: !!s._mapHiddenAtCreate,
+    bodyHidden: d.querySelector('.app-body').classList.contains('hidden'),
+    size: el.clientWidth + 'x' + el.clientHeight, assets: s.assets.length,
+    center: c ? (+c.getLat().toFixed(4)) + ',' + (+c.getLng().toFixed(4)) : '-',
+    level: s.map ? s.map.getLevel() : '-', preview: !!s.preview
+  };
+}
+function show(tag) { var i = info(); if (i) log(tag + ' ' + JSON.stringify(i)); }
+var clicked = false, clickAt = 0;
 (function poll() {
-  var w = document.getElementById('f').contentWindow, d = document.getElementById('f').contentDocument;
-  var s = null, el = null;
-  try { s = w.naiMap && w.naiMap.state; el = d.getElementById('map'); } catch (e) { /* noop */ }
-  if (s && el) {
-    var row = 'ready=' + (s.mapReady ? 1 : 0) + ' map=' + (s.map ? 1 : 0) + ' created=' + (s._mapCreatedSize || '-') +
-      ' hiddenAtCreate=' + (s._mapHiddenAtCreate ? 1 : 0) + ' bodyHidden=' + (d.querySelector('.app-body').classList.contains('hidden') ? 1 : 0) +
-      ' size=' + el.clientWidth + 'x' + el.clientHeight + ' assets=' + s.assets.length + ' start=' + (s.mapInitStarted ? 1 : 0);
-    if (L.length === 0 || L[L.length - 1].slice(6) !== row) log(row);
-    if (!clicked && s.assets.length > 0) {
-      clicked = true;
-      log('--- 지도 탭 클릭 ---');
-      d.querySelector('.vt-btn[data-view="map"]').click();
-    }
-  } else if (L.length === 0) { log('waiting for naiMap'); }
-  if (performance.now() - t0 < 20000) setTimeout(poll, 100);
-  else log('done');
+  var i = info();
+  if (i && i.assets > 0 && !clicked && performance.now() - t0 > 0) {
+    if (!i.ready) { show('홈(지도 준비 전)'); }
+    else if (!clicked) { show('홈에서 지도 생성됨(숨김)'); clicked = 'wait'; clickAt = performance.now(); }
+  }
+  if (clicked === 'wait' && performance.now() - clickAt > 3500) {
+    clicked = true;
+    log('--- 4초 뒤 지도 탭 클릭 ---');
+    show('클릭 직전');
+    D().querySelector('.vt-btn[data-view="map"]').click();
+    setTimeout(function () { show('클릭 0.3초 후'); }, 300);
+    setTimeout(function () { show('클릭 1.2초 후'); }, 1200);
+    setTimeout(function () { show('클릭 2.5초 후'); }, 2500);
+  }
+  if (performance.now() - t0 < 30000) setTimeout(poll, 200); else log('done');
 })();
 </script>
 </body>

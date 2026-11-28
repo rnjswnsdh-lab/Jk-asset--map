@@ -1863,16 +1863,18 @@
     var el = $('#map');
     /* 이전에 반쯤 만든 지도·타일이 컨테이너에 남아 있으면 지우고 새로 그립니다. */
     try { if (el) el.innerHTML = ''; } catch (e0) { /* noop */ }
-    /* 컨테이너가 숨김·0px 인 상태에서 만들면 내부 투영이 틀어져 타일이 일부만 그려지거나
-       엉뚱한 곳으로 쏠립니다. 만들기 전에 상태를 재고, 그랬다면 탭이 열릴 때 재생성합니다. */
-    state._mapHiddenAtCreate = !el || !el.offsetParent || el.clientWidth < 8 || el.clientHeight < 8;
-    state._mapCreatedSize = el ? (el.clientWidth + 'x' + el.clientHeight) : '';
     state._mapFailed = '';
     $('#previewMap').classList.add('hidden');
     $('#previewBanner').classList.add('hidden');
     $('#mapNotice').classList.add('hidden');
+    /* ★ 먼저 보이게 한 뒤에 크기를 잽니다 (순서를 바꾸면 항상 0x0 으로 재어져
+       탭을 열 때마다 불필요하게 재생성됩니다. 2026-11-29) */
     $('#map').classList.remove('hidden');
     $('#btnRoadview').disabled = false;
+    /* 컨테이너가 숨김·0px 인 상태에서 만들면 내부 투영이 틀어져 타일이 일부만 그려지거나
+       엉뚱한 곳으로 쏠립니다. 만들기 전에 상태를 재고, 그랬다면 탭이 열릴 때 재생성합니다. */
+    state._mapHiddenAtCreate = !el || !el.offsetParent || el.clientWidth < 8 || el.clientHeight < 8;
+    state._mapCreatedSize = el ? (el.clientWidth + 'x' + el.clientHeight) : '';
 
     try {
       state.map = new kakao.maps.Map(el, {
@@ -1921,6 +1923,18 @@
     else state._pendingFit = true;
     buildLegend();
     watchMapSize();
+    /* 만든 직후 레이아웃이 늦게 잡히는 경우(모바일)를 위해, 보이게 되면 누적된
+       중심·전체보기 요청을 한 번에 반영합니다. */
+    setTimeout(function () {
+      if (!state.map || !mapVisible()) return;
+      if (state._pendingFocus) {
+        var f = state._pendingFocus; state._pendingFocus = null;
+        centerOn(f, { level: f.level || 0 });
+      } else if (state._pendingFit) {
+        state._pendingFit = false;
+        fitBounds();
+      }
+    }, 150);
   }
 
   /* 컨테이너 크기가 바뀌면(모바일 주소창·바텀시트·회전) 다시 배치합니다. */

@@ -211,13 +211,29 @@ function csFetch_(source, cfg, syncToken) {
   };
 }
 
-/** 증분 → 실패(토큰 만료 등)하면 토큰을 버리고 전체로 한 번 더 */
+/** 증분 → 실패하거나 오래됐으면 전체로 다시 읽기
+   ※ People API 동기화 토큰은 **전체 동기화 후 7일**이 지나면 만료됩니다.
+     그래서 하루 1회 실행이라도 6일이 지나면 미리 전체를 한 번 읽어 둡니다. */
 function csFetchSafe_(source, cfg, props) {
   var key = 'cs.syncToken.' + source;
-  var token = '';
-  try { token = props.getProperty(key) || ''; } catch (e) { token = ''; }
+  var fullKey = 'cs.fullAt.' + source;
+  var token = '', fullAt = '', reason = '';
+  try {
+    token = props.getProperty(key) || '';
+    fullAt = props.getProperty(fullKey) || '';
+  } catch (e) { token = ''; fullAt = ''; }
+
+  var stale = false;
   if (token) {
-    var inc = null, reason = '';
+    if (!fullAt) stale = true;
+    else {
+      var ageDays = (new Date().getTime() - new Date(fullAt).getTime()) / 86400000;
+      if (!(ageDays >= 0 && ageDays < 6)) stale = true;
+    }
+  }
+
+  if (token && !stale) {
+    var inc = null;
     try {
       inc = csFetch_(source, cfg, token);
     } catch (err) {
@@ -227,12 +243,15 @@ function csFetchSafe_(source, cfg, props) {
     if (inc && !inc.incomplete) return inc;
     if (inc && inc.incomplete && !reason) reason = '증분 응답이 페이지로 나뉘어 전체 다시 읽기';
     try { props.deleteProperty(key); } catch (e1) { /* noop */ }
-    var full = csFetch_(source, cfg, '');
-    full.fellBack = true;
-    full.fallbackReason = reason;
-    return full;
+  } else if (token && stale) {
+    try { props.deleteProperty(key); } catch (e2) { /* noop */ }
   }
-  return csFetch_(source, cfg, '');
+
+  var full = csFetch_(source, cfg, '');
+  full.fellBack = !!token;
+  full.fallbackReason = stale ? '동기화 토큰 7일 만료 전 전체 다시 읽기' : reason;
+  try { props.setProperty(fullKey, new Date().toISOString()); } catch (e3) { /* noop */ }
+  return full;
 }
 
 /* ── 그룹(라벨) ─────────────────────────────────────────────────────── */
@@ -512,7 +531,7 @@ function csRun_(opts) {
         incomplete: !!fetched.incomplete
       };
       if (fetched.fellBack) {
-        result.notes.push(source + ': 증분 토큰이 만료되어 전체를 다시 읽었습니다.');
+        result.notes.push(source + ': ' + (fetched.fallbackReason || '증분으로 읽지 못해') + ' — 전체를 다시 읽었습니다.');
       }
 
       for (var i = 0; i < fetched.items.length; i++) {

@@ -1073,8 +1073,20 @@
       donation_pct: Math.round(d.donation * 10) / 10,
       gfa_factor: Math.round(gfaFactor * 100) / 100,
       unit_py: Math.round(d.avgUnit / PY * 10) / 10,
-      book_eok: d.bookEok || undefined
+      book_eok: currentBookEok()
     };
+  }
+
+  /* 기준 토지가액(장부원가) — 현재 물건 기준으로만 채웁니다.
+     가격 미상 물건에 케이카 오산 프리셋의 463.7억이 따라붙지 않도록,
+     이전 RLV 입력값은 '같은 물건'일 때만 이어받고 아니면 0(미입력)으로 넘깁니다. */
+  function currentBookEok() {
+    var price = (S.asset && assetPriceEok(S.asset)) || 0;
+    if (price > 0) return price;
+    var prev = (window.NAI_VAL && window.NAI_VAL.state && window.NAI_VAL.state.inp) || {};
+    var sameAsset = !!(S.asset && S.asset.id && String(prev.asset_id || '') === String(S.asset.id));
+    var pb = num(prev.book_eok, 0);
+    return (sameAsset && pb > 0) ? pb : 0;
   }
 
   function toRLV() {
@@ -1092,7 +1104,7 @@
       sale_price_py: prev.sale_price_py || 1650, dev_cost_py: prev.dev_cost_py || 680,
       soft_cost_pct: prev.soft_cost_pct === undefined ? 18 : prev.soft_cost_pct,
       profit_pct: prev.profit_pct === undefined ? 10 : prev.profit_pct,
-      book_eok: (prev.book_eok !== undefined && prev.book_eok !== '') ? prev.book_eok : (d.bookEok || 463.7)
+      book_eok: payload.book_eok
     };
     close();
     try { window.naiShowView('valuation'); } catch (e) { /* noop */ }

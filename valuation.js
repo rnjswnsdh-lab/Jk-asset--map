@@ -518,7 +518,9 @@
   var DEV_DEFAULTS = {
     area_py: 7669, far_pct: 280, donation_pct: 17, sale_price_py: 1650,
     dev_cost_py: 680, soft_cost_pct: 18, profit_pct: 10,
-    gfa_factor: 1.45, unit_py: 33, book_eok: 463.7
+    /* book_eok: 기준 토지가액이 물건마다 달라 기본값을 두지 않는다(0 = 미입력).
+       케이카 오산 프리셋(463.7억)은 프리셋 inp 에 직접 들어 있다. */
+    gfa_factor: 1.45, unit_py: 33, book_eok: 0
   };
 
   /** 저장 시나리오 등 외부 payload 호환: mode 판별 + 개발형 기본값 보정 */
@@ -546,7 +548,8 @@
     var profit = num(inp.profit_pct, DEV_DEFAULTS.profit_pct);
     var gf = num(inp.gfa_factor, DEV_DEFAULTS.gfa_factor);
     var up = num(inp.unit_py, DEV_DEFAULTS.unit_py);
-    var book = num(inp.book_eok, DEV_DEFAULTS.book_eok);
+    var book = num(inp.book_eok, 0);
+    var hasBook = book > 0;   /* 기준 토지가액 미입력(가격 미상)이면 장부 비교는 계산하지 않는다 */
 
     var netPy = area * (1 - don / 100);
     var abovePy = netPy * far / 100;
@@ -558,7 +561,7 @@
     var devProfit = revenue * profit / 100;
     var rlv = revenue - constCost - softCost - devProfit;
     var fRate = (soft + profit) / 100;
-    var needPrice = (abovePy > 0 && fRate < 1) ? (book + constCost) * 1e4 / (abovePy * (1 - fRate)) : NaN;
+    var needPrice = (hasBook && abovePy > 0 && fRate < 1) ? (book + constCost) * 1e4 / (abovePy * (1 - fRate)) : NaN;
 
     return {
       area: area, areaSqm: area * 3.305785, netPy: netPy, abovePy: abovePy, gfaPy: gfaPy, units: units,
@@ -566,9 +569,11 @@
       revenue: revenue, constCost: constCost, softCost: softCost, devProfit: devProfit,
       totalCost: constCost + softCost + devProfit,
       rlv: rlv, rlvPerPy: area > 0 ? rlv * 1e4 / area : NaN,
-      needPrice: needPrice, book: book, gap: rlv - book,
-      gapPct: book > 0 ? (rlv - book) / book * 100 : NaN,
-      recoverPct: book > 0 ? rlv / book * 100 : NaN,
+      needPrice: needPrice, book: book, hasBook: hasBook,
+      bookPerPy: (hasBook && area > 0) ? book * 1e4 / area : NaN,
+      gap: hasBook ? rlv - book : NaN,
+      gapPct: hasBook ? (rlv - book) / book * 100 : NaN,
+      recoverPct: hasBook ? rlv / book * 100 : NaN,
       costRatio: revenue > 0 ? (constCost + softCost + devProfit) / revenue * 100 : NaN
     };
   }
@@ -874,12 +879,14 @@
       '</div></div>';
   }
 
-  function devNumber(k, label, min, max, step) {
+  function devNumber(k, label, min, max, step, zeroBlank) {
     var v = num(S.inp[k], DEV_DEFAULTS[k]);
+    var shown = (zeroBlank && !(v > 0)) ? '' : v;
     return '<div class="vf wide dev-f"><label for="v-' + k + '">' + esc(label) + '</label>' +
       '<input id="v-' + k + '" type="number" inputmode="decimal" data-k="' + k + '"' +
       (step ? ' step="' + step + '"' : '') + (min !== null ? ' min="' + min + '"' : '') +
-      (max !== null ? ' max="' + max + '"' : '') + ' value="' + v + '"></div>';
+      (max !== null ? ' max="' + max + '"' : '') + (zeroBlank ? ' placeholder="미입력"' : '') +
+      ' value="' + shown + '"></div>';
   }
 
   function devInputsHTML(d) {
@@ -916,14 +923,25 @@
     h += '<section class="vg"><h4>산출 가정 · 비교 기준</h4><div class="vg-grid">';
     h += devNumber('gfa_factor', '지하 포함 계수(× 지상)', 1.1, 2.0, 0.05);
     h += devNumber('unit_py', '세대당 공급면적(평)', 20, 50, 1);
-    h += devNumber('book_eok', '기준 토지가액(장부원가, 억)', null, null, 0.1);
-    h += '</div><p class="dev-note">장부원가 463.7억은 리츠 취득원가(토지 377.9 + 건물 85.9)입니다.</p></section>';
+    h += devNumber('book_eok', '기준 토지가액(장부원가, 억)', null, null, 0.1, true);
+    h += '</div><p class="dev-note" id="devBookNote">' + devBookNote() + '</p></section>';
     return h;
   }
 
+  /** 기준 토지가액 안내 — 케이카 오산 프리셋에서만 463.7억의 원구성을 밝힌다 */
+  function devBookNote() {
+    var book = num(S.inp && S.inp.book_eok, 0);
+    if (S.presetId === 'kia-osan') return '장부원가 463.7억은 리츠 취득원가(토지 377.9 + 건물 85.9)입니다.';
+    if (book > 0) return '기준 토지가액 ' + nEok(book) + '억을 기준으로 장부원가 대비 갭·회수율을 계산합니다.';
+    return '기준 토지가액을 입력하면 갭·회수율이 계산됩니다(미입력 시 RLV만 산출).';
+  }
+
   function devKpiHTML(d) {
-    var ok = d.rlv >= d.book;
-    var priceOk = isFinite(d.needPrice) && d.sp >= d.needPrice;
+    var hasBook = !!d.hasBook;
+    var ok = hasBook && d.rlv >= d.book;
+    var priceOk = hasBook && isFinite(d.needPrice) && d.sp >= d.needPrice;
+    var NA = '—';
+    var NOSUB = '기준 토지가액 미입력';
     function card(label, value, sub, cls) {
       return '<div class="vk' + (cls ? ' ' + cls : '') + '"><span class="vk-l">' + esc(label) + '</span>' +
         '<span class="vk-v">' + value + '</span>' + (sub ? '<span class="vk-s">' + sub + '</span>' : '') + '</div>';
@@ -937,47 +955,61 @@
       card('예상 세대수', n0(d.units) + '세대', '84㎡ 공급 ' + n1(d.up) + '평 기준'),
       card('총 분양수입', n0(d.revenue) + '억', '분양가 ' + n0(d.sp) + '만/평'),
       card('총 건축·사업비', n0(d.totalCost) + '억', '토지 제외 · 매출의 ' + n1(d.costRatio) + '%'),
-      card('감당 가능 지가 RLV', n0(d.rlv) + '억', '토지 평당 ' + n0(d.rlvPerPy) + '만원', ok ? 'good' : 'bad'),
-      card('장부원가 대비 갭', signed(d.gap, '억'), '장부 ' + nEok(d.book) + '억 대비 ' + signed(d.gapPct, '%', true), ok ? 'good' : 'bad'),
-      card('원가 회수 필요 분양가', isFinite(d.needPrice) ? n0(d.needPrice) + '만/평' : '-', '현재 ' + signed(d.sp - d.needPrice, '만', false) + ' · 84㎡ ' + n1(d.needPrice * d.up / 1e4) + '억', priceOk ? 'good' : 'bad'),
+      card('감당 가능 지가 RLV', n0(d.rlv) + '억', '토지 평당 ' + n0(d.rlvPerPy) + '만원', hasBook ? (ok ? 'good' : 'bad') : ''),
+      hasBook
+        ? card('장부원가 대비 갭', signed(d.gap, '억'), '장부 ' + nEok(d.book) + '억 대비 ' + signed(d.gapPct, '%', true), ok ? 'good' : 'bad')
+        : card('장부원가 대비 갭', NA, NOSUB),
+      hasBook
+        ? card('원가 회수 필요 분양가', isFinite(d.needPrice) ? n0(d.needPrice) + '만/평' : NA, '현재 ' + signed(d.sp - d.needPrice, '만', false) + ' · 84㎡ ' + n1(d.needPrice * d.up / 1e4) + '억', priceOk ? 'good' : 'bad')
+        : card('원가 회수 필요 분양가', NA, NOSUB),
       card('용적률 · 기부채납', n0(d.far) + '% / ' + n1(d.don) + '%', '지상 연면적 ' + n0(d.abovePy) + '평'),
       card('지하 포함 연면적', n0(d.gfaPy) + '평', '계수 ' + (Math.round(d.gf * 100) / 100) + ' × 지상'),
       card('사업지 면적', n0(d.area) + '평', n0(d.areaSqm) + '㎡ · 실효 ' + n0(d.netPy) + '평'),
-      card('장부원가 회수율', n1(d.recoverPct) + '%', 'RLV ÷ ' + nEok(d.book) + '억', ok ? 'good' : 'bad')
+      card('장부원가 회수율', hasBook ? n1(d.recoverPct) + '%' : NA, hasBook ? 'RLV ÷ ' + nEok(d.book) + '억' : NOSUB, hasBook ? (ok ? 'good' : 'bad') : '')
     ].join('');
   }
 
   function devCalcHTML(d) {
     var h = '<table class="dev-t"><tbody>';
-    function row(label, num, memo, cls) {
+    var hasBook = !!d.hasBook;
+    function row(label, num, memo, cls, tone) {
+      var tdCls = 'num' + (tone ? ' ' + tone : '');
       h += '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + esc(label) + '</th>' +
-        '<td class="num' + (label.indexOf('RLV') >= 0 ? (d.rlv >= d.book ? ' pos' : ' neg') : '') + '">' + num + '</td>' +
+        '<td class="' + tdCls + '">' + num + '</td>' +
         '<td class="memo">' + esc(memo) + '</td></tr>';
     }
     row('총 분양수입', '+' + n0(d.revenue) + '억', '지상 ' + n0(d.abovePy) + '평 × ' + n0(d.sp) + '만 원/평');
     row('직접공사비', '−' + n0(d.constCost) + '억', '지하 포함 ' + n0(d.gfaPy) + '평 × ' + n0(d.cpp) + '만 원/평');
     row('간접비·금융비·판매비 ' + n1(d.soft) + '%', '−' + n0(d.softCost) + '억', '분양수입 대비');
     row('시행사 마진 ' + n1(d.profit) + '%', '−' + n0(d.devProfit) + '억', '분양수입 대비');
-    row('감당 가능 지가 RLV', n0(d.rlv) + '억', '토지 평당 ' + n0(d.rlvPerPy) + '만원 (장부 평당 ' + n0(d.book * 1e4 / d.area) + '만원)', 'sum');
-    row('장부 취득원가', nEok(d.book) + '억', '토지 377.9 + 건물 85.9');
-    row('차액 (RLV − 장부)', (d.gap >= 0 ? '+' : '−') + n0(Math.abs(d.gap)) + '억', d.gap >= 0 ? '원가 회수 가능' : '원가 회수까지 ' + n0(Math.abs(d.gap)) + '억 부족', 'sum');
+    row('감당 가능 지가 RLV', n0(d.rlv) + '억', hasBook
+      ? '토지 평당 ' + n0(d.rlvPerPy) + '만원 (장부 평당 ' + n0(d.bookPerPy) + '만원)'
+      : '토지 평당 ' + n0(d.rlvPerPy) + '만원 · 기준 토지가액 미입력', 'sum', hasBook ? (d.rlv >= d.book ? 'pos' : 'neg') : '');
+    row('장부 취득원가', hasBook ? nEok(d.book) + '억' : '—', hasBook
+      ? (S.presetId === 'kia-osan' ? '토지 377.9 + 건물 85.9' : '입력한 기준 토지가액')
+      : '기준 토지가액 미입력');
+    row('차액 (RLV − 장부)', hasBook ? (d.gap >= 0 ? '+' : '−') + n0(Math.abs(d.gap)) + '억' : '—', hasBook
+      ? (d.gap >= 0 ? '원가 회수 가능' : '원가 회수까지 ' + n0(Math.abs(d.gap)) + '억 부족')
+      : '기준 토지가액 미입력', hasBook ? 'sum' : '');
     h += '</tbody></table>';
     return h;
   }
 
   function devCompareHTML(d) {
     function card(label, x) {
-      var ok = x.rlv >= x.book;
+      var hasBook = !!x.hasBook;
+      var ok = hasBook && x.rlv >= x.book;
       var on = Math.abs(x.far - d.far) < 0.5;
       return '<div class="dev-cmp-card' + (on ? ' is-on' : '') + '">' +
         '<div class="dcc-head"><h5>' + esc(label) + '</h5>' +
-        '<span class="dcc-tag' + (ok ? ' ok' : '') + '">' + (ok ? '원가 회수' : '원가 미달') + '</span></div><dl>' +
+        '<span class="dcc-tag' + (ok ? ' ok' : '') + '">' + (hasBook ? (ok ? '원가 회수' : '원가 미달') : '원가 기준 미입력') + '</span></div><dl>' +
         '<dt>예상 세대수</dt><dd>' + n0(x.units) + '세대</dd>' +
         '<dt>총 분양수입</dt><dd>' + n0(x.revenue) + '억</dd>' +
         '<dt>감당 지가 RLV</dt><dd class="b">' + n0(x.rlv) + '억</dd>' +
         '<dt>토지 평당</dt><dd>' + n0(x.rlvPerPy) + '만원</dd>' +
-        '<dt>장부 대비 갭</dt><dd class="' + (x.gap >= 0 ? 'pos' : 'neg') + '">' + (x.gap >= 0 ? '+' : '−') + n0(Math.abs(x.gap)) + '억</dd>' +
-        '<dt>필요 분양가</dt><dd>' + (isFinite(x.needPrice) ? n0(x.needPrice) + '만/평' : '-') + '</dd>' +
+        '<dt>장부 대비 갭</dt><dd class="' + (hasBook ? (x.gap >= 0 ? 'pos' : 'neg') : '') + '">' +
+          (hasBook ? (x.gap >= 0 ? '+' : '−') + n0(Math.abs(x.gap)) + '억' : '—') + '</dd>' +
+        '<dt>필요 분양가</dt><dd>' + (isFinite(x.needPrice) ? n0(x.needPrice) + '만/평' : '—') + '</dd>' +
         '</dl></div>';
     }
     return '<div class="dev-cmp">' + card('제2종 일반주거 220%', devAt({ far_pct: 220 })) +
@@ -992,6 +1024,7 @@
   }
 
   function devMatrixHTML(rowLabel, colLabel, rowVals, colVals, rowFmt, colFmt, cellFn, baseRow, baseCol, book) {
+    var cmp = isFinite(book) && book > 0;   /* 기준 토지가액 미입력이면 색상 비교를 끈다 */
     var head = '<tr><th class="mt-corner">' + esc(rowLabel) + ' ↓ / ' + esc(colLabel) + ' →</th>';
     colVals.forEach(function (c) {
       head += '<th class="' + (Math.abs(c - baseCol) < 1e-9 ? 'is-base' : '') + '">' + colFmt(c) + '</th>';
@@ -1004,7 +1037,7 @@
         var v = cellFn(rv, cv);
         var cls = [];
         if (Math.abs(rv - baseRow) < 1e-9 && Math.abs(cv - baseCol) < 1e-9) cls.push('is-base');
-        if (isFinite(v)) {
+        if (cmp && isFinite(v)) {
           if (v >= book * 1.2) cls.push('good-2');
           else if (v >= book) cls.push('good');
           else if (v >= book * 0.9) cls.push('warn');
@@ -1042,26 +1075,32 @@
   }
 
   function devNotesHTML() {
-    var p = presetById(S.presetId) || presetById('kia-osan');
+    var p = presetById(S.presetId);
     var h = '';
-    if (!p) return '<div class="val-note-empty">개발형 가정 데이터를 찾을 수 없습니다.</div>';
-    if (p.src) h += '<div class="vs-src"><strong>데이터 출처</strong><p>' + esc(p.src) + '</p></div>';
-    if (p.memo) h += '<div class="vs-memo"><strong>2026-11-23 내부 검토치 (대조용)</strong><p>' + esc(p.memo) + '</p></div>';
-    if (p.verify) h += '<div class="vs-verify"><strong>검증 노트</strong><p>' + esc(p.verify) + '</p></div>';
-    if (p.notes) {
-      h += '<ul class="vs-list">';
-      p.notes.forEach(function (n) {
-        var cls = /\[가정/.test(n) ? 'assume' : 'doc';
-        h += '<li class="' + cls + '"><span class="vs-badge">' + (cls === 'doc' ? '원문' : '가정') + '</span>' + esc(n) + '</li>';
-      });
-      h += '</ul>';
-    }
-    if (p.ref) {
-      h += '<div class="dev-ref"><strong>' + esc(p.ref.title) + '</strong><table class="dev-t sm"><tbody>';
-      p.ref.rows.forEach(function (r) {
-        h += '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>';
-      });
-      h += '</tbody></table></div>';
+    if (!p) {
+      /* 프리셋 없음 = 사용자 입력·매스 전달 — 케이카 오산 원문·장부원가(463.7억)를 빌려오지 않는다 */
+      h += '<div class="vs-src"><strong>데이터 출처</strong><p>' +
+        '사용자 입력(개략 가설계 전달 또는 직접 입력) 기준입니다. 사업지 면적·용적률·기부채납률·분양가·공사비는 실제 자료로 보정하세요.' +
+        '</p></div>';
+    } else {
+      if (p.src) h += '<div class="vs-src"><strong>데이터 출처</strong><p>' + esc(p.src) + '</p></div>';
+      if (p.memo) h += '<div class="vs-memo"><strong>2026-11-23 내부 검토치 (대조용)</strong><p>' + esc(p.memo) + '</p></div>';
+      if (p.verify) h += '<div class="vs-verify"><strong>검증 노트</strong><p>' + esc(p.verify) + '</p></div>';
+      if (p.notes) {
+        h += '<ul class="vs-list">';
+        p.notes.forEach(function (n) {
+          var cls = /\[가정/.test(n) ? 'assume' : 'doc';
+          h += '<li class="' + cls + '"><span class="vs-badge">' + (cls === 'doc' ? '원문' : '가정') + '</span>' + esc(n) + '</li>';
+        });
+        h += '</ul>';
+      }
+      if (p.ref) {
+        h += '<div class="dev-ref"><strong>' + esc(p.ref.title) + '</strong><table class="dev-t sm"><tbody>';
+        p.ref.rows.forEach(function (r) {
+          h += '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      }
     }
     h += '<p class="vs-foot">※ RLV는 분양수입에서 공사비·제비용·시행마진을 뺀 잔여지가로, 토지 취득세·등기비·PF 수수료 세부, 공사비 에스컬레이션, 분양 리스크(미분양)는 반영하지 않은 단순 모델입니다. 실제 입찰가 판단 전 설계·시공사 견적과 분양 검증 필요.</p>';
     return h;
@@ -1078,9 +1117,12 @@
     h += '<section class="val-block"><h3>RLV 산출 내역 <span>(단위: 억원)</span></h3><div id="valCalc">' + devCalcHTML(d) + '</div></section>';
     h += '<section class="val-block"><h3>제2종(220%) vs 제3종(280%) <span>(현재 조건 기준)</span></h3><div id="valCmp">' + devCompareHTML(d) + '</div></section>';
     h += '<section class="val-block"><div class="val-block-head"><h3>① 분양가 × 기부채납률 → RLV</h3>' +
-      '<span class="seg-mini" data-dev-note>억원 · 초록 ≥ 장부 ' + nEok(d.book) + '억</span></div>' +
+      '<span class="seg-mini" data-dev-note>억원 · ' + (d.hasBook ? '초록 ≥ 장부 ' + nEok(d.book) + '억' : '장부 비교 미입력 · 색상 없음') + '</span></div>' +
       '<div id="valM1">' + devMatrix1(d) + '</div>' +
-      '<p class="mt-hint">행 = 평당 분양가(1,450~1,850만), 열 = 기부채납률(15·17·19·21·23·25%). 민녹색 = 장부원가 이상, 진녹색 = 장부원가 120% 이상, 주황 = 장부원가 90~100%.</p></section>';
+      '<p class="mt-hint">행 = 평당 분양가(1,450~1,850만), 열 = 기부채납률(15·17·19·21·23·25%). ' +
+      (d.hasBook
+        ? '민녹색 = 장부원가 이상, 진녹색 = 장부원가 120% 이상, 주황 = 장부원가 90~100%.'
+        : '기준 토지가액을 입력하면 장부원가 대비 색상(민녹색·주황)이 표시됩니다.') + '</p></section>';
     h += '<section class="val-block"><h3>② 용적률 × 직접공사비 → RLV <span>(억원)</span></h3>' +
       '<div id="valM2">' + devMatrix2(d) + '</div>' +
       '<p class="mt-hint">행 = 상한 용적률(200~280%), 열 = 직접공사비(630~730만 원/평, 지하 포함 연면적 기준).</p></section>';
@@ -1254,6 +1296,7 @@
     var cmp = $('#valCmp'); if (cmp) cmp.innerHTML = devCompareHTML(d);
     var m1 = $('#valM1'); if (m1) m1.innerHTML = devMatrix1(d);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = devMatrix2(d);
+    var note = $('#devBookNote'); if (note) note.textContent = devBookNote();
     var tag = $('#valCalcTag');
     if (tag) {
       var p = presetById(S.presetId);
@@ -1719,15 +1762,23 @@
 
     /* 공동주택 개발형(RLV) — 토지·개발부지 */
     if (eng === 'dev_res') {
-      var ar = assetAreaPy(a);
-      S.presetId = '';
-      var base = clone(DEV_DEFAULTS);
+      /* 이 물건에 원문 수지 프리셋(케이카 오산)이 있으면 그 기준을 그대로 쓴다 */
+      var dp = null;
+      for (var di = 0; di < PRESETS.length; di++) {
+        if (PRESETS[di].mode === 'dev_res' && PRESETS[di].asset_ids && PRESETS[di].asset_ids.indexOf(a.id) >= 0) { dp = PRESETS[di]; break; }
+      }
+      S.presetId = dp ? dp.id : '';
+      var base = dp ? clone(dp.inp) : clone(DEV_DEFAULTS);
       base.mode = 'dev_res';
-      base.name = a.name || '개발부지';
+      base.name = a.name || base.name || '개발부지';
       base.asset_id = a.id;
-      if (ar) base.area_py = Math.round(ar);
-      var pe = assetPriceEok(a);
-      if (pe) base.book_eok = pe;
+      if (!dp) {
+        var ar = assetAreaPy(a);
+        if (ar) base.area_py = Math.round(ar);
+        /* 가격 미상 물건에 케이카 오산 장부원가(463.7억)가 붙지 않도록 0 = 미입력으로 둔다 */
+        var pe = assetPriceEok(a);
+        base.book_eok = pe > 0 ? pe : 0;
+      }
       S.inp = normalizeInp(base);
       pushRecent(a, 'dev_res');
       showView();

@@ -1315,7 +1315,9 @@
       model_not_found: '이미지 모델명을 쓸 수 없습니다',
       no_server: '서버 주소(SYNC_URL)가 없습니다',
       quota_exceeded: '오늘 이미지 생성 한도를 넘었습니다',
-      forbidden: '이 계정에는 AI 권한이 없습니다'
+      forbidden: '이 계정에는 AI 권한이 없습니다',
+      unknown_action: '서버에 AI 프록시가 아직 없습니다(AiProxy v17 배포 전)',
+      unauthorized: '접속 세션이 만료되었습니다'
     }[code] || '이미지 생성 실패';
     var pr = imagePromptFull(d, view === 'eye' ? 'eye' : 'aerial');
     out.innerHTML = [

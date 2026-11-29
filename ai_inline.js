@@ -135,11 +135,19 @@
     });
   }
 
+  /** 서버 응답 정규화 — 구버전 서버는 `{ok:false, error:'unknown_action'}` 처럼 code 없이 옵니다 */
+  function normalize(j) {
+    if (!j) return { ok: false, code: 'bad_response', message: '서버 응답을 읽지 못했습니다.' };
+    if (!j.ok && !j.code && j.error) j.code = String(j.error);
+    return j;
+  }
+
   /** 서버 AI 연결 상태 — 30초 캐시 */
   function status() {
     var fresh = S.status && (Date.now() - S.statusAt < 30000);
     if (fresh) return Promise.resolve(S.status);
     return post({ action: 'ai_status' }).then(function (j) {
+      j = normalize(j);
       S.status = j && j.ok ? j : { ok: false, code: (j && j.code) || 'error', message: (j && j.message) || '' };
       S.statusAt = Date.now();
       return S.status;
@@ -173,7 +181,7 @@
       scope: opt.scope || 'detail',
       asset_id: opt.assetId || ''
     }).then(function (j) {
-      return j || { ok: false, code: 'bad_response', message: '빈 응답' };
+      return normalize(j);
     }).catch(function (e) {
       return { ok: false, code: e.code || 'error', message: e.message || String(e) };
     });
@@ -181,7 +189,7 @@
 
   /** 조감도/투시도 이미지 생성 — 실패 시 {ok:false,...} */
   function renderMass(payload) {
-    return post(Object.assign({ action: 'ai_render_mass' }, payload || {})).catch(function (e) {
+    return post(Object.assign({ action: 'ai_render_mass' }, payload || {})).then(normalize).catch(function (e) {
       return { ok: false, code: e.code || 'error', message: e.message || String(e) };
     });
   }
@@ -426,9 +434,12 @@
     status().then(function (st) {
       if (!st || st.ok === false) {
         var code = st && st.code;
-        el.textContent = (code === 'no_server' || code === 'network') ? '서버 미배포' : (code === 'no_api_key' ? '키 미등록' : '연결 불가');
+        var notYet = (code === 'no_server' || code === 'network' || code === 'unknown_action');
+        el.textContent = notYet ? '서버 미배포'
+          : (code === 'no_api_key' ? '키 미등록'
+          : ((code === 'unauthorized' || code === 'forbidden') ? '권한 없음' : '연결 불가'));
         el.className = 'aii-status off';
-        el.title = (st && st.message) || '';
+        el.title = (st && st.message) || (notYet ? 'Apps Script 에 AiProxy.gs 를 추가하고 v17 로 배포하면 켜집니다(프롬프트 복사 폴백은 그대로 사용 가능).' : '');
         return;
       }
       var t = st.text || {};
@@ -522,19 +533,33 @@
     upstream_error: 'AI 서버 오류',
     network: '서버에 닿지 못했습니다',
     aborted: '요청을 취소했습니다',
-    bad_request: '요청 형식 오류'
+    bad_request: '요청 형식 오류',
+    unknown_action: '서버에 AI 프록시가 아직 없습니다',
+    unauthorized: '접속 세션이 만료되었습니다',
+    readonly: '이 계정에는 AI 권한이 없습니다'
+  };
+
+  /* 구버전 서버(라우팅 미배포)에서 특히 도움이 되는 안내 */
+  var FAIL_HINT = {
+    unknown_action: 'Apps Script 에 AiProxy.gs 를 추가하고 Code.gs 라우팅 4줄을 넣은 뒤 새 버전(v17)으로 배포하면 이 창에서 바로 분석됩니다. 지금은 아래 [프롬프트 복사] → Gemini·Claude 로 그대로 진행할 수 있습니다.',
+    readonly: '관리자·내부 계정으로 접속하거나 관리자에게 AI 범위(valuation·map) 부여를 요청하세요.',
+    unauthorized: '접속코드로 다시 로그인한 뒤 시도해 주세요.'
   };
 
   function renderFailure(j) {
     var res = $('#aiiResult'), meta = $('#aiiMeta');
     var code = j.code || 'error';
     var label = FAIL_LABEL[code] || 'AI 호출 실패';
+    var hint = j.hint || FAIL_HINT[code] || '';
+    var body = j.message || (code === 'unknown_action'
+      ? '서버(Apps Script)가 이 요청을 모릅니다 — AI 프록시가 아직 배포되지 않았습니다.'
+      : '잠시 후 다시 시도해 주세요.');
     meta.innerHTML = '<span class="aii-chip off">' + esc(label) + '</span>' + (code ? '<span class="aii-chip">' + esc(code) + '</span>' : '');
     res.innerHTML = [
       '<div class="aii-fail">',
       '  <div class="aii-fail-h">⚠️ ' + esc(label) + '</div>',
-      '  <div class="aii-fail-b">' + esc(j.message || '잠시 후 다시 시도해 주세요.') + '</div>',
-      j.hint ? '  <div class="aii-fail-hint">' + esc(j.hint) + '</div>' : '',
+      '  <div class="aii-fail-b">' + esc(body) + '</div>',
+      hint ? '  <div class="aii-fail-hint">' + esc(hint) + '</div>' : '',
       '  <div class="aii-fail-acts">',
       '    <button type="button" class="aii-btn main" data-fb="copy">프롬프트 복사</button>',
       '    <button type="button" class="aii-btn" data-fb="gemini">Gemini 새 창</button>',

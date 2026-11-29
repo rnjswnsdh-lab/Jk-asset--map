@@ -266,12 +266,15 @@
       host = ensureTrackHost();
       if (!host) return;
     }
-    if (!host.querySelector('.ar-track') || host.getAttribute('data-ar-cur') !== getTrack()) {
-      host.innerHTML = trackToggleHTML();
-      host.setAttribute('data-ar-cur', getTrack());
-    } else {
-      host.innerHTML = trackToggleHTML();
-    }
+    /* 트랙·건수가 그대로면 다시 그리지 않습니다. (1.2초 폴링마다 innerHTML 을 통째로 교체하면
+       버튼이 새 노드로 갈리면서 누르던 클릭이 빗나가고 DOM 변경도 계속 반복됩니다 — 2026-11-29) */
+    var cur = getTrack();
+    var c = trackCounts();
+    var sig = cur + '|' + (c.commercial || 0) + '|' + (c.residential || 0);
+    if (host.querySelector('.ar-track') && host.getAttribute('data-ar-sig') === sig) return;
+    host.innerHTML = trackToggleHTML();
+    host.setAttribute('data-ar-cur', cur);
+    host.setAttribute('data-ar-sig', sig);
   }
 
   /** 경·공매 칩 아래에 토글 자리를 만듭니다. (app.js 가 #dealTypeFilters 를 다시 그려도 유지) */

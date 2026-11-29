@@ -1106,6 +1106,17 @@
     return h;
   }
 
+  /** ① 민감도 범례·설명 — 장부원가 입력 여부에 따라 다시 그린다(입력 중 갱신용) */
+  function devMatrix1Legend(d) {
+    return '억원 · ' + (d.hasBook ? '초록 ≥ 장부 ' + nEok(d.book) + '억' : '장부 비교 미입력 · 색상 없음');
+  }
+  function devMatrix1Hint(d) {
+    return '행 = 평당 분양가(1,450~1,850만), 열 = 기부채납률(15·17·19·21·23·25%). ' +
+      (d.hasBook
+        ? '민녹색 = 장부원가 이상, 진녹색 = 장부원가 120% 이상, 주황 = 장부원가 90~100%.'
+        : '기준 토지가액을 입력하면 장부원가 대비 색상(민녹색·주황)이 표시됩니다.');
+  }
+
   function devBody() {
     var d = devCalc(S.inp);
     var h = '';
@@ -1117,12 +1128,9 @@
     h += '<section class="val-block"><h3>RLV 산출 내역 <span>(단위: 억원)</span></h3><div id="valCalc">' + devCalcHTML(d) + '</div></section>';
     h += '<section class="val-block"><h3>제2종(220%) vs 제3종(280%) <span>(현재 조건 기준)</span></h3><div id="valCmp">' + devCompareHTML(d) + '</div></section>';
     h += '<section class="val-block"><div class="val-block-head"><h3>① 분양가 × 기부채납률 → RLV</h3>' +
-      '<span class="seg-mini" data-dev-note>억원 · ' + (d.hasBook ? '초록 ≥ 장부 ' + nEok(d.book) + '억' : '장부 비교 미입력 · 색상 없음') + '</span></div>' +
+      '<span class="seg-mini" data-dev-note id="devMLegend">' + devMatrix1Legend(d) + '</span></div>' +
       '<div id="valM1">' + devMatrix1(d) + '</div>' +
-      '<p class="mt-hint">행 = 평당 분양가(1,450~1,850만), 열 = 기부채납률(15·17·19·21·23·25%). ' +
-      (d.hasBook
-        ? '민녹색 = 장부원가 이상, 진녹색 = 장부원가 120% 이상, 주황 = 장부원가 90~100%.'
-        : '기준 토지가액을 입력하면 장부원가 대비 색상(민녹색·주황)이 표시됩니다.') + '</p></section>';
+      '<p class="mt-hint" id="devM1Hint">' + devMatrix1Hint(d) + '</p></section>';
     h += '<section class="val-block"><h3>② 용적률 × 직접공사비 → RLV <span>(억원)</span></h3>' +
       '<div id="valM2">' + devMatrix2(d) + '</div>' +
       '<p class="mt-hint">행 = 상한 용적률(200~280%), 열 = 직접공사비(630~730만 원/평, 지하 포함 연면적 기준).</p></section>';
@@ -1297,6 +1305,8 @@
     var m1 = $('#valM1'); if (m1) m1.innerHTML = devMatrix1(d);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = devMatrix2(d);
     var note = $('#devBookNote'); if (note) note.textContent = devBookNote();
+    var lg = $('#devMLegend'); if (lg) lg.textContent = devMatrix1Legend(d);
+    var mh = $('#devM1Hint'); if (mh) mh.textContent = devMatrix1Hint(d);
     var tag = $('#valCalcTag');
     if (tag) {
       var p = presetById(S.presetId);

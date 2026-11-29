@@ -1936,7 +1936,12 @@
     var tabs = $$('.vt-btn');
     if (!tabs.length) return;
     tabs.forEach(function (b) {
-      b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-view');
+        /* 💼 투자자 Pool 탭은 마지막으로 보던 서브탭(SI/FI/물류·화주)을 그대로 열어 줍니다 */
+        if (v === 'pool') v = state.mode === 'fi' ? 'fi' : (state.mode === 'ship' ? 'ship' : 'pool');
+        showView(v);
+      });
     });
 
     /* 💼 투자자 Pool 서브탭 — SI / FI / 물류·화주 전환 (같은 탭 안에서 모드만 버꿈) */

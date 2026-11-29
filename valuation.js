@@ -931,7 +931,7 @@
   /** 기준 토지가액 안내 — 케이카 오산 프리셋에서만 463.7억의 원구성을 밝힌다 */
   function devBookNote() {
     var book = num(S.inp && S.inp.book_eok, 0);
-    if (S.presetId === 'kia-osan') return '장부원가 463.7억은 리츠 취득원가(토지 377.9 + 건물 85.9)입니다.';
+    if (S.presetId === 'kia-osan' && book > 0) return '장부원가 463.7억은 리츠 취득원가(토지 377.9 + 건물 85.9)입니다.';
     if (book > 0) return '기준 토지가액 ' + nEok(book) + '억을 기준으로 장부원가 대비 갭·회수율을 계산합니다.';
     return '기준 토지가액을 입력하면 갭·회수율이 계산됩니다(미입력 시 RLV만 산출).';
   }

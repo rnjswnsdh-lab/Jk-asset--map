@@ -20,6 +20,8 @@
   var TOKEN_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':token:v1';
   var NICK_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':qa:nick:v1';
   var TYPE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':qa:type:v1';
+  /* 서버가 Q&A(Comments.gs) 를 아는지 확인한 결과를 세션에 기억 — 지원 확인('1')만 캐시합니다 */
+  var CAP_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':qa:cap:v1';
 
   /* 면책 문구 — 서버(meta.disclaimer)가 있으면 그것을 우선 사용합니다 */
   var DISCLAIMER = '본 플랫폼의 모든 데이터, AI 분석·답변, 대출·수익률 정보는 단순 참고용이며 정확성이나 투자 결과를 보장하지 않습니다. 실제 거래·투자는 공적 장부와 전문가 검증을 거쳐 본인 책임하에 결정해야 합니다.';
@@ -53,7 +55,9 @@
     notice: '',
     noticeKind: '',
     noticePrompt: '',
-    lastFocus: ''
+    lastFocus: '',
+    supported: null,   /* null=미확인 · true=서버 v20 이상 · false=미지원(구 서버) */
+    probeP: null
   };
 
   /* ───────────────────────────── 유틸 ───────────────────────────── */
@@ -409,6 +413,7 @@
   function load(force) {
     var assetId = S.assetId;
     if (!assetId) return Promise.resolve();
+    if (S.supported !== true) { paintPending(); return Promise.resolve(); }
     var seq = ++S.seq;
     S.loading = true; S.error = '';
     paintList();
@@ -418,6 +423,13 @@
       if (!j || !j.ok) {
         S.data = null;
         S.error = errMsg(j);
+      } else if (!('comments' in j)) {
+        /* 구 서버(v20 이전): 'type=comments' 를 모르면 자산 목록 전체(수 MB)를 돌려줍니다.
+           같은 큰 응답을 다시 받지 않도록 미지원으로 표시하고 안내만 합니다. */
+        S.supported = false;
+        S.data = null;
+        paintPending();
+        return;
       } else {
         S.data = j;
         if (j.meta && j.meta.disclaimer) DISCLAIMER = j.meta.disclaimer;
@@ -428,6 +440,58 @@
       if (seq !== S.seq) return;
       S.loading = false; S.data = null; S.error = errMsg(null, e);
       paintList();
+    });
+  }
+
+  /* ── 서버 지원 확인 — 'type=ai_status'(수백 바이트)로 Comments.gs 유무를 봅니다 ──
+     구 서버에 'type=comments' 를 직접 보내면 자산 목록(현재 12.9MB·7초)이 돌아오므로,
+     v20 배포 전에는 큰 요청을 아예 보내지 않습니다. */
+  function probe() {
+    if (S.probeP) return S.probeP;
+    S.probeP = apiGet('type=ai_status').then(function (j) {
+      var ok = !!(j && j.ok && j.comment_qa === true);
+      S.supported = ok;
+      if (ok) { try { sessionStorage.setItem(CAP_KEY, '1'); } catch (e) { /* noop */ } }
+      return ok;
+    }).catch(function () {
+      S.supported = false;
+      return false;
+    });
+    return S.probeP;
+  }
+
+  /** v20 이전 안내 — 입력 폼은 숨기고 '준비 중' 블록만 보여 줍니다 */
+  function paintPending() {
+    var box = $('[data-qa-list]', section());
+    if (box) {
+      box.innerHTML = '<div class="qa-empty qa-pending">💬 <b>Q&A 서버 준비 중</b> — 댓글·AI 답변은 Apps Script <b>v20</b> 배포 후 자동으로 열립니다.<br>' +
+        '<span class="qa-muted">배포하신 뒤 <b>다시 확인</b>을 눌러 주세요. (사이트의 다른 기능은 그대로 동작합니다)</span>' +
+        '<div><button type="button" class="qa-btn ghost" data-qa-act="retry">다시 확인</button></div></div>';
+    }
+    var f = $('form[data-qa-form="root"]', section());
+    if (f) f.classList.add('hidden');
+    var hint = $('[data-qa-hint]', section());
+    if (hint) hint.innerHTML = '';
+    var cnt = $('[data-qa-count]', section());
+    if (cnt) cnt.textContent = '0';
+  }
+
+  /** 지원 여부를 확인한 뒤 준비되면 목록을 불러옵니다 */
+  function ensureSupport() {
+    if (S.supported === true) {
+      var f0 = $('form[data-qa-form="root"]', section());
+      if (f0) f0.classList.remove('hidden');
+      load(true);
+      return;
+    }
+    if (S.supported === false) { paintPending(); return; }
+    paintPending();
+    probe().then(function (ok) {
+      if (!section()) return;
+      if (!ok) { paintPending(); return; }
+      var f = $('form[data-qa-form="root"]', section());
+      if (f) f.classList.remove('hidden');
+      if (S.assetId) load(true);
     });
   }
 
@@ -444,6 +508,7 @@
 
   function submitForm(form) {
     if (S.busy) return;
+    if (S.supported !== true) { setNotice('Q&A 서버 준비 중입니다 — Apps Script v20 배포 후 등록할 수 있습니다.', 'warn'); return; }
     var mode = form.getAttribute('data-qa-form');
     var parent = form.getAttribute('data-parent') || '';
     var v = readForm(form);
@@ -574,7 +639,8 @@
       if (!btn || !root.contains(btn)) return;
       var act = btn.getAttribute('data-qa-act');
       var id = btn.getAttribute('data-id') || '';
-      if (act === 'refresh') { e.preventDefault(); load(true); return; }
+      if (act === 'refresh') { e.preventDefault(); if (S.supported === true) load(true); else { S.probeP = null; S.supported = null; ensureSupport(); } return; }
+      if (act === 'retry') { e.preventDefault(); S.probeP = null; S.supported = null; ensureSupport(); return; }
       if (act === 'reply') {
         e.preventDefault();
         S.replyTo = (S.replyTo === id) ? '' : id;
@@ -678,10 +744,12 @@
     if (!root) return;
     bind(root);
     paintNotice();
-    load(true);
+    if (S.supported === true) load(true);
+    else ensureSupport();
   }
 
   function start() {
+    try { if (sessionStorage.getItem(CAP_KEY) === '1') S.supported = true; } catch (e) { /* noop */ }
     if (window.MutationObserver) {
       var mo = new MutationObserver(function () {
         if (start._t) return;

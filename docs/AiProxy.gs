@@ -250,6 +250,8 @@ function aiStatus_(who) {
     model: { gemini: aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'),
              anthropic: aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
+    /* 💬 물건 Q&A(Comments.gs) 사용 가능 여부 — 프런트가 'type=ai_status' 만으로 판단합니다 */
+    comment_qa: (typeof commentsGet_ === 'function'),
     version: 'aiproxy-2026-11-30-v19c' };
 }
 

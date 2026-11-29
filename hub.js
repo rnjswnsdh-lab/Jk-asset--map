@@ -1581,7 +1581,7 @@
       (isAdmin() ? ' <b>관리자</b> 권한에서는 업체명·요청자 원문이 보입니다.' : ' 업체명은 <b>🔒 블라인드</b>, TR 요청자·연락처는 <b>🔒 비공개</b>로 표시됩니다.') + '</p></div>' +
       '<button type="button" class="tr-x" data-hub="close" aria-label="닫기">×</button></div>' +
       '<div class="hub-axcards" id="hubAxisCards" role="group" aria-label="고객 · 자산 축"></div>' +
-      '<div class="hub-axinv hidden" id="hubAucInv"></div>' +
+      '<div class="hub-axinv-wrap hidden" id="hubAucInv"></div>' +
       '<div class="hub-list-tools"><div id="hubListChips" class="hub-fchips"></div>' +
       '<input id="hubListQ" type="search" data-enter="search" placeholder="물건 · 회사 · 담당 · 연락처 검색" autocomplete="off">' +
       '<span id="hubListCount" class="hub-count">불러오는 중…</span>' +

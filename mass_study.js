@@ -59,12 +59,12 @@
       n: '호텔', icon: '🏨', eff: 62, fh: 3.6, tr: 0.70, sector: 'hotel',
       prog: [{ use: 'lobby', floors: 1, label: '1층 로비·F&B' }, { use: 'retail', floors: 1, label: '2층 연회·부대' }],
       pkey: 'hotel',
-      note: '1~2층 공용부, 상부 객실. 객실 1실당 50㎡(전용 33㎡+부대) 가정.'
+      note: '1~2층 공용부, 상부 객실. 성급 프리셋의 객실 전용면적·객실부 비율로 객실 수를 산출합니다.'
     },
     logistics: {
       n: '물류센터', icon: '🚚', eff: 92, fh: 10.0, tr: 1.0, sector: 'logistics',
       prog: [], pkey: 'logistics',
-      note: '전면 매스(저층부 없음). 층고 10m 클리어하이트, 창고 효율 92% 가정.'
+      note: '전면 매스(저층부 없음). 유효고 10m·바닥하중 2.0t/㎡ 기준. 지상 2층 이상이면 차량 램프·도크를 함께 산출합니다.'
     },
     mixed: {
       n: '주거복합', icon: '🏙️', eff: 68, fh: 3.0, tr: 0.55, sector: 'living',
@@ -82,6 +82,27 @@
       prog: [], pkey: 'dc',
       note: '전면 매스. 전기·기계실 포함 효율 85%, 층고 7.5m 가정.'
     }
+  };
+
+  /* ─────────────────── 2-b. 호텔 성급 프리셋 (객실 수 산출) ───────────────────
+     객실 전용면적·객실부 비율은 국내 호텔 개발·설계 실무에서 쓰는 통상 범위입니다.
+     (3성 비즈니스 26~30㎡ / 4성 33~38㎡ / 5성 42~50㎡,
+      지상 연면적 중 객실부 — 객실+객실 복도·코어 — 비중 3성 64~70%·4성 63~70%·5성 58~64%)
+     개별 사업은 브랜드(메리어트·힐튼·롯데 등)의 객실 최소 전용면적·부대시설 기준을
+     우선 적용해야 하므로, 성급 선택 후 값을 직접 고칠 수 있게 했습니다. */
+  var HOTEL = {
+    g3: { k: '3', n: '3성 비즈니스', roomM2: 28, block: 66, fb: 7, banquet: 5, lobby: 7, roomEff: 71 },
+    g4: { k: '4', n: '4성', roomM2: 35, block: 66, fb: 10, banquet: 8, lobby: 6, roomEff: 70 },
+    g5: { k: '5', n: '5성 럭셔리', roomM2: 46, block: 60, fb: 12, banquet: 12, lobby: 6, roomEff: 68 }
+  };
+
+  /* ─────────────────── 2-c. 물류센터 실무 지표 기본값 ───────────────────
+     램프 경사 1:8~1:12(12% 이내, 통상 10%), 유효폭 7.5m(2차선)+여유 1.5m,
+     도크 피치 3.5~4.0m, 접안장 깊이 30~35m(회차 포함), 유효고 10~13m,
+     바닥하중 1.5~2.5t/㎡. 아래 기본값은 이 범위의 중앙값입니다. */
+  var LOGI = {
+    rampW: 7.5, rampShoulder: 1.5, slope: 10, dockPitch: 3.8, apronD: 32,
+    dockPerDay: 15, m2PerTruck: 150, clearH: 10, floorLoad: 2.0, usablePerim: 0.45
   };
 
   /* ─────────────────────── 3. 법정 주차대수 기준 (검증된 표) ───────────────────────
@@ -110,7 +131,14 @@
   var DEFAULTS = {
     siteM2: 5000, unit: 'm2', zone: 'gen_com', bcr: 60, far: 600, use: 'office',
     basement: 3, eff: 65, fh: 4.0, tr: 0.62, donation: 0, parkRegime: 'seoul',
-    avgUnitM2: 84, aspect: 1.35, view: 'iso'
+    avgUnitM2: 84, aspect: 1.0, view: 'iso',
+    siteW: 0, siteD: 0,                       /* 대지 가로·세로(m). 0이면 면적·비율로 계산 */
+    hotelGrade: '4', roomM2: 0, roomBlockPct: 0,   /* 0 = 성급 프리셋 값 */
+    plateMode: 'auto', plateW: 0, plateD: 0, plateM2: 0, corePct: 0, corePos: 'center', facadeM: 0,
+    clearH: LOGI.clearH, floorLoad: LOGI.floorLoad, rampSlope: LOGI.slope, rampW: LOGI.rampW,
+    dockPitch: LOGI.dockPitch, apronD: LOGI.apronD, dockPerDay: LOGI.dockPerDay, m2PerTruck: LOGI.m2PerTruck,
+    unitPreset: '84',
+    roof: 'flat', renderMode: 'remodel', styles: ['keep'], styleNote: ''
   };
 
   var S = {
@@ -125,7 +153,16 @@
     lastImg: null,
     mounts: false,
     floorList: null,
-    calc: null
+    calc: null,
+    planImg: '',
+    planName: '',
+    assetAreaM2: 0,
+    massShot: '',
+    outlinePts: [],
+    outline: null,
+    outlineOpen: false,
+    bldgMsg: '',
+    bldgForm: false
   };
 
   /* ─────────────────────────── util ─────────────────────────── */
@@ -209,6 +246,16 @@
     var u = useOf(i.use);
 
     var siteM2 = Math.max(1, num(i.siteM2, DEFAULTS.siteM2));
+    /* 대지 형상 — 가로(m)·세로(m)를 받았으면 그 곱이 대지면적이고, 없으면 면적과 종횡비로 역산합니다.
+       정방형 대지(예: 1,000㎡ = 31.6×31.6m)가 넓적한 판으로 그려지지 않도록
+       이 비율을 3D 매스·단면·배치도·조감도 캡처에 그대로 씁니다. */
+    var siteW = num(i.siteW, 0), siteD = num(i.siteD, 0);
+    var dimsGiven = (siteW > 0 && siteD > 0);
+    if (!dimsGiven) {
+      var asp0 = clamp(num(i.aspect, 1.0), 0.2, 5);
+      siteW = Math.sqrt(siteM2 / asp0); siteD = asp0 * siteW;
+    }
+    var aspect = clamp(siteD / Math.max(0.01, siteW), 0.2, 5);
     var bcr = clamp(num(i.bcr, z.bcr || DEFAULTS.bcr), 1, 100);
     var far = clamp(num(i.far, z.far || DEFAULTS.far), 1, 2500);
     var basement = clamp(Math.round(num(i.basement, 3)), 0, 8);
@@ -216,7 +263,6 @@
     var fh = clamp(num(i.fh, u.fh), 2.4, 15);
     var tr = clamp(num(i.tr, u.tr), 0.2, 1);
     var donation = clamp(num(i.donation, 0), 0, 60);
-    var aspect = clamp(num(i.aspect, 1.35), 0.4, 3);
 
     /* 대지·건축면적 */
     var sitePy = siteM2 / PY;
@@ -237,16 +283,124 @@
     var aboveFloorsExact = podiumFloors + towerFloorsExact;
     var aboveFloors = Math.max(1, Math.ceil(aboveFloorsExact - 1e-6));
 
+    /* 매스 기하(3D·배치도용) — 대지 종횡비를 그대로 유지한 채 건축면적만큼 축소합니다 */
+    var fpScale = Math.sqrt(clamp(buildM2 / (siteW * siteD), 0.01, 1));
+    var bW = siteW * fpScale, bD = siteD * fpScale;
+    var trScale = Math.sqrt(tr);
+    var tW = bW * trScale, tD = bD * trScale;
+
     /* 전용면적 */
     var effArea = aboveGfa * eff / 100;
     var podEff = podiumArea * Math.min(100, eff + 12) / 100;   /* 저층부는 코어 부담이 작음 */
     var towerEff = Math.max(0, effArea - podEff);
 
-    /* 세대수·객실수 */
+    /* ── 세대수·객실수·용도별 계획 지표 ──
+       산출 근거를 두 가지로 나뒀습니다.
+       ① 도면 실측(drawn): 기준층 평면 치수·코어 비율·채광 외피 길이를 넣으면
+          객실 모듈을 실제 형상 위에 놓고 층당 객실 수를 센다.
+       ② 표준면적 추정(est): 평면 자료가 없을 때 연면적을 표준 1실·1세대 면적으로 나눈다.
+       두 결과를 나란히 보여 주고, 화면에는 항상 어느 근거인지 배지로 표시합니다. */
+    var towerFloorsInt = Math.max(0, Math.ceil(towerFloorsExact - 1e-6));
     var avgUnit = clamp(num(i.avgUnitM2, 84), 20, 300);
     var units = 0, rooms = 0;
-    if (i.use === 'mixed') units = towerEff / avgUnit;
-    if (i.use === 'hotel') rooms = towerEff / 50;              /* 객실 1실당 50㎡ 가정 */
+    var hotel = null, logi = null, officeM = null, retailM = null, mixed = null;
+
+    if (i.use === 'hotel') {
+      var hg = HOTEL['g' + String(i.hotelGrade || '4')] || HOTEL.g4;
+      var roomM2 = clamp(num(i.roomM2, 0) || hg.roomM2, 18, 120);
+      var roomGross = roomM2 / (hg.roomEff / 100);         /* 객실 1실당 소요 연면적(복도·코어 포함) */
+      var blockPct = clamp(num(i.roomBlockPct, 0) || hg.block, 40, 88);
+      var roomBlockM2 = aboveGfa * blockPct / 100;
+      var plateMode = (i.plateMode === 'drawn');
+      var corePct = clamp(num(i.corePct, 100 - eff), 5, 45);
+      var plateM2 = num(i.plateM2, 0), plateW = num(i.plateW, 0), plateD = num(i.plateD, 0);
+      if (!plateM2) plateM2 = (plateW > 0 && plateD > 0) ? plateW * plateD : towerFootprint;
+      if (!(plateW > 0 && plateD > 0)) {
+        plateD = Math.sqrt(plateM2 / aspect); plateW = plateM2 / plateD;
+      }
+      var facadeM = num(i.facadeM, 0);
+      if (!(facadeM > 0)) facadeM = 2 * (plateW + plateD) * 0.9;  /* 4면 중 90%를 채광 외피로 */
+      var corridorW = 1.6;                                /* 객실 복도 유효폭 1.5~1.8m */
+      var roomDepth = clamp((plateD - corridorW) / 2, 5.5, 9.0);   /* 한쪽 객실 깊이 */
+      var bayW = clamp(roomM2 / roomDepth, 2.8, 6.0);             /* 객실 1모듈 폭 */
+      var facadeCap = Math.floor(facadeM / bayW);
+      var areaCap = Math.floor(plateM2 * (1 - corePct / 100) / roomGross);
+      var roomsPerFloor = Math.max(1, Math.min(facadeCap, areaCap));
+      var roomsByArea = Math.floor(roomBlockM2 / roomGross);
+      var roomsByFloors = roomsPerFloor * towerFloorsInt;
+      rooms = Math.max(0, Math.min(roomsByArea, roomsByFloors));
+      var fbM2 = aboveGfa * hg.fb / 100, banM2 = aboveGfa * hg.banquet / 100, lobM2 = aboveGfa * hg.lobby / 100;
+      var bohM2 = Math.max(0, aboveGfa - roomBlockM2 - fbM2 - banM2 - lobM2);
+      hotel = {
+        grade: hg, roomM2: roomM2, roomGross: roomGross, blockPct: blockPct, roomBlockM2: roomBlockM2,
+        plateMode: plateMode, plateM2: plateM2, plateW: plateW, plateD: plateD,
+        corePct: corePct, corePos: i.corePos || 'center', facadeM: facadeM,
+        corridorW: corridorW, roomDepth: roomDepth, bayW: bayW,
+        facadeCap: facadeCap, areaCap: areaCap, roomsPerFloor: roomsPerFloor,
+        roomsByArea: roomsByArea, roomsByFloors: roomsByFloors, stdFloors: towerFloorsInt,
+        fbM2: fbM2, banM2: banM2, lobM2: lobM2, bohM2: bohM2,
+        basis: plateMode ? 'drawn' : 'est'
+      };
+    }
+
+    if (i.use === 'logistics') {
+      var clearH = clamp(num(i.clearH, LOGI.clearH), 6, 16);
+      var loadT = clamp(num(i.floorLoad, LOGI.floorLoad), 1, 5);
+      var floorsAbove = Math.max(1, towerFloorsInt);
+      var rampNeeded = floorsAbove >= 2;
+      var slopePct = clamp(num(i.rampSlope, LOGI.slope), 8, 12);
+      var rampLen = Math.ceil(fh * 100 / slopePct);          /* 층고 10m · 10% ≈ 100m */
+      var rampW = clamp(num(i.rampW, LOGI.rampW), 6, 12) + LOGI.rampShoulder;
+      var rampLevels = Math.max(0, floorsAbove - 1);
+      var rampArea = rampNeeded ? rampLen * rampW * Math.max(1, rampLevels) : 0;
+      var dockPitch = clamp(num(i.dockPitch, LOGI.dockPitch), 3.5, 4.0);
+      var apronD = clamp(num(i.apronD, LOGI.apronD), 30, 35);
+      var perim = 2 * (bW + bD);
+      var usablePerim = perim * LOGI.usablePerim;
+      var docksByPerim = Math.floor(usablePerim / dockPitch);
+      var trucksPerDay = Math.round(buildM2 * floorsAbove / clamp(num(i.m2PerTruck, LOGI.m2PerTruck), 60, 600));
+      var dockPerDay = clamp(num(i.dockPerDay, LOGI.dockPerDay), 6, 40);
+      var docksByFlow = Math.ceil(trucksPerDay / dockPerDay);
+      var docks = Math.max(1, Math.min(docksByFlow, Math.max(1, docksByPerim)));
+      var rampType = !rampNeeded ? '불필요(1층)' :
+        ((rampLen > Math.max(siteW, siteD) * 0.8 || floorsAbove >= 4) ? '나선형 램프' :
+          (floorsAbove === 2 ? '외부 직선 경사로' : '외부 경사로 + 내부 램프'));
+      logi = {
+        clearH: clearH, floorLoad: loadT, floors: floorsAbove, rampNeeded: rampNeeded,
+        slopePct: slopePct, rampLen: rampLen, rampW: rampW, rampLevels: rampLevels, rampArea: rampArea,
+        rampType: rampType, rampShare: rampArea / Math.max(1, siteM2),
+        dockPitch: dockPitch, apronD: apronD, docks: docks, docksByPerim: docksByPerim,
+        docksByFlow: docksByFlow, trucksPerDay: trucksPerDay, dockPerDay: dockPerDay,
+        apronM2: docks * dockPitch * apronD, perimeter: perim, usablePerim: usablePerim,
+        perimLimited: docksByFlow > docksByPerim,
+        basis: dimsGiven ? 'drawn' : 'est'
+      };
+    }
+
+    if (i.use === 'office') {
+      officeM = {
+        corePct: 100 - eff, coreM2: towerFootprint * (100 - eff) / 100,
+        leasableFloor: towerFootprint * eff / 100,
+        personsPerFloor: Math.floor(towerFootprint * eff / 100 / 12),
+        leasableTotal: aboveGfa * eff / 100, basis: dimsGiven ? 'drawn' : 'est'
+      };
+    }
+    if (i.use === 'mixed') {
+      var supplyPerUnit = avgUnit / 0.68;                  /* 전용 84㎡ → 공급 약 123㎡ */
+      units = towerArea / supplyPerUnit;
+      mixed = {
+        unitM2: avgUnit, supplyPerUnit: supplyPerUnit,
+        coeff: (avgUnit < 60 ? 0.8 : (avgUnit < 85 ? 1.0 : 1.2)),
+        basis: 'est'
+      };
+    }
+    if (i.use === 'retail') {
+      retailM = {
+        oneF: buildM2, leasable1F: buildM2 * eff / 100,
+        storesPerFloor: Math.max(1, Math.floor(buildM2 * eff / 100 / 150)),
+        leasableTotal: aboveGfa * eff / 100, basis: dimsGiven ? 'drawn' : 'est'
+      };
+    }
 
     /* 법정 주차 — 시설면적(지상 바닥면적 합계) 기준 */
     var parkReg = PARK[i.parkRegime] ? i.parkRegime : 'seoul';
@@ -263,7 +417,7 @@
     var parkSlots = 0;
     if (i.use === 'mixed') {
       var sRetail = slotsFor(podiumArea, 'retail');
-      var coeff = avgUnit <= 30 ? 0.5 : (avgUnit <= 60 ? 0.8 : 1.0);
+      var coeff = (mixed && mixed.coeff) || 1.0;
       var sRes = units * coeff;
       parkDetail.push({ k: '상업(저층)', slots: sRetail, basis: '판매시설 ' + (perTable.retail || '-') + '㎡당 1대' });
       parkDetail.push({ k: '주거(상부)', slots: sRes, basis: '세대당 ' + coeff + '대(전용 ' + n0(avgUnit) + '㎡)' });
@@ -292,30 +446,25 @@
         levels.push({ label: fl + 'F', use: p.use, areaM2: buildM2, y0: (fl - 1) * fh, y1: fl * fh, note: p.label || '' });
       }
     });
-    var towerFloorsInt = Math.max(0, Math.ceil(towerFloorsExact - 1e-6));
-    for (var t = 0; t < towerFloorsInt; t++) {
+    var towerFloorsInt2 = towerFloorsInt;
+    for (var t = 0; t < towerFloorsInt2; t++) {
       fl++;
-      levels.push({ label: fl + 'F', use: i.use, areaM2: towerFootprint, y0: (fl - 1) * fh, y1: fl * fh });
+      levels.push({ label: fl + 'F', use: i.use, areaM2: towerFootprint, y0: (fl - 1) * fh, y1: fl * fh,
+        note: (hotel ? hotel.roomsPerFloor + '실/층' : '') });
     }
     var heightM = aboveFloors * fh;
-
-    /* 매스 기하(3D용) */
-    var siteW = Math.sqrt(siteM2 / aspect);
-    var siteD = aspect * siteW;
-    var fpScale = Math.sqrt(clamp(buildM2 / siteM2, 0.01, 1));
-    var bW = siteW * fpScale, bD = siteD * fpScale;
-    var trScale = Math.sqrt(tr);
-    var tW = bW * trScale, tD = bD * trScale;
 
     return {
       inp: i, zone: z, use: u,
       siteM2: siteM2, sitePy: sitePy, netSiteM2: netSiteM2, donation: donation,
-      bcr: bcr, far: far, buildM2: buildM2, aboveGfa: aboveGfa, basementM2: basementM2,
+      bcr: bcr, far: far, tr: tr, buildM2: buildM2, aboveGfa: aboveGfa, basementM2: basementM2,
       totalGfa: totalGfa, eff: eff, effArea: effArea, towerEff: towerEff, podEff: podEff,
       podiumFloors: podiumFloors, podiumArea: podiumArea, towerFootprint: towerFootprint,
       towerArea: towerArea, towerFloorsExact: towerFloorsExact, aboveFloorsExact: aboveFloorsExact,
       aboveFloors: aboveFloors, basement: basement, fh: fh, heightM: heightM,
       units: units, rooms: rooms, avgUnit: avgUnit,
+      hotel: hotel, logi: logi, officeM: officeM, retailM: retailM, mixed: mixed,
+      siteW: siteW, siteD: siteD, dimsGiven: dimsGiven,
       parkRegime: parkReg, parkLabel: PARK[parkReg].label, parkNote: PARK[parkReg].note,
       parkSlots: parkSlots, parkM2: parkM2, parkFit: parkFit, parkDetail: parkDetail, baseCapM2: baseCapM2,
       levels: levels, bookEok: (S.asset && assetPriceEok(S.asset)) || 0,
@@ -368,11 +517,92 @@
     return el;
   }
 
+  /* ── 지도 외곽선 찍기 · 건축물대장(무료 공개데이터) ── */
+  function drawOutlineCanvas() {
+    var cv = $('#msOutline');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var W = cv.width, H = cv.height, g = 32;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f7fbff'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#e4edf7'; ctx.lineWidth = 1;
+    for (var x = g; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = g; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    var pts = S.outlinePts || [];
+    if (!pts.length) {
+      ctx.fillStyle = '#9fb3cc'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('위성·지도 지붕 윤곽을 보고 외곽 모서리를 차례로 찍으세요', W / 2, H / 2);
+      return;
+    }
+    ctx.beginPath();
+    pts.forEach(function (p, i) {
+      var px = p.x * W, py = p.y * H;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(11,92,176,.14)'; ctx.fill();
+    ctx.strokeStyle = '#0b5cb0'; ctx.lineWidth = 1.6; ctx.stroke();
+    pts.forEach(function (p, i) {
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b5cb0'; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), p.x * W, p.y * H + 2.6);
+    });
+  }
+
+  function bldgKey() {
+    try { return localStorage.getItem('nai-map:bldgKey') || String(CFG.BLDG_API_KEY || ''); } catch (e) { return String(CFG.BLDG_API_KEY || ''); }
+  }
+
+  /* 공공데이터포털 건축물대장정보(무료) — 총괄표제부
+     키가 없거나 조회가 실패해도 입력값으로 계속 진행하고, 사유를 한 줄로 보여 줍니다. */
+  function lookupBuilding() {
+    var key = bldgKey();
+    var sig = ($('#msSigCd') || {}).value || '', bjd = ($('#msBjdCd') || {}).value || '';
+    var bun = ($('#msBun') || {}).value || '0000', ji = ($('#msJi') || {}).value || '0';
+    if (!key) {
+      S.bldgMsg = '무료 API 키가 없어 조회하지 못했습니다 — 입력값으로 계속 진행합니다.';
+      render(); return;
+    }
+    if (!sig || !bjd) { S.bldgMsg = '시군구코드·법정동코드를 입력해 주세요.'; render(); return; }
+    S.bldgMsg = '건축물대장 조회 중…'; render();
+    var url = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=' + encodeURIComponent(key) +
+      '&sigunguCd=' + encodeURIComponent(sig) + '&bjdongCd=' + encodeURIComponent(bjd) +
+      '&bun=' + encodeURIComponent(bun) + '&ji=' + encodeURIComponent(ji) + '&numOfRows=10&pageNo=1&_type=json';
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      var body = ((j || {}).response || {}).body || {};
+      var items = body.items || {};
+      var item = (items.item && items.item[0]) || null;
+      if (!item) { S.bldgMsg = '대장에서 해당 번지 건축물을 찾지 못했습니다 — 입력값으로 계속 진행합니다.'; render(); return; }
+      var tot = num(item.totArea, 0), plat = num(item.platArea, 0), grnd = num(item.grndFlrCnt, 0), ugr = num(item.ugrndFlrCnt, 0);
+      if (plat > 0) S.inp.siteM2 = Math.round(plat);
+      if (tot > 0 && plat > 0) S.inp.far = Math.max(50, Math.round(tot / plat * 100));
+      if (ugr > 0) S.inp.basement = Math.min(8, Math.round(ugr));
+      S.bldgMsg = '건축물대장 반영 — ' + (item.mainPurpsCdNm || '용도 미상') + ' · 지상 ' + grnd + '층/지하 ' + ugr +
+        '층 · 연면적 ' + n0(tot) + '㎡ · 대지 ' + n0(plat) + '㎡ (무료 공개정보 — 실제 도면과 차이 있을 수 있음)';
+      render();
+    }).catch(function () {
+      S.bldgMsg = '건축물대장 조회에 실패했습니다(네트워크·키·CORS) — 입력값으로 계속 진행합니다.';
+      render();
+    });
+  }
+
   function inputsHTML() {
     var i = S.inp, z = zoneOf(i.zone), u = useOf(i.use);
+    var d0 = S.calc || calc();
     var isM2 = i.unit !== 'py';
     /* number input 에는 콤마 없는 원시값을 넣습니다('5,000' 은 브라우저가 거부) */
     var siteShown = String(Math.round((isM2 ? i.siteM2 : i.siteM2 / PY) * 100) / 100);
+    /* 대지 가로·세로 — 입력이 없으면 면적과 종횡비로 역산한 값을 보여 줍니다 */
+    var sw = num(i.siteW, 0), sd = num(i.siteD, 0);
+    if (!(sw > 0 && sd > 0)) {
+      var asp = clamp(num(i.aspect, 1.0), 0.2, 5);
+      sw = Math.sqrt(i.siteM2 / asp); sd = asp * sw;
+    }
+    var areaFromDims = sw * sd;
+    var dimMismatch = (i.siteW > 0 && i.siteD > 0) ? Math.abs(areaFromDims - i.siteM2) / Math.max(1, i.siteM2) : 0;
+    var assetMismatch = (S.assetAreaM2 > 0 && Math.abs(i.siteM2 - S.assetAreaM2) / S.assetAreaM2 > 0.02);
     var h = '';
 
     h += '<section class="ms-grp"><h4>대지</h4>';
@@ -381,6 +611,64 @@
     h += '<input id="msSite" data-k="site" type="number" inputmode="decimal" step="' + (isM2 ? '10' : '1') + '" value="' + esc(siteShown) + '">';
     h += '<button type="button" class="ms-unit-btn" data-unit="' + (isM2 ? 'py' : 'm2') + '" title="단위 전환">' + (isM2 ? '평으로' : '㎡로') + '</button></div></div>';
     h += '<p class="ms-hint">' + (isM2 ? n0(i.siteM2 / PY) + '평' : n0(i.siteM2) + '㎡') + ' · 기부채납 ' + n1(i.donation) + '% 차감 시 ' + n0(i.siteM2 * (1 - i.donation / 100)) + '㎡</p>';
+
+    /* ── 대지 형상 (가로×세로) ── */
+    h += '<div class="ms-sub-h">대지 형상 <span>가로×세로가 3D·배치도에 그대로 반영</span></div>';
+    h += '<div class="ms-grid2">';
+    h += '<div class="ms-field"><label for="msSiteW">가로(m)</label><input id="msSiteW" data-k="siteW" type="number" min="1" step="0.1" value="' + esc(Math.round(sw * 10) / 10) + '"></div>';
+    h += '<div class="ms-field"><label for="msSiteD">세로(m)</label><input id="msSiteD" data-k="siteD" type="number" min="1" step="0.1" value="' + esc(Math.round(sd * 10) / 10) + '"></div>';
+    h += '</div>';
+    h += '<div class="ms-chips"><button type="button" class="ms-mini" data-shape="square">정방형</button>' +
+      '<button type="button" class="ms-mini" data-shape="rect">장방형 1.6:1</button>' +
+      '<button type="button" class="ms-mini" data-shape="long">세장형 2.5:1</button>' +
+      '<button type="button" class="ms-mini" data-shape="fromArea">면적에 맞춤</button>' +
+      '<button type="button" class="ms-mini" data-preset="jongno">예: 종로플레이스</button></div>';
+    h += '<p class="ms-hint">' + n1(sw) + 'm × ' + n1(sd) + 'm = ' + n0(areaFromDims) + '㎡ · 종횡비 ' + n2(sd / Math.max(0.1, sw)) + ' : 1' +
+      (Math.abs(sw - sd) / Math.max(sw, sd) < 0.03 ? ' (정방형)' : '') + '</p>';
+    if (dimMismatch > 0.02) {
+      h += '<p class="ms-warnline">⚠️ 가로×세로(' + n0(areaFromDims) + '㎡)와 대지면적(' + n0(i.siteM2) + '㎡)이 다릅니다. ' +
+        '<button type="button" class="ms-link" data-shape="fromArea">면적 기준으로 비율 유지</button></p>';
+    }
+    if (assetMismatch) {
+      h += '<p class="ms-warnline">⚠️ 물건 대지면적 ' + n0(S.assetAreaM2) + '㎡와 다릅니다(입력 ' + n0(i.siteM2) + '㎡). ' +
+        '<button type="button" class="ms-link" data-fixarea="1">물건 값으로 맞추기</button></p>';
+    }
+    h += '</section>';
+
+    h += '<section class="ms-grp"><h4>형상·근거 <span class="ms-grp-s">도면 없이 근사</span></h4>';
+    var addr = (S.asset && (S.asset.address || S.asset.name)) || '';
+    h += '<p class="ms-hint">신뢰도 순: ① 기준층 도면 업로드 · ② 위성·지도 캡처/외곽선 · ③ 면적만 입력</p>';
+    if (addr) {
+      var q = encodeURIComponent(addr);
+      h += '<div class="ms-chips">' +
+        '<a class="ms-mini" href="https://map.kakao.com/?q=' + q + '" target="_blank" rel="noopener noreferrer">카카오맵</a>' +
+        '<a class="ms-mini" href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener noreferrer">네이버 지도</a>' +
+        '<a class="ms-mini" href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;basemap=satellite&amp;q=' + q + '" target="_blank" rel="noopener noreferrer">구글 위성</a>' +
+        '<a class="ms-mini" href="https://map.kakao.com/link/roadview/' + q + '" target="_blank" rel="noopener noreferrer">로드뷰</a>' +
+        '</div>';
+      h += '<p class="ms-hint">' + esc(addr) + ' — 지도에서 위성·로드뷰로 외곽·지붕을 확인하고 캡처해 올리세요.</p>';
+    } else {
+      h += '<p class="ms-hint">물건 주소가 없습니다 — 물건을 선택하거나 아래 외곽선 찍기로 형상을 잡으세요.</p>';
+    }
+    h += '<div class="ms-field" style="margin-top:6px"><label for="msRoof">지붕 형태</label><select id="msRoof" data-k="roof">' +
+      '<option value="flat"' + (i.roof !== 'mech' && i.roof !== 'setback' ? ' selected' : '') + '>평지붕</option>' +
+      '<option value="mech"' + (i.roof === 'mech' ? ' selected' : '') + '>평지붕 + 옥탑</option>' +
+      '<option value="setback"' + (i.roof === 'setback' ? ' selected' : '') + '>세트백(상부 후퇴)</option></select></div>';
+    h += '<div class="ms-chips"><button type="button" class="ms-mini" id="msOutlineOpen">지도에서 외곽선 4~8점 찍기</button>' +
+      '<button type="button" class="ms-mini" id="msBldgBtn">건축물대장(무료) 조회</button></div>';
+    h += '<div id="msOutlineWrap" class="ms-outline-wrap' + (S.outlineOpen ? '' : ' hidden') + '"><canvas id="msOutline" width="320" height="200"></canvas>' +
+      '<div class="ms-outline-acts"><button type="button" class="ms-mini" id="msOutlineApply">이 형상 적용</button>' +
+      '<button type="button" class="ms-mini" id="msOutlineClear">지우기</button>' +
+      '<span class="ms-hint" id="msOutlineInfo">' + ((S.outlinePts || []).length ? ((S.outlinePts || []).length + '점 찍음') : '점을 찍어 건물 외곽을 그리세요(3점 이상)') + '</span></div></div>';
+    h += '<div id="msBldgMsg" class="ms-hint">' + esc(S.bldgMsg || '') + '</div>';
+    if (S.bldgForm) {
+      h += '<div class="ms-grid2" style="margin-top:6px">' +
+        '<div class="ms-field"><label for="msSigCd">시군구코드(5)</label><input id="msSigCd" type="text" placeholder="11110"></div>' +
+        '<div class="ms-field"><label for="msBjdCd">법정동코드(5)</label><input id="msBjdCd" type="text" placeholder="10100"></div>' +
+        '<div class="ms-field"><label for="msBun">번지(4)</label><input id="msBun" type="text" placeholder="0123"></div>' +
+        '<div class="ms-field"><label for="msJi">지(0/1)</label><input id="msJi" type="text" placeholder="0"></div>' +
+        '</div><button type="button" class="ms-mini" id="msBldgGo">조회</button>';
+    }
     h += '</section>';
 
     h += '<section class="ms-grp"><h4>용도지역 <span class="ms-grp-s">법정 상한</span></h4>';
@@ -401,6 +689,72 @@
     });
     h += '</div><p class="ms-hint">' + esc(u.note) + '</p></section>';
 
+    /* ── 호텔: 성급·객실 수 산출 근거 ── */
+    if (i.use === 'hotel') {
+      var hg = HOTEL['g' + String(i.hotelGrade || '4')] || HOTEL.g4;
+      var rm2 = num(i.roomM2, hg.roomM2) || hg.roomM2;
+      var blk = num(i.roomBlockPct, hg.block) || hg.block;
+      h += '<section class="ms-grp ms-grp-hl"><h4>호텔 객실 기준 <span class="ms-grp-s">객실 수 산출</span></h4>';
+      h += '<div class="ms-chips">';
+      ['3', '4', '5'].forEach(function (g) {
+        var gg = HOTEL['g' + g];
+        h += '<button type="button" class="ms-chip' + (g === String(i.hotelGrade || '4') ? ' on' : '') + '" data-hgrade="' + g + '">' + esc(gg.n) + '</button>';
+      });
+      h += '</div>';
+      h += '<div class="ms-grid2" style="margin-top:7px">';
+      h += '<div class="ms-field"><label for="msRoomM2">객실 전용면적(㎡)</label><input id="msRoomM2" data-k="roomM2" type="number" min="18" max="120" step="1" value="' + esc(rm2) + '"></div>';
+      h += '<div class="ms-field"><label for="msBlock">객실부 비율(%)</label><input id="msBlock" data-k="roomBlockPct" type="number" min="40" max="88" step="1" value="' + esc(blk) + '"></div>';
+      h += '</div>';
+      h += '<p class="ms-hint">' + esc(hg.n) + ' 프리셋: 전용 ' + hg.roomM2 + '㎡ · 객실부 ' + hg.block + '% (F&B ' + hg.fb + '% · 연회 ' + hg.banquet + '% · 로비 ' + hg.lobby + '% · BOH 나머지) · 객실부 내 전용률 ' + hg.roomEff + '%</p>';
+
+      h += '<div class="ms-sub-h">산출 근거 <span>도면이 있으면 실측으로</span></div>';
+      h += '<div class="ms-chips">';
+      h += '<button type="button" class="ms-chip' + (i.plateMode !== 'drawn' ? ' on' : '') + '" data-plate="auto">표준면적 추정</button>';
+      h += '<button type="button" class="ms-chip' + (i.plateMode === 'drawn' ? ' on' : '') + '" data-plate="drawn">도면 실측</button>';
+      h += '</div>';
+      if (i.plateMode === 'drawn') {
+        var pw = num(i.plateW, 0), pd = num(i.plateD, 0), pm = num(i.plateM2, 0);
+        h += '<div class="ms-grid2" style="margin-top:7px">';
+        h += '<div class="ms-field"><label for="msPlateW">기준층 가로(m)</label><input id="msPlateW" data-k="plateW" type="number" min="1" step="0.1" value="' + esc(pw || '') + '"></div>';
+        h += '<div class="ms-field"><label for="msPlateD">기준층 세로(m)</label><input id="msPlateD" data-k="plateD" type="number" min="1" step="0.1" value="' + esc(pd || '') + '"></div>';
+        h += '<div class="ms-field"><label for="msPlateM2">기준층 면적(㎡)</label><input id="msPlateM2" data-k="plateM2" type="number" min="100" step="10" value="' + esc(pm || '') + '"></div>';
+        h += '<div class="ms-field"><label for="msCorePct">코어 비율(%)</label><input id="msCorePct" data-k="corePct" type="number" min="5" max="45" step="1" value="' + esc(num(i.corePct, 100 - i.eff)) + '"></div>';
+        h += '</div>';
+        h += '<div class="ms-grid2">';
+        h += '<div class="ms-field"><label for="msCorePos">코어 위치</label><select id="msCorePos" data-k="corePos">' +
+          '<option value="center"' + (i.corePos !== 'end' ? ' selected' : '') + '>중심 코어</option>' +
+          '<option value="end"' + (i.corePos === 'end' ? ' selected' : '') + '>편심(단부) 코어</option></select></div>';
+        h += '<div class="ms-field"><label for="msFacade">채광 외피 길이(m)</label><input id="msFacade" data-k="facadeM" type="number" min="0" step="1" value="' + esc(num(i.facadeM, 0) || Math.round(2 * ((pw || 30) + (pd || 30)) * 0.9)) + '"></div>';
+        h += '</div>';
+        var tf0 = d0.towerFootprint || 0;
+        var pm0 = pm || (pw > 0 && pd > 0 ? pw * pd : 0);
+        if (tf0 > 50 && pm0 > 50 && Math.abs(pm0 - tf0) / tf0 > 0.15) {
+          h += '<p class="ms-warnline">⚠️ 도면 기준층 ' + n0(pm0) + '㎡ 와 매스 기준층 ' + n0(tf0) + '㎡ 가 다릅니다 — 층당 객실 수가 왜곡됩니다. ' +
+            '<button type="button" class="ms-link" data-fixplate="1">매스 기준층을 도면 값으로 맞추기</button></p>';
+        }
+        h += '<p class="ms-hint">층 면적·종횡비·코어 비율·채광 외피 길이로 객실 모듈(폭 ' + n2(rm2 / clamp(((pd || 30) - 1.6) / 2, 5.5, 9)) + 'm)을 형상 위에 놓아 층당 객실 수를 셉니다.</p>';
+      }
+      h += '<p class="ms-hint"><button type="button" class="ms-link" id="msPlanUp">기준층 평면 이미지 올리기</button> — 도면을 배경으로 깔고 모듈 배치를 겹쳐 봅니다(이미지는 이 브라우저에만 머뭄).</p>';
+      h += '</section>';
+    }
+
+    /* ── 물류: 램프·도크 ── */
+    if (i.use === 'logistics') {
+      h += '<section class="ms-grp ms-grp-hl"><h4>물류 설비 기준 <span class="ms-grp-s">램프·도크</span></h4>';
+      h += '<div class="ms-grid2">';
+      h += '<div class="ms-field"><label for="msClearH">유효고(m)</label><input id="msClearH" data-k="clearH" type="number" min="6" max="16" step="0.5" value="' + esc(num(i.clearH, LOGI.clearH)) + '"></div>';
+      h += '<div class="ms-field"><label for="msLoad">바닥하중(t/㎡)</label><input id="msLoad" data-k="floorLoad" type="number" min="1" max="5" step="0.1" value="' + esc(num(i.floorLoad, LOGI.floorLoad)) + '"></div>';
+      h += '<div class="ms-field"><label for="msSlope">램프 경사(%)</label><input id="msSlope" data-k="rampSlope" type="number" min="8" max="12" step="0.5" value="' + esc(num(i.rampSlope, LOGI.slope)) + '"></div>';
+      h += '<div class="ms-field"><label for="msRampW">램프 유효폭(m)</label><input id="msRampW" data-k="rampW" type="number" min="6" max="12" step="0.5" value="' + esc(num(i.rampW, LOGI.rampW)) + '"></div>';
+      h += '<div class="ms-field"><label for="msPitch">도크 피치(m)</label><input id="msPitch" data-k="dockPitch" type="number" min="3.5" max="4" step="0.1" value="' + esc(num(i.dockPitch, LOGI.dockPitch)) + '"></div>';
+      h += '<div class="ms-field"><label for="msApron">접안장 깊이(m)</label><input id="msApron" data-k="apronD" type="number" min="30" max="35" step="1" value="' + esc(num(i.apronD, LOGI.apronD)) + '"></div>';
+      h += '<div class="ms-field"><label for="msDockDay">도크당 처리(대/일)</label><input id="msDockDay" data-k="dockPerDay" type="number" min="6" max="40" step="1" value="' + esc(num(i.dockPerDay, LOGI.dockPerDay)) + '"></div>';
+      h += '<div class="ms-field"><label for="msTruckM2">트럭 1대당 면적(㎡)</label><input id="msTruckM2" data-k="m2PerTruck" type="number" min="60" max="600" step="10" value="' + esc(num(i.m2PerTruck, LOGI.m2PerTruck)) + '"></div>';
+      h += '</div>';
+      h += '<p class="ms-hint">램프 경사 1:8~1:12(12% 이내) · 유효폭 7.5m(2차선) · 도크 피치 3.5~4.0m · 접안장 30~35m(회차 포함) · 바닥하중 1.5~2.5t/㎡</p>';
+      h += '</section>';
+    }
+
     h += '<section class="ms-grp"><h4>규모 가정</h4><div class="ms-grid2">';
     h += '<div class="ms-field"><label for="msBase">지하 층수</label><input id="msBase" data-k="basement" type="number" min="0" max="8" step="1" value="' + esc(i.basement) + '"></div>';
     h += '<div class="ms-field"><label for="msFh">기준층 층고(m)</label><input id="msFh" data-k="fh" type="number" min="2.4" max="15" step="0.1" value="' + esc(i.fh) + '"></div>';
@@ -410,14 +764,31 @@
 
     h += '<section class="ms-grp"><h4>기부채납 · 주차 기준</h4><div class="ms-grid2">';
     h += '<div class="ms-field"><label for="msDon">기부채납률(%)</label><input id="msDon" data-k="donation" type="number" min="0" max="60" step="0.5" value="' + esc(i.donation) + '"></div>';
-    h += '<div class="ms-field"><label for="msAvg">세대 전용면적(㎡)</label><input id="msAvg" data-k="avgUnitM2" type="number" min="20" max="300" step="1" value="' + esc(i.avgUnitM2) + '"></div>';
-    h += '</div><div class="ms-field"><label for="msPark">주차 기준</label><select id="msPark" data-k="parkRegime">' +
+    if (i.use === 'mixed') {
+      h += '<div class="ms-field"><label for="msAvg">세대 전용면적(㎡)</label><input id="msAvg" data-k="avgUnitM2" type="number" min="20" max="300" step="1" value="' + esc(i.avgUnitM2) + '"></div>';
+    } else {
+      h += '<div class="ms-field"><label for="msAvg">세대 전용면적(㎡)</label><input id="msAvg" data-k="avgUnitM2" type="number" min="20" max="300" step="1" value="' + esc(i.avgUnitM2) + '"></div>';
+    }
+    h += '</div>';
+    if (i.use === 'mixed') {
+      h += '<div class="ms-chips"><button type="button" class="ms-mini' + (Math.round(i.avgUnitM2) === 59 ? ' on' : '') + '" data-unitpreset="59">59㎡</button>' +
+        '<button type="button" class="ms-mini' + (Math.round(i.avgUnitM2) === 74 ? ' on' : '') + '" data-unitpreset="74">74㎡</button>' +
+        '<button type="button" class="ms-mini' + (Math.round(i.avgUnitM2) === 84 ? ' on' : '') + '" data-unitpreset="84">84㎡</button></div>';
+    }
+    h += '<div class="ms-field" style="margin-top:7px"><label for="msPark">주차 기준</label><select id="msPark" data-k="parkRegime">' +
       '<option value="seoul"' + (i.parkRegime === 'seoul' ? ' selected' : '') + '>서울시 조례 별표2</option>' +
       '<option value="national"' + (i.parkRegime === 'national' ? ' selected' : '') + '>주차장법 시행령 별표1(국토부)</option></select></div>';
     h += '<p class="ms-hint">' + esc(PARK[i.parkRegime === 'national' ? 'national' : 'seoul'].note) + ' — 감면·기계식·부설 조정은 미반영</p></section>';
 
     h += '<div class="ms-in-acts"><button type="button" class="ms-btn ghost" id="msReset">기본값</button></div>';
+    h += '<input type="file" id="msPlanFile" accept="image/*" style="display:none">';
     return h;
+  }
+
+  function basisChip(kind) {
+    return kind === 'drawn'
+      ? '<span class="ms-basis drawn">도면 실측 기반</span>'
+      : '<span class="ms-basis est">표준면적 추정 — 도면 입력 시 정확도 향상</span>';
   }
 
   function outputHTML(d) {
@@ -425,23 +796,51 @@
     var h = '';
     /* KPI */
     h += '<div class="ms-kpis">';
-    h += kpi('건축면적', n0(d.buildM2) + '㎡', n0(d.buildM2 / PY) + '평 · 건폐율 ' + n1(d.bcr) + '%', d.flags.bcrOver ? 'bad' : '');
+    h += kpi('건축면적', n0(d.buildM2) + '㎡', n0(d.buildM2 / PY) + '평 · 건폐율 ' + n1(d.bcr) + '% · ' + n1(d.geo.bW) + '×' + n1(d.geo.bD) + 'm', d.flags.bcrOver ? 'bad' : '');
     h += kpi('지상 연면적', n0(d.aboveGfa) + '㎡', n0(d.aboveGfa / PY) + '평 · 용적률 ' + n0(d.far) + '%', d.flags.farOver ? 'bad' : '');
     h += kpi('지하 연면적', n0(d.basementM2) + '㎡', 'B' + d.basement + ' · 지하층당 ' + n0(d.buildM2 * 0.92) + '㎡', '');
     h += kpi('총 연면적', n0(d.totalGfa) + '㎡', n0(d.totalGfa / PY) + '평 (지상+지하)', 'strong');
     h += kpi('추정 전용면적', n0(d.effArea) + '㎡', n0(d.effArea / PY) + '평 · 전용률 ' + n1(d.eff) + '%', '');
     h += kpi('지상 층수', d.aboveFloors + '층', '높이 약 ' + n0(d.heightM) + 'm (층고 ' + n1(d.fh) + 'm)', '');
     h += kpi('법정 주차', n1(d.parkSlots) + '대', '약 ' + n0(d.parkM2) + '㎡ 필요 · ' + (d.parkFit ? '지하 수용 가능' : '지하 용량 부족'), d.parkFit ? '' : 'bad');
-    h += kpi('기준층 면적', n0(d.towerFootprint) + '㎡', '타워 ' + n1(d.towerFloorsExact) + '개층 상당', '');
+    h += kpi('기준층 면적', n0(d.towerFootprint) + '㎡', '타워 ' + n1(d.towerFloorsExact) + '개층 상당 · ' + n1(d.geo.tW) + '×' + n1(d.geo.tD) + 'm', '');
+
+    if (d.hotel) {
+      h += kpi('객실 수', n0(d.rooms) + '실', '', 'strong', esc(d.hotel.grade.n + ' · ' + n0(d.hotel.roomM2) + '㎡/실 · ') + basisChip(d.hotel.basis));
+      h += kpi('층당 객실', n0(d.hotel.roomsPerFloor) + '실/층', '채광 외피 ' + n0(d.hotel.facadeCap) + '실 · 면적 한도 ' + n0(d.hotel.areaCap) + '실 중 작은 값', '');
+      h += kpi('객실부 면적', n0(d.hotel.roomBlockM2) + '㎡', '지상의 ' + n1(d.hotel.blockPct) + '% · 1실당 연면적 ' + n1(d.hotel.roomGross) + '㎡', '');
+      h += kpi('객실층', n0(d.hotel.stdFloors) + '개층', '층당 ' + n0(d.hotel.roomsPerFloor) + '실 × ' + d.hotel.stdFloors + '층 = ' + n0(d.hotel.roomsByFloors) + '실 한도', '');
+    }
+    if (d.logi) {
+      h += kpi('접안 도크', n0(d.logi.docks) + '개', '피치 ' + n1(d.logi.dockPitch) + 'm · 일일 ' + n0(d.logi.trucksPerDay) + '대 처리', 'strong');
+      h += kpi('차량 램프', d.logi.rampNeeded ? (n0(d.logi.rampLen) + 'm') : '불필요', d.logi.rampNeeded ? (d.logi.rampType + ' · 경사 1:' + Math.round(100 / d.logi.slopePct)) : '지상 1층 단층 창고', '');
+      h += kpi('램프 소요면적', n0(d.logi.rampArea) + '㎡', '폭 ' + n1(d.logi.rampW) + 'm × ' + d.logi.rampLevels + '개층 · 대지의 ' + n1(d.logi.rampShare * 100) + '%', '');
+      h += kpi('창고 기준', n1(d.logi.clearH) + 'm / ' + n1(d.logi.floorLoad) + 't', '', '', esc('유효고 / 바닥하중 · ') + basisChip(d.logi.basis));
+    }
+    if (d.officeM) {
+      h += kpi('기준층 임대면적', n0(d.officeM.leasableFloor) + '㎡', '전용률 ' + n1(d.eff) + '% 기준', 'strong');
+      h += kpi('코어 면적·비율', n0(d.officeM.coreM2) + '㎡', n1(d.officeM.corePct) + '% (EV·계단·화장실·샤프트)', '');
+      h += kpi('층당 인원', n0(d.officeM.personsPerFloor) + '인', '임대면적 12㎡/인 가정', '');
+    }
+    if (d.mixed) {
+      h += kpi('추정 세대수', n0(d.units) + '세대', '전용 ' + n0(d.mixed.unitM2) + '㎡ · 공급 ' + n1(d.mixed.supplyPerUnit) + '㎡', 'strong');
+      h += kpi('세대당 주차', n1(d.mixed.coeff) + '대', '전용 ' + n0(d.mixed.unitM2) + '㎡ 구간 계수(0.8~1.2)', '');
+    }
+    if (d.retailM) {
+      h += kpi('1층 임대면적', n0(d.retailM.leasable1F) + '㎡', '건축면적 × 전용률 ' + n1(d.eff) + '%', 'strong');
+      h += kpi('층당 매장 수', n0(d.retailM.storesPerFloor) + '개', '매장 150㎡ 기준 개략', '');
+    }
     h += '</div>';
 
     h += '<p class="ms-cap">산출은 대지면적 × 법정(또는 입력) 건폐율·용적률의 단순 곱과 층고·전용률 가정으로 계산했습니다. ' + esc(DISCLAIM) + '</p>';
 
-    /* 탭: 3D / 단면 / 층별 / 주차 */
+    /* 탭: 3D / 단면 / 배치 / 층별 / 계획지표 / 주차 */
     h += '<div class="ms-tabs" role="tablist">';
     h += tabBtn('iso', '🧊 3D 매스', true);
     h += tabBtn('sec', '📐 단면·배분', false);
+    h += tabBtn('plan', '🗺️ 배치(평면)', false);
     h += tabBtn('flr', '🧾 층별 내역', false);
+    h += tabBtn('meet', '📋 계획 지표', false);
     h += tabBtn('park', '🅿️ 주차·체크', false);
     h += '</div>';
 
@@ -457,7 +856,8 @@
     h += '<button type="button" class="ms-vb" data-rot="15" title="오른쪽으로 회전">⟳</button>';
     h += '<label class="ms-vb-check"><input type="checkbox" id="msBasement"' + (S.showBasement ? ' checked' : '') + '> 지하 표시</label>';
     h += '<span class="ms-vb-sep"></span>';
-    h += '<button type="button" class="ms-vb main" id="msPng">⬇ PNG 저장</button>';
+    h += '<button type="button" class="ms-vb" id="msPng">⬇ PNG 저장</button>';
+    h += '<button type="button" class="ms-vb main" id="msShot">📸 캡처해서 조감도로</button>';
     h += '</div>';
     h += '<div class="ms-canvas-wrap"><canvas id="msCanvas" class="ms-canvas" width="900" height="520" aria-label="등각투영 3D 매스 조감도"></canvas>';
     h += '<div class="ms-canvas-hint">드래그: 회전 · 휠: 확대 · 더블클릭: 초기화</div></div>';
@@ -467,8 +867,14 @@
     /* 단면 */
     h += '<section class="ms-pane hidden" data-pane="sec">' + sectionHTML(d) + '</section>';
 
+    /* 배치(평면) */
+    h += '<section class="ms-pane hidden" data-pane="plan">' + planHTML(d) + '</section>';
+
     /* 층별 */
     h += '<section class="ms-pane hidden" data-pane="flr">' + floorsTableHTML(d) + '</section>';
+
+    /* 계획 지표 */
+    h += '<section class="ms-pane hidden" data-pane="meet">' + planTableHTML(d) + '</section>';
 
     /* 주차 */
     h += '<section class="ms-pane hidden" data-pane="park">' + parkHTML(d) + '</section>';
@@ -485,9 +891,9 @@
     return h;
   }
 
-  function kpi(label, value, sub, cls) {
+  function kpi(label, value, sub, cls, subHtml) {
     return '<div class="ms-kpi' + (cls ? ' ' + cls : '') + '"><span class="ms-kpi-l">' + esc(label) + '</span>' +
-      '<span class="ms-kpi-v">' + value + '</span><span class="ms-kpi-s">' + esc(sub) + '</span></div>';
+      '<span class="ms-kpi-v">' + value + '</span><span class="ms-kpi-s">' + (subHtml || esc(sub)) + '</span></div>';
   }
   function tabBtn(k, label, on) {
     return '<button type="button" class="ms-tab' + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-tab="' + k + '">' + label + '</button>';
@@ -499,6 +905,160 @@
     return out.map(function (k) {
       return '<span class="ms-lg"><i style="background:' + (C[k] || '#999') + '"></i>' + esc(USE_LABEL[k] || k) + '</span>';
     }).join('') + '<span class="ms-lg"><i class="ms-lg-line"></i>층 구분선</span>';
+  }
+
+  /* ─────────────────────── 6-b. 배치(평면) 도해 ─────────────────────── */
+  /* 대지 가로×세로를 그대로 축척해 그리고, 그 위에 건축면적·코어·객실 모듈·
+     도크·램프를 앉혀 "이 형상에서 몇 개가 들어가는가"를 눈으로 확인합니다. */
+  function planHTML(d) {
+    var W = 760, H = 360, pad = 30;
+    var sc = Math.min((W - 2 * pad) / Math.max(1, d.siteW), (H - 2 * pad) / Math.max(1, d.siteD));
+    var cx = W / 2, cy = H / 2;
+    var px = function (x) { return cx + x * sc; }, py = function (y) { return cy - y * sc; };
+    var siteW2 = d.siteW / 2, siteD2 = d.siteD / 2;
+    var svg = '<svg class="ms-plan" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="대지 배치 평면도">';
+    svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fbfdff"/>';
+    /* 대지 */
+    svg += '<rect x="' + px(-siteW2) + '" y="' + py(siteD2) + '" width="' + (d.siteW * sc) + '" height="' + (d.siteD * sc) +
+      '" fill="#eef3f9" stroke="#9fb3cc" stroke-width="1.2"/>';
+    /* 건축면적 */
+    var bw = d.geo.bW, bd = d.geo.bD;
+    var fpColor = d.use.k === 'hotel' ? C.hotel : (d.use.k === 'logistics' ? C.logistics : C.office);
+    svg += '<rect x="' + px(-bw / 2) + '" y="' + py(bd / 2) + '" width="' + (bw * sc) + '" height="' + (bd * sc) +
+      '" fill="' + fpColor + '" fill-opacity=".26" stroke="' + fpColor + '" stroke-width="1.6"/>';
+
+    if (d.hotel) {
+      var ht = d.hotel;
+      var tW = ht.plateMode ? ht.plateW : d.geo.tW;
+      var tD = ht.plateMode ? ht.plateD : d.geo.tD;
+      var coreW = Math.sqrt(ht.corePct / 100) * tW, coreD = Math.min(tD * 0.55, coreW * 1.6);
+      svg += '<rect x="' + px(-tW / 2) + '" y="' + py(tD / 2) + '" width="' + (tW * sc) + '" height="' + (tD * sc) +
+        '" fill="' + C.hotel + '" fill-opacity=".1" stroke="' + C.hotel + '" stroke-width="1"/>';
+      /* 객실 모듈 — 양쪽 채광면에 bay 폭으로 앉힙니다 */
+      var bay = ht.bayW * sc, dep = Math.min(ht.roomDepth, (tD - ht.corridorW) / 2) * sc;
+      var half = Math.max(0, Math.floor((tW - coreW) / 2 / ht.bayW));
+      var x0 = -tW / 2;
+      for (var s2 = 0; s2 < 2; s2++) {
+        for (var k2 = 0; k2 < half; k2++) {
+          var xk = (s2 === 0) ? x0 + k2 * ht.bayW : (tW / 2 - (k2 + 1) * ht.bayW);
+          svg += '<rect x="' + px(xk) + '" y="' + (py(tD / 2) + 1) + '" width="' + bay + '" height="' + dep +
+            '" fill="#fff" stroke="' + C.hotel + '" stroke-width=".5" fill-opacity=".85"/>';
+          svg += '<rect x="' + px(xk) + '" y="' + (py(-tD / 2) - dep) + '" width="' + bay + '" height="' + dep +
+            '" fill="#fff" stroke="' + C.hotel + '" stroke-width=".5" fill-opacity=".85"/>';
+        }
+      }
+      /* 코어 · 복도 */
+      svg += '<rect x="' + px(-coreW / 2) + '" y="' + py(coreD / 2) + '" width="' + (coreW * sc) + '" height="' + (coreD * sc) +
+        '" fill="#54657a" fill-opacity=".55"/>';
+      svg += '<text x="' + px(0) + '" y="' + (py(0) + 3) + '" text-anchor="middle" class="ms-sec-gl" fill="#fff">코어 ' + n0(ht.corePct) + '%</text>';
+      svg += '<text x="' + px(0) + '" y="' + (py(0) + 14) + '" text-anchor="middle" class="ms-sec-tick">복도 ' + n1(ht.corridorW) + 'm</text>';
+      svg += '<text x="' + px(-tW / 2 + ht.bayW / 2) + '" y="' + (py(tD / 2) - 4) + '" class="ms-sec-tick">모듈 ' + n1(ht.bayW) + '×' + n1(ht.roomDepth) + 'm</text>';
+      svg += '<text x="' + px(tW / 2 + 3) + '" y="' + py(tD / 2 + 6) + '" class="ms-sec-gl">기준층 ' + n0(ht.plateM2) + '㎡ · ' + n0(ht.plateW) + '×' + n0(ht.plateD) + 'm</text>';
+    }
+
+    if (d.logi) {
+      /* 도크 — 남측 외괴에 피치대로 */
+      var pitchPx = d.logi.dockPitch * sc;
+      var nDock = d.logi.docks;
+      var stripX = -Math.min(bw / 2, (nDock * d.logi.dockPitch) / 2);
+      var apPx = Math.min(d.siteD / 2 - bd / 2, d.logi.apronD) * sc;
+      svg += '<rect x="' + px(-bw / 2) + '" y="' + (py(-bd / 2) + 1) + '" width="' + (bw * sc) + '" height="' + Math.max(4, apPx) +
+        '" fill="#dde8f4" fill-opacity=".7" stroke="#9fb3cc" stroke-dasharray="3 3"/>';
+      for (var dk = 0; dk < nDock; dk++) {
+        var dx = stripX + dk * d.logi.dockPitch;
+        svg += '<rect x="' + px(dx) + '" y="' + (py(-bd / 2) + 1) + '" width="' + Math.max(2, pitchPx - 1.5) + '" height="6" fill="#7c8b99"/>';
+      }
+      svg += '<text x="' + px(stripX) + '" y="' + (py(-bd / 2) + Math.max(12, apPx - 4)) + '" class="ms-sec-gl">도크 ' + nDock + '개 · 피치 ' + n1(d.logi.dockPitch) + 'm · 접안장 ' + n1(d.logi.apronD) + 'm</text>';
+      /* 램프 — 동측 외부 경사로 */
+      var roomN = Math.max(0, (d.siteD - bd) / 2 - 2);          /* 건물 북측에 남는 여유 */
+      var rw = Math.min(d.logi.rampW, Math.max(4, bw * 0.08)) * sc;
+      var rl = Math.min(d.logi.rampLen, Math.max(6, roomN)) * sc;
+      if (d.logi.rampNeeded) {
+        svg += '<rect x="' + (px(bw / 2) - rw - 2) + '" y="' + (py(bd / 2) - rl) + '" width="' + rw + '" height="' + Math.max(2, rl) +
+          '" fill="#c9d6e6" stroke="#7c8b99" stroke-width=".8"/>';
+        for (var rr = 8; rr < rl; rr += 9) {
+          svg += '<line x1="' + (px(bw / 2) - rw - 2) + '" y1="' + (py(bd / 2) - rl + rr) + '" x2="' + (px(bw / 2) - 2) + '" y2="' + (py(bd / 2) - rl + rr) + '" stroke="#8fa3bb" stroke-width=".5"/>';
+        }
+        svg += '<text x="' + (px(bw / 2) - rw - 4) + '" y="' + (py(bd / 2) - rl - 4) + '" text-anchor="end" class="ms-sec-gl">램프 ' + n0(d.logi.rampLen) + 'm' + (rl < d.logi.rampLen * sc - 1 ? '(도해 축약)' : '') + '</text>';
+      }
+    }
+
+    /* 대지 치수 */
+    svg += '<line x1="' + px(-siteW2) + '" y1="' + (py(-siteD2) + 14) + '" x2="' + px(siteW2) + '" y2="' + (py(-siteD2) + 14) + '" stroke="#5b6b7f" stroke-width="1"/>';
+    svg += '<text x="' + px(0) + '" y="' + (py(-siteD2) + 26) + '" text-anchor="middle" class="ms-sec-gl">가로 ' + n1(d.siteW) + 'm</text>';
+    svg += '<line x1="' + (px(siteW2) + 12) + '" y1="' + py(-siteD2) + '" x2="' + (px(siteW2) + 12) + '" y2="' + py(siteD2) + '" stroke="#5b6b7f" stroke-width="1"/>';
+    svg += '<text x="' + (px(siteW2) + 16) + '" y="' + py(0) + '" class="ms-sec-gl" transform="rotate(90 ' + (px(siteW2) + 16) + ' ' + py(0) + ')" text-anchor="middle">세로 ' + n1(d.siteD) + 'm</text>';
+    svg += '<text x="' + (W - 24) + '" y="26" class="ms-sec-gl">N ↑</text>';
+    svg += '</svg>';
+
+    var tag = d.hotel ? ((d.hotel.plateMode ? '도면 실측' : '표준면적 추정') + ' · 기준층 ' + n0(d.hotel.plateM2) + '㎡ · 층당 ' + d.hotel.roomsPerFloor + '실') :
+      (d.logi ? ('도크 ' + d.logi.docks + '개 · 램프 ' + (d.logi.rampNeeded ? n0(d.logi.rampLen) + 'm' : '불필요')) : '');
+    var img = S.planImg ? '<img class="ms-plan-img" src="' + S.planImg + '" alt="기준층 평면">' : '';
+    return '<div class="ms-plan-wrap">' + img + '<div class="ms-plan-svg">' + svg + '</div></div>' +
+      '<div class="ms-sec-meta">대지 ' + n1(d.siteW) + '×' + n1(d.siteD) + 'm (' + n0(d.siteW * d.siteD) + '㎡) · 건축면적 ' + n0(d.buildM2) + '㎡ (' + n1(d.geo.bW) + '×' + n1(d.geo.bD) + 'm) · 지상 ' + d.aboveFloors + '층<br>' +
+      '<span>' + (tag ? esc(tag) + ' · ' : '') + '객실 모듈·도크·램프는 입력 치수로 앉힌 개략 배치이며 실시설계 배치도가 아닙니다.</span>' +
+      (d.hotel ? '<br><span>' + (S.planImg ? '올린 평면(' + esc(S.planName || '이미지') + ')을 배경으로 겹쳐 표시 중 — 평면이 정방향·정비척인지 확인하세요.' : '기준층 평면 이미지를 올리면 이 도해의 배경으로 깔립니다.') + '</span>' : '') +
+      '</div>';
+  }
+
+  /* ─────────────────────── 6-c. 계획 지표 표 (공통 구조) ─────────────────────── */
+  function planTableHTML(d) {
+    var rows = [];
+    function push(group, label, value, basis, note) { rows.push({ g: group, l: label, v: value, b: basis, n: note || '' }); }
+    var bg = d.dimsGiven ? 'drawn' : 'est';
+    push('대지·규모', '대지면적', n0(d.siteM2) + '㎡ (' + n0(d.siteM2 / PY) + '평)', d.dimsGiven ? 'drawn' : 'est', '가로 ' + n1(d.siteW) + 'm × 세로 ' + n1(d.siteD) + 'm · 종횡비 ' + n2(d.siteD / Math.max(0.1, d.siteW)));
+    push('대지·규모', '건축면적', n0(d.buildM2) + '㎡', bg, '건폐율 ' + n1(d.bcr) + '% → ' + n1(d.geo.bW) + '×' + n1(d.geo.bD) + 'm');
+    push('대지·규모', '지상 연면적', n0(d.aboveGfa) + '㎡', '', '용적률 ' + n0(d.far) + '%');
+    push('대지·규모', '기준층(타워) 면적', n0(d.towerFootprint) + '㎡', '', '타워 비율 ' + n1(d.tr * 100) + '%');
+    push('대지·규모', '지상/지하 층수', d.aboveFloors + '층 / B' + d.basement, '', '층고 ' + n1(d.fh) + 'm · 높이 ' + n0(d.heightM) + 'm');
+    push('대지·규모', '전용률', n1(d.eff) + '%', '', '추정 전용 ' + n0(d.effArea) + '㎡');
+
+    if (d.hotel) {
+      var ht = d.hotel;
+      push('호텔', '성급 / 객실 전용면적', ht.grade.n + ' / ' + n0(ht.roomM2) + '㎡', ht.basis, '객실 1실당 연면적 ' + n1(ht.roomGross) + '㎡(객실부 내 전용률 ' + ht.grade.roomEff + '%)');
+      push('호텔', '객실부 면적 / 비율', n0(ht.roomBlockM2) + '㎡ / ' + n1(ht.blockPct) + '%', ht.basis, '지상 연면적 대비');
+      push('호텔', '부대시설 면적', 'F&B ' + n0(ht.fbM2) + ' · 연회 ' + n0(ht.banM2) + ' · 로비 ' + n0(ht.lobM2) + ' · BOH ' + n0(ht.bohM2) + '㎡', '', '성급 프리셋 비중');
+      push('호텔', '기준층 객실 배치', ht.roomsPerFloor + '실/층', ht.basis, '외피 ' + n0(ht.facadeCap) + '실 vs 면적 ' + n0(ht.areaCap) + '실 중 작은 값 · 모듈 ' + n1(ht.bayW) + '×' + n1(ht.roomDepth) + 'm · 복도 ' + n1(ht.corridorW) + 'm');
+      push('호텔', '객실층 / 총 객실수', ht.stdFloors + '개층 / ' + n0(d.rooms) + '실', ht.basis, '면적 기준 ' + n0(ht.roomsByArea) + '실 · 층 기준 ' + n0(ht.roomsByFloors) + '실 중 작은 값');
+      push('호텔', '채광 외피 길이', n0(ht.facadeM) + 'm', ht.basis, '코어 ' + n0(ht.corePct) + '% (' + (ht.corePos === 'end' ? '편심' : '중심') + ')');
+    }
+    if (d.logi) {
+      var lg = d.logi;
+      push('물류', '유효고 / 바닥하중', n1(lg.clearH) + 'm / ' + n1(lg.floorLoad) + 't/㎡', lg.basis, '지상 ' + lg.floors + '층 창고');
+      push('물류', '차량 램프', lg.rampNeeded ? lg.rampType : '불필요', lg.basis, lg.rampNeeded ? ('경사 1:' + Math.round(100 / lg.slopePct) + '(' + n1(lg.slopePct) + '%) · 유효폭 ' + n1(lg.rampW) + 'm') : '1층 창고는 지상 접안');
+      push('물류', '램프 연장 / 소요면적', lg.rampNeeded ? (n0(lg.rampLen) + 'm / ' + n0(lg.rampArea) + '㎡') : '-', lg.basis, lg.rampNeeded ? ('층고 ' + n1(d.fh) + 'm ÷ 경사 · ' + lg.rampLevels + '개층 × 폭 · 대지의 ' + n1(lg.rampShare * 100) + '%') : '');
+      push('물류', '접안 도크 수', n0(lg.docks) + '개', lg.basis, '처리량 ' + n0(lg.docksByFlow) + '개 vs 둘레 ' + n0(lg.docksByPerim) + '개 중 작은 값');
+      push('물류', '도크 피치 / 접안장', n1(lg.dockPitch) + 'm / ' + n1(lg.apronD) + 'm', '', '접안장 면적 ' + n0(lg.apronM2) + '㎡(회차 포함)');
+      push('물류', '일일 처리', n0(lg.trucksPerDay) + '대/일', lg.basis, '도크당 ' + n0(lg.dockPerDay) + '대 · 트럭 1대당 ' + n0(num(d.inp.m2PerTruck, LOGI.m2PerTruck)) + '㎡');
+    }
+    if (d.officeM) {
+      push('오피스', '코어 비율', n1(d.officeM.corePct) + '%', '', n0(d.officeM.coreM2) + '㎡ — EV·계단·화장실·샤프트');
+      push('오피스', '기준층 임대면적', n0(d.officeM.leasableFloor) + '㎡', d.officeM.basis, '전용률 ' + n1(d.eff) + '%');
+      push('오피스', '층당 인원', n0(d.officeM.personsPerFloor) + '인', '', '임대면적 12㎡/인');
+      push('오피스', '총 임대면적', n0(d.officeM.leasableTotal) + '㎡', '', '지상 연면적 × 전용률');
+    }
+    if (d.mixed) {
+      push('주거복합', '세대 전용면적 / 공급면적', n0(d.mixed.unitM2) + '㎡ / ' + n1(d.mixed.supplyPerUnit) + '㎡', 'est', '전용률 68% 가정');
+      push('주거복합', '추정 세대수', n0(d.units) + '세대', 'est', '상부 주거 연면적 ' + n0(d.towerArea) + '㎡ ÷ 세대당 공급면적');
+      push('주거복합', '세대당 주차', n1(d.mixed.coeff) + '대', '', '전용 60㎡ 미만 0.8 · 85㎡ 미만 1.0 · 이상 1.2');
+    }
+    if (d.retailM) {
+      push('리테일', '1층 임대면적', n0(d.retailM.leasable1F) + '㎡', d.retailM.basis, '건축면적 ' + n0(d.retailM.oneF) + '㎡ × 전용률');
+      push('리테일', '층당 매장 수', n0(d.retailM.storesPerFloor) + '개', 'est', '매장 150㎡ 기준 개략');
+    }
+    push('주차·법규', '법정 주차대수', n1(d.parkSlots) + '대', '', d.parkLabel + ' · 필요 면적 ' + n0(d.parkM2) + '㎡ (' + (d.parkFit ? '지하 수용 가능' : '지하 용량 부족') + ')');
+
+    var h = '<div class="ms-tbl-wrap"><table class="ms-tbl"><thead><tr><th>구분</th><th>지표</th><th>값</th><th>산출 근거</th></tr></thead><tbody>';
+    var lastG = '';
+    rows.forEach(function (r) {
+      h += '<tr><td class="b">' + (r.g === lastG ? '' : esc(r.g)) + '</td><td>' + esc(r.l) + '</td><td class="num b">' + r.v + '</td>' +
+        '<td class="memo">' + (r.b ? (r.b === 'drawn' ? '📐 도면 실측 · ' : '≈ 추정 · ') : '') + esc(r.n) + '</td></tr>';
+      lastG = r.g;
+    });
+    h += '</tbody></table></div>';
+    h += '<p class="ms-hint">📐 <b>도면 실측</b> = 입력한 기준층 치수·코어·외피에서 모듈을 세어 산출 · ≈ <b>추정</b> = 표준면적 나눗셈. ' +
+      '도면(기준층 평면)을 올리고 치수를 넣으면 추정 항목이 실측으로 바뀝니다.</p>';
+    return h;
   }
 
   /* ─────────────────────────── 6. 단면 SVG ─────────────────────────── */
@@ -568,7 +1128,8 @@
       }
       svg += '<text x="' + lx + '" y="' + labY + '" class="ms-sec-area"><tspan class="ms-sec-use">' +
         esc(USE_LABEL[g.use] || g.use) + '</tspan> · ' + n0(g.areaM2) + '㎡/층</text>';
-      svg += '<text x="' + lx + '" y="' + (labY + 11) + '" class="ms-sec-area2">' + g.n + '개층 · 합 ' + n0(g.areaM2 * g.n) + '㎡</text>';
+      svg += '<text x="' + lx + '" y="' + (labY + 11) + '" class="ms-sec-area2">' +
+        ((g.use === 'hotel' && d.hotel) ? (g.n + '개층 · ' + d.hotel.roomsPerFloor + '실/층 · 합 ' + n0(g.areaM2 * g.n) + '㎡') : (g.n + '개층 · 합 ' + n0(g.areaM2 * g.n) + '㎡')) + '</text>';
       lastLabY = labY + 11;
     });
 
@@ -582,6 +1143,22 @@
     });
     /* 옥상선 */
     svg += '<line x1="' + (padL - 6) + '" y1="' + padT + '" x2="' + (padL + maxW + 6) + '" y2="' + padT + '" stroke="#b9c7d8" stroke-dasharray="3 3"/>';
+
+    /* 물류 — 차량 램프·도크 단면 표시 */
+    if (d.logi) {
+      var lg = d.logi;
+      if (lg.rampNeeded) {
+        var runPx = Math.min(maxW * 0.42, Math.max(30, (lg.rampLen / Math.max(1, d.siteD)) * maxW * 0.4));
+        var rx0 = padL + 6, ry0 = zeroY - 1, ry1 = zeroY - d.fh * scaleY;
+        svg += '<line x1="' + rx0 + '" y1="' + ry0 + '" x2="' + (rx0 + runPx) + '" y2="' + ry1 + '" stroke="#7c8b99" stroke-width="3" stroke-linecap="round"/>';
+        svg += '<line x1="' + (rx0 + runPx) + '" y1="' + ry1 + '" x2="' + (rx0 + runPx + 22) + '" y2="' + ry1 + '" stroke="#7c8b99" stroke-width="3" stroke-linecap="round"/>';
+        svg += '<text x="' + (rx0 + 2) + '" y="' + (ry1 - 5) + '" class="ms-sec-gl">차량 램프 1:' + Math.round(100 / lg.slopePct) + ' · ' + n0(lg.rampLen) + 'm</text>';
+      }
+      /* 도크 1개 표시(대표) — 지상 접안 높이 */
+      var dkx = padL + maxW * 0.5, dkW = 26, dkH = Math.max(8, 1.2 * scaleY);
+      svg += '<rect x="' + dkx + '" y="' + (zeroY - dkH) + '" width="' + dkW + '" height="' + dkH + '" fill="#7c8b99" fill-opacity=".85"/>';
+      svg += '<text x="' + (dkx + dkW + 4) + '" y="' + (zeroY - 3) + '" class="ms-sec-gl">도크 ' + lg.docks + '개 · 접안장 ' + n1(lg.apronD) + 'm</text>';
+    }
     svg += '</svg>';
     return '<div class="ms-sec-wrap">' + svg + '</div>' +
       '<div class="ms-sec-meta">지상 ' + d.aboveFloors + '층 · 높이 ' + n0(d.heightM) + 'm · 지하 ' + d.basement + '층 · 기준층 ' + n0(d.towerFootprint) + '㎡ (가로선 = 지상 0m)<br>' +
@@ -645,17 +1222,37 @@
     return {
       x: cx + X * s,
       y: cy + (Z * sp - p.y * cp) * s,
-      /* 카메라는 위(+Y)·앞(−Z)에서 봅니다 → 높이가 클수록 '가까움'.
-         (부호를 반대로 두면 상부 뷰에서 지붕이 지면에 가려집니다) */
-      d: Z * cp - p.y * sp
+      /* 깊이는 화면 기준과 맞아야 합니다 — 화면에서 아래(＋y)·뒤(＋Z)로 갈수록 가까운 쪽입니다.
+         앞서 부호를 반대로 두어 "속이 빈 상자"처럼 안쪽 벽이 앞면을 덮었습니다. */
+      d: -(p.y * sp + Z * cp)
     };
+  }
+
+  /* 면의 바깥쪽 법선 — 상자 중심에서 멀어지는 방향으로 부호를 맞춥니다.
+     (평균 깊이 정렬만 하면 높은 건물에서 안쪽 면이 앞면을 덮어 "속이 빈 상자"처럼 보입니다) */
+  function normalOf(pts, ctr) {
+    if (!pts || pts.length < 3) return null;
+    var a = pts[0], b = pts[1], c = pts[2];
+    var ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+    var vx = c.x - b.x, vy = c.y - b.y, vz = c.z - b.z;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    if (ctr) {
+      var cx = 0, cy = 0, cz = 0;
+      pts.forEach(function (p) { cx += p.x; cy += p.y; cz += p.z; });
+      cx /= pts.length; cy /= pts.length; cz /= pts.length;
+      if (nx * (cx - ctr.x) + ny * (cy - ctr.y) + nz * (cz - ctr.z) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    }
+    return { x: nx, y: ny, z: nz };
   }
 
   function boxFaces(list, x0, x1, z0, z1, y0, y1, color, opt) {
     opt = opt || {};
     var alpha = opt.alpha === undefined ? 1 : opt.alpha;
+    var ctr = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2 };
     function push(pts, k, kind) {
-      list.push({ pts: pts, color: color, k: k, kind: kind, alpha: alpha, floorH: opt.floorH, y0: y0, y1: y1, stroke: opt.stroke });
+      list.push({ pts: pts, color: color, k: k, kind: kind, alpha: alpha, floorH: opt.floorH, y0: y0, y1: y1, stroke: opt.stroke, nrm: normalOf(pts, ctr) });
     }
     /* 윗면 */
     push([{ x: x0, y: y1, z: z0 }, { x: x1, y: y1, z: z0 }, { x: x1, y: y1, z: z1 }, { x: x0, y: y1, z: z1 }], 1.16, 'top');
@@ -700,16 +1297,48 @@
         if (last && last.use === l.use) { last.n++; }
         else groups.push({ use: l.use, n: 1 });
       });
-      groups.forEach(function (grp) {
+      var roofMode = d.inp.roof || 'flat';
+      var sbH = (roofMode === 'setback') ? Math.min(d.fh * 1.5, d.heightM * 0.12) : 0;
+      groups.forEach(function (grp, gi) {
         var hgt = grp.n * d.fh;
+        if (sbH > 0 && gi === groups.length - 1) hgt = Math.max(d.fh * 0.4, hgt - sbH);
         boxFaces(faces, -tx, tx, -tz, tz, y, y + hgt, C[grp.use] || C.office, { floorH: d.fh });
         y += hgt;
       });
+      if (sbH > 0) {
+        var sx = tx * 0.84, sz = tz * 0.84;
+        boxFaces(faces, -sx, sx, -sz, sz, y, y + sbH, C[groups[groups.length - 1].use] || C.office, { floorH: d.fh });
+        y += sbH;
+      }
     }
-    /* 옥탑(기계) — 상부 1층 높이의 40% */
-    if (y > 0) {
+    /* 옥탑(기계) — 지봉 형태 선택 반영 */
+    if (y > 0 && (d.inp.roof || 'flat') === 'mech') {
       var mx = g.tW * 0.22, mz = g.tD * 0.22;
       boxFaces(faces, -mx, mx, -mz, mz, y, y + d.fh * 0.45, C.mech, { floorH: 0 });
+    }
+
+    /* 물류 — 도크 접안부와 차량 램프를 매스에 함께 그립니다 */
+    if (d.logi) {
+      var lg = d.logi, dkD = 0.9;
+      var nd = Math.min(60, lg.docks);
+      var totalW = nd * lg.dockPitch;
+      var dx0 = -Math.min(g.bW / 2, totalW / 2);
+      for (var di = 0; di < nd; di++) {
+        var dxx = dx0 + di * lg.dockPitch + lg.dockPitch * 0.1;
+        boxFaces(faces, dxx, dxx + lg.dockPitch * 0.8, -g.bD / 2 - dkD, -g.bD / 2, 0, 1.2, '#55636f', { floorH: 0 });
+      }
+      if (lg.rampNeeded) {
+        var rx0 = g.bW / 2 + 0.3, rx1 = rx0 + Math.min(lg.rampW, 12);
+        var rl = Math.min(lg.rampLen, Math.max(d.siteD, 30) * 0.85);
+        var z0 = -g.bD / 2, z1 = z0 + rl, hTop = d.fh;
+        var rctr = { x: (rx0 + rx1) / 2, y: hTop / 2, z: (z0 + z1) / 2 };
+        var rTop = [{ x: rx0, y: 0, z: z0 }, { x: rx1, y: 0, z: z0 }, { x: rx1, y: hTop, z: z1 }, { x: rx0, y: hTop, z: z1 }];
+        var rA = [{ x: rx0, y: 0, z: z0 }, { x: rx0, y: 0, z: z1 }, { x: rx0, y: hTop, z: z1 }];
+        var rB = [{ x: rx1, y: 0, z: z0 }, { x: rx1, y: 0, z: z1 }, { x: rx1, y: hTop, z: z1 }];
+        faces.push({ pts: rTop, color: '#a8b8c9', k: 1.08, kind: 'top', alpha: 1, floorH: 0, nrm: normalOf(rTop, rctr) });
+        faces.push({ pts: rA, color: '#8d9cad', k: 0.9, kind: 'side', alpha: 1, floorH: 0, nrm: normalOf(rA, rctr) });
+        faces.push({ pts: rB, color: '#8d9cad', k: 1.0, kind: 'side', alpha: 1, floorH: 0, nrm: normalOf(rB, rctr) });
+      }
     }
     return { ground: ground, faces: faces };
   }
@@ -731,16 +1360,51 @@
     var ctx = cv.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint(ctx, cssW, cssH, d, exportMode);
+  }
 
+  /* 캡처용 고해상 렌더 — AI 조감도(img2img)의 입력 이미지가 됩니다.
+     화면 캔버스 크기에 기대지 않고 1440×900 으로 따로 그립니다. */
+  function captureDataURL() {
+    var d = S.calc || calc();
+    var W = 1440, H = 900;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return '';
+    paint(ctx, W, H, d, false);
+    try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
+  }
+
+  function paint(ctx, cssW, cssH, d, exportMode) {
     /* 배경(하늘) */
     var g = ctx.createLinearGradient(0, 0, 0, cssH);
     g.addColorStop(0, '#eef6ff'); g.addColorStop(0.62, '#f7fbff'); g.addColorStop(1, '#ffffff');
     ctx.fillStyle = g; ctx.fillRect(0, 0, cssW, cssH);
 
     var titleBand = 26, captionBand = exportMode ? 46 : 30;
-    var cx = cssW / 2, cy = cssH * 0.60 + (exportMode ? 6 : 0);
-    var span = Math.max(d.geo.siteW * 1.55, d.geo.siteD * 1.55, 20);
-    var s = (Math.min(cssW, cssH - titleBand) * 0.95 * (cam.zoom || 1)) / span;
+
+    /* 화면 맞춤 — 대지와 건물 높이를 함께 감싸도록 투영 상자를 재고, 높은 건물이 위로 잘리지 않게 합니다. */
+    var g0 = d.geo, H0 = d.heightM, fitPts = [];
+    [[-g0.siteW / 2, -g0.siteD / 2], [g0.siteW / 2, -g0.siteD / 2], [g0.siteW / 2, g0.siteD / 2], [-g0.siteW / 2, g0.siteD / 2]].forEach(function (p) {
+      fitPts.push({ x: p[0], y: 0, z: p[1] });
+    });
+    var tw0 = g0.tW / 2, td0 = g0.tD / 2;
+    [[-tw0, -td0], [tw0, -td0], [tw0, td0], [-tw0, td0]].forEach(function (p) {
+      fitPts.push({ x: p[0], y: H0, z: p[1] });
+    });
+    var fMinX = 1e9, fMaxX = -1e9, fMinY = 1e9, fMaxY = -1e9;
+    fitPts.forEach(function (p) {
+      var q = project(p, null, 1, 0, 0);
+      if (q.x < fMinX) fMinX = q.x; if (q.x > fMaxX) fMaxX = q.x;
+      if (q.y < fMinY) fMinY = q.y; if (q.y > fMaxY) fMaxY = q.y;
+    });
+    var needW = Math.max(1, fMaxX - fMinX), needH = Math.max(1, fMaxY - fMinY);
+    var areaTop = titleBand + 10, areaBot = cssH - captionBand - 12;
+    var sBase = Math.min((cssW * 0.92) / needW, Math.max(20, areaBot - areaTop) / needH);
+    var s = sBase * (cam.zoom || 1);
+    var cx = cssW / 2 - ((fMinX + fMaxX) / 2) * s;
+    var cy = (areaTop + areaBot) / 2 - ((fMinY + fMaxY) / 2) * s;
 
     var scene = buildScene(d);
     /* 지면 레이어 먼저 */
@@ -770,12 +1434,19 @@
       ctx.fill();
     })();
 
-    /* 투영·깊이 계산 후 먼 것부터 */
+    /* 투영·깊이 계산 후 보이는 면만 남겨 먼 것부터.
+       앞면/뒷면은 법선과 시선의 내적으로 가릅니다(뒷면은 그리지 않음). */
+    var yawR = cam.yaw * Math.PI / 180, pitchR = cam.pitch * Math.PI / 180;
+    var vY = -Math.sin(pitchR), vZ = -Math.cos(pitchR), vX = 0;
     var drawn = scene.faces.map(function (f) {
       var pts = f.pts.map(function (p) { return project(p, ctx, s, cx, cy); });
       var dsum = 0;
       pts.forEach(function (p) { dsum += p.d; });
       return { f: f, pts: pts, depth: dsum / pts.length };
+    }).filter(function (item) {
+      /* 깊이 정렬만으로 축에 맞는 상자는 올바르게 가려집니다.
+         (법선 컬링은 부호 한 번으로 앞면이 사라져 "속이 빈 상자"를 만들었습니다) */
+      return true;
     }).sort(function (a, b) { return b.depth - a.depth; });
 
     drawn.forEach(function (item) {
@@ -901,17 +1572,28 @@
     save();
   }
 
+  var STR_KEYS = { zone: 1, parkRegime: 1, corePos: 1, plateMode: 1, hotelGrade: 1, roof: 1 };
   function readInputs() {
     var i = S.inp;
     $$('#msInputs [data-k]').forEach(function (el) {
       var k = el.getAttribute('data-k');
+      if (k === 'siteW' || k === 'siteD') return;      /* 전용 리스너에서 처리 */
       if (k === 'site') {
         var v = num(el.value, 0);
-        i.siteM2 = (i.unit === 'py') ? v * PY : v;
+        var newArea = (i.unit === 'py') ? v * PY : v;
+        /* 형상이 있으면 비율을 유지한 채 가로·세로를 다시 맞춥니다 */
+        if (i.siteW > 0 && i.siteD > 0 && newArea > 0) {
+          var k2 = Math.sqrt(newArea / (i.siteW * i.siteD));
+          i.siteW = Math.round(i.siteW * k2 * 10) / 10;
+          i.siteD = Math.round(i.siteD * k2 * 10) / 10;
+        }
+        i.siteM2 = newArea;
       } else if (k === 'tr') {
         i.tr = clamp(num(el.value, 62), 20, 100) / 100;
-      } else if (el.tagName === 'SELECT' || el.type === 'number') {
-        i[k] = (k === 'zone' || k === 'parkRegime') ? el.value : num(el.value, i[k]);
+      } else if (STR_KEYS[k] || el.tagName === 'SELECT') {
+        i[k] = el.value;
+      } else if (el.type === 'number') {
+        i[k] = num(el.value, i[k]);
       }
     });
     /* 용도지역 바뀌면 법정 상한으로 리셋 */
@@ -926,6 +1608,25 @@
       i.eff = u.eff; i.fh = u.fh; i.tr = u.tr;
       i._usePrev = i.use;
     }
+    /* 기준층 치수를 고치면 면적을 곱으로 맞춤 */
+    if (i.plateW > 0 && i.plateD > 0) i.plateM2 = Math.round(i.plateW * i.plateD * 10) / 10;
+  }
+
+  function setShape(aspectOrScale, scaleToArea) {
+    var i = S.inp;
+    var area = i.siteM2;
+    if (scaleToArea) {
+      var w = i.siteW, d = i.siteD;
+      if (!(w > 0 && d > 0)) { w = Math.sqrt(area / clamp(num(i.aspect, 1), 0.2, 5)); d = area / w; }
+      var k = Math.sqrt(area / (w * d));
+      i.siteW = Math.round(w * k * 10) / 10; i.siteD = Math.round(d * k * 10) / 10;
+    } else {
+      var a = clamp(aspectOrScale || 1, 0.2, 5);
+      i.siteW = Math.round(Math.sqrt(area / a) * 10) / 10;
+      i.siteD = Math.round(Math.sqrt(area * a) * 10) / 10;
+      if (i.siteW * i.siteD !== area) i.siteM2 = Math.round(i.siteW * i.siteD * 10) / 10;
+    }
+    i.aspect = i.siteD / Math.max(0.1, i.siteW);
   }
 
   function bindInputs() {
@@ -945,6 +1646,172 @@
     $$('[data-use]', host).forEach(function (b) {
       b.addEventListener('click', function () { S.inp.use = b.getAttribute('data-use'); render(); });
     });
+
+    /* ── 대지 형상: 가로·세로 직접 입력 · 프리셋 ── */
+    ['#msSiteW', '#msSiteD'].forEach(function (sel) {
+      var el = $(sel, host);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        var w = num(($('#msSiteW', host) || {}).value, 0), d = num(($('#msSiteD', host) || {}).value, 0);
+        if (w > 0 && d > 0) {
+          S.inp.siteW = w; S.inp.siteD = d; S.inp.siteM2 = Math.round(w * d * 10) / 10; S.inp.aspect = d / w;
+          debounceRender();
+        }
+      });
+      el.addEventListener('change', function () {
+        var w = num(($('#msSiteW', host) || {}).value, 0), d = num(($('#msSiteD', host) || {}).value, 0);
+        if (w > 0 && d > 0) { S.inp.siteW = w; S.inp.siteD = d; S.inp.siteM2 = Math.round(w * d * 10) / 10; S.inp.aspect = d / w; render(); }
+      });
+    });
+    $$('[data-shape]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-shape');
+        if (k === 'square') setShape(1);
+        else if (k === 'rect') setShape(1.6);
+        else if (k === 'long') setShape(2.5);
+        else setShape(0, true);
+        render();
+        toast('대지 형상 ' + n1(S.inp.siteW) + 'm × ' + n1(S.inp.siteD) + 'm 로 맞췄습니다.');
+      });
+    });
+    $$('[data-fixarea]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!(S.assetAreaM2 > 0)) return;
+        S.inp.siteM2 = Math.round(S.assetAreaM2 * 10) / 10;
+        setShape(0, true);
+        render();
+        toast('물건 대지면적 ' + n0(S.inp.siteM2) + '㎡에 맞춰 가로·세로를 비율대로 조정했습니다.');
+      });
+    });
+    $$('[data-preset]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = PRESETS[b.getAttribute('data-preset')];
+        if (!p) return;
+        S.inp = mergeInp(p);
+        S.inp._zonePrev = p.zone; S.inp._usePrev = p.use; S.inp.hotelGrade = '4';
+        S.assetAreaM2 = 0; S.outline = null; S.outlinePts = [];
+        render();
+        toast('예시 적용 — ' + p.name + ' (대지 ' + n0(p.siteM2) + '㎡ · 지상 층수는 용적률로 계산)');
+      });
+    });
+
+    /* ── 호텔 성급·산출 근거 ── */
+    $$('[data-hgrade]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.inp.hotelGrade = b.getAttribute('data-hgrade');
+        S.inp.roomM2 = 0; S.inp.roomBlockPct = 0;      /* 성급 프리셋 값으로 */
+        render();
+      });
+    });
+    $$('[data-plate]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mode = b.getAttribute('data-plate');
+        S.inp.plateMode = mode;
+        if (mode === 'drawn' && !(S.inp.plateM2 > 0)) {
+          var d = calc();
+          S.inp.plateW = Math.round(d.geo.tW * 10) / 10;
+          S.inp.plateD = Math.round(d.geo.tD * 10) / 10;
+          S.inp.plateM2 = Math.round(d.towerFootprint);
+          S.inp.corePct = Math.round(100 - d.eff);
+          S.inp.facadeM = Math.round(2 * (S.inp.plateW + S.inp.plateD) * 0.9);
+        }
+        render();
+      });
+    });
+    $$('[data-fixplate]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pm = num(S.inp.plateM2, 0) || (num(S.inp.plateW, 0) * num(S.inp.plateD, 0));
+        var bm = (S.calc || calc()).buildM2;
+        if (!(pm > 0) || !(bm > 0)) return;
+        S.inp.tr = Math.round(clamp(pm / bm, 0.2, 1) * 100) / 100;
+        render();
+        toast('타워 기준층을 도면 면적(' + n0(pm) + '㎡)에 맞췄습니다 — 층당 객실 수가 실제와 가까워집니다.');
+      });
+    });
+    $$('[data-unitpreset]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.inp.avgUnitM2 = num(b.getAttribute('data-unitpreset'), 84);
+        render();
+      });
+    });
+    var up = $('#msPlanUp', host);
+    var fp = $('#msPlanFile', host);    if (up && fp) {
+      up.addEventListener('click', function () { fp.click(); });
+      fp.addEventListener('change', function () {
+        var f = fp.files && fp.files[0];
+        if (!f) return;
+        if (!/^image\//.test(f.type)) {
+          toast('PDF·도면 파일은 이미지(PNG·JPG)로 캡처해 올려 주세요.', true);
+          return;
+        }
+        if (f.size > 8 * 1024 * 1024) { toast('이미지는 8MB 이하로 올려 주세요.', true); return; }
+        var rd = new FileReader();
+        rd.onload = function () {
+          S.planImg = String(rd.result || '');
+          S.planName = f.name;
+          S.inp.plateMode = 'drawn';
+          render();
+          toast('기준층 평면을 배경으로 올렸습니다 — 배치 탭에서 모듈 배치를 확인하세요.');
+        };
+        rd.readAsDataURL(f);
+      });
+    }
+
+    /* ── 지도 외곽선 · 건축물대장 ── */
+    var oo = $('#msOutlineOpen', host);
+    if (oo) oo.addEventListener('click', function () {
+      S.outlineOpen = !S.outlineOpen;
+      var w = $('#msOutlineWrap', host);
+      if (w) w.classList.toggle('hidden', !S.outlineOpen);
+      if (S.outlineOpen) drawOutlineCanvas();
+    });
+    var oc = $('#msOutline', host);
+    if (oc) {
+      oc.addEventListener('click', function (e) {
+        var r = oc.getBoundingClientRect();
+        S.outlinePts = S.outlinePts || [];
+        if (S.outlinePts.length >= 8) { toast('외곽선은 8점까지 찍을 수 있습니다.', true); return; }
+        S.outlinePts.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+        drawOutlineCanvas();
+        var inf = $('#msOutlineInfo', host);
+        if (inf) inf.textContent = S.outlinePts.length + '점 찍음';
+      });
+      drawOutlineCanvas();
+    }
+    var oa = $('#msOutlineApply', host);
+    if (oa) oa.addEventListener('click', function () {
+      var pts = S.outlinePts || [];
+      if (pts.length < 3) { toast('3점 이상 찍어 주세요.', true); return; }
+      var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+      var bw0 = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+      var bh0 = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+      if (bw0 < 0.05 || bh0 < 0.05) { toast('외곽선이 너무 작습니다 — 크게 찍어 주세요.', true); return; }
+      var asp = bh0 / bw0;
+      S.inp.siteW = Math.round(Math.sqrt(S.inp.siteM2 / asp) * 10) / 10;
+      S.inp.siteD = Math.round(Math.sqrt(S.inp.siteM2 * asp) * 10) / 10;
+      S.inp.aspect = asp; S.inp._shapeFrom = 'map';
+      var minX = Math.min.apply(null, xs), minY = Math.min.apply(null, ys);
+      S.outline = pts.map(function (p) { return { x: (p.x - minX) / bw0, y: (p.y - minY) / bh0 }; });
+      S.outlineOpen = false;
+      render();
+      toast('외곽선 종횡비 ' + n2(asp) + ':1 — 위성·지도 추정으로 대지 형상을 잡았습니다.');
+    });
+    var ocl = $('#msOutlineClear', host);
+    if (ocl) ocl.addEventListener('click', function () { S.outlinePts = []; S.outline = null; drawOutlineCanvas(); render(); });
+
+    var bb = $('#msBldgBtn', host);
+    if (bb) bb.addEventListener('click', function () {
+      if (!bldgKey()) {
+        S.bldgMsg = '무료 공개데이터(건축물대장) API 키가 없습니다 — 주소·외곽선·면적 입력으로 계속 진행합니다. 키가 있으면 층수·연면적을 자동으로 채웁니다.';
+        S.bldgForm = false;
+      } else {
+        S.bldgForm = !S.bldgForm;
+        S.bldgMsg = S.bldgForm ? '시군구·법정동 코드와 번지를 넣고 조회하세요(무료 API).' : '';
+      }
+      render();
+    });
+    var bg = $('#msBldgGo', host);
+    if (bg) bg.addEventListener('click', function () { lookupBuilding(); });
     var rs = $('#msReset', host);
     if (rs) rs.addEventListener('click', function () {
       S.inp = mergeInp({ name: (S.inp && S.inp.name) || '' });
@@ -1005,6 +1872,8 @@
 
     var png = $('#msPng');
     if (png) png.addEventListener('click', function () { exportPNG(); });
+    var shot = $('#msShot');
+    if (shot) shot.addEventListener('click', function () { aiImagePane({ auto: false }); });
 
     var toRlv = $('#msToRlv');
     if (toRlv) toRlv.addEventListener('click', toRLV);
@@ -1013,7 +1882,7 @@
     var aiT = $('#msAiText');
     if (aiT) aiT.addEventListener('click', aiText);
     var aiI = $('#msAiImg');
-    if (aiI) aiI.addEventListener('click', function () { aiImagePane(); });
+    if (aiI) aiI.addEventListener('click', function () { aiImagePane({ auto: true }); });
   }
 
   /* ─────────────────────────── 11. 캔버스 상호작용 ─────────────────────────── */
@@ -1205,100 +2074,193 @@
     copyFallback(aiPrompt(d), 'HBU 검토 프롬프트를 복사했습니다. Gemini·Claude 창에 붙여넣기(Ctrl+V) 하세요.');
   }
 
-  function imagePromptBase(d) {
+  function materialHint(d) {
+    var seen = {}, out = [];
+    d.levels.filter(function (l) { return !l.below; }).forEach(function (l) { if (!seen[l.use]) { seen[l.use] = 1; out.push(USE_LABEL[l.use] || l.use); } });
+    var m = {
+      '오피스': '유리 커튼월과 알루미늄 멀리언', '객실': '객실층은 깊이 있는 창호와 수평 루버, 저층부는 석재',
+      '창고': '색상 패널과 대형 셔터, 상부 채광창', '리테일': '1층은 개방형 쇼윈도와 캐노피',
+      '주거': '발코니 유리난간과 밝은 석재', '로비·부대': '석재·금속 캐노피와 개방감',
+      '전산·기계': '금속 패널과 루버'
+    };
+    return out.map(function (k) { return k + ' — ' + (m[k] || '현실적인 마감재'); }).join(', ');
+  }
+
+  /* 이미지 편집(img2img) 지시문 — 매스 캡처를 입력 이미지로 넣고 "형태는 두고 재질만" 요청합니다. */
+  function imageEditPrompt(d, view) {
     var a = S.asset || {};
     var L = [];
-    L.push('한국 ' + (a.address ? a.address : (a.region || '서울')) + ' 소재 ' + d.use.n + ' 개발 계획의 개념 건축 이미지.');
-    L.push('대지 ' + n0(d.siteM2) + '㎡, 용도지역 ' + d.zone.n + ', 건폐율 ' + n1(d.bcr) + '%, 용적률 ' + n0(d.far) + '%, ' +
-      '연면적 ' + n0(d.totalGfa) + '㎡, 지상 ' + d.aboveFloors + '층·지하 ' + d.basement + '층, 높이 약 ' + n0(d.heightM) + 'm.');
-    var prog = [];
-    d.levels.filter(function (l) { return !l.below; }).forEach(function (l) {
-      var lab = USE_LABEL[l.use] || l.use;
-      if (prog.indexOf(lab) < 0) prog.push(lab);
-    });
-    L.push('저층부 ' + (prog.slice(0, 2).join('·') || '공용부') + ', 상부 ' + (prog[prog.length - 1] || d.use.n) + ' 프로그램.');
-    L.push('현대적 커튼월 유리 외피와 수평 루버, 저층부는 개방형 파일로티·캐노피, 옥상 기계실과 스카이라인 정리. ' +
-      '한국 도심의 상업·업무 지구 맥락, 주변 도로·보행자·가로수 포함.');
-    L.push('건축가 프레젠테이션 수준의 사실적 렌더링.');
-    return L.join(' ');
+    L.push('[이미지 편집 요청 — 첨부한 3D 매스 캡처를 실사 ' + (view === 'eye' ? '투시도' : '조감도') + '로]');
+    L.push('첨부 이미지는 ' + (a.name ? txt(a.name) + ' ' : '') + d.use.n + ' 개발 계획의 등각 3D 매스 스터디 화면 캡처입니다.');
+    L.push('규칙');
+    L.push('1) 건물의 매스 형태·층수·높이 비율·대지 경계·용도별 배치를 그대로 유지하세요. 층을 더하거나 빼지 말고 형태를 넓히거나 줄이지 마세요.');
+    L.push('2) 색으로 구분된 매스를 실제 재료로 바꾸세요 — ' + materialHint(d) + '.');
+    L.push('3) 주변에 도로·보도·가로수·보행자·차량 진입부 등 한국 도심 맥락을 자연스럽게 넣으세요.');
+    L.push('4) ' + (view === 'eye' ? '사람 눈높이의 3/4 투시' : '45도 상공의 3/4 조감') + ' — 첨부 이미지와 같은 방향·구도를 유지하고, 낮 시간·맑은 하늘·사실적 건축 렌더링으로.');
+    L.push('5) 이미지 안에 글자·치수선·워터마크·로고는 넣지 마세요.');
+    L.push('스펙(참고용): 대지 ' + n0(d.siteM2) + '㎡ (' + n1(d.siteW) + '×' + n1(d.siteD) + 'm), 건폐율 ' + n1(d.bcr) + '%, 용적률 ' + n0(d.far) +
+      '%, 지상 ' + d.aboveFloors + '층·지하 ' + d.basement + '층, 높이 약 ' + n0(d.heightM) + 'm, 연면적 ' + n0(d.totalGfa) + '㎡.' +
+      (d.hotel ? (' 객실 ' + n0(d.rooms) + '실 규모 호텔(' + d.hotel.grade.n + ').') : '') +
+      (d.logi ? (' 도크 ' + d.logi.docks + '개·차량 램프 ' + n0(d.logi.rampLen) + 'm 물류센터.') : ''));
+    L.push('English: keep the exact massing, floor count and site boundary of the attached image; re-render only materials, glazing, landscaping and urban context as a photoreal architectural ' +
+      (view === 'eye' ? 'eye-level perspective' : 'aerial view') + '. No text, dimensions or watermark.');
+    L.push('※ ' + DISCLAIM);
+    return L.join('\n');
   }
 
-  function imagePromptFull(d, view) {
-    var tail = (view === 'eye')
-      ? ' 건축 투시도(eye-level perspective), 사람 눈높이에서 본 정면 3/4 각도, 주변 가로·보행자 스케일 포함. 사실적 건축 렌더링, 낮 시간, 맑은 하늘, 고해상도. 이미지 안에 글자·워터마크·로고는 넣지 말 것.'
-      : ' 건축 조감도(aerial axonometric view), 45도 상공에서 본 3/4 각도, 주변 도시 블록과 도로 맥락 포함. 사실적 건축 렌더링, 낮 시간, 맑은 하늘, 고해상도. 이미지 안에 글자·워터마크·로고는 넣지 말 것.';
-    return imagePromptBase(d) + tail;
+  /* 예전 이름 유지(공개 API) */
+  function imagePromptFull(d, view) { return imageEditPrompt(d, view); }
+
+  var STYLES = [
+    { k: 'keep', n: '현재 그대로', note: '' },
+    { k: 'curtain', n: '유리 커튼월', note: '고성능 유리 커튼월과 얇은 알루미늄 멀리언, 유리 반사가 깊은 현대적 업무 외피' },
+    { k: 'stone', n: '석재 클래식', note: '화강석·라임스톤 마감의 클래식한 기단부와 수평 코니스, 중후한 석재 외피' },
+    { k: 'greenery', n: '우드+그린월', note: '친환경 목재 루버와 외벽 그린월, 옥상 조경이 어우러진 웰니스 스타일' },
+    { k: 'minimal', n: '미니멀', note: '장식 없는 단순한 매스와 메탈패널, 절제된 흑백 톤의 미니멀리즘' }
+  ];
+  function styleNoteOf(key) { for (var i = 0; i < STYLES.length; i++) if (STYLES[i].k === key) return STYLES[i]; return STYLES[0]; }
+
+
+  function scrollOutToBottom() {
+    setTimeout(function () {
+      var host = $('.ms-out');
+      if (host) { try { host.scrollTop = host.scrollHeight; } catch (e) { /* noop */ } }
+    }, 60);
   }
 
-  function aiImagePane() {
+  function aiImagePane(opts) {
     var pane = $('#msAiImgPane');
     if (!pane) return;
     var d = S.calc || calc();
     pane.classList.remove('hidden');
+    S.massShot = captureDataURL();
+    if (!Array.isArray(S.inp.styles) || !S.inp.styles.length) S.inp.styles = ['keep'];
+    var st = S.inp.styles;
     pane.innerHTML = [
-      '<div class="ms-aipane-h">🖼 AI 조감도·투시도 <span>가설계 스펙이 자동으로 프롬프트에 들어갑니다</span></div>',
+      '<div class="ms-aipane-h">🖼 AI 조감도·투시도 <span>아래 매스 캡처를 그대로 입력 이미지로 보내 실사 렌더합니다</span></div>',
       '<div class="ms-aipane-row">',
       '  <label class="ms-radio"><input type="radio" name="msView" value="aerial" checked> 조감도</label>',
       '  <label class="ms-radio"><input type="radio" name="msView" value="eye"> 투시도(눈높이)</label>',
       '  <label class="ms-radio"><input type="radio" name="msView" value="both"> 둘 다</label>',
-      '  <button type="button" class="ms-btn main" id="msImgRun">🎨 이미지 생성</button>',
+      '</div>',
+      '<div class="ms-aipane-row"><span class="ms-lbl">렌더 모드</span>',
+      '  <button type="button" class="ms-chip' + (S.inp.renderMode !== 'new' ? ' on' : '') + '" data-rmode="remodel">리모델링 · 형상 유지</button>',
+      '  <button type="button" class="ms-chip' + (S.inp.renderMode === 'new' ? ' on' : '') + '" data-rmode="new">재건축·신축 · 형상 자유</button>',
+      '</div>',
+      '<div class="ms-aipane-row"><span class="ms-lbl">스타일</span>',
+      STYLES.map(function (s) {
+        return '<button type="button" class="ms-chip' + (st.indexOf(s.k) >= 0 ? ' on' : '') + '" data-style="' + s.k + '">' + esc(s.n) + '</button>';
+      }).join(''),
+      '</div>',
+      '<div class="ms-field" style="margin:2px 0 6px"><input id="msStyleNote" type="text" placeholder="스타일 직접 입력 (예: 유리 커튼월, 저층 석재 상가, 옥상 조경)" value="' + esc(S.inp.styleNote || '') + '"></div>',
+      '<div class="ms-shot">' + (S.massShot ? '<img src="' + S.massShot + '" alt="입력 매스 캡처">' : '<div class="ms-img-empty">매스 캡처를 만들지 못했습니다 — 3D 탭을 한 번 열어 주세요.</div>') +
+      '<div class="ms-shot-h">입력 이미지 · ' + n0(d.siteW) + '×' + n0(d.siteD) + 'm 대지 · ' + d.aboveFloors + '층 매스' + (S.planImg ? ' · 평면 도면 함께 전송' : '') + '</div></div>',
+      '<div class="ms-aipane-row">',
+      '  <button type="button" class="ms-btn main" id="msImgRun">🎨 실사 조감도 생성</button>',
+      '  <button type="button" class="ms-btn" id="msShotSave">📸 캡처 PNG 저장</button>',
       '  <button type="button" class="ms-btn ghost" id="msImgCopy">프롬프트 복사</button>',
       '</div>',
-      '<div class="ms-aipane-note">서버에 GEMINI_API_KEY 가 등록돼 있어야 이미지가 생성됩니다. ' +
-      '키가 없거나 모델을 못 쓰면 <b>프롬프트 복사 → 외부 생성(Gemini·ChatGPT·Midjourney)</b>으로 그대로 진행할 수 있습니다.</div>',
-      '<div id="msImgOut" class="ms-imgout"><div class="ms-img-empty">아직 생성한 이미지가 없습니다.</div></div>',
+      '<div class="ms-aipane-note">Gemini 이미지 편집(gemini-2.5-flash-image 계열)으로 <b>매스 형태를 유지한 채</b> 재질·조경·주변만 실사로 바꿉니다. ' +
+      '스타일을 2~3개 고르면 같은 매스로 안을 나란힌 비교합니다. 키가 없거나 서버가 옛 버전이면 <b>캡처 PNG + 프롬프트</b>로 바로 넘어갈 수 있게 안내합니다.</div>',
+      '<div id="msImgOut" class="ms-imgout"><div class="ms-img-empty">아직 생성한 이미지가 없습니다 — [실사 조감도 생성]을 누르세요.</div></div>',
       '<p class="ms-disclaim2">※ 생성 이미지는 개념 참고용입니다. ' + esc(DISCLAIM) + '</p>'
     ].join('\n');
+
+    $$('[data-rmode]', pane).forEach(function (b) {
+      b.addEventListener('click', function () { S.inp.renderMode = b.getAttribute('data-rmode'); aiImagePane(); });
+    });
+    $$('[data-style]', pane).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-style');
+        var arr = (S.inp.styles || []).slice();
+        var at = arr.indexOf(k);
+        if (at >= 0) { if (arr.length > 1) arr.splice(at, 1); }
+        else { arr.push(k); if (arr.length > 3) arr.shift(); }
+        if (arr.indexOf('keep') >= 0 && arr.length > 1) arr = arr.filter(function (x) { return x !== 'keep'; });
+        S.inp.styles = arr;
+        aiImagePane();
+      });
+    });
+    var sn = $('#msStyleNote', pane);
+    if (sn) sn.addEventListener('input', function () { S.inp.styleNote = sn.value; });
+    $('#msShotSave', pane).addEventListener('click', function () {
+      if (S.massShot) downloadDataUrl(S.massShot, '딜브릿지_매스캡처_' + today().replace(/-/g, '') + '.png');
+      else toast('캡처가 없습니다.', true);
+    });
     $('#msImgCopy', pane).addEventListener('click', function () {
-      var v = ($$('input[name="msView"]', pane).filter(function (r) { return r.checked; })[0] || {}).value || 'aerial';
-      var pr = v === 'both' ? imagePromptFull(d, 'aerial') + '\n\n---\n\n' + imagePromptFull(d, 'eye') : imagePromptFull(d, v);
-      copyFallback(pr, '이미지 생성 프롬프트를 복사했습니다. Gemini·ChatGPT·Midjourney 등에 붙여넣으세요.');
+      var picks = (S.inp.styles && S.inp.styles.length) ? S.inp.styles : ['keep'];
+      var pr = imageEditPrompt(d, 'aerial', styleNoteOf(picks[0]));
+      copyFallback(pr, '이미지 편집 지시문을 복사했습니다. Gemini에 [매스 캡처 PNG]와 함께 붙여넣으세요.');
     });
     $('#msImgRun', pane).addEventListener('click', function () {
       var v = ($$('input[name="msView"]', pane).filter(function (r) { return r.checked; })[0] || {}).value || 'aerial';
       runImage(d, v, pane);
     });
+
+    /* 패널이 화면 밖(아래)에 열려 "아무 변화 없음"으로 보이던 문제 — 열자마자 보이게 스크롤 */
+    try { pane.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* noop */ }
+    var outHost = $('.ms-out');
+    if (outHost) { try { outHost.scrollTop = outHost.scrollHeight; } catch (e2) { /* noop */ } }
+    if (opts && opts.auto) runImage(d, 'aerial', pane);
   }
 
   function runImage(d, view, pane) {
     var out = $('#msImgOut', pane);
-    if (S.imgBusy) return;
+    if (!out || S.imgBusy) return;
+    S.massShot = S.massShot || captureDataURL();
+    var picks = (S.inp.styles && S.inp.styles.length) ? S.inp.styles : ['keep'];
     if (!window.NAI_AI_INLINE || !window.NAI_AI_INLINE.renderMass) {
-      fallbackImage(d, view, out, { code: 'no_server', message: '인라인 AI 모듈(ai_inline.js)이 없습니다.' });
+      fallbackImage(d, view, out, { code: 'no_server', message: '인라인 AI 모듈(ai_inline.js)이 없습니다.' }, picks[0]);
+      return;
+    }
+    if (!S.massShot) {
+      fallbackImage(d, view, out, { code: 'no_capture', message: '매스 캡처를 만들지 못했습니다.' }, picks[0]);
       return;
     }
     S.imgBusy = true;
+    var btn = $('#msImgRun', pane);
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="ms-spin"></span> 생성 중…'; }
     var views = view === 'both' ? ['aerial', 'eye'] : [view];
-    out.innerHTML = '<div class="ms-img-loading"><span class="ms-spin"></span> 이미지 생성 중… (보통 10~30초, 2장이면 순차 생성)</div>';
+    var tasks = [];
+    views.forEach(function (v) { picks.forEach(function (k) { tasks.push({ v: v, k: k }); }); });
+    out.innerHTML = '<div class="ms-img-loading"><span class="ms-spin"></span> 매스 캡처를 Gemini 이미지 편집으로 보내는 중… (' +
+      tasks.length + '장 · 보통 15~40초, 순차 생성)</div>';
     var results = [];
+    var b64 = String(S.massShot).split(',')[1] || '';
     var chain = Promise.resolve();
-    views.forEach(function (v) {
+    tasks.forEach(function (t) {
       chain = chain.then(function () {
+        var pr = imageEditPrompt(d, t.v, styleNoteOf(t.k));
         return window.NAI_AI_INLINE.renderMass({
-          prompt: imagePromptBase(d), view: v, aspect: '16:9', scope: 'mass',
+          prompt: pr, view: t.v, aspect: '16:9', scope: 'mass',
+          mode: S.inp.renderMode || 'remodel',
+          image: { mime: 'image/png', base64: b64 },
           asset_id: (S.asset && S.asset.id) || ''
-        }).then(function (j) {
-          results.push({ view: v, j: j });
-        });
+        }).then(function (j) { results.push({ v: t.v, k: t.k, j: j }); },
+          function (e) { results.push({ v: t.v, k: t.k, j: { ok: false, code: 'error', message: String(e && e.message || e) } }); });
       });
     });
     chain.then(function () {
       S.imgBusy = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = '🎨 실사 조감도 생성'; }
       var ok = results.filter(function (r) { return r.j && r.j.ok; });
       if (!ok.length) {
-        fallbackImage(d, views[0], out, (results[0] && results[0].j) || { code: 'error', message: '이미지 생성 실패' });
+        fallbackImage(d, view, out, (results[0] && results[0].j) || { code: 'error', message: '이미지 생성 실패' }, picks[0]);
         return;
       }
       var h = '<div class="ms-img-grid">';
       ok.forEach(function (r, idx) {
         var j = r.j;
         S.lastImg = j;
-        h += '<figure class="ms-img-card"><img src="' + j.image.dataUrl + '" alt="' + (r.view === 'eye' ? '투시도' : '조감도') + '">';
-        h += '<figcaption><b>' + (r.view === 'eye' ? '투시도' : '조감도') + '</b> · ' + esc(j.model || '') + ' · ' + n1((j.ms || 0) / 1000) + '초' +
+        var stl = styleNoteOf(r.k);
+        h += '<figure class="ms-img-card"><img src="' + j.image.dataUrl + '" alt="' + (r.v === 'eye' ? '투시도' : '조감도') + '">';
+        h += '<figcaption><b>' + (r.v === 'eye' ? '투시도' : '조감도') + '</b> · ' + esc(stl.k === 'keep' ? '기본' : stl.n) + ' · ' + esc(j.model || '') + ' · ' + n1((j.ms || 0) / 1000) + '초' +
           '<span class="ms-img-acts"><button type="button" class="ms-mini" data-dl="' + idx + '">PNG 저장</button>' +
-          '<button type="button" class="ms-mini" data-regen="' + r.view + '">다시</button></span></figcaption></figure>';
+          '<button type="button" class="ms-mini" data-regen="' + r.v + '">다시</button></span></figcaption></figure>';
       });
       h += '</div>';
+      h += '<div class="ms-img-check">🔍 입력 매스(위 썸네일)와 비교해 <b>층수·매스 윤곽·코어 위치</b>가 달라졌으면 [다시]로 재생성하세요. ' +
+        '형태가 크게 달라진 결과를 그대로 보고서에 쓰지 마세요.</div>';
       var fails = results.filter(function (r) { return !(r.j && r.j.ok); });
       if (fails.length) {
         h += '<div class="ms-img-warn">⚠️ ' + fails.length + '장은 생성되지 않았습니다 — ' +
@@ -1306,11 +2268,12 @@
       }
       h += '<p class="ms-disclaim2">※ 생성 이미지는 개념 참고용입니다. ' + esc(DISCLAIM) + '</p>';
       out.innerHTML = h;
+      scrollOutToBottom();
       $$('[data-dl]', out).forEach(function (b) {
         b.addEventListener('click', function () {
           var i = parseInt(b.getAttribute('data-dl'), 10);
           var j = ok[Math.min(i, ok.length - 1)].j;
-          downloadDataUrl(j.image.dataUrl, '딜브릿지_AI_' + (ok[i] ? (ok[i].view === 'eye' ? '투시도' : '조감도') : '이미지') + '_' + today().replace(/-/g, '') + '.png');
+          downloadDataUrl(j.image.dataUrl, '딜브릿지_AI_' + (ok[i] ? (ok[i].v === 'eye' ? '투시도' : '조감도') : '이미지') + '_' + today().replace(/-/g, '') + '.png');
         });
       });
       $$('[data-regen]', out).forEach(function (b) {
@@ -1319,42 +2282,47 @@
     });
   }
 
-  function fallbackImage(d, view, out, j) {
+  function fallbackImage(d, view, out, j, styleKey) {
     var code = (j && j.code) || 'error';
     var label = {
       no_api_key: '서버에 이미지 생성 키가 없습니다',
-      image_model_unsupported: '이 키로 쓸 수 있는 이미지 모델이 없습니다',
+      image_model_unsupported: '이 키로 쓸 수 있는 이미지 편집 모델이 없습니다',
       model_not_found: '이미지 모델명을 쓸 수 없습니다',
       no_server: '서버 주소(SYNC_URL)가 없습니다',
+      no_capture: '매스 캡처를 만들지 못했습니다',
+      bad_request: '이미지 요청이 서버에서 거부되었습니다',
       quota_exceeded: '오늘 이미지 생성 한도를 넘었습니다',
       forbidden: '이 계정에는 AI 권한이 없습니다',
-      unknown_action: '서버에 AI 프록시가 아직 없습니다(AiProxy v17 배포 전)',
+      unknown_action: '서버에 AI 프록시가 아직 없습니다(AiProxy v18 배포 전)',
       unauthorized: '접속 세션이 만료되었습니다'
     }[code] || '이미지 생성 실패';
-    var pr = imagePromptFull(d, view === 'eye' ? 'eye' : 'aerial');
+    var pr = imageEditPrompt(d, view === 'eye' ? 'eye' : 'aerial', styleNoteOf(styleKey || 'keep'));
     out.innerHTML = [
       '<div class="ms-img-fallback">',
       '  <div class="ms-img-fb-h">⚠️ ' + esc(label) + '</div>',
       '  <div class="ms-img-fb-b">' + esc((j && j.message) || '') + '</div>',
       (j && j.hint) ? '  <div class="ms-img-fb-hint">' + esc(j.hint) + '</div>' : '',
+      '  <div class="ms-img-fb-note"><b>바로 하는 방법:</b> ① [매스 캡처 PNG 내려받기] ② Gemini 이미지 편집 창을 열고 ③ 캡처를 첨부한 뒤 ④ 지시문을 붙여넣으세요. 첨부한 캡처가 그대로 기준 매스가 됩니다.</div>',
       '  <div class="ms-img-fb-acts">',
-      '    <button type="button" class="ms-btn main" id="msFbCopy">프롬프트 복사</button>',
+      '    <button type="button" class="ms-btn main" id="msFbSave">📸 매스 캡처 PNG 내려받기</button>',
+      '    <button type="button" class="ms-btn" id="msFbCopy">지시문 복사</button>',
       '    <button type="button" class="ms-btn" id="msFbGemini">Gemini 새 창</button>',
-      '    <button type="button" class="ms-btn" id="msFbGpt">ChatGPT 새 창</button>',
       '    <button type="button" class="ms-btn ghost" id="msFbRetry">다시 시도</button>',
       '  </div>',
       '  <pre class="ms-img-fb-prompt">' + esc(pr) + '</pre>',
-      '  <div class="ms-img-fb-note">외부 생성 안내 — 프롬프트를 복사해 Gemini(이미지 생성)·ChatGPT·Midjourney·DALL·E 등에 붙여넣으면 같은 스펙의 개념 이미지를 얻을 수 있습니다. ' +
-      '생성 이미지는 제안서·검토 보고서에 "개념 이미지"로 표기해 주세요.</div>',
       '  <p class="ms-disclaim2">※ ' + esc(DISCLAIM) + '</p>',
       '</div>'
     ].join('\n');
+    scrollOutToBottom();
+    var sv = $('#msFbSave', out);
+    if (sv) sv.addEventListener('click', function () {
+      if (S.massShot) downloadDataUrl(S.massShot, '딜브릿지_매스캡처_' + today().replace(/-/g, '') + '.png');
+      else toast('캡처가 없습니다 — 3D 탭을 한 번 열어 주세요.', true);
+    });
     var cp = $('#msFbCopy', out);
-    if (cp) cp.addEventListener('click', function () { copyFallback(pr, '이미지 프롬프트를 복사했습니다.'); });
+    if (cp) cp.addEventListener('click', function () { copyFallback(pr, '이미지 편집 지시문을 복사했습니다.'); });
     var gm = $('#msFbGemini', out);
-    if (gm) gm.addEventListener('click', function () { copyFallback(pr, '프롬프트를 복사했습니다. Gemini 창에 붙여넣기 하세요.'); try { window.open('https://gemini.google.com/app', 'oaabGemini'); } catch (e) { /* noop */ } });
-    var gp = $('#msFbGpt', out);
-    if (gp) gp.addEventListener('click', function () { copyFallback(pr, '프롬프트를 복사했습니다. ChatGPT 창에 붙여넣기 하세요.'); try { window.open('https://chatgpt.com/', 'oaabGpt'); } catch (e) { /* noop */ } });
+    if (gm) gm.addEventListener('click', function () { copyFallback(pr, '지시문을 복사했습니다. Gemini 창에 매스 캡처를 첨부하고 붙여넣기 하세요.'); try { window.open('https://gemini.google.com/app', 'oaabGemini'); } catch (e) { /* noop */ } });
     var rt = $('#msFbRetry', out);
     if (rt) rt.addEventListener('click', function () {
       var pane = $('#msAiImgPane');
@@ -1387,10 +2355,20 @@
   }
 
   /* ─────────────────────────── 15. 열기/닫기 ─────────────────────────── */
+  /* 테스트·예시 프리셋 — 실제 물건 수치로 형상·도해를 확인할 때 */
+  var PRESETS = {
+    jongno: {
+      name: '종로플레이스(서울 종로구 창경궁로 120)', siteM2: 3382.96, siteW: 78, siteD: 43.4,
+      use: 'office', zone: 'gen_com', bcr: 59, far: 800, basement: 7, eff: 60, fh: 4.0, tr: 1.0, roof: 'mech'
+    }
+  };
+
   function open(asset) {
     overlay();
     loadStore();
     S.asset = asset || null;
+    S.assetAreaM2 = 0;
+    S.massShot = '';
     S.key = (asset && asset.id) ? String(asset.id) : '__free';
     var saved = STORE.byId[S.key];
     if (saved) {
@@ -1399,7 +2377,7 @@
       var base = mergeInp({});
       base.name = txt(asset.name) || base.name;
       var ar = assetAreaPy(asset);
-      if (ar > 50) base.siteM2 = ar * PY;          /* 대지 표기가 없으면 기본값 유지 */
+      if (ar > 50) { base.siteM2 = ar * PY; S.assetAreaM2 = Math.round(base.siteM2 * 10) / 10; }
       var z = guessZone(asset);
       if (z) { base.zone = z; base.bcr = zoneOf(z).bcr; base.far = zoneOf(z).far; }
       base._zonePrev = base.zone;
@@ -1411,6 +2389,7 @@
     } else {
       S.inp = mergeInp(S.inp);
     }
+    if (!asset) S.assetAreaM2 = S.assetAreaM2 || 0;
     cam.yaw = S.yaw; cam.pitch = S.pitch; cam.zoom = S.zoom;
     $('#msCtx').textContent = (asset && asset.name) ? txt(asset.name) : (S.inp.name || '자유 입력');
     $('#massStudyRoot').classList.remove('hidden');

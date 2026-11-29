@@ -15,8 +15,11 @@
  *  ■ 하는 일
  *    1) ai_analyze     — 물건·매스 스터디 프롬프트를 Gemini 또는 Claude 로 보내
  *                        마크다운 텍스트 답변을 돌려줍니다(키는 서버 속성에만 존재).
- *    2) ai_render_mass — 가설계 스펙으로 조감도·투시도 이미지를 생성해
- *                        base64(PNG/JPEG)로 돌려줍니다.
+ *    2) ai_render_mass — **img2img(이미지 편집)**: 프런트가 캡처한 3D 매스 PNG를
+ *                        입력 이미지로 받아(요청 필드 image:{mime,base64}) 매스 형태·층수는
+ *                        유지한 채 재질·조경·주변만 실사로 다시 그려 base64로 돌려줍니다.
+ *                        텍스트→이미지 단독 생성은 하지 않습니다(형태 이탈 방지).
+ *                        이미지 경로는 Gemini 계열만 씁니다 — Claude는 이미지 생성 불가.
  *    3) ai_status      — (GET) 프런트가 "서버에 AI가 붙어 있는지" 먼저 확인하는 용도.
  *                        키 값은 절대 내보내지 않고, 설정 여부(boolean)만 보냅니다.
  *
@@ -70,7 +73,8 @@ var AI_LIMITS = { text: { admin: 300, internal: 150, person: 60, external: 40, g
 var AI_SCOPES = ['valuation', 'map'];
 
 var AI_MAX_TEXT_PROMPT = 16000;
-var AI_MAX_IMAGE_PROMPT = 2000;
+var AI_MAX_IMAGE_PROMPT = 4000;
+var AI_MAX_IMAGE_B64 = 8000000;          /* 약 6MB 원본 — 매스 캡처 PNG */
 var AI_MAX_OUTPUT_TOKENS = 4096;
 
 /* ───────────────────────────── 속성·키 ───────────────────────────── */
@@ -246,7 +250,7 @@ function aiStatus_(who) {
     model: { gemini: aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'),
              anthropic: aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
-    version: 'aiproxy-2026-11-29' };
+    version: 'aiproxy-2026-11-29-v18' };
 }
 
 /* ───────────────────────────── 텍스트 분석 ───────────────────────────── */
@@ -445,10 +449,19 @@ function aiRenderMass_(b, who) {
   var prompt = String(b.prompt || '');
   var view = String(b.view || 'aerial');         /* aerial(조감도) | eye(투시도) */
   var ratio = String(b.aspect || '16:9');
-  if (!prompt.trim()) return { ok: false, code: 'bad_request', message: '이미지 프롬프트가 비어 있습니다.' };
+  var img = b.image || null;                      /* { mime, base64 } — 매스 캡처(필수) */
+  if (!prompt.trim()) return { ok: false, code: 'bad_request', message: '이미지 편집 지시문이 비어 있습니다.' };
   if (prompt.length > AI_MAX_IMAGE_PROMPT) {
     return { ok: false, code: 'bad_request',
-      message: '이미지 프롬프트가 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_IMAGE_PROMPT + '자).' };
+      message: '이미지 지시문이 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_IMAGE_PROMPT + '자).' };
+  }
+  if (!img || !img.base64) {
+    return { ok: false, code: 'bad_request',
+      message: '매스 캡처 이미지가 없습니다. 이 프록시는 텍스트→이미지가 아니라 img2img(캡처 편집)만 합니다.',
+      hint: '프런트에서 3D 매스를 PNG로 캡처해 image.base64 로 보내야 합니다.' };
+  }
+  if (String(img.base64).length > AI_MAX_IMAGE_B64) {
+    return { ok: false, code: 'bad_request', message: '입력 이미지가 너무 큽니다(한도 약 6MB). 캡처 해상도를 낮춰 주세요.' };
   }
   var key = aiGeminiKey_();
   if (!key) return aiNoKey_();
@@ -456,19 +469,19 @@ function aiRenderMass_(b, who) {
   var frozen = aiQuotaGuard_('image', who);
   if (frozen) return frozen;
 
-  var full = aiImagePrompt_(prompt, view);
+  var full = prompt;                              /* 지시문은 프런트가 완성해 보냅니다 */
   var t0 = new Date().getTime();
   var tried = [];
-  var models = aiImageCandidates_(key);
+  var models = aiImageCandidates_(key, true);     /* 편집 가능한 generateContent 모델만 */
   var last = null;
   for (var i = 0; i < models.length && i < 3; i++) {
     var m = models[i];
-    var r = /^imagen/i.test(m) ? aiImagen_(key, m, full, ratio) : aiGeminiImage_(key, m, full, ratio);
+    var r = aiGeminiImage_(key, m, full, ratio, img);
     tried.push({ model: m, ok: !!r.ok, code: r.code || '' });
     if (r.ok) {
       var ms = new Date().getTime() - t0;
       aiLog_(who, 'image', 'gemini', m, prompt.length, true, '', ms, prompt);
-      return { ok: true, provider: 'gemini', model: m, view: view,
+      return { ok: true, provider: 'gemini', model: m, view: view, mode: String(b.mode || 'remodel'),
         image: { mime: r.mime, base64: r.base64, dataUrl: 'data:' + r.mime + ';base64,' + r.base64 },
         prompt: full, ms: ms, tried: tried };
     }
@@ -498,8 +511,9 @@ function aiImagePrompt_(prompt, view) {
   return prompt + tail;
 }
 
-/** 설정된 모델 → 없으면 ListModels 자동탐색(24h 캐시) */
-function aiImageCandidates_(key) {
+/** 설정된 모델 → 없으면 ListModels 자동탐색(24h 캐시).
+ *  editOnly=true 면 이미지 편집(img2img)이 가능한 generateContent 모델만 고름(Imagen 제외). */
+function aiImageCandidates_(key, editOnly) {
   var pref = aiProp_('GEMINI_IMAGE_MODEL');
   if (pref && pref.toLowerCase() !== 'auto') return [pref];
 
@@ -532,8 +546,8 @@ function aiImageCandidates_(key) {
   } catch (e2) { /* 탐색 실패 → 설정/기본값으로 */ }
 
   models.sort(function (a, b) { return (b.gen ? 1 : 0) - (a.gen ? 1 : 0); });
-  var list = models.map(function (m) { return m.name; });
-  if (!list.length) list = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image', 'imagen-3.0-generate-002'];
+  var list = models.filter(function (m) { return !editOnly || m.gen; }).map(function (m) { return m.name; });
+  if (!list.length) list = editOnly ? ['gemini-2.5-flash-image', 'gemini-3.1-flash-image'] : ['gemini-2.5-flash-image', 'gemini-3.1-flash-image', 'imagen-3.0-generate-002'];
   try {
     PropertiesService.getScriptProperties().setProperty(cacheKey,
       JSON.stringify({ at: new Date().getTime(), models: list.slice(0, 8) }));
@@ -541,11 +555,16 @@ function aiImageCandidates_(key) {
   return list;
 }
 
-/** Gemini 이미지 모델 — generateContent + responseModalities */
-function aiGeminiImage_(key, model, prompt, ratio) {
+/** Gemini 이미지 모델 — generateContent + responseModalities. img 가 있으면 편집(img2img) */
+function aiGeminiImage_(key, model, prompt, ratio, img) {
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  var parts = [];
+  if (img && img.base64) {
+    parts.push({ inline_data: { mime_type: String(img.mime || 'image/png'), data: String(img.base64) } });
+  }
+  parts.push({ text: prompt });
   var payload = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    contents: [{ role: 'user', parts: parts }],
     generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
   };
   var r = aiFetch_(url, {

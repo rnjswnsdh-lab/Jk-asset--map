@@ -241,6 +241,39 @@ body.ms-body-lock { overflow: hidden; }
 }
 .ms-img-fb-note { font-size: 10.2px; line-height: 1.6; color: var(--muted); margin-top: 7px; }
 
+/* ── 근거 배지·형상 입력 ── */
+.ms-basis {
+  display: inline-block; font-size: 9.4px; font-weight: 800; border-radius: 999px; padding: 1px 6px; margin-top: 2px;
+  border: 1px solid; line-height: 1.5;
+}
+.ms-basis.drawn { color: #14663c; background: #eefaf2; border-color: #bfe6cf; }
+.ms-basis.est { color: #8a5100; background: #fff8ec; border-color: #f2e2c4; }
+.ms-sub-h { font-size: 10.6px; font-weight: 800; color: var(--text-2, #3c4b5f); margin: 8px 0 4px; display: flex; align-items: baseline; gap: 6px; }
+.ms-sub-h span { font-size: 9.6px; font-weight: 500; color: var(--muted, #6b7c91); }
+.ms-warnline { margin: 5px 0 0; font-size: 10.2px; line-height: 1.55; color: #8a5100; background: #fff8ec; border: 1px solid #f2e2c4; border-radius: 7px; padding: 4px 7px; }
+.ms-link { border: none; background: transparent; color: #0b5cb0; font: inherit; font-size: 10.2px; text-decoration: underline; cursor: pointer; padding: 0; }
+.ms-grp-hl { border: 1px solid #d8e6f6; background: #f8fbff; border-radius: 10px; padding: 8px 9px; }
+.ms-mini.on { background: #0b5cb0; border-color: #0b5cb0; color: #fff; }
+a.ms-mini { display: inline-block; text-decoration: none; line-height: 1.6; }
+.ms-outline-wrap { margin-top: 7px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; }
+.ms-outline-wrap.hidden { display: none; }
+.ms-outline-wrap canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: manipulation; }
+.ms-outline-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 7px; border-top: 1px solid var(--line-2, #eef2f7); }
+
+/* ── 배치(평면) 도해 ── */
+.ms-plan-wrap { position: relative; border: 1px solid var(--line); border-radius: 11px; background: #fbfdff; overflow: hidden; }
+.ms-plan-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: .32; pointer-events: none; }
+.ms-plan-svg { position: relative; }
+.ms-plan { display: block; width: 100%; height: auto; }
+
+/* ── AI 이미지 (img2img) ── */
+.ms-shot { margin: 6px 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; display: flex; gap: 8px; align-items: center; }
+.ms-shot img { width: 210px; max-width: 55%; height: auto; display: block; }
+.ms-shot-h { font-size: 10.2px; color: var(--muted); padding: 6px 8px; line-height: 1.5; }
+.ms-lbl { font-size: 10.4px; font-weight: 800; color: var(--text-2); }
+.ms-img-check { font-size: 10.4px; line-height: 1.6; color: #7a4b00; background: #fff8ec; border: 1px solid #f2e2c4; border-radius: 8px; padding: 6px 9px; margin-top: 7px; }
+.ms-btn:disabled { opacity: .7; cursor: default; }
+
 /* ── 하단 ── */
 .ms-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;

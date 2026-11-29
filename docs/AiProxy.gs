@@ -250,7 +250,151 @@ function aiStatus_(who) {
     model: { gemini: aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'),
              anthropic: aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
-    version: 'aiproxy-2026-11-29-v18' };
+    version: 'aiproxy-2026-11-30-v19c' };
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   💬 물건 Q&A AI 답변 (Comments.gs 전용 · 2026-11-30)
+   --------------------------------------------------------------------------
+   · Comments.gs 의 cmGenerate_ 가 프롬프트를 만들어 aiCommentAnswer_ 로 보냅니다.
+   · 일반 ai_analyze_ 와 달리 ACL 범위 대신 'Q&A 전용 한도'로 비용을 막습니다.
+       - 같은 사람 5초 쿨다운 / 분당 3회 / 일일 한도(역할별)
+       - 같은 물건 10분에 2회(여러 사람이 한 물건에 몰려도 비용 폭주 방지)
+       - 서버 전체 하루 상한(AI_COMMENT_GLOBAL_DAILY, 기본 500회)
+   · 확정 매수 권유·수익 보장·대출 한도/금리 보장 표현을 금지하는 시스템 프롬프트를 씁니다.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+var AI_COMMENT_LIMITS = { admin: 300, internal: 100, person: 30, external: 10, guest: 5, logi: 0, default: 10 };
+var AI_COMMENT_RULES = { per_minute: 3, cooldown_sec: 5, per_asset_10min: 2, global_daily: 500 };
+
+/** 역할별 Q&A AI 일일 한도 — ScriptProperties AI_COMMENT_LIMIT 로 덮어쓸 수 있음 */
+function aiCommentLimit_(role) {
+  var table = AI_COMMENT_LIMITS;
+  var r = String(role || '');
+  var val = (table[r] !== undefined) ? table[r] : table['default'];
+  var spec = aiProp_('AI_COMMENT_LIMIT');
+  if (spec) {
+    String(spec).split(',').forEach(function (p) {
+      var kv = p.split('=');
+      if (kv.length !== 2) return;
+      var k = kv[0].trim().toLowerCase(), v = parseInt(kv[1], 10);
+      if (!isFinite(v)) return;
+      if (k === r || (k === 'default' && !Object.prototype.hasOwnProperty.call(table, r))) val = v;
+    });
+  }
+  return val;
+}
+
+function aiCommentSystemPrompt_() {
+  return '너는 NAI Korea의 상업용 부동산 자본시장 실무를 돕는 "딜브릿지 AI 비서"다. ' +
+    '공개된 물건 정보만 근거로 한국어로 답하고, 확인된 사실과 추정을 반드시 구분한다. 추정에는 가정을 명시한다. ' +
+    '답변은 결론 3줄 이내 → 근거 → 확인 필요 사항 순서로, 필요하면 마크다운 소제목·목록·짧은 표를 쓴다. ' +
+    '금지: "반드시 매수", "무조건 수익", "확실한 수익률", 대출 한도·금리·승인 보장 등 확정적 권유나 보장 표현. ' +
+    '매수·매도 권유가 아니라 검토 관점을 제시하고, 공개되지 않은 정보는 안다고 말하지 않는다. ' +
+    '모든 답변은 참고용이며 정확성·투자 결과를 보장하지 않는다는 전제를 유지하고, 답변 마지막 줄에 ' +
+    '"※ 참고용 의견이며 정확성·투자 결과를 보장하지 않고, 투자 판단의 책임은 본인에게 있습니다." 를 넣는다.';
+}
+
+/** 서버 전체 하루 카운터(속성) — 한도 내면 true, 초과면 false */
+function aiCommentGlobalBump_(max) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
+    var key = 'ai_comment_used_' + day;
+    var used = Number(props.getProperty(key) || 0);
+    if (isFinite(used) && used >= max) return false;
+    props.setProperty(key, String((isFinite(used) ? used : 0) + 1));
+    return true;
+  } catch (e) { return true; }
+}
+
+/** Q&A AI 호출 가드 — 통과하면 null, 막히면 {ok:false, code, message} */
+function aiCommentGuard_(who, assetId) {
+  var hash = aiTokenHash_(who);
+  var role = String((who && who.role) || '');
+  var lim = aiCommentLimit_(role);
+  if (lim <= 0) {
+    return { ok: false, code: 'ai_forbidden',
+      message: '이 역할(' + role + ')은 AI 답변을 쓸 수 없습니다. 관리자에게 문의하세요.' };
+  }
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e0) { cache = null; }
+  if (cache) {
+    var cdKey = 'aicm:cd:' + hash;
+    try {
+      if (cache.get(cdKey)) {
+        return { ok: false, code: 'ai_cooldown',
+          message: 'AI 답변 요청이 너무 잦습니다. ' + AI_COMMENT_RULES.cooldown_sec + '초 후 다시 시도하세요.' };
+      }
+      cache.put(cdKey, '1', AI_COMMENT_RULES.cooldown_sec);
+    } catch (e1) { /* noop */ }
+
+    var minKey = 'aicm:min:' + hash;
+    var used = 0;
+    try { used = Number(cache.get(minKey) || 0); } catch (e2) { used = 0; }
+    if (used >= AI_COMMENT_RULES.per_minute) {
+      return { ok: false, code: 'ai_quota',
+        message: 'AI 답변은 분당 ' + AI_COMMENT_RULES.per_minute + '회까지 요청할 수 있습니다. 잠시 후 다시 시도하세요.' };
+    }
+    try { cache.put(minKey, String(used + 1), 60); } catch (e3) { /* noop */ }
+
+    if (assetId) {
+      var aKey = 'aicm:asset:' + String(assetId).slice(0, 60);
+      var aUsed = 0;
+      try { aUsed = Number(cache.get(aKey) || 0); } catch (e4) { aUsed = 0; }
+      if (aUsed >= AI_COMMENT_RULES.per_asset_10min) {
+        return { ok: false, code: 'ai_quota',
+          message: '이 물건에는 최근 10분 동안 AI 답변이 ' + AI_COMMENT_RULES.per_asset_10min + '회 작성되었습니다. 잠시 후 다시 시도하세요.' };
+      }
+      try { cache.put(aKey, String(aUsed + 1), 600); } catch (e5) { /* noop */ }
+    }
+
+    /* 서버 전체 하루 상한 — CacheService 는 최대 6시간 TTL 이라 날짜 키를 가진 속성으로 정확히 셉니다 */
+    var gMax = Number(aiProp_('AI_COMMENT_GLOBAL_DAILY', AI_COMMENT_RULES.global_daily)) || AI_COMMENT_RULES.global_daily;
+    if (!aiCommentGlobalBump_(gMax)) {
+      return { ok: false, code: 'ai_quota',
+        message: '오늘 서버 전체 AI 답변 한도(' + gMax + '회)에 도달했습니다. 내일 다시 시도하세요.' };
+    }
+  }
+
+  var hashUsed = aiUsedToday_(hash, 'comment');
+  if (hashUsed >= lim) {
+    return { ok: false, code: 'ai_quota',
+      message: '오늘 AI 답변 한도(' + lim + '회)를 모두 썼습니다. 내일 다시 시도하거나 관리자에게 한도 상향을 요청하세요.' };
+  }
+  return null;
+}
+
+/**
+ * Q&A AI 답변 — Comments.gs(cmGenerate_)가 부르는 진입점.
+ * 반환: { ok:true, text, provider, model, ms } | { ok:false, code, message }
+ * 키 미설정·한도 초과도 예외 없이 위 형태로 돌려줍니다(프런트가 폴백 UI 를 그릴 수 있게).
+ */
+function aiCommentAnswer_(b, who) {
+  b = b || {};
+  var prompt = String(b.prompt || '');
+  if (!prompt.trim()) return { ok: false, code: 'bad_request', message: '질문 내용이 비어 있습니다.' };
+  if (prompt.length > AI_MAX_TEXT_PROMPT) prompt = prompt.slice(0, AI_MAX_TEXT_PROMPT);
+
+  var provider = aiPickProvider_(b.provider);
+  if (!provider) return aiNoKey_();
+
+  var guard = aiCommentGuard_(who, String(b.asset_id || ''));
+  if (guard) return guard;
+
+  var t0 = new Date().getTime();
+  var res;
+  try {
+    res = (provider === 'gemini')
+      ? aiGeminiText_(prompt, aiCommentSystemPrompt_(), { maxTokens: 1400, temperature: 0.4 })
+      : aiAnthropicText_(prompt, aiCommentSystemPrompt_(), { maxTokens: 1400, temperature: 0.4 });
+  } catch (err) {
+    res = { ok: false, code: 'upstream_error', message: String((err && err.message) || err).slice(0, 400) };
+  }
+  var ms = new Date().getTime() - t0;
+  aiLog_(who, 'comment', provider, res.model || '', prompt.length, !!res.ok, res.code || '', ms);
+  if (!res.ok) { res.ms = ms; return res; }
+  return { ok: true, provider: provider, model: res.model, text: res.text, usage: res.usage || null, ms: ms };
 }
 
 /* ───────────────────────────── 텍스트 분석 ───────────────────────────── */
@@ -319,7 +463,10 @@ function aiQuotaGuard_(kind, who) {
 function aiSystemPrompt_(mode) {
   var base = '너는 NAI Korea의 상업용 부동산 자본시장 실무를 돕는 분석 보조다. ' +
     '한국어로 답하고, 확인된 사실과 추정을 반드시 구분해 표시한다. 추정에는 가정을 명시한다. ' +
-    '표는 마크다운 파이프 표로, 결론은 3줄 이내로 먼저 쓴다.';
+    '표는 마크다운 파이프 표로, 결론은 3줄 이내로 먼저 쓴다. ' +
+    /* 2026-11-30: 확정적 투자 권유·보장 표현 금지 + 참고용 고지 (Q&A 공통 원칙) */
+    '금지: "반드시 매수", "무조건 수익", "확실한 수익률", 대출 한도·금리·승인 보장 등 확정적 권유나 보장 표현. ' +
+    '모든 분석은 참고용이며 정확성·투자 결과를 보장하지 않는다는 전제를 유지하고, 필요한 서류·검증 절차를 안내한다.';
   if (mode === 'mass') {
     return base + ' 지금 하는 일은 초기 사업성·HBU 검토용 "개략 가설계" 검토다. ' +
       '인허가·실시설계 도면 수준의 확정을 주장하지 말고, 법정 상한(건폐율·용적률)과 지자체 조례 완화/강화 가능성을 구분해 언급한다. ' +

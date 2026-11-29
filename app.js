@@ -302,6 +302,23 @@
      value 는 {"s":출처,"a":기준일,"kv":[[라벨,값],…],"u":원문URL,"n":비고} JSON 한 건.
      섹션은 이 항목만 따로 모아 출처별 카드로 보여 주고, '상세 스펙' 표에서는 제외합니다. */
   var DISC_LABEL = '§DISC';
+  /* 경·공매 권리 요약 — 법원경매 수집분은 rights(임차인 수·보증금·인수위험 등)를
+     assets 시트 facts 의 '§RIGHTS' 한 칸에 JSON 으로 담아 둡니다(서버 컬럼 추가 없이 배포).
+     buildAssets 에서 a.rights 로 되살리고, 그 facts 항목은 화면·검색에서 뺍니다. (2026-11-29) */
+  var RIGHTS_LABEL = '§RIGHTS';
+  function hydrateAuctionRights(a) {
+    if (!a || !a.facts || !a.facts.length) return;
+    for (var i = 0; i < a.facts.length; i++) {
+      if (String((a.facts[i] && a.facts[i].label) || '') !== RIGHTS_LABEL) continue;
+      try {
+        var pack = JSON.parse(String((a.facts[i] && a.facts[i].value) || '{}'));
+        if (pack && pack.r) a.rights = pack.r;
+        else if (pack && pack.rights) a.rights = pack.rights;
+      } catch (e) { /* 형식이 깨진 항목은 무시 */ }
+      a.facts.splice(i, 1);
+      return;
+    }
+  }
   function discGroups(a) {
     var out = [];
     if (!a || !a.facts || !a.facts.length) return out;
@@ -875,7 +892,7 @@
         if (trq.length) state.assets = state.assets.concat(trq);
       } catch (e0) { /* noop */ }
     }
-    state.assets.forEach(function (a) { normAssetStatus(a); applySeniorSector(a); state.index[a.id] = a; });
+    state.assets.forEach(function (a) { normAssetStatus(a); applySeniorSector(a); hydrateAuctionRights(a); state.index[a.id] = a; });
     indexSearch();
   }
 

@@ -1,0 +1,204 @@
+/* =============================================================================
+   ai_inline.css — 인라인 AI 패널 + CTA 버튼 (2026-11-29 초안)
+   index.html 의 style.css **뒤에** 링크하세요. 기존 토큰(:root)만 사용합니다.
+   ========================================================================== */
+
+/* ── CTA 버튼 (ai.js 가 그린 .ai-cta-row / .mt-ai-alt 안에 붙음) ── */
+.aii-cta-btn {
+  flex: 1 1 100%;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 11px; margin-top: 6px;
+  border: 1px solid #cfe0f5; border-radius: 9px;
+  background: linear-gradient(180deg, #f3f8ff 0%, #e7f1fd 100%);
+  color: #0b4c92; font-size: 12.2px; font-weight: 700; cursor: pointer;
+  transition: filter .15s ease, transform .1s ease;
+}
+.aii-cta-btn:hover { filter: brightness(1.04); }
+.aii-cta-btn:active { transform: translateY(1px); }
+.aii-cta-btn .aii-cta-sub { font-weight: 600; font-size: 10.4px; opacity: .72; }
+.aii-cta-btn.slim { flex: 0 0 auto; margin-top: 6px; padding: 7px 11px; font-size: 11.6px; }
+
+/* ── 오버레이 ── */
+.aii-overlay {
+  position: fixed; inset: 0; z-index: 340;   /* 매스 스터디(330) 위에 떠야 함 */
+  background: rgba(9, 22, 38, .46);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+}
+body.aii-body-lock { overflow: hidden; }
+
+.aii-panel {
+  width: 760px; max-width: 100%; max-height: 92vh;
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 14px; box-shadow: var(--shadow-lg, 0 18px 48px rgba(9,27,48,.22));
+  overflow: hidden;
+}
+
+.aii-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px 10px; border-bottom: 1px solid var(--line, #dfe6ef);
+  background: linear-gradient(180deg, #f7fafe 0%, #fff 100%);
+}
+.aii-head-t { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.aii-head-t h3 { margin: 0; font-size: 14.6px; color: var(--text, #16202e); white-space: nowrap; }
+.aii-spark { font-size: 14px; }
+.aii-ctx {
+  font-size: 11.4px; color: var(--muted, #6b7c91);
+  padding: 2px 8px; border: 1px solid var(--line, #dfe6ef); border-radius: 999px;
+  max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--panel-2, #f8fafc);
+}
+.aii-head-r { display: flex; align-items: center; gap: 8px; }
+.aii-status {
+  font-size: 10.6px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line, #dfe6ef); color: var(--muted, #6b7c91); background: #fff;
+  white-space: nowrap;
+}
+.aii-status.on { color: #0a7a45; border-color: #bfe6cf; background: #eefaf3; }
+.aii-status.off { color: #9a5b00; border-color: #f0dcbb; background: #fff8ec; }
+.aii-status.wait { color: var(--muted, #6b7c91); }
+.aii-x {
+  border: none; background: transparent; font-size: 20px; line-height: 1;
+  color: var(--muted, #6b7c91); cursor: pointer; padding: 2px 6px; border-radius: 7px;
+}
+.aii-x:hover { background: var(--panel-2, #f8fafc); color: var(--text, #16202e); }
+
+.aii-note {
+  padding: 8px 14px 0; font-size: 11px; line-height: 1.55; color: var(--muted, #6b7c91);
+}
+.aii-row { display: flex; align-items: center; gap: 8px; padding: 8px 14px 4px; }
+.aii-lbl { font-size: 11.4px; font-weight: 700; color: var(--text-2, #3c4b5f); }
+.aii-len { margin-left: auto; font-size: 10.6px; color: var(--muted, #6b7c91); }
+
+.aii-input {
+  margin: 0 14px; min-height: 96px; max-height: 210px; resize: vertical;
+  border: 1px solid var(--line, #dfe6ef); border-radius: 9px; padding: 9px 10px;
+  font-family: var(--font, inherit); font-size: 12.1px; line-height: 1.6; color: var(--text, #16202e);
+  background: var(--panel-2, #f8fafc);
+}
+.aii-input:focus { outline: 2px solid #bcd7f4; outline-offset: 1px; background: #fff; }
+
+.aii-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 14px 4px; }
+.aii-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 12px; border-radius: 8px; font-size: 11.8px; font-weight: 700;
+  border: 1px solid var(--line, #dfe6ef); background: #fff; color: var(--text-2, #3c4b5f);
+  cursor: pointer;
+}
+.aii-btn:hover { background: var(--panel-2, #f8fafc); }
+.aii-btn.main { background: linear-gradient(180deg, #1b6fca 0%, #0b5cb0 100%); border-color: #0b5cb0; color: #fff; }
+.aii-btn.main:hover { filter: brightness(1.07); }
+.aii-btn.main[disabled] { opacity: .68; cursor: progress; }
+.aii-btn.ghost { background: transparent; }
+.aii-sel { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted, #6b7c91); }
+.aii-sel select {
+  font-family: inherit; font-size: 11.5px; padding: 5px 6px; border-radius: 7px;
+  border: 1px solid var(--line, #dfe6ef); background: #fff; color: var(--text-2, #3c4b5f);
+}
+
+.aii-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 14px 0; min-height: 0; }
+.aii-chip {
+  font-size: 10.4px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--line, #dfe6ef); color: var(--muted, #6b7c91); background: var(--panel-2, #f8fafc);
+}
+.aii-chip.on { color: #0a7a45; border-color: #bfe6cf; background: #eefaf3; }
+.aii-chip.off { color: #9a5b00; border-color: #f0dcbb; background: #fff8ec; }
+.aii-mini {
+  font-size: 10.6px; padding: 3px 8px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line, #dfe6ef); background: #fff; color: var(--text-2, #3c4b5f);
+}
+.aii-mini:hover { background: var(--panel-2, #f8fafc); }
+
+/* ── 결과 본문 ── */
+.aii-result {
+  flex: 1 1 auto; overflow: auto; padding: 8px 14px 14px;
+  min-height: 120px;
+}
+.aii-empty {
+  font-size: 11.8px; line-height: 1.75; color: var(--muted, #6b7c91);
+  border: 1px dashed var(--line, #dfe6ef); border-radius: 10px; padding: 14px; background: var(--panel-2, #f8fafc);
+}
+.aii-md { font-size: 12.3px; line-height: 1.72; color: var(--text-2, #3c4b5f); }
+.aii-md p { margin: 7px 0; }
+.aii-md .aii-h { margin: 14px 0 6px; font-size: 13.2px; color: var(--text, #16202e); }
+.aii-md ul, .aii-md ol { margin: 6px 0 6px 0; padding-left: 19px; }
+.aii-md li { margin: 3px 0; }
+.aii-md strong { color: var(--text, #16202e); }
+.aii-md code {
+  background: var(--panel-2, #f8fafc); border: 1px solid var(--line, #dfe6ef);
+  border-radius: 4px; padding: 1px 5px; font-size: 11.4px;
+}
+.aii-md pre.aii-code {
+  background: #0f2338; color: #e6eef8; border-radius: 9px; padding: 10px 12px;
+  overflow: auto; font-size: 11.2px; line-height: 1.55;
+}
+.aii-md pre.aii-code code { background: transparent; border: none; color: inherit; padding: 0; }
+.aii-md blockquote {
+  margin: 8px 0; padding: 7px 11px; border-left: 3px solid #cfe0f5;
+  background: #f6faff; color: var(--text-2, #3c4b5f); border-radius: 0 8px 8px 0; font-size: 11.9px;
+}
+.aii-md hr { border: none; border-top: 1px solid var(--line, #dfe6ef); margin: 12px 0; }
+.aii-md a { color: var(--accent, #0b6bcb); }
+
+.aii-table-wrap { overflow-x: auto; margin: 9px 0; border: 1px solid var(--line, #dfe6ef); border-radius: 9px; }
+.aii-table { border-collapse: collapse; width: 100%; font-size: 11.5px; background: #fff; }
+.aii-table th, .aii-table td { border-bottom: 1px solid var(--line-2, #eef2f7); padding: 6px 8px; text-align: left; vertical-align: top; }
+.aii-table thead th {
+  position: sticky; top: 0; background: #f1f6fc; color: var(--text, #16202e);
+  font-size: 11.2px; white-space: nowrap; border-bottom: 1px solid var(--line, #dfe6ef);
+}
+.aii-table tbody tr:nth-child(even) td { background: #fbfdff; }
+.aii-table td:first-child { font-weight: 600; color: var(--text, #16202e); }
+
+/* ── 로딩·실패 ── */
+.aii-loading { font-size: 12px; color: var(--text-2, #3c4b5f); padding: 18px 4px; }
+.aii-loading-sub { font-size: 10.8px; color: var(--muted, #6b7c91); margin-top: 6px; }
+.aii-dots { display: inline-flex; gap: 3px; margin-right: 6px; vertical-align: middle; }
+.aii-dots i {
+  width: 5px; height: 5px; border-radius: 50%; background: #7aa9dd; display: inline-block;
+  animation: aii-bounce 1s infinite ease-in-out;
+}
+.aii-dots i:nth-child(2) { animation-delay: .15s; }
+.aii-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes aii-bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .55; } 40% { transform: translateY(-4px); opacity: 1; } }
+
+.aii-fail {
+  border: 1px solid #f0dcbb; background: #fffaf2; border-radius: 10px; padding: 12px 13px;
+}
+.aii-fail-h { font-size: 12.4px; font-weight: 800; color: #8a5100; }
+.aii-fail-b { font-size: 11.8px; line-height: 1.65; color: var(--text-2, #3c4b5f); margin-top: 5px; }
+.aii-fail-hint { font-size: 11px; color: var(--muted, #6b7c91); margin-top: 4px; line-height: 1.6; }
+.aii-fail-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.aii-fail-note { font-size: 10.8px; color: var(--muted, #6b7c91); margin-top: 9px; line-height: 1.6; }
+
+.aii-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 14px; border-top: 1px solid var(--line, #dfe6ef); background: var(--panel-2, #f8fafc);
+  font-size: 10.4px; color: var(--muted, #6b7c91);
+}
+
+/* ── 모바일 ── */
+@media (max-width: 720px) {
+  .aii-overlay { padding: 0; align-items: flex-end; }
+  .aii-panel { width: 100%; max-height: 96vh; border-radius: 14px 14px 0 0; }
+  .aii-head-t h3 { font-size: 13.4px; }
+  .aii-ctx { max-width: 120px; }
+  .aii-input { min-height: 84px; }
+  .aii-actions .aii-btn.ghost { font-size: 11px; padding: 6px 9px; }
+  .aii-status { display: none; }
+}
+
+/* ── 피클 모바일 전용 배지 (ai.js 패치가 쓰는 클래스) ──
+   style.css 에 직접 넣어도 되고, 이 파일(ai_inline.css)을 쓰면 함께 적용됩니다. */
+.ai-mo-badge {
+  display: inline-block; margin-left: 5px; padding: 1px 6px;
+  border-radius: 999px; background: rgba(255, 255, 255, .22);
+  border: 1px solid rgba(255, 255, 255, .42);
+  font-size: 9.6px; font-weight: 800; letter-spacing: -.1px;
+  vertical-align: 1px; white-space: nowrap;
+}
+.mt-pickle .ai-mo-badge {
+  background: #fff4e2; border-color: #f0dcbb; color: #8a5100;
+}
+.ai-btn-main .ai-mo-badge { color: #fff; }
+.ai-cta-note-mo { color: #8a5100; }

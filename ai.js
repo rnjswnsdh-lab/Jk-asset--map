@@ -24,7 +24,14 @@
 
   function pickleUrl() { return MODE === 'default' ? DEFAULT_URL : INVITE_URL; }
   function pickleNote() {
-    return 'AI 대화형 분석 · pickle.com';
+    return '📱 모바일 전용 — 피클(Pickle)은 휴대폰에서만 열립니다 · pickle.com';
+  }
+
+  /* 피클은 모바일 앱입니다 (2026-11-29 지시) — PC 브라우저에서는 앱이 열리지 않습니다.
+     PC 에서는 링크만 조용히 복사해 두고, 휴대폰으로 보내 열도록 안내합니다. */
+  var PICKLE_MOBILE_NOTE = '📱 피클은 모바일 전용입니다 — PC에서는 열리지 않습니다. 링크를 복사해 휴대폰으로 보내 주세요.';
+  function isMobileUA() {
+    return /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent || '');
   }
 
   /* ─────────────── 보조 AI 창 ─────────────── */
@@ -272,16 +279,18 @@
     var h = '';
     h += '<div class="ai-cta">';
     h += '<div class="ai-cta-row">';
-    h += '<a class="ai-btn-main" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" data-ai-pickle="detail"' +
-      ' title="피클(Pickle)에서 이 물건을 대화로 심층 분석 — 스펙 프롬프트가 함께 복사됩니다">' +
-      '<span class="ai-btn-txt">✨ AI 심층분석 <span class="ai-btn-sub">(Pickle)</span></span>' +
+    h += '<a class="ai-btn-main" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" data-ai-pickle="detail" data-pickle-mobile="1"' +
+      ' title="피클(Pickle)은 모바일 전용입니다 — 휴대폰에서 열어 주세요. 스펙 프롬프트가 함께 복사됩니다">' +
+      '<span class="ai-btn-txt">✨ AI 심층분석 <span class="ai-btn-sub">(Pickle)</span>' +
+      '<span class="ai-mo-badge" title="모바일 환경에서만 동작합니다">📱 모바일 전용</span></span>' +
       '<span class="ai-arrow" aria-hidden="true">↗</span></a>';
     h += '<button type="button" class="ai-btn-alt" data-ai="gemini" data-ai-scope="detail"' +
       ' title="이 물건 스펙을 프롬프트로 복사하고 Gemini를 새 창으로 엽니다">Gemini로 분석</button>';
     h += '<button type="button" class="ai-btn-alt" data-ai="claude" data-ai-scope="detail"' +
       ' title="이 물건 스펙을 프롬프트로 복사하고 Claude를 새 창으로 엽니다">Claude로 검토</button>';
     h += '</div>';
-    h += '<p class="ai-cta-note">Gemini·Claude는 물건 스펙을 정리한 프롬프트가 함께 복사됩니다 — 열린 창에 붙여넣기(Ctrl+V).</p>';
+    h += '<p class="ai-cta-note ai-cta-note-mo">' + esc(PICKLE_MOBILE_NOTE) +
+      ' Gemini·Claude는 물건 스펙을 정리한 프롬프트가 함께 복사됩니다 — 열린 창에 붙여넣기(Ctrl+V).</p>';
     h += '</div>';
     return h;
   }
@@ -290,9 +299,10 @@
   function matchCtaHtml() {
     var h = '';
     h += '<div class="mt-cta-r">';
-    h += '<a class="mt-pickle" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" id="mtPickle" data-ai-pickle="match"' +
-      ' title="피클(Pickle)에서 이 조건·후보를 대화로 심층 검토 — 스펙 프롬프트가 함께 복사됩니다">' +
-      '✨ AI 심층분석 <span class="mt-pickle-sub">(Pickle)</span> ↗</a>';
+    h += '<a class="mt-pickle" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" id="mtPickle" data-ai-pickle="match" data-pickle-mobile="1"' +
+      ' title="피클(Pickle)은 모바일 전용입니다 — 휴대폰에서 열어 주세요. 스펙 프롬프트가 함께 복사됩니다">' +
+      '✨ AI 심층분석 <span class="mt-pickle-sub">(Pickle)</span>' +
+      '<span class="ai-mo-badge">📱 모바일 전용</span> ↗</a>';
     h += '<div class="mt-ai-alt">';
     h += '<button type="button" class="ai-btn-alt" data-ai="gemini" data-ai-scope="match">Gemini로 분석</button>';
     h += '<button type="button" class="ai-btn-alt" data-ai="claude" data-ai-scope="match">Claude로 검토</button>';
@@ -318,17 +328,29 @@
       return;
     }
 
-    /* 피클 버튼은 링크 그대로 새 창으로 열고, 프롬프트만 조용히 복사합니다. */
+    /* 피클 버튼 — 모바일 전용(2026-11-29). 모바일에서는 링크를 그대로 열고 프롬프트만 복사,
+       PC 에서는 새 창을 열지 않고 링크를 복사해 휴대폰으로 보내도록 안내합니다. */
     var pk = t.closest('[data-ai-pickle]');
     if (pk) {
       var sc = pk.getAttribute('data-ai-pickle') || 'detail';
       var ptext = textFor(sc);
+      if (!isMobileUA()) {
+        e.preventDefault();
+        copy(pickleUrl()).then(function (ok) {
+          toast(ok ? PICKLE_MOBILE_NOTE + ' 링크를 복사했습니다.' : PICKLE_MOBILE_NOTE, false);
+        });
+        logAI('pickle', sc);
+        return;
+      }
       if (ptext) copyPickle(ptext, sc);
     }
   });
 
   window.NAI_AI = {
     pickleUrl: pickleUrl,
+    pickleMobile: true,
+    isMobile: isMobileUA,
+    PICKLE_MOBILE_NOTE: PICKLE_MOBILE_NOTE,
     pickleNote: pickleNote,
     mode: function () { return MODE; },
     detailPrompt: detailPrompt,

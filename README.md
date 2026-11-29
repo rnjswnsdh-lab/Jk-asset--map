@@ -53,6 +53,7 @@ NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 �
 - **서버가 붙으면**: `GET ?type=rfp` → `{ok:true, data:{rfps:[…], submissions:[…], …}}`, `POST {action:'rfp_save'|'rfp_delete', entity, item}` 로 자동 전환(`rfpcore.js` 의 `pullServer`·`pushServer`). 응답이 없으면 로컬로 폴백합니다.
 - 시트에는 RFP 탭 18종(`rfp`, `rfp_docs`, `rfp_items`, `rfp_invites`, `rfp_submissions`, `rfp_scores`, `rfp_codes`, `rfp_access`, `rfp_ca`, `rfp_marketing`, `rfp_notices`, `rfp_buyers`, `rfp_bid_subs`, `rfp_lenders`, `rfp_loi_conf`, `rfp_advisors`, `rfp_sessions`, `rfp_works`)과 헤더를 **미리 만들어 두었습니다**(기존 탭은 그대로). Apps Script 코드는 아직 배포 전이라 현재는 로컬 모드입니다.
 - Apps Script 코드(`Rfp.gs`)·연결 위치·권한 판정·배포 순서는 **`docs/RFP_서버_패치.md`** 에 정리했습니다(서버 배포는 담당자가 진행).
+- **AI 프록시(`AiProxy.gs`)는 v17 배포 대기** — 프런트(`ai_inline.js`)는 서버가 없으면 `키 미등록` 안내 + 프롬프트 복사 폴백으로 동작합니다. 파일 추가·`Code.gs` 라우팅 4줄·스크립트 속성·다른 서버 패치와 함께 하는 재배포 체크리스트는 **`docs/AI프록시_인라인AI_매스스터디.md`** 에 정리했습니다.
 - **시트 행 번호 밀림(빈 A열) 수정 (2026-11-29)**: `assets` 시트 중간에 A열(`id`)이 빈 행이 있으면 `rows_()` 가 그 행을 걸러내 `index_()` 의 행 번호가 한 칸씩 밀려 **upsert 가 이웃 행을 덮어쓰고 delete 가 엉뚱한 행을 지우는** 문제가 있었습니다. 실제 행 번호로 매핑하는 `rowsAt_`/`indexFrom_`, 쓰기 전 id 확인 안전장치, **읽기 전용 진단(`GET ?type=diag`)** 을 **`docs/시트행번호_인덱스_서버패치.md`** 에 정리했습니다(다음 Apps Script 재배포 때 함께 적용).
 - 로컬 데이터는 `📑 RFP → 내보내기(JSON)`로 백업·이전할 수 있습니다.
 
@@ -308,13 +309,25 @@ API 응답은 기존 규격을 그대로 두고 `type=investors` 파라미터(�
 | `investors.js` | 🤝 SI·화주 풀 / 🏦 FI 풀 탭(탭별 필터·FI 펀드 메타 파싱·5개년 재무 표·선택·메일 발송 바·관리자 편집) |
 | `investors_fin.js` | 📊 5개년 재무 정적 폴백(`window.NAI_INV_FIN`) — `inv_id` 키와 재무 수치만. `work/oaab/build_investors_fin.py` 로 생성 |
 | `valuation.js` | 📊 밸류에이션·민감도 탭(프리셋·현금흐름 엔진·2D 민감도·시트 저장) |
-| `ai.js` | ✨ AI 심층분석 연동 — Pickle 진입(초대↔일반, `config.js` `PICKLE_MODE`) · Gemini·Claude 프롬프트 복사 + 새 창 |
+| `ai.js` | ✨ AI 심층분석 연동 — Pickle 진입(초대↔일반, `config.js` `PICKLE_MODE`) · Gemini·Claude 프롬프트 복사 + 새 창 · 피클 `📱 모바일 전용` 배지·PC 클릭 차단 |
+| `ai_inline.js` · `ai_inline.css` | ⚡ 창 안 인라인 AI 분석(서버 AiProxy `ai_analyze` · 마크다운·표 렌더 · 실패 시 프롬프트 복사 폴백) |
+| `mass_study.js` · `mass_study.css` | 🧱 개략 가설계(매스 스터디) — 연면적·층수·주차 산출 · 단면 SVG · 등각 3D 매스(PNG) · RLV·밸류에이션 전달 · AI HBU·조감도 |
 | `match.js` | 🤖 AI 매물 매칭(자연어 조건 파서·부합도 채점·상단 AI 심층분석 CTA) |
 | `tr.js` | 📋 TR 임차의뢰 모달(외부 화주·임차인 접수) |
 | `adminlogs.js` | 🛰️ 관리자 접속 로그(방문자별·물건별 이력·TR 접수·세션/신규컨택) |
 | `manifest.webmanifest` · `icons/` | PWA 홈 화면 설치(아이콘 192/512·apple-touch·theme-color) |
 | `style.css` | 반응형 스타일 (PC 우측 패널 / 모바일 하단 시트) |
 | `config.js` | 카카오 JavaScript 키 · 동기화 API 주소 설정 |
+
+## ✨ 인라인 AI 분석 · 🧱 개략 가설계(매스 스터디) (2026-11-29)
+
+| 항목 | 내용 |
+| --- | --- |
+| **⚡ 인라인 AI 분석** | 물건 상세·`🤖 AI 매칭` CTA 아래에 버튼이 자동으로 붙습니다. 누르면 새 탭 없이 **이 창에서** 서버 AI(Gemini/Claude)로 분석 → 마크다운·표로 렌더(결과 복사·`.md` 저장). 서버가 꺼져 있으면 `키 미등록`·`서버 미배포`·`한도 초과`를 구분해 안내하고 **프롬프트 복사 → Gemini/Claude 새 창** 폴백을 그대로 보여 줍니다. `⌘/Esc` 닫기, 중지 버튼 |
+| **🧱 개략 가설계** | 물건 상세 `🧱 개략 가설계`·`📊 밸류에이션` 상단에서 열립니다. 대지면적(㎡/평)·용도지역(법정 상한)·목표 용도·지하층수·전용률·층고·타워 비율·주차 기준을 입력하면 **건축면적·지상/지하/총 연면적·지상 층수·추정 전용면적·법정 주차대수**를 산출합니다. 3탭: **🧊 3D 등각매스**(드래그 회전·휠 확대·뷰 4종·PNG 저장) / **📐 단면·층별 배분 SVG** / **🧾 층별 내역·주차 산정 근거(체크리스트)** |
+| **연결** | `📊 개발수지(RLV)로 전달`(대지평·용적률·지하계수 → 기존 `valuation.js` dev_res), `💰 수익형 밸류에이션으로`(추정 전용면적 기준), `🤖 AI HBU 대안 비교표`, `🖼 AI 조감도·투시도`(서버 이미지 모델, 실패 시 프롬프트 복사 폴백) |
+| **표기** | 모든 산출물에 "초기 사업성·HBU 검토용 개략 가설계이며 인허가·실시설계 CAD 도면이 아님"을 표기하고, 법정 상한은 조례·지구단위계획으로 더 낮을 수 있음을 명시 |
+| **서버** | `AiProxy.gs`(스크립트 속성 키 · 역할별 일일 한도 · `ai_usage` 시트에 길이·해시만 기록 · 30일 보관) — **v17 배포 대기**. 절차는 [`docs/AI프록시_인라인AI_매스스터디.md`](docs/AI프록시_인라인AI_매스스터디.md) |
 
 ## 🔐 3단 권한 게이트 · 외부 방문자 (2026-11-22)
 

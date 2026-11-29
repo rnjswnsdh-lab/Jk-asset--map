@@ -1,0 +1,621 @@
+/* =========================================================================
+ *  (사본) docs/AiProxy.gs — Apps Script 프로젝트 「NAI 물건DB 동기화 API」에
+ *  새 스크립트 파일로 추가하는 파일입니다. 파일명은 AiProxy 로 만드세요.
+ *  배포 절차·라우팅·확인 방법: docs/AI프록시_인라인AI_매스스터디.md
+ *  기준: 2026-11-29, Jk-asset--map ebb3417 수신 패키지
+ * ========================================================================== */
+
+/** =============================================================================
+ *  AiProxy.gs — 딜브릿지 인라인 AI · 조감도 생성 프록시  (2026-11-29 초안)
+ *  -----------------------------------------------------------------------------
+ *  이 파일은 「새 스크립트 파일」로 Apps Script 프로젝트에 추가하고,
+ *  Code.gs 의 doGet / doPost 에 라우팅 2~4줄만 넣으면 동작합니다.
+ *  (자세한 절차: DEPLOY_GUIDE.md · 적용 위치: Code_routing.patch.md)
+ *
+ *  ■ 하는 일
+ *    1) ai_analyze     — 물건·매스 스터디 프롬프트를 Gemini 또는 Claude 로 보내
+ *                        마크다운 텍스트 답변을 돌려줍니다(키는 서버 속성에만 존재).
+ *    2) ai_render_mass — 가설계 스펙으로 조감도·투시도 이미지를 생성해
+ *                        base64(PNG/JPEG)로 돌려줍니다.
+ *    3) ai_status      — (GET) 프런트가 "서버에 AI가 붙어 있는지" 먼저 확인하는 용도.
+ *                        키 값은 절대 내보내지 않고, 설정 여부(boolean)만 보냅니다.
+ *
+ *  ■ 응답 규격 (프런트가 그대로 분기)
+ *    성공 텍스트 : { ok:true, provider:'gemini'|'anthropic', model:'…',
+ *                    text:'…', usage:{input,output}, ms:1234 }
+ *    성공 이미지 : { ok:true, provider:'gemini', model:'…',
+ *                    image:{ mime:'image/png', base64:'…', dataUrl:'data:image/png;base64,…' },
+ *                    prompt:'…', ms:1234 }
+ *    실패        : { ok:false, code:'no_api_key'|'forbidden'|'bad_request'|
+ *                              'quota_exceeded'|'model_not_found'|
+ *                              'image_model_unsupported'|'upstream_error'|'timeout',
+ *                    message:'한국어 안내', hint:'설정 방법(선택)' }
+ *    → 프런트는 ok:false 를 만나면 "기존 외부 창/프롬프트 복사" 폴백으로 자연히 넘어갑니다.
+ *
+ *  ■ 스크립트 속성(프로젝트 설정 → 스크립트 속성)
+ *    GEMINI_API_KEY      (필수 · 텍스트+이미지)  Google AI Studio 키
+ *    ANTHROPIC_API_KEY   (선택)                  Claude 를 쓰고 싶을 때
+ *    GEMINI_MODEL        (선택) 기본 gemini-2.5-flash
+ *    ANTHROPIC_MODEL     (선택) 기본 claude-sonnet-5-5
+ *    GEMINI_IMAGE_MODEL  (선택) 기본 자동탐색(아래 설명) — 예: gemini-3.1-flash-image
+ *    AI_DAILY_LIMIT      (선택) 역할별 호출 한도 덮어쓰기 "admin=300,internal=150,default=40"
+ *    AI_IMAGE_LIMIT      (선택) 이미지 생성 한도 "admin=30,internal=20,default=6"
+ *
+ *  ■ 이미지 모델에 대한 주의 (2026-11 사실 확인)
+ *    Google 은 Imagen 계열(`imagen-3.0-generate-002` 등)을 종료하고
+ *    Gemini 이미지 모델(Nano Banana 계열: gemini-3.1-flash-image,
+ *    gemini-2.5-flash-image 등)로 옮겼습니다. 그래서 이 프록시는
+ *    · GEMINI_IMAGE_MODEL 이 있으면 그 모델을 먼저,
+ *    · 없으면 ListModels 로 "이미지 생성이 가능한 모델"을 자동 탐색해
+ *      최대 3개까지 차례로 시도합니다(24시간 캐시).
+ *    모두 실패하면 code:'image_model_unsupported' 로 돌려주고,
+ *    프런트는 프롬프트 복사 + 외부 생성 안내로 폴백합니다.
+ *
+ *  ■ 개인정보·보안
+ *    - 키는 ScriptProperties 에만 있고 응답·로그·시트에 남기지 않습니다.
+ *    - 프롬프트 원문은 저장하지 않습니다(길이·해시 앞 8자만 기록).
+ *    - 호출 토큰은 해시 앞 16자만 기록합니다.
+ *    - 기존 ACL 범위(valuation/map)를 통과한 사용자만 호출할 수 있고,
+ *      역할별 일일 한도로 무분별한 호출(비용)을 막습니다.
+ * ========================================================================== */
+
+var AI_SHEET = 'ai_usage';
+var AI_FIELDS = ['timestamp', 'token_hash', 'kind', 'provider', 'model', 'chars', 'ok', 'code', 'ms'];
+var AI_USAGE_KEEP_DAYS = 30;
+
+/* 역할별 기본 한도 (하루) — ScriptProperties 로 덮어쓸 수 있음 */
+var AI_LIMITS = { text: { admin: 300, internal: 150, person: 60, external: 40, guest: 20, logi: 0, default: 40 },
+                  image: { admin: 30, internal: 20, person: 8, external: 6, guest: 3, logi: 0, default: 6 } };
+/* AI 사용 허용 범위(ACL scope) — 이 중 하나라도 있으면 통과 */
+var AI_SCOPES = ['valuation', 'map'];
+
+var AI_MAX_TEXT_PROMPT = 16000;
+var AI_MAX_IMAGE_PROMPT = 2000;
+var AI_MAX_OUTPUT_TOKENS = 4096;
+
+/* ───────────────────────────── 속성·키 ───────────────────────────── */
+
+function aiProp_(k, dflt) {
+  try {
+    var v = PropertiesService.getScriptProperties().getProperty(k);
+    return (v === null || v === undefined || String(v).trim() === '') ? (dflt === undefined ? '' : dflt) : String(v).trim();
+  } catch (e) { return (dflt === undefined ? '' : dflt); }
+}
+
+function aiGeminiKey_() { return aiProp_('GEMINI_API_KEY'); }
+function aiAnthropicKey_() { return aiProp_('ANTHROPIC_API_KEY'); }
+
+/** 어떤 공급자를 쓸지 결정 — 요청값 → 설정된 키 순서 */
+function aiPickProvider_(want) {
+  var w = String(want || 'auto').toLowerCase();
+  if (w === 'gemini' && aiGeminiKey_()) return 'gemini';
+  if (w === 'anthropic' && aiAnthropicKey_()) return 'anthropic';
+  if (w === 'gemini' || w === 'anthropic') return '';      /* 지정했는데 키가 없음 */
+  if (aiGeminiKey_()) return 'gemini';
+  if (aiAnthropicKey_()) return 'anthropic';
+  return '';
+}
+
+function aiNoKey_() {
+  return { ok: false, code: 'no_api_key',
+    message: '서버에 AI 키가 등록되어 있지 않습니다. 앱 관리자가 Apps Script 스크립트 속성에 GEMINI_API_KEY(또는 ANTHROPIC_API_KEY)를 넣고 새 버전으로 배포하면 켜집니다.',
+    hint: 'Apps Script → 프로젝트 설정 → 스크립트 속성 → GEMINI_API_KEY 추가 → 배포 관리 → 새 버전' };
+}
+
+/* ───────────────────────────── 사용량 시트 ───────────────────────────── */
+
+function aiSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(AI_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(AI_SHEET);
+    sh.getRange(1, 1, 1, AI_FIELDS.length).setValues([AI_FIELDS]);
+    sh.setFrozenRows(1);
+  } else if (sh.getLastRow() === 0 || String(sh.getRange(1, 1).getValue()) !== AI_FIELDS[0]) {
+    sh.getRange(1, 1, 1, AI_FIELDS.length).setValues([AI_FIELDS]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function aiTokenHash_(who) {
+  var t = String((who && who.token) || '');
+  if (!t) return '';
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8);
+  return d.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('').slice(0, 16);
+}
+
+/** 오늘 이 토큰이 kind 를 몇 번 불렀는지 (시트 기준) */
+function aiUsedToday_(hash, kind) {
+  if (!hash) return 0;
+  var sh = aiSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return 0;
+  var rows = sh.getRange(2, 1, last - 1, AI_FIELDS.length).getValues();
+  var day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  var n = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][2]) !== kind) continue;                    /* kind 열은 3번째 */
+    if (String(rows[i][1]) !== hash) continue;
+    var ts = rows[i][0];
+    var d = (ts instanceof Date) ? Utilities.formatDate(ts, 'Asia/Seoul', 'yyyy-MM-dd') : String(ts).slice(0, 10);
+    if (d === day) n++;
+  }
+  return n;
+}
+
+function aiLimitFor_(kind, role) {
+  var key = (kind === 'image') ? 'AI_IMAGE_LIMIT' : 'AI_DAILY_LIMIT';
+  var spec = aiProp_(key);
+  var table = AI_LIMITS[kind === 'image' ? 'image' : 'text'];
+  var val = (table && table[role] !== undefined) ? table[role] : table['default'];
+  if (spec) {
+    String(spec).split(',').forEach(function (p) {
+      var kv = p.split('=');
+      if (kv.length !== 2) return;
+      var k = kv[0].trim().toLowerCase(), v = parseInt(kv[1], 10);
+      if (!isFinite(v)) return;
+      if (k === role || (k === 'default' && !Object.prototype.hasOwnProperty.call(table, role))) val = v;
+    });
+  }
+  return val;
+}
+
+/* 프롬프트 원문은 저장하지 않습니다(길이만). token 은 해시 앞 16자만. */
+function aiLog_(who, kind, provider, model, chars, ok, code, ms) {
+  try {
+    var sh = aiSheet_();
+    sh.appendRow([new Date().toISOString(), aiTokenHash_(who), kind, provider || '', model || '',
+      chars || 0, ok ? 'Y' : 'N', code || '', ms || 0]);
+    /* 30일 지난 행 정리 (100건 단위로만 시도) */
+    if (Math.random() < 0.05) aiTrim_(sh);
+  } catch (e) { /* 로그 실패가 호출을 막지 않게 */ }
+}
+
+function aiTrim_(sh) {
+  try {
+    var last = sh.getLastRow();
+    if (last < 500) return;
+    var rows = sh.getRange(2, 1, last - 1, AI_FIELDS.length).getValues();
+    var cut = new Date().getTime() - AI_USAGE_KEEP_DAYS * 86400000;
+    var keep = rows.filter(function (r) {
+      var t = (r[0] instanceof Date) ? r[0].getTime() : new Date(String(r[0])).getTime();
+      return isFinite(t) && t >= cut;
+    });
+    if (keep.length === rows.length) return;
+    sh.getRange(2, 1, rows.length, AI_FIELDS.length).clearContent();
+    if (keep.length) sh.getRange(2, 1, keep.length, AI_FIELDS.length).setValues(keep);
+  } catch (e) { /* noop */ }
+}
+
+/* ───────────────────────────── 라우팅 훅 ───────────────────────────── */
+
+/**
+ * doPost 라우팅 — Code.gs 의 doPost 에서 who 검사 직후, ACL 라우팅 앞에 한 줄.
+ *   var aiP_ = (typeof aiPost_ === 'function') ? aiPost_(act, b, who) : null;
+ *   if (aiP_) return aiP_;
+ */
+function aiPost_(act, b, who) {
+  if (!act) return null;
+  if (act !== 'ai_analyze' && act !== 'ai_render_mass' && act !== 'ai_status') return null;
+  try {
+    if (act === 'ai_status') return out_(aiStatus_(who));
+    if (!aiAllowed_(who)) return out_(aiForbidden_());
+    if (act === 'ai_analyze') return out_(aiAnalyze_(b, who));
+    return out_(aiRenderMass_(b, who));
+  } catch (err) {
+    return out_({ ok: false, code: 'upstream_error',
+      message: 'AI 처리 중 서버 오류: ' + String((err && err.message) || err).slice(0, 300) });
+  }
+}
+
+/**
+ * doGet 라우팅 — Code.gs 의 doGet 에서 who 검사 직후 한 줄.
+ *   var aiG_ = (typeof aiGet_ === 'function') ? aiGet_(type, role, who, me, p) : null;
+ *   if (aiG_) return aiG_;
+ */
+function aiGet_(type, role, who, me, p) {
+  if (String(type) !== 'ai_status') return null;
+  return out_(aiStatus_(who));
+}
+
+function aiAllowed_(who) {
+  if (!who) return false;
+  var role = String(who.role || '');
+  if (role === 'admin' || role === 'internal') return true;
+  if (typeof aclHas_ === 'function') {
+    for (var i = 0; i < AI_SCOPES.length; i++) { try { if (aclHas_(who, AI_SCOPES[i])) return true; } catch (e) { /* noop */ } }
+    return false;
+  }
+  return role === 'external' || role === 'person' || role === 'guest';
+}
+
+function aiForbidden_() {
+  return { ok: false, code: 'forbidden',
+    message: '이 계정에는 AI 분석 권한이 없습니다(밸류에이션·물건 지도 범위 필요). 관리자에게 범위 부여를 요청하세요.' };
+}
+
+function aiStatus_(who) {
+  var ok = aiAllowed_(who);
+  return { ok: true, type: 'ai_status', allowed: ok,
+    text: { gemini: !!aiGeminiKey_(), anthropic: !!aiAnthropicKey_() },
+    image: !!aiGeminiKey_(),
+    provider: aiPickProvider_('auto'),
+    limits: ok ? { text: aiLimitFor_('text', String(who.role || '')) ,
+                  image: aiLimitFor_('image', String(who.role || '')) } : null,
+    model: { gemini: aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'),
+             anthropic: aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+             image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
+    version: 'aiproxy-2026-11-29' };
+}
+
+/* ───────────────────────────── 텍스트 분석 ───────────────────────────── */
+
+function aiAnalyze_(b, who) {
+  var prompt = String(b.prompt || '');
+  var system = String(b.system || '');
+  var mode = String(b.mode || 'deal');          /* deal | mass | general */
+  if (!prompt.trim()) return { ok: false, code: 'bad_request', message: '분석할 내용(prompt)이 비어 있습니다.' };
+  if (prompt.length > AI_MAX_TEXT_PROMPT) {
+    return { ok: false, code: 'bad_request',
+      message: '프롬프트가 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_TEXT_PROMPT + '자). 물건 스펙을 줄이거나 항목을 나눠 보내세요.' };
+  }
+  var provider = aiPickProvider_(b.provider);
+  if (!provider) return aiNoKey_();
+
+  var frozen = aiQuotaGuard_('text', who);
+  if (frozen) return frozen;
+
+  var sys = system || aiSystemPrompt_(mode);
+  var t0 = new Date().getTime();
+  var res;
+  try {
+    res = (provider === 'gemini')
+      ? aiGeminiText_(prompt, sys, b)
+      : aiAnthropicText_(prompt, sys, b);
+  } catch (e) {
+    res = { ok: false, code: 'upstream_error', message: String((e && e.message) || e).slice(0, 400) };
+  }
+  var ms = new Date().getTime() - t0;
+  aiLog_(who, 'text', provider, res.model || '', prompt.length, !!res.ok, res.code || '', ms, prompt);
+
+  if (!res.ok) { res.ms = ms; return res; }
+  return { ok: true, provider: provider, model: res.model, text: res.text,
+    usage: res.usage || null, ms: ms };
+}
+
+/** 한도·중복 호출 가드. 통과하면 null, 막히면 실패 객체 */
+function aiQuotaGuard_(kind, who) {
+  var hash = aiTokenHash_(who);
+  var role = String((who && who.role) || '');
+  var lim = aiLimitFor_(kind, role);
+  if (lim <= 0) {
+    return { ok: false, code: 'forbidden',
+      message: '이 역할(' + role + ')은 AI 호출이 허용되지 않습니다. 관리자에게 문의하세요.' };
+  }
+  /* 5초 내 같은 사람의 중복 클릭 차단 */
+  var cache = CacheService.getScriptCache();
+  var bkey = 'ai:burst:' + kind + ':' + hash;
+  try {
+    if (cache.get(bkey)) {
+      return { ok: false, code: 'quota_exceeded',
+        message: '방금 요청이 처리 중입니다. 잠시(5초) 후 다시 시도하세요.' };
+    }
+    cache.put(bkey, '1', 5);
+  } catch (e) { /* 캐시 불가 환경은 무시 */ }
+
+  var used = aiUsedToday_(hash, kind);
+  if (used >= lim) {
+    return { ok: false, code: 'quota_exceeded',
+      message: '오늘 ' + kind + ' 호출 한도(' + lim + '회)를 모두 썼습니다. 내일 다시 시도하거나 관리자에게 한도 상향을 요청하세요.' };
+  }
+  return null;
+}
+
+function aiSystemPrompt_(mode) {
+  var base = '너는 NAI Korea의 상업용 부동산 자본시장 실무를 돕는 분석 보조다. ' +
+    '한국어로 답하고, 확인된 사실과 추정을 반드시 구분해 표시한다. 추정에는 가정을 명시한다. ' +
+    '표는 마크다운 파이프 표로, 결론은 3줄 이내로 먼저 쓴다.';
+  if (mode === 'mass') {
+    return base + ' 지금 하는 일은 초기 사업성·HBU 검토용 "개략 가설계" 검토다. ' +
+      '인허가·실시설계 도면 수준의 확정을 주장하지 말고, 법정 상한(건폐율·용적률)과 지자체 조례 완화/강화 가능성을 구분해 언급한다. ' +
+      '답변 끝에 "※ 초기 사업성·HBU 검토용 개략 가설계이며 인허가·실시설계 도면이 아님" 문구를 반드시 넣는다.';
+  }
+  return base + ' 부동산 딜 브리프(시장 포지션·수익성·리스크·대안·결론) 형식으로 답한다.';
+}
+
+/* ── Gemini 텍스트 ── */
+function aiGeminiText_(prompt, system, b) {
+  var key = aiGeminiKey_();
+  var model = String(b.model || aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'));
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  var payload = {
+    systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: aiClamp_(b.temperature, 0.7, 0, 1.5),
+      maxOutputTokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192)
+    }
+  };
+  var r = aiFetch_(url, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  }, 'gemini', model);
+  if (!r.ok) return r;
+
+  var j = r.json;
+  var cand = (j.candidates && j.candidates[0]) || null;
+  var parts = (cand && cand.content && cand.content.parts) || [];
+  var text = parts.map(function (p) { return p && p.text ? p.text : ''; }).join('').trim();
+  if (!text) {
+    var fr = (cand && cand.finishReason) || '';
+    return { ok: false, code: 'upstream_error', model: model,
+      message: 'AI가 빈 응답을 보냈습니다' + (fr ? ' (finishReason: ' + fr + ')' : '') + '. 프롬프트를 조금 줄여 다시 시도하세요.' };
+  }
+  var um = j.usageMetadata || {};
+  return { ok: true, model: model, text: text,
+    usage: { input: um.promptTokenCount || null, output: um.candidatesTokenCount || null } };
+}
+
+/* ── Claude 텍스트 ── */
+function aiAnthropicText_(prompt, system, b) {
+  var key = aiAnthropicKey_();
+  var model = String(b.model || aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'));
+  var payload = {
+    model: model,
+    max_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192),
+    temperature: aiClamp_(b.temperature, 0.7, 0, 1),
+    messages: [{ role: 'user', content: prompt }]
+  };
+  if (system) payload.system = system;
+  var r = aiFetch_('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  }, 'anthropic', model);
+  if (!r.ok) return r;
+
+  var j = r.json;
+  var text = (j.content || []).map(function (c) { return (c && c.type === 'text') ? c.text : ''; }).join('').trim();
+  if (!text) return { ok: false, code: 'upstream_error', model: model, message: 'AI가 빈 응답을 보냈습니다.' };
+  var u = j.usage || {};
+  return { ok: true, model: model, text: text, usage: { input: u.input_tokens || null, output: u.output_tokens || null } };
+}
+
+function aiClamp_(v, dflt, lo, hi) {
+  var n = Number(v);
+  if (!isFinite(n)) n = dflt;
+  return Math.max(lo, Math.min(hi, n));
+}
+
+/* ───────────────────────────── 공통 fetch·오류 매핑 ───────────────────────────── */
+
+function aiFetch_(url, opt, provider, model) {
+  var resp;
+  try {
+    resp = UrlFetchApp.fetch(url, opt);
+  } catch (e) {
+    var msg = String((e && e.message) || e);
+    return { ok: false, code: /timed? ?out/i.test(msg) ? 'timeout' : 'upstream_error',
+      model: model, message: 'AI 서버 연결 실패: ' + msg.slice(0, 300) };
+  }
+  var code = resp.getResponseCode();
+  var body = resp.getContentText() || '';
+  var j = {};
+  try { j = body ? JSON.parse(body) : {}; } catch (e2) { j = {}; }
+
+  if (code >= 200 && code < 300) return { ok: true, json: j, code: code, model: model };
+
+  var detail = '';
+  try {
+    detail = (j.error && (j.error.message || j.error.status)) || '';
+  } catch (e3) { detail = ''; }
+  if (!detail) detail = body.slice(0, 300);
+
+  if (code === 400 && /API key not valid|API_KEY_INVALID|invalid api key/i.test(body)) {
+    return { ok: false, code: 'no_api_key', model: model,
+      message: 'API 키가 유효하지 않습니다. 스크립트 속성의 키를 다시 확인하세요.',
+      hint: 'Google AI Studio 에서 키를 재발급 → 스크립트 속성 GEMINI_API_KEY 교체 → 새 버전 배포' };
+  }
+  if (code === 401 || code === 403) {
+    return { ok: false, code: 'no_api_key', model: model,
+      message: 'AI 키가 거부되었습니다(권한·결제 상태 확인 필요).' + (detail ? ' — ' + detail : '') };
+  }
+  if (code === 404) {
+    return { ok: false, code: 'model_not_found', model: model,
+      message: '모델을 찾을 수 없습니다(' + provider + '/' + model + ').' + (detail ? ' — ' + detail : ''),
+      hint: provider === 'gemini' ? 'GEMINI_MODEL / GEMINI_IMAGE_MODEL 속성에 현재 제공되는 모델명을 넣으세요.' : 'ANTHROPIC_MODEL 속성의 모델명을 확인하세요.' };
+  }
+  if (code === 429) {
+    return { ok: false, code: 'quota_exceeded', model: model,
+      message: 'AI 공급자 쪽 한도(분당/일일)에 걸렸습니다. 잠시 후 다시 시도하세요.' + (detail ? ' — ' + detail : '') };
+  }
+  return { ok: false, code: 'upstream_error', model: model,
+    message: 'AI 서버 오류(HTTP ' + code + ').' + (detail ? ' — ' + detail : '') };
+}
+
+/* ───────────────────────────── 이미지 생성 (조감도·투시도) ───────────────────────────── */
+
+function aiRenderMass_(b, who) {
+  var prompt = String(b.prompt || '');
+  var view = String(b.view || 'aerial');         /* aerial(조감도) | eye(투시도) */
+  var ratio = String(b.aspect || '16:9');
+  if (!prompt.trim()) return { ok: false, code: 'bad_request', message: '이미지 프롬프트가 비어 있습니다.' };
+  if (prompt.length > AI_MAX_IMAGE_PROMPT) {
+    return { ok: false, code: 'bad_request',
+      message: '이미지 프롬프트가 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_IMAGE_PROMPT + '자).' };
+  }
+  var key = aiGeminiKey_();
+  if (!key) return aiNoKey_();
+
+  var frozen = aiQuotaGuard_('image', who);
+  if (frozen) return frozen;
+
+  var full = aiImagePrompt_(prompt, view);
+  var t0 = new Date().getTime();
+  var tried = [];
+  var models = aiImageCandidates_(key);
+  var last = null;
+  for (var i = 0; i < models.length && i < 3; i++) {
+    var m = models[i];
+    var r = /^imagen/i.test(m) ? aiImagen_(key, m, full, ratio) : aiGeminiImage_(key, m, full, ratio);
+    tried.push({ model: m, ok: !!r.ok, code: r.code || '' });
+    if (r.ok) {
+      var ms = new Date().getTime() - t0;
+      aiLog_(who, 'image', 'gemini', m, prompt.length, true, '', ms, prompt);
+      return { ok: true, provider: 'gemini', model: m, view: view,
+        image: { mime: r.mime, base64: r.base64, dataUrl: 'data:' + r.mime + ';base64,' + r.base64 },
+        prompt: full, ms: ms, tried: tried };
+    }
+    last = r;
+  }
+  var ms2 = new Date().getTime() - t0;
+  aiLog_(who, 'image', 'gemini', (models[0] || ''), prompt.length, false, (last && last.code) || 'image_model_unsupported', ms2, prompt);
+
+  if (last && last.code === 'no_api_key') return last;
+  if (last && last.code === 'quota_exceeded') return last;
+  return { ok: false,
+    code: (last && last.code === 'model_not_found') ? 'image_model_unsupported' : ((last && last.code) || 'image_model_unsupported'),
+    message: '이 키로 사용할 수 있는 이미지 생성 모델을 찾지 못했습니다(시도: ' + models.slice(0, 3).join(', ') + '). ' +
+      (last && last.message ? last.message : ''),
+    hint: 'GEMINI_IMAGE_MODEL 속성에 현재 제공되는 이미지 모델명(예: gemini-3.1-flash-image)을 넣고 새 버전 배포. ' +
+          '이미지 생성은 유료 등급에서만 열리는 경우가 있습니다. 프런트는 프롬프트 복사 폴백으로 넘어갑니다.',
+    tried: tried };
+}
+
+/** view 에 따라 조감도/투시도 문장을 붙인다 */
+function aiImagePrompt_(prompt, view) {
+  var tail = (view === 'eye')
+    ? ' 건축 투시도(eye-level perspective), 사람 눈높이에서 본 정면 3/4 각도, 주변 가로·보행자 스케일 포함. ' +
+      '사실적 건축 렌더링, 낮 시간, 맑은 하늘, 고해상도. 이미지 안에 글자·워터마크·로고는 넣지 말 것.'
+    : ' 건축 조감도(aerial axonometric view), 45도 상공에서 본 3/4 각도, 주변 도시 블록과 도로 맥락 포함. ' +
+      '사실적 건축 렌더링, 낮 시간, 맑은 하늘, 고해상도. 이미지 안에 글자·워터마크·로고는 넣지 말 것.';
+  return prompt + tail;
+}
+
+/** 설정된 모델 → 없으면 ListModels 자동탐색(24h 캐시) */
+function aiImageCandidates_(key) {
+  var pref = aiProp_('GEMINI_IMAGE_MODEL');
+  if (pref && pref.toLowerCase() !== 'auto') return [pref];
+
+  var cacheKey = 'AI_IMAGE_MODELS_CACHE';
+  var cached = aiProp_(cacheKey);
+  if (cached) {
+    try {
+      var o = JSON.parse(cached);
+      if (o && o.at && (new Date().getTime() - o.at) < 86400000 && o.models && o.models.length) return o.models;
+    } catch (e) { /* noop */ }
+  }
+  var models = [];
+  try {
+    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+      { method: 'get', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      var j = JSON.parse(r.getContentText());
+      (j.models || []).forEach(function (m) {
+        var name = String(m.name || '').replace(/^models\//, '');
+        var meth = m.supportedGenerationMethods || [];
+        var imageish = /(^|[-_.])image|imagen|banana/i.test(name);
+        if (!imageish) return;
+        if (/embedding|understanding|vision-only/i.test(name)) return;
+        var canGen = meth.indexOf('generateContent') >= 0;
+        var canPred = meth.indexOf('predict') >= 0;
+        if (!canGen && !canPred) return;
+        models.push({ name: name, gen: canGen, pred: canPred });
+      });
+    }
+  } catch (e2) { /* 탐색 실패 → 설정/기본값으로 */ }
+
+  models.sort(function (a, b) { return (b.gen ? 1 : 0) - (a.gen ? 1 : 0); });
+  var list = models.map(function (m) { return m.name; });
+  if (!list.length) list = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image', 'imagen-3.0-generate-002'];
+  try {
+    PropertiesService.getScriptProperties().setProperty(cacheKey,
+      JSON.stringify({ at: new Date().getTime(), models: list.slice(0, 8) }));
+  } catch (e3) { /* noop */ }
+  return list;
+}
+
+/** Gemini 이미지 모델 — generateContent + responseModalities */
+function aiGeminiImage_(key, model, prompt, ratio) {
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  var payload = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+  };
+  var r = aiFetch_(url, {
+    method: 'post', contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(payload), muteHttpExceptions: true
+  }, 'gemini', model);
+  if (!r.ok) return r;
+
+  var cand = (r.json.candidates && r.json.candidates[0]) || null;
+  var parts = (cand && cand.content && cand.content.parts) || [];
+  for (var i = 0; i < parts.length; i++) {
+    var d = parts[i] && (parts[i].inlineData || parts[i].inline_data);
+    if (d && d.data) {
+      return { ok: true, base64: d.data, mime: d.mimeType || d.mime_type || 'image/png' };
+    }
+  }
+  /* 이미지가 안 왔으면 모델 미지원으로 보고 다음 후보 */
+  return { ok: false, code: 'image_model_unsupported', model: model,
+    message: '이미지 파트가 응답에 없습니다(' + model + ').' };
+}
+
+/** (레거시) Imagen predict — 계정에 아직 살아 있으면 사용 */
+function aiImagen_(key, model, prompt, ratio) {
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':predict';
+  var payload = { instances: [{ prompt: prompt }], parameters: { sampleCount: 1, aspectRatio: ratio } };
+  var r = aiFetch_(url, {
+    method: 'post', contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(payload), muteHttpExceptions: true
+  }, 'gemini', model);
+  if (!r.ok) return r;
+  var p = (r.json.predictions && r.json.predictions[0]) || null;
+  if (!p || !p.bytesBase64Encoded) {
+    return { ok: false, code: 'image_model_unsupported', model: model, message: '이미지 데이터가 응답에 없습니다.' };
+  }
+  return { ok: true, base64: p.bytesBase64Encoded, mime: p.mimeType || 'image/png' };
+}
+
+/* ───────────────────────────── 자가 점검 ───────────────────────────── */
+
+/**
+ * 편집기에서 1회 실행하면 설정을 점검하고 로그로 결과를 보여줍니다.
+ * aiSelfTest()            → 텍스트 호출 점검
+ * aiSelfTest('image')     → 이미지 모델 목록·1회 생성 점검
+ */
+function aiSelfTest(kind) {
+  var out = [];
+  out.push('GEMINI_API_KEY: ' + (aiGeminiKey_() ? '설정됨(' + aiGeminiKey_().slice(0, 4) + '…)' : '없음'));
+  out.push('ANTHROPIC_API_KEY: ' + (aiAnthropicKey_() ? '설정됨(' + aiAnthropicKey_().slice(0, 4) + '…)' : '없음'));
+  if (kind === 'image') {
+    var models = aiImageCandidates_(aiGeminiKey_());
+    out.push('이미지 후보 모델: ' + models.slice(0, 5).join(', '));
+    if (models.length && aiGeminiKey_()) {
+      var r = /^imagen/i.test(models[0])
+        ? aiImagen_(aiGeminiKey_(), models[0], '테스트 건축 조감도', '16:9')
+        : aiGeminiImage_(aiGeminiKey_(), models[0], '테스트 건축 조감도', '16:9');
+      out.push('생성 테스트: ' + (r.ok ? ('성공 · ' + r.mime + ' · ' + Math.round((r.base64 || '').length / 1365) + 'KB') : ('실패 · ' + r.code + ' · ' + r.message)));
+    }
+  } else {
+    var models2 = ['gemini', 'anthropic'].filter(function (p) { return p === 'gemini' ? aiGeminiKey_() : aiAnthropicKey_(); });
+    if (!models2.length) out.push('텍스트 호출 테스트: 키 없음 — 건너뜀');
+    else {
+      var res = models2[0] === 'gemini'
+        ? aiGeminiText_('한 문장으로 "연결 확인"이라고만 답하세요.', '', {})
+        : aiAnthropicText_('한 문장으로 "연결 확인"이라고만 답하세요.', '', {});
+      out.push('텍스트 호출 테스트(' + models2[0] + '): ' + (res.ok ? ('성공 · ' + res.text.slice(0, 80)) : ('실패 · ' + res.code + ' · ' + res.message)));
+    }
+  }
+  var s = out.join('\n');
+  Logger.log(s);
+  return s;
+}

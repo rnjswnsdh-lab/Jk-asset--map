@@ -30,31 +30,35 @@
   var KIND_MAP = {};
   KINDS.forEach(function (x) { KIND_MAP[x.k] = x; });
 
-  /* 두 개의 탭 = 같은 investors 시트를 쓰되 분류(kind) 범위를 나눕니다. */
+  /* 💼 투자자 Pool 은 하나의 탭이고, 이 세 모드가 그 안의 서브탭(SI / FI / 물류·화주)입니다.
+     같은 investors 시트를 쓰되 분류(kind) 범위만 나눕니다. */
   var MODES = {
     si: {
       key: 'si',
-      title: '🏢 SI (사옥·전략투자)',
+      name: 'SI',
+      title: '🏢 SI',
       kinds: ['office'],
-      desc: '오피스 사옥·전략적 투자(SI) 기업 — 티저 메일 발송 연계',
+      desc: 'SI — 오피스 사옥·전략적 투자 기업. 티저 메일 발송 연계',
       searchPlaceholder: '회사 · 업종 · 사례 · 담당자 · 이메일 검색',
       composeTitle: '📧 티저 메일 발송',
       limit: 400
     },
     ship: {
       key: 'ship',
-      title: '🚚 물류센터 화주',
+      name: '물류·화주',
+      title: '🚚 물류·화주',
       kinds: ['shipper'],
-      desc: '물류센터 화주(사용·임차 수요) — 부족권역·확장 계획·담당자',
+      desc: '물류·화주 — 물류센터 화주(사용·임차 수요). 부족권역·확장 계획·담당자',
       searchPlaceholder: '화주사 · 업종 · 사용센터 · 부족권역 · 담당자 검색',
       composeTitle: '📧 물류센터 제안 메일 발송',
       limit: 500
     },
     fi: {
       key: 'fi',
-      title: '🏦 FI 풀',
+      name: 'FI',
+      title: '🏦 FI',
       kinds: ['blind_fund', 'reit_foreign', 'pension_lp'],
-      desc: '블라인드펀드 운용사 · 리츠·해외투자사 · 연기금·LP — 펀드 전략·목표 IRR·드라이파우더·만기',
+      desc: 'FI — 블라인드펀드 운용사 · 리츠·해외투자사 · 연기금·LP. 펀드 전략·목표 IRR·드라이파우더·만기',
       searchPlaceholder: '운용사 · 펀드명 · 전략 · LP · 담당자 · 이메일 검색',
       composeTitle: '📧 딜 소개 메일 발송',
       limit: 700
@@ -165,9 +169,10 @@
     var def = modeDef(state.mode);
     var fi = state.mode === 'fi';
     var t = $('#poolTitle');
-    if (t) t.textContent = def.title;
+    if (t) t.textContent = '💼 투자자 Pool';
     var s = $('#poolView');
-    if (s) s.setAttribute('aria-label', def.title.replace(/^[^\s]+\s/, ''));
+    if (s) s.setAttribute('aria-label', '투자자 Pool — ' + def.name);
+    syncSubTabs();
     var q = $('#poolSearch');
     if (q) {
       q.placeholder = def.searchPlaceholder;
@@ -188,6 +193,49 @@
     var sub = $('#poolSubtitle');
     if (sub) sub.textContent = def.desc;
     syncAddLabel();
+  }
+
+  /** 💼 투자자 Pool 서브탭(SI / FI / 물류·화주) 표시
+   *  - 물류TF 는 화주만
+   *  - 개인·게스트는 부여받은 범위(pool / fi / ship)의 서브탭만 */
+  function syncSubTabs() {
+    var r = appRole_();
+    var sc = (window.naiMap && window.naiMap.scopes) ? window.naiMap.scopes() : null;
+    var firstOk = '';
+    $$('#poolView [data-pool-mode]').forEach(function (b) {
+      var m = b.getAttribute('data-pool-mode');
+      var allowed = modeAllowed_(m);
+      if (allowed && !firstOk) firstOk = m;
+      var on = m === state.mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+      b.classList.toggle('hidden', !allowed);
+      b.disabled = !allowed;
+    });
+    var hint = $('#poolView .pool-subhint');
+    if (hint) hint.classList.toggle('hidden', r === 'logi' || !!(sc && sc.length < 3));
+    /* 범위상 지금 모드가 막혔다면(예: 화주만 부여된 계정) 열 수 있는 첫 모드로 */
+    if (firstOk && state.mode !== firstOk && !modeAllowed_(state.mode) && !syncSubTabs._busy) {
+      syncSubTabs._busy = true;
+      try { setMode(firstOk); } finally { syncSubTabs._busy = false; }
+    }
+  }
+
+  /** 지금 앱 역할 — investors 는 자체 role 도 들고 있어(normRole_) 앱 쪽을 우선합니다. */
+  function appRole_() {
+    return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : state.role;
+  }
+  /** 모드(si/fi/ship)를 지금 역할·범위로 볼 수 있는가 — app.js canSeePool 과 같은 규칙 */
+  function modeAllowed_(m) {
+    var r = appRole_();
+    if (r === 'admin' || r === 'internal') return true;
+    if (r === 'logi') return m === 'ship';
+    if (r === 'person' || r === 'guest') {
+      var sc = (window.naiMap && window.naiMap.scopes) ? window.naiMap.scopes() : null;
+      if (!sc) return false;
+      return sc.indexOf(m === 'si' ? 'pool' : m) >= 0;
+    }
+    return false;
   }
 
   /** 탭별 '＋ 컨택포인트 추가' 버튼 문구 */
@@ -585,6 +633,13 @@
   function load(force) {
     if (state.busy) return Promise.resolve();
     if (!getToken()) { renderNotReady(); return Promise.resolve(); }
+    /* 💼 투자자 Pool 은 내부 전용 — 외부·일반고객 세션에서는 서버에 요청하지 않습니다 */
+    if (window.naiMap && window.naiMap.canSeePool && !window.naiMap.canSeePool()) {
+      state.loaded = false; state.rows = []; state.sel = {};
+      try { localStorage.removeItem(CACHE_KEY); } catch (eX) { /* noop */ }
+      renderNotReady('투자자 Pool은 내부 전용 화면입니다.');
+      return Promise.resolve();
+    }
     if (state.loaded && !force) return Promise.resolve();
     state.busy = true;
     $('#poolMeta').textContent = '불러오는 중…';
@@ -644,6 +699,7 @@
     if (oe && oe.parentNode) oe.parentNode.classList.toggle('hidden', ext);
     var hint = $('#poolCompose');
     if (hint) hint.setAttribute('aria-hidden', String(ext));
+    syncSubTabs();
   }
 
   /** 접속코드를 바꾸거나 외부 세션이 시작되면 앱 게이트 권한을 풀 화면에 맞춥니다.
@@ -1751,7 +1807,7 @@
     }).catch(function () { toast('삭제 실패(네트워크)', true); });
   }
 
-  /* ─────────────── 탭 전환 (홈 / 지도 / SI·화주 / FI / 밸류에이션) ─────────────── */
+  /* ─────────────── 탭 전환 (홈 / 지도 / 💼 투자자 Pool[SI·FI·물류·화주] / 밸류에이션) ─────────────── */
   var VIEWS = ['home', 'map', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
@@ -1762,9 +1818,8 @@
     var adv = view === 'advise';
     var rfpView = view === 'rfp';       /* 📑 RFP 발주 — 의뢰인(관리자·내부 CM) 전용 */
     var portalView = view === 'portal'; /* 🤝 자문사 포털 — 승인 코드로 범위 제한 */
-    var pool = view === 'pool';
     var fi = view === 'fi';
-    var poolLike = pool || fi || view === 'ship';
+    var poolLike = view === 'pool' || fi || view === 'ship';
     var val = view === 'valuation';
     var match = view === 'match';
     var adminView = view === 'admin';    /* 관리자 탭은 관리자만 — 아니면 홈으로 되돌립니다 */
@@ -1783,6 +1838,26 @@
       if (r1 !== 'admin' && r1 !== 'internal') {
         if (window.naiToast) window.naiToast('RFP 발주는 의뢰인 화면입니다. 자문사·매수자는 🤝 자문사 포털을 이용하세요.', true);
         view = 'portal'; rfpView = false; portalView = true;
+      }
+    }
+    /* 💼 투자자 Pool — 외부·일반고객에게는 열지 않습니다 (2026-11-30).
+       판단은 app.js 의 canSeePool() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
+    if (poolLike) {
+      var poolOk = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
+      var want = view === 'ship' ? 'ship' : (fi ? 'fi' : 'si');
+      if (!poolOk) {
+        if (window.naiToast) window.naiToast('투자자 Pool은 내부 전용 화면입니다.', true);
+        view = 'home'; fi = false; poolLike = false; home = true;
+      } else if (!modeAllowed_(want)) {
+        /* 물류TF · 범위 제한 계정 — 열 수 있는 첫 서브탭으로 */
+        var pick = ['si', 'fi', 'ship'].filter(modeAllowed_)[0];
+        if (!pick) {
+          if (window.naiToast) window.naiToast('투자자 Pool을 볼 범위가 없습니다.', true);
+          view = 'home'; fi = false; poolLike = false; home = true;
+        } else {
+          view = pick === 'si' ? 'pool' : pick;
+          fi = pick === 'fi';
+        }
       }
     }
     if (poolLike) setMode(view === 'ship' ? 'ship' : (fi ? 'fi' : 'si'));
@@ -1819,8 +1894,10 @@
     if (rv) rv.classList.toggle('hidden', !rfpView);
     var ptv = $('#portalView');
     if (ptv) ptv.classList.toggle('hidden', !portalView);
+    /* 💼 투자자 Pool 버튼 하나가 SI·FI·물류·화주 모드를 모두 담당합니다 */
+    var tabView = (view === 'ship' || view === 'fi') ? 'pool' : view;
     $$('.vt-btn').forEach(function (b) {
-      var on = b.getAttribute('data-view') === view;
+      var on = b.getAttribute('data-view') === tabView;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', String(on));
     });
@@ -1844,7 +1921,7 @@
     if (portalView && window.NAI_PORTAL && window.NAI_PORTAL.show) window.NAI_PORTAL.show();
     if (view === 'finance' && window.NAI_FIN && window.NAI_FIN.show) window.NAI_FIN.show();
     if (window.naiLog) {
-      var VIEW_LABEL = { home: '홈', map: '물건 지도', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: 'SI (사옥·전략투자)', ship: '물류센터 화주', fi: 'FI 풀', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
+      var VIEW_LABEL = { home: '홈', map: '물건 지도', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
@@ -1860,6 +1937,15 @@
     if (!tabs.length) return;
     tabs.forEach(function (b) {
       b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+    });
+
+    /* 💼 투자자 Pool 서브탭 — SI / FI / 물류·화주 전환 (같은 탭 안에서 모드만 버꿈) */
+    $$('#poolView [data-pool-mode]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.disabled) return;
+        var m = b.getAttribute('data-pool-mode');
+        showView(m === 'si' ? 'pool' : m);
+      });
     });
 
     $('#poolKindChips').addEventListener('click', function (e) {

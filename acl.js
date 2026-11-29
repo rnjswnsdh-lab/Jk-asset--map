@@ -79,7 +79,7 @@
   /* 서버가 라벨을 주기 전(구버전 서버)에도 한국어로 보이게 하는 기본 라벨 */
   var DEF_LABELS = {
     map: '물건 지도', nai_sale: 'NAI 매각', nai_lease: 'NAI 임대(LM)', match: 'AI 매물 매칭',
-    pool: 'SI (사옥·전략투자) 풀', ship: '물류센터 화주 풀', fi: 'FI 풀', rfp: 'RFP 발주',
+    pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', rfp: 'RFP 발주',
     vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', finance: '매칭 마켓',
     valuation: '밸류에이션', adminhq: 'NAI 행정(회의록)', crm: '미팅·의향 로그',
     requests: '참여·접수 내역', admin: '관리자 화면'
@@ -88,7 +88,7 @@
 
   var SCOPE_GROUPS = [
     { label: '🗺️ 물건·딜', keys: ['map', 'nai_sale', 'nai_lease', 'match'] },
-    { label: '🏢 풀', keys: ['pool', 'ship', 'fi'] },
+    { label: '💼 투자자 Pool', keys: ['pool', 'fi', 'ship'] },
     { label: '📑 RFP·자문사', keys: ['rfp', 'vdr', 'advise', 'portal', 'finance'] },
     { label: '📊 그 밖', keys: ['valuation', 'adminhq', 'crm', 'requests'] }
   ];

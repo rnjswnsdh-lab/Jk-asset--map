@@ -107,7 +107,7 @@ NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 �
 | **🏢 자문사 VDR · JK Value CA** | 딜룸별 **블라인드 자산소개서(Pre-CA) → 전자 CA 제출·JK Value 승인 → 렌트롤·OPEX·CAPEX·IM 열람(워터마크·로그) → LOI 제출** 게이트, **🤖 AI 쇼트리스트**(가격 40·자금조달 30·조건 30 가중 채점, 브라우저 내 계산 → 외부 API·키 없음) | `vdr.js` `Hub.gs` `Jkv.gs` |
 | **🏗️ 밸류애드 시뮬레이터** | 임대료 상향률·공실 해소(%p)·CAPEX·Exit Cap 변동·성장률을 직접 조절해 As-Is vs Value-Add의 NOI·Exit 가치·IRR·EM·가치/CAPEX를 실시간 비교(프리셋 4종 포함) | `valuation.js` |
 | **📘 IM 프리뷰 개편** | 표지·Deal Summary·입지·건축·임대운영·수지·매각포인트·일정·Contact 9장. 원문 IM 보유 건은 `원문 열람 요청` 배너, 없으면 `제작 요청`(접수 → NAI 양식 PPTX/PDF 1~2영업일) | `home.js` |
-| **🚚 SI/화주/FI 3분리 + CRM** | `🏢 SI (사옥·전략투자)` · `🚚 물류센터 화주` · `🏦 FI 풀` 분리, 화주·SI 상세에 **미팅·의향 타임라인**과 기록 입력(→ `crm_logs`) | `investors.js` `crm.js` |
+| **💼 투자자 Pool 통합 + CRM** | 한 탭 안에서 **`🏢 SI` · `🏦 FI` · `🚚 물류·화주` 서브탭 전환**(2026-11-30 통합, 종전 3분리). **외부·일반고객에게는 탭 자체를 감춥니다**(관리자·내부·물류TF·범위 부여 계정만). 화주·SI 상세에 **미팅·의향 타임라인**과 기록 입력(→ `crm_logs`) | `investors.js` `crm.js` `app.js` |
 | **📊 기업 5개년 재무현황** | SI·화주 카드 `📊 재무` 배지 + `📊 재무 있는 건만` 토글, `🔎` 상세에 연도별 **매출액·영업이익·당기순이익·자산·부채·자본** 표(억원 환산·적자 빨강·최근연도 강조) | `investors.js` `investors_fin.js` |
 | **🗺️ TR 임차수요 지도 레이어** | 지도 상단 `📋 수요 핀` 토글로 접수된 TR 임차의뢰·매입 의향을 지도에 표시 | `trmap.js` |
 | **🔑 NAI 매각 / 🔑 NAI 임대(LM)** | NAI 매각·LM 매물을 지도 없이 카드 목록으로. LM은 임차인 모집중 / 임대 진행중 / 임대 완료 상태 칩 | `nai.js` |
@@ -213,15 +213,20 @@ python3 work_tm_im/generate_tm_im.py --json <물건 JSON> --kind TM --preview
 `shipper`는 화주가 실제 사용하는 물류센터(`사용센터(기존)`), 공개된 신규 임차수요
 (`신규임차수요(공개)`), 사용센터가 공개되지 않은 화주 연락처(`화주정보(센터 미확인)`)를 담습니다.
 
-## 🤝 SI·화주 풀 / 🏦 FI 풀 탭 (2026-11-22 분리)
+## 💼 투자자 Pool 탭 — SI / FI / 물류·화주 (2026-11-30 통합)
 
-상단 4개 탭 **`🗺️ 물건 지도` | `🤝 SI·화주 풀` | `🏦 FI 풀` | `📊 밸류에이션`** 으로 화면을 전환합니다.
-SI·화주 풀과 FI 풀은 **같은 `investors` 시트**를 읽되, 분류(`kind`) 범위만 나누어 보여 줍니다.
+상단 **`💼 투자자 Pool`** 탭 하나 안에서 **`🏢 SI` | `🏦 FI` | `🚚 물류·화주`** 서브탭으로 분류를 바꿔 봅니다
+(2026-11-30 종전 `SI·사옥` · `물류 화주` · `FI` 3탭을 하나로 묶고 `SI·사옥` 명칭을 `SI`로 수정).
+세 서브탭은 **같은 `investors` 시트**를 읽되, 분류(`kind`) 범위만 나누어 보여 줍니다.
 
+- **외부 비공개** — 비로그인·리멤버 외부 세션(일반고객)에게는 탭을 **숨깁니다**. 보이는 사람은
+  `admin`(관리자) · `internal`(CM팀) · `logi`(물류TF, 화주만) · 그리고 `pool`/`fi`/`ship` 범위를 받은 개인·게스트입니다.
+  탭 숨김 판단은 `app.js` `canSeePool()` 한 곳에서 하고, `?type=investors` 요청도 외부 세션에서는 보내지 않습니다.
+  (실제 데이터 차단은 서버 `Acl.gs` 의 `aclInvestorDeny_` 가 합니다 — 저장소 밖 Apps Script.)
 - 데이터: 비공개 시트 **`investors`** (Apps Script `type=investors`). 물건 DB(`assets`)와 분리되어 있습니다.
   v3 기준 **1,787건** — `office_si` 959 · `shipper` 166 · `blind_fund` 426 · `reit_foreign` 193 · `pension_lp` 43.
-- **🤝 SI·화주 풀 (1,125건)** — `🏢 오피스 SI`(권역: CBD · GBD · YBD · 강남·서초·수서 · 판교·분당 · 서부·마곡·구로),
-  `🚚 물류 화주`(권역: 수도권 동남 · 수도권 남부 · 수도권 서부 · 수도권 동부 · 충청 · 지방·전국 · 전국·미확인).
+- **🏢 SI (오피스 SI 959건)** — 권역: CBD · GBD · YBD · 강남·서초·수서 · 판교·분당 · 서부·마곡·구로.
+- **🚚 물류·화주 (166건)** — 권역: 수도권 동남 · 수도권 남부 · 수도권 서부 · 수도권 동부 · 충청 · 지방·전국 · 전국·미확인.
 - **🏦 FI 풀 (662건)** — `💰 블라인드펀드`(247개사) · `🌐 리츠·해외투자사`(103개사) · `🏛 연기금·LP`(24개사).
   카드마다 **전략(Core / Core+ / Value-add / Opportunistic / Loan / 개발)** 배지와
   **펀드명 · LP · 규모·약정 · 드라이파우더 · 목표 IRR · 지역 가이드 · 만기**가 표시되고,
@@ -249,7 +254,7 @@ SI·화주 풀과 FI 풀은 **같은 `investors` 시트**를 읽되, 분류(`kin
   `notes`의 `드라이파우더 합계 … · 목표IRR: … · 지역가이드: …`.
 
 API 응답은 기존 규격을 그대로 두고 `type=investors` 파라미터(또는 POST body `type`)로 분기합니다.
-`GET  …/exec?token=…` → 물건, `GET …/exec?type=investors&token=…` → SI·화주 풀.
+`GET  …/exec?token=…` → 물건, `GET …/exec?type=investors&token=…` → 투자자 Pool(SI·FI·물류·화주).
 
 ### 📊 5개년 재무현황 (2026-11-26 추가)
 
@@ -271,7 +276,7 @@ API 응답은 기존 규격을 그대로 두고 `type=investors` 파라미터(�
 - 시트: 비공개 시트 **`si_watch`** (기업당 1행·23필드) — `company` 키로 `investors`(SI)와 조인합니다.
   필드: `id · company · group · region · asset · location · gfa_sqm · gfa_pyeong · structure · manager · stake_amount · acq_disposal · fund_maturity · lease_maturity · hq · trend · probability · event_year · grade · nai_point · confidence · source · updated_at`
 - 반영: 주요 SI **15개사 + 참고 3개사**(삼양사·코오롱·KCC) — 대상(관훈빌딩 엠플러스사모부동산투자신탁1호·존속 2027-03-30·지분 80%·차입 536억 보증), 한화갤러리아, 신세계인터내셔널, 동양생명, 영풍, 태광산업, SK, 하이트진로, 두산, 이수화학, 유진그룹, 한화그룹, KT에스테이트, 교보생명, 에스원.
-- 화면(`🤝 SI·화주 풀`, 관리자 로그인 시): 카드 **`🏢 사옥 이벤트`** 배지(등급·연도), 상단 **`🏢 사옥 이벤트 전체 / 사옥 이벤트 있는 기업만 / 2026~2032년 만기·이벤트`** 필터, `🔎` 상세의 **사옥 이벤트** 섹션(보유 구조·운용사·펀드/임차 만기·본사·동향·NAI 포인트·출처).
+- 화면(`💼 투자자 Pool` SI 서브탭, 관리자 로그인 시): 카드 **`🏢 사옥 이벤트`** 배지(등급·연도), 상단 **`🏢 사옥 이벤트 전체 / 사옥 이벤트 있는 기업만 / 2026~2032년 만기·이벤트`** 필터, `🔎` 상세의 **사옥 이벤트** 섹션(보유 구조·운용사·펀드/임차 만기·본사·동향·NAI 포인트·출처).
 - **권한: 관리자 전용.** 임차·펀드 만기와 보유 구조는 협상 지위를 드러내는 정보라서 서버가 `GET ?type=si_watch` 를 관리자 외 권한에 `readonly` 로 거부하고, 프런트도 관리자 로그인일 때만 호출합니다(서버+프런트 이중 차단).
 - API: `GET …/exec?type=si_watch&token=…`(관리자) · `POST {action:'si_watch_setup'}` · `POST {action:'si_watch_save', items:[…]}`(관리자, id 기준 upsert). 서버 코드는 Apps Script `SiWatch.gs` 이고 `Hub.gs` 의 `hubGet_`/`hubPost_` 에서 연결됩니다.
 
@@ -306,7 +311,7 @@ API 응답은 기존 규격을 그대로 두고 `type=investors` 파라미터(�
 | `index.html` | 화면 구조와 접속코드 게이트 |
 | `home.js` | 🏠 딜 브릿지 홈(매각 D-Day·검색·등록·의향서/대출·아티클/공지·TM/IM 브리프·접수 내역) |
 | `app.js` | 지도·필터·검색·상세·수정·동기화 로직 |
-| `investors.js` | 🤝 SI·화주 풀 / 🏦 FI 풀 탭(탭별 필터·FI 펀드 메타 파싱·5개년 재무 표·선택·메일 발송 바·관리자 편집) |
+| `investors.js` | 💼 투자자 Pool 탭 — SI / FI / 물류·화주 서브탭(서브탭별 필터·FI 펀드 메타 파싱·5개년 재무 표·선택·메일 발송 바·관리자 편집·외부 비공개) |
 | `investors_fin.js` | 📊 5개년 재무 정적 폴백(`window.NAI_INV_FIN`) — `inv_id` 키와 재무 수치만. `work/oaab/build_investors_fin.py` 로 생성 |
 | `valuation.js` | 📊 밸류에이션·민감도 탭(프리셋·현금흐름 엔진·2D 민감도·시트 저장) |
 | `ai.js` | ✨ AI 심층분석 연동 — Pickle 진입(초대↔일반, `config.js` `PICKLE_MODE`) · Gemini·Claude 프롬프트 복사 + 새 창 · 피클 `📱 모바일 전용` 배지·PC 클릭 차단 |

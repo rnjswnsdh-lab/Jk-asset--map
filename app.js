@@ -681,9 +681,22 @@
     if (!state.scopes) return true;               /* 종전 역할(내부·외부·물류TF)은 서버 규칙 그대로 */
     return state.scopes.indexOf(k) >= 0;
   }
+  /* 💼 투자자 Pool — SI · FI · 물류·화주 (2026-11-30 하나로 묶음)
+     외부·일반고객(비로그인·리멤버 외부 세션)에게는 공개하지 않습니다.
+     관리자·내부(CM)·물류TF, 그리고 pool/ship/fi 범위를 받은 개인·게스트만 볼 수 있습니다. */
+  var POOL_VIEWS = ['pool', 'ship', 'fi'];
+  function canSeePool() {
+    var r = state.role;
+    if (r === 'admin' || r === 'internal' || r === 'logi') return true;
+    if (r === 'person' || r === 'guest') {
+      return POOL_VIEWS.some(function (v) { return hasScope(VIEW_SCOPE[v]); });
+    }
+    return false;                                  /* external · 비로그인 */
+  }
   /** 탭을 볼 수 있는가 — 홈은 항상, 나머지는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;
+    if (POOL_VIEWS.indexOf(view) >= 0) return canSeePool();
     var k = VIEW_SCOPE[view];
     if (!k) return true;
     return hasScope(k);
@@ -732,11 +745,22 @@
         if (window.naiShowView) { try { window.naiShowView((first && first.getAttribute('data-view')) || 'home'); } catch (eS) { /* noop */ } }
       }
     }
-    /* 물류TF — 물류센터·화주 외 영역은 탭 자체를 숨깁니다 */
+    /* 💼 투자자 Pool — 외부·일반고객에게는 탭을 감춥니다 (2026-11-30).
+       범위(scopes)가 없는 종전 역할(내부·물류TF·외부)은 위 루프를 타지 않으므로 여기서 한 번 더 맞춥니다. */
+    var poolTab = $('#btnPoolTab');
+    if (poolTab) {
+      var poolOk = canSeePool();
+      poolTab.classList.toggle('hidden', !poolOk);
+      poolTab.disabled = !poolOk;
+    }
+    if (!canSeePool() && document.body.classList.contains('view-pool') && window.naiShowView) {
+      try { window.naiShowView('home'); } catch (eP) { /* noop */ }
+    }
+    /* 물류TF — 물류센터·화주 외 영역은 탭 자체를 숨깁니다 (투자자 Pool 은 남기고 화주만) */
     if (role === 'logi') {
       $$('.vt-btn').forEach(function (b) {
         var v = b.getAttribute('data-view');
-        if (v === 'pool' || v === 'fi' || v === 'vdr') b.classList.add('hidden');
+        if (v === 'vdr') b.classList.add('hidden');
       });
       if (window.NAI_HUB && window.NAI_HUB.restrict) { try { window.NAI_HUB.restrict('logi'); } catch (e0) { /* noop */ } }
       /* 홈 타일도 VDR·FI·SI 는 감춥니다(홈이 역할 확정 전에 그려질 수 있어 DOM 에서 제거) */
@@ -744,8 +768,12 @@
         $$('[data-home="' + act + '"]').forEach(function (el) { el.classList.add('hidden'); });
       });
       var cur = document.querySelector('.vt-btn.is-active');
-      if (cur && ['pool', 'fi', 'vdr'].indexOf(cur.getAttribute('data-view')) >= 0) {
+      if (cur && cur.getAttribute('data-view') === 'vdr') {
         if (window.naiShowView) window.naiShowView('map');
+      }
+      /* 투자자 Pool 은 화주(물류·화주) 모드로 고정 */
+      if (window.naiShowView && document.body.classList.contains('view-pool')) {
+        try { window.naiShowView('ship'); } catch (eL) { /* noop */ }
       }
     }
     var addBtn = $('#btnAdd');
@@ -3569,6 +3597,7 @@
     scopes: function () { return state.scopes; },
     hasScope: hasScope,
     canView: canView,
+    canSeePool: canSeePool,
     canEditScope: canEditScope,
     isNai: isNaiDeal,
     naiKind: naiKindOf,

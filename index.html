@@ -15,26 +15,26 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<meta name="description" content="딜브릿지 (DealBridge) · Open AI Deal Bridge — 상업용 부동산 물건·투자자(SI·FI)·VDR·밸류에이션 통합 플랫폼">
+<meta name="description" content="딜브릿지 (DealBridge) · Open AI Deal Bridge — 상업용 부동산 물건·딜·VDR·밸류에이션 통합 플랫폼">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://rnjswnsdh-lab.github.io/Jk-asset--map/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="딜브릿지 (DealBridge)">
 <meta property="og:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
-<meta property="og:description" content="상업용 부동산 물건 DB·투자자(SI·화주·FI) 풀·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수를 한 화면에서.">
+<meta property="og:description" content="상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수를 한 화면에서.">
 <meta property="og:url" content="https://rnjswnsdh-lab.github.io/Jk-asset--map/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261129i">
+<link rel="stylesheet" href="style.css?v=20261130a">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261129y">
 <link rel="stylesheet" href="mass_study.css?v=20261129y">
 <link rel="stylesheet" href="auction_rights.css?v=20261129a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·투자자 풀·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
+{"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
 </script>
 </head>
 <body>
@@ -92,9 +92,8 @@
   <button class="vt-btn" type="button" data-view="advise" role="tab" aria-selected="false" title="자문사 딜 현황">🧾 자문사 딜</button>
   <button class="vt-btn" type="button" data-view="portal" role="tab" aria-selected="false" title="자문사 포털">🤝 포털</button>
   <button class="vt-btn" type="button" data-view="finance" role="tab" aria-selected="false" title="매칭 마켓">🧩 매칭 마켓</button>
-  <button class="vt-btn" type="button" data-view="pool" role="tab" aria-selected="false" title="SI (사옥·전략투자)">🏢 SI·사옥</button>
-  <button class="vt-btn" type="button" data-view="ship" role="tab" aria-selected="false" title="물류센터 화주">🚚 물류 화주</button>
-  <button class="vt-btn" type="button" data-view="fi" role="tab" aria-selected="false" title="FI 풀">🏦 FI</button>
+  <!-- 💼 투자자 Pool — SI · FI · 물류·화주를 한 탭으로 묶었습니다 (2026-11-30). 외부·일반고객에게는 숨깁니다(default hidden). -->
+  <button class="vt-btn hidden" type="button" data-view="pool" role="tab" aria-selected="false" id="btnPoolTab" title="투자자 Pool — SI · FI · 물류·화주 (내부 전용)">💼 투자자 Pool</button>
   <button class="vt-btn" type="button" data-view="valuation" role="tab" aria-selected="false" title="밸류에이션">📊 밸류</button>
   <button class="vt-btn hidden" type="button" data-view="adminhq" role="tab" aria-selected="false" id="btnAdminHqTab" title="NAI 행정">🗂️ 행정</button>
   <button class="vt-btn" type="button" data-view="admin" role="tab" aria-selected="false" id="btnAdminTab" title="관리자">🛰️ 관리자</button>
@@ -208,12 +207,19 @@
 <!-- ───────────── 🏠 홈 (딜 브릿지 대시보드 · 로그인 후 첫 화면) ───────────── -->
 <section id="homeView" class="home-view" aria-label="딜 브릿지 홈"></section>
 
-<!-- ───────────── 🤝 SI·화주 풀 / 🏦 FI 풀 (같은 investors 시트, 탭별 분리) ───────────── -->
-<section id="poolView" class="pool-view hidden" aria-label="SI·화주 풀">
+<!-- ───────────── 💼 투자자 Pool (SI · FI · 물류·화주 — 같은 investors 시트, 서브탭으로 분류 전환) ───────────── -->
+<section id="poolView" class="pool-view hidden" aria-label="투자자 Pool">
+  <!-- 💼 투자자 Pool 서브탭 — SI / FI / 물류·화주 (같은 investors 시트, 분류만 전환) -->
+  <div class="pool-subtabs" role="tablist" aria-label="투자자 Pool 구분">
+    <button type="button" class="pool-subtab is-active" data-pool-mode="si" role="tab" aria-selected="true">🏢 SI</button>
+    <button type="button" class="pool-subtab" data-pool-mode="fi" role="tab" aria-selected="false">🏦 FI</button>
+    <button type="button" class="pool-subtab" data-pool-mode="ship" role="tab" aria-selected="false">🚚 물류·화주</button>
+    <span class="pool-subhint">SI · FI · 물류·화주 — 한 곳에서 전환 (내부 전용)</span>
+  </div>
   <div class="pool-head">
     <div class="pool-title">
-      <h2 id="poolTitle">🤝 SI·화주 풀</h2>
-      <p id="poolSubtitle">오피스 SI · 물류 화주 — 티저 메일 발송 연계</p>
+      <h2 id="poolTitle">💼 투자자 Pool</h2>
+      <p id="poolSubtitle">SI — 오피스 사옥·전략적 투자 기업. 티저 메일 발송 연계</p>
       <p id="poolMeta" class="pool-meta">불러오는 중…</p>
     </div>
     <div class="pool-tools">
@@ -386,7 +392,7 @@
     <p>
       오피스·물류센터·데이터센터·호텔·리테일·토지·개발부지·골프장·시니어 하우징·멀티패밀리(임대주택)까지
       전국 상업용 부동산 물건을 한 화면에서 보는 통합 플랫폼입니다. 물건 지도, 매각·임대 진행 현황,
-      일일 딜 아티클과 공지, 투자자(SI·화주·FI) 풀, 밸류에이션·수익성 시뮬레이션을 제공합니다.
+      일일 딜 아티클과 공지, 밸류에이션·수익성 시뮬레이션을 제공합니다.
     </p>
     <ul>
       <li><b>물건 지도</b> — 섹터·권역·진행상태·가격으로 조회, 매각중·임대중 자산 별도 표시, 경·공매 구분</li>
@@ -418,9 +424,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261129g"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261129m"></script>
+<script src="app.js?v=20261130a"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261129f"></script>
+<script src="investors.js?v=20261130a"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261129r3"></script>
 <script src="modalgrow.js?v=20261129f"></script>
@@ -453,7 +459,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="adminlogs.js?v=20261129g"></script>
 <script src="adminhq.js?v=20261129f"></script>
 <script src="broadcast.js?v=20261129f"></script>
-<script src="acl.js?v=20261129f"></script>
+<script src="acl.js?v=20261130a"></script>
 <script src="ai_inline.js?v=20261129z"></script>
 <script src="mass_study.js?v=20261129r2"></script>
 <script src="backnav.js?v=20261129g"></script>

@@ -9,7 +9,7 @@
 | `docs/Comments.gs` (신규) | 댓글 시트·스레드·신고·숨김/삭제·AI 답변·마스킹·레이트리밋 |
 | `docs/AiProxy.gs` (갱신, `aiproxy-2026-11-30-v19c`) | Q&A AI 블록(`aiCommentLimit_`·`aiCommentSystemPrompt_`·`aiCommentGuard_`·`aiCommentAnswer_`), 기존 `aiSystemPrompt_` 에 확정 권유·보장 금지 2줄 추가 |
 | `Code.gs` (수정 2곳 + setup 1줄) | `doGet`·`doPost` 라우팅, `comments` 시트 자동 생성 |
-| `docs/QA_서버_패치.diff` | 위 세 파일 전체 패치(참고용 원본) |
+| `docs/QA_서버_패치.diff` | 수신 패키지의 원본 패치(참고용) — `AiProxy.gs` 는 `docs/AiProxy.gs` 전체본을 쓰세요(프런트 지원 감지용 `comment_qa` 플래그가 추가되어 패치와 1줄 다릅니다) |
 
 ## 1. 반영 순서
 

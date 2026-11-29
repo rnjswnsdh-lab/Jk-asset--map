@@ -1478,6 +1478,10 @@
     if (a.source) {
       html += '<section class="detail-section"><h4>출처</h4><div class="detail-source">' + esc(a.source) + '</div></section>';
     }
+    /* 🧾 관련 자문사 딜 역링크 — advisordata.js 의 asset_id 기준(2026-11-29). 없으면 그리지 않습니다. */
+    if (window.NAI_ADVISE_LINKS && window.NAI_ADVISE_LINKS.section) {
+      try { html += window.NAI_ADVISE_LINKS.section(a); } catch (eAdv) { /* noop */ }
+    }
     html += '<section class="detail-section"><div class="detail-source" style="font-size:10.5px">ID ' + esc(a.id) + '</div></section>';
     html += '</div>';
 

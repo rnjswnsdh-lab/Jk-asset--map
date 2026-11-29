@@ -386,6 +386,12 @@
       else toast('매칭 검토 모듈을 불러오지 못했습니다.', true);
       return;
     }
+    var ar = e.target.closest('[data-ad-allreq]');
+    if (ar) {   /* 접수·의뢰 전체 — 상업용 / 주거 / 경·공매 축으로 나눠 봄 (2026-11-29) */
+      if (window.NAI_HUB) window.NAI_HUB.openList();
+      else toast('접수 목록 모듈을 불러오지 못했습니다.', true);
+      return;
+    }
     var sub = e.target.closest('[data-ad-sub]');
     if (sub) {
       S.sub = sub.getAttribute('data-ad-sub');
@@ -559,6 +565,7 @@
     var html = '<div class="ad-trwrap">' +
       '<div class="ad-trhead"><b>📋 TR 접수 목록</b>' +
       '<span>확대하면 폭과 함께 행 높이·글자 크기가 커집니다 — 더블클릭 또는 ⤢</span>' +
+      '<button type="button" class="mini-btn" data-ad-allreq="1" title="접수·의뢰 전체를 상업용 / 주거 / 경·공매 축으로 나눠 봅니다">🗂️ 전체 접수(축 분리)</button>' +
       '<button type="button" class="mini-btn" data-ad-review="1" title="접수 → AI 후보 → 관리자 승인 → 담당자 연결 → 요청자 전달">🧠 매칭 검토</button></div>' +
       '<div class="ad-hint">TR 접수 — 외부 화주·임차인의 임차 의뢰. 상태를 바꾸면 비공개 시트(lois)에 반영됩니다.</div>';
     html += '<div class="ad-tablewrap"><table class="ad-table"><thead><tr>' +

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — 접수·의뢰 축 분리 (임시 검증 페이지)</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  body { padding: 12px; font-family: system-ui, sans-serif; }
+  #qaLog { background: #0b2a4a; color: #fff; padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+  .qa-sec { border: 1px solid #ccc; border-radius: 10px; padding: 12px; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<h3>QA — 접수·의뢰 축 분리 (임시 검증 페이지 · 배포 후 삭제)</h3>
+
+<div class="qa-sec">
+  <button type="button" id="qaList">접수 목록 열기</button>
+  <button type="button" id="qaForm">등록 허브 열기(TR)</button>
+  <button type="button" id="qaFormAuc">경·공매 등록 폼</button>
+</div>
+
+<div id="qaLog"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="../config.js"></script>
+<script src="../modalgrow.js"></script>
+
+<script>
+/* ── 검증용 스텁: 서버(fetch)·권한·물건 DB만 흉내 냅니다. 실제 시트·서버에는 아무 것도 쓰지 않습니다. ── */
+window.QAV = { gets: 0, posts: [] };
+window.QALOG = [];
+function qlog(msg) {
+  window.QALOG.push(msg);
+  var el = document.getElementById('qaLog');
+  if (el) el.textContent = window.QALOG.join('\n');
+}
+qlog = qlog; /* global */
+
+/* 접수 12건 — 유형 9종 + 기존(레거시) TR·매각 2건 */
+var ROWS = [
+  { id: 'r-tr', request_type: 'TR', asset_name: '[TR] 서울 · 물류센터 · 15,000평', company: '㈜한빛물류', name: '김준호',
+    phone: '010-1111-0001', region: '서울', area_py: '15,000', rent: '평당 3.3만원', status: '접수',
+    timestamp: '2026-11-29T09:10', memo: '[TR] 희망 권역=서울 | 섹터=물류센터 | 희망 면적(평)=15,000' },
+  { id: 'r-buy', request_type: '매입', asset_name: '[매입] 서울 CBD 3,000평 사옥', company: 'OO리츠', name: '이정민',
+    phone: '010-1111-0002', region: '서울', price: '700~1,000억원', status: '접수',
+    timestamp: '2026-11-29T09:20', memo: '[매입] 예산=700~1,000억원' },
+  { id: 'r-sale', request_type: '매각', asset_name: '[매각] 여의도 오피스빌딩', company: '대한자산운용', name: '최현우',
+    phone: '010-1111-0003', price: '2,400억원', status: '진행',
+    timestamp: '2026-11-29T09:30', memo: '[매각] 희망 매각가=2,400억원' },
+  { id: 'r-lease', request_type: '임대', asset_name: '[임대] 성수동 OO타워 5~7층', company: '㈜성수자산', name: '박서연',
+    phone: '010-1111-0004', area_py: '1,200', rent: '평당 4.2만원', status: '검토중',
+    timestamp: '2026-11-29T09:40', memo: '[임대] 임대 가능 면적=1,200평' },
+  { id: 'r-hotel', request_type: '호텔운영', asset_name: '[호텔운영] 부산 OO호텔 · 200실', company: 'OO호텔운영', name: '정민수',
+    phone: '010-1111-0005', status: '접수', timestamp: '2026-11-29T09:50', memo: '[호텔운영] 객실 수=200' },
+  { id: 'r-fin', request_type: '금융', asset_name: '[금융] 선순위 · 오피스 매입 1,000억', company: 'OO증권', name: '한지훈',
+    phone: '010-1111-0006', rent: '4.3~4.8%', status: '접수', timestamp: '2026-11-29T10:00', memo: '[금융] LTV=60~65%' },
+  { id: 'r-adv', request_type: '자문사딜', asset_name: '[자문사딜] 매각자문 · CBD 오피스', company: 'OO감정평가', name: '서지원',
+    phone: '010-1111-0007', status: '접수', timestamp: '2026-11-29T10:10', memo: '[자문사딜] 자문 유형=매각자문' },
+  { id: 'r-resi', request_type: '주거', request_code: 'resi', asset_name: '[주거] 임차 · 서울 · 아파트 · 34평',
+    company: '개인(김O아)', name: '김O아', phone: '010-1111-0008', region: '서울', area_py: '34',
+    rent: '보증금 3억 · 월 150만원', status: '접수', timestamp: '2026-11-29T10:20',
+    memo: '[주거] 거래 구분=임차 | 희망 지역=서울 | 주거 유형=아파트 | 예산·보증금/월세=보증금 3억 · 월 150만원' },
+  { id: 'r-acr', request_type: '경공매', request_code: 'auction', track: 'residential',
+    asset_name: '[경공매] 주거·소액 · 2026타경55123 · OO빌라', company: '개인(이O수)', name: '이O수',
+    phone: '010-1111-0009', price: '감정 4.2억 / 최저 2.9억', status: '접수', timestamp: '2026-11-29T10:30',
+    memo: '[경공매] 경·공매 구분=주거·소액 | 물건명·사건번호=2026타경55123 · OO빌라' },
+  { id: 'r-acc', request_type: '경공매', request_code: 'auction',
+    asset_name: '[경공매] 상업·개발 · 2026타경12345 · OO빌딩', company: 'OO개발', name: '윤성호',
+    phone: '010-1111-0010', price: '감정 120억 / 최저 84억', status: '검토중', timestamp: '2026-11-29T10:40',
+    memo: '[경공매] 경·공매 구분=상업·개발 | 물건명·사건번호=2026타경12345 · OO빌딩' },
+  /* 레거시①: request_type 없음 + asset_id TR- → TR 로 읽혀야 함 */
+  { id: 'r-legacy-tr', asset_id: 'TR-l9x2', asset_name: '[TR] 경기 · 물류센터 · 8,000평', company: 'OO물류',
+    name: '오세훈', phone: '010-1111-0011', area_py: '8,000', status: '접수',
+    timestamp: '2026-11-28T15:00', memo: '희망 권역=경기 | 섹터=물류센터 | 희망 면적(평)=8,000' },
+  /* 레거시②: request_type 없음 + 메모 머리 [유형=매각] → 매각 */
+  { id: 'r-legacy-sale', asset_name: '[매각] 구로 데이터센터', company: 'OO리츠', name: '장미란',
+    phone: '010-1111-0012', price: '900억원', status: '접수',
+    timestamp: '2026-11-28T16:00', memo: '[유형=매각] 희망 매각가=900억원' }
+];
+
+/* 물건 DB — 경·공매 물건 5건 (상업·개발 3 / 주거·소액 2) */
+var ASSETS = [
+  { id: 'auc-c1', name: '서울 중구 OO빌딩', deal_type: 'auction', track: 'commercial', price_info: '감정 120억' },
+  { id: 'auc-c2', name: '인천 물류센터', deal_type: 'auction', track: 'commercial', price_info: '감정 240억' },
+  { id: 'auc-c3', name: '부산 상가', deal_type: 'auction', status_group: '경·공매', sub_type: '근린상가', price_info: '감정 18억' },
+  { id: 'auc-r1', name: '수원 OO아파트', deal_type: 'auction', track: 'residential', price_info: '감정 6.2억' },
+  { id: 'auc-r2', name: '대전 OO오피스텔', deal_type: 'auction', status_group: '경·공매', sub_type: '오피스텔', price_info: '감정 2.8억' }
+];
+
+window.naiMap = {
+  state: { assets: ASSETS, filters: { dealType: 'ALL', track: 'commercial' } },
+  role: function () { return 'admin'; },
+  me: function () { return { email: 'qa@test.local', name: 'QA', company: 'QA' }; },
+  log: function (a, d) { window.QALOG.push('  · 감사로그 ' + a + ' ' + d); },
+  isAuction: function (a) {
+    return !!a && (a.deal_type === 'auction' || /^auc-/i.test(String(a.id || '')) || a.status_group === '경·공매' ||
+      (a.facts || []).some(function (f) { return String(f.label || '') === '경매구분'; }));
+  },
+  auctionTrack: function (a) {
+    var t = String((a && a.track) || '').toLowerCase();
+    if (t === 'residential') return 'residential';
+    if (t === 'commercial') return 'commercial';
+    if (/아파트|오피스텔|다세대|연립|주택/.test([a.sub_type, a.name].join(' '))) return 'residential';
+    return 'commercial';
+  },
+  setDealType: function (k) { window.QA_DEAL = k; window.naiMap.state.filters.dealType = k; },
+  setAuctionTrack: function (t) { window.QA_TRACK = t; window.naiMap.state.filters.track = t; }
+};
+window.naiShowView = function (v) { window.QA_VIEW = v; };
+
+localStorage.setItem((window.NAI_MAP_CONFIG.STORAGE_PREFIX || 'nai-map') + ':token:v1', 'qa-token');
+localStorage.removeItem((window.NAI_MAP_CONFIG.STORAGE_PREFIX || 'nai-map') + ':hub:deleted:v1');
+
+window.fetch = function (url, opt) {
+  var isPost = !!(opt && String(opt.method || '').toUpperCase() === 'POST');
+  if (!isPost) {
+    window.QAV.gets++;
+    return Promise.resolve({ json: function () {
+      return Promise.resolve({ ok: true, items: ROWS.map(function (r) { return Object.assign({}, r); }) });
+    } });
+  }
+  var body = {};
+  try { body = JSON.parse((opt && opt.body) || '{}'); } catch (e) { /* noop */ }
+  window.QAV.posts.push(body);
+  return Promise.resolve({ json: function () { return Promise.resolve({ ok: true, id: 'qa-new' }); } });
+};
+</script>
+
+<script src="../hub.js?v=qa-axis"></script>
+<script src="../backnav.js?v=qa-axis"></script>
+
+<script>
+document.getElementById('qaList').addEventListener('click', function () { window.NAI_HUB.openList(); });
+document.getElementById('qaForm').addEventListener('click', function () { window.NAI_HUB.open('tr'); });
+document.getElementById('qaFormAuc').addEventListener('click', function () { window.NAI_HUB.open('auction'); });
+
+/* QA 스크립트에서 쓰는 읽기 전용 헬퍼 */
+window.QA = {
+  axisCards: function () {
+    return Array.prototype.map.call(document.querySelectorAll('#hubAxisCards .hub-axcard'), function (b) {
+      return {
+        axis: b.getAttribute('data-hub-axis'),
+        count: parseInt(String((b.querySelector('.ha-n') || {}).textContent || '0').replace(/[^0-9]/g, ''), 10),
+        note: (b.querySelector('.ha-b') || {}).textContent || '',
+        on: b.classList.contains('on')
+      };
+    });
+  },
+  rows: function () {
+    return Array.prototype.map.call(document.querySelectorAll('#hubListBody tr.hub-row'), function (tr) {
+      var tag = tr.querySelector('.hub-tag');
+      var trk = tr.querySelector('.hub-track');
+      return {
+        id: tr.getAttribute('data-hub-open'),
+        axisCls: (tr.className.match(/ax-(commercial|residential|auction)/) || [])[1] || '',
+        badge: tag ? tag.textContent : '',
+        track: trk ? trk.textContent : ''
+      };
+    });
+  },
+  chips: function () {
+    return Array.prototype.map.call(document.querySelectorAll('#hubListChips .hub-fchip'), function (b) {
+      return { f: b.getAttribute('data-hub-filter'), text: b.textContent, on: b.classList.contains('on') };
+    });
+  },
+  count: function () { return (document.querySelector('#hubListCount') || {}).textContent || ''; },
+  inv: function () { var e = document.querySelector('#hubAucInv'); return e && !e.classList.contains('hidden') ? e.textContent : ''; },
+  clickAxis: function (code) {
+    var b = document.querySelector('#hubAxisCards [data-hub-axis="' + code + '"]');
+    if (b) b.click();
+    return !!b;
+  },
+  clickChip: function (f) {
+    var b = document.querySelector('#hubListChips [data-hub-filter="' + f + '"]');
+    if (b) b.click();
+    return !!b;
+  },
+  search: function (q) {
+    var el = document.querySelector('#hubListQ');
+    el.value = q;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  },
+  fill: function (name, v) {
+    var el = document.querySelector('#hubModal [name="' + name + '"]');
+    if (!el) return false;
+    el.value = v;
+    return true;
+  },
+  submit: function () {
+    var b = document.querySelector('#hubSubmit');
+    if (b) b.click();
+    return !!b;
+  },
+  overflowAxis: function () {
+    var e = document.querySelector('#hubAxisCards');
+    if (!e) return null;
+    var r = e.getBoundingClientRect();
+    return { scrollW: e.scrollWidth, clientW: e.clientWidth, left: Math.round(r.left), right: Math.round(r.right), docW: document.documentElement.scrollWidth, winW: window.innerWidth };
+  }
+};
+</script>
+</body>
+</html>

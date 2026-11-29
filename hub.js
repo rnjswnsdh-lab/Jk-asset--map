@@ -7,6 +7,14 @@
      ③ 임대 / LM (임대 물건)      ④ TR 임차의뢰
      ⑤ 호텔 운영 참여 (운영사)    ⑥ 대출 / 금융 PR (금리·LTV·조건)
 
+   2026-11-29 — 고객·자산 축 분리
+   접수·의뢰가 한 목록에 섞여 고객 유형이 구분되지 않던 것을 세 축으로 나눴습니다.
+     🏢 상업용  = ①②③④⑤⑥ + 자문사딜
+     🏠 주거    = ⑦ 주거 매입·임차 의뢰 (신설)
+     🏛️ 경·공매 = ⑧ 경·공매 의뢰 (신설) — 내부 트랙 상업·개발 / 주거·소액은
+                  auction_rights.js 의 경·공매 뷰와 같은 기준입니다.
+   목록은 축 요약 카드 → 축 안 유형·트랙 칩 → 검색 순으로 좁힙니다.
+
    저장
    - POST {action:'submit_request'} → 비공개 시트 `lois` 에 request_type 컬럼과 함께 적재
      (Apps Script Hub.gs). 서버가 아직 새 액션을 모르는 경우(unknown_action) 기존
@@ -322,12 +330,85 @@
         { k: 'memo', l: '비고', t: 'textarea', wide: true, rows: 2, ph: '이해상충 여부, 보유 장비·인력, 협업 제안 등' }
       ],
       title: function (v) { return '[자문사딜] ' + (v.advType || '자문') + ' · ' + (v.asset || '대상 미정'); }
+    },
+    {
+      code: 'resi', short: '주거', icon: '🏠', label: '주거 매입 · 임차 의뢰',
+      desc: '아파트·오피스텔·다세대 등 주거의 매입·임차 희망 조건을 남깁니다. 상업용(오피스·물류·리테일)과 섞이지 않도록 주거 축에서 따로 접수·관리합니다.',
+      deal: '매입',
+      fields: [
+        { k: 'deal', l: '거래 구분', t: 'select', opts: [{ v: '매입', l: '매입 (매수)' }, { v: '임차', l: '임차 (전·월세)' }], v: '매입' },
+        { k: 'region', l: '희망 지역 · 권역', t: 'select', opts: regionOpts() },
+        { k: 'homeType', l: '주거 유형', t: 'select', opts: [
+          { v: '아파트', l: '아파트' }, { v: '오피스텔', l: '오피스텔' },
+          { v: '다세대·연립', l: '다세대 · 연립(빌라)' }, { v: '단독·다가구', l: '단독 · 다가구' },
+          { v: '주상복합', l: '주상복합' }, { v: '기타', l: '기타' }
+        ], v: '아파트' },
+        { k: 'asset', l: '관심 단지 · 물건', wide: true, ph: '예) 송파 OO아파트 34평 / 특정 단지명' },
+        { k: 'area', l: '희망 면적(평)', ph: '예) 30~34' },
+        { k: 'rent', l: '예산 · 보증금/월세', wide: true, ph: '매입: 12억원 내외 / 임차: 보증금 3억 · 월 150만원' },
+        { k: 'timeline', l: '희망 시기', ph: '예) 3개월 내 / 2027 상반기' },
+        { k: 'memo', l: '비고', t: 'textarea', wide: true, rows: 2, ph: '역세권·학군·층·향 등 조건, 대출 필요 여부' }
+      ],
+      title: function (v) { return '[주거] ' + (v.deal || '매입') + ' · ' + (v.region || '전국') + (v.homeType ? ' · ' + v.homeType : '') + (v.area ? ' · ' + v.area + '평' : ''); }
+    },
+    {
+      code: 'auction', short: '경·공매', icon: '🏛️', label: '경 · 공매 의뢰 (법원경매)',
+      desc: '법원경매·공매 물건의 권리분석·입찰 검토를 의뢰합니다. 경·공매 구분(상업·개발 / 주거·소액)은 지도 탭 경·공매 뷰의 트랙과 같은 기준으로 저장됩니다.',
+      deal: '매입',
+      fields: [
+        { k: 'track', l: '경·공매 구분', t: 'select', opts: [{ v: '상업·개발', l: '🏢 상업·개발' }, { v: '주거·소액', l: '🏠 주거·소액' }], v: '상업·개발' },
+        { k: 'asset', l: '물건명 · 사건번호', req: true, wide: true, ph: '예) 2026타경12345 · OO빌딩 (물건 DB에서 선택하거나 직접 입력)' },
+        { k: 'region', l: '소재지 · 권역', wide: true, ph: '예) 서울 중구 청진동 70' },
+        { k: 'price', l: '감정가 · 최저입찰가', ph: '예) 감정 120억 / 최저 84억' },
+        { k: 'rent', l: '예상 실투자금', ph: '예) 자기자본 40억 (대출 60%)' },
+        { k: 'timeline', l: '입찰 예정일', ph: '예) 2027-01-15' },
+        { k: 'memo', l: '검토 요청 사항', t: 'textarea', wide: true, rows: 2, ph: '권리분석·명도·임차인·유치권 등 확인이 필요한 항목' }
+      ],
+      title: function (v) { return '[경공매] ' + (v.track || '상업·개발') + ' · ' + (v.asset || '물건 미정'); }
     }
   ];
 
-  /* 접수 유형 라벨 — 목록 필터 칩(['매각','매입','임대','TR','호텔운영','금융'])과
-     정확히 같은 문자열이어야 유형별 필터에 잡힙니다. (호텔은 label 첫 단어가 '호텔'이라 어긋났음) */
-  var TYPE_TAGS = { sale: '매각', buy: '매입', lease: '임대', tr: 'TR', hotel: '호텔운영', finance: '금융', advisor: '자문사딜' };
+  /* ───────────────── 고객 · 자산 축 (2026-11-29) ─────────────────
+     접수·의뢰가 한 목록에 섞여 보이던 것을 세 축으로 나눕니다.
+       🏢 상업용 = 오피스·물류·리테일·호텔 등 상업·개발 자산의 TR·매입·매각·임대·금융·자문
+       🏠 주거   = 아파트·오피스텔·다세대 등 주거 매입·임차
+       🏛️ 경·공매 = 법원경매·공매 (내부 트랙: 상업·개발 / 주거·소액 — auction_rights.js 와 같은 기준) */
+  var AXES = [
+    { code: 'commercial', label: '상업용', icon: '🏢', color: '#1d4ed8', note: '오피스·물류·리테일·호텔' },
+    { code: 'residential', label: '주거', icon: '🏠', color: '#0f766e', note: '아파트·오피스텔·다세대' },
+    { code: 'auction', label: '경·공매', icon: '🏛️', color: '#b45309', note: '상업·개발 / 주거·소액' }
+  ];
+  var AXIS_BY = {};
+  AXES.forEach(function (a) { AXIS_BY[a.code] = a; });
+  var TYPE_AXIS = {
+    sale: 'commercial', buy: 'commercial', lease: 'commercial', tr: 'commercial',
+    hotel: 'commercial', finance: 'commercial', advisor: 'commercial',
+    resi: 'residential', auction: 'auction'
+  };
+  /* 축 안에서 보여 줄 유형 순서 — 업무 빈도 순 (TR 임차의뢰가 가장 많습니다) */
+  var AXIS_TYPE_ORDER = {
+    commercial: ['tr', 'buy', 'sale', 'lease', 'hotel', 'finance', 'advisor'],
+    residential: ['resi'],
+    auction: ['auction']
+  };
+  function axisOfType(code) { return TYPE_AXIS[code] || 'commercial'; }
+  function typesOfAxis(code) {
+    return (AXIS_TYPE_ORDER[code] || []).map(function (c) { return typeByCode(c); }).filter(Boolean);
+  }
+
+  /* 접수 유형 라벨 — 목록 필터 칩과 같은 문자열이어야 유형별 필터에 잡힙니다. */
+  var TYPE_TAGS = { sale: '매각', buy: '매입', lease: '임대', tr: 'TR', hotel: '호텔운영', finance: '금융', advisor: '자문사딜', resi: '주거', auction: '경공매' };
+  /* 배지에 보여 줄 이름 — 저장값(request_type)은 그대로 두고 표시만 바꿉니다 */
+  var TAG_LABEL = {
+    'TR': 'TR 임차', '매입': '매입·투자', '매각': '매각', '임대': '임대·LM',
+    '호텔운영': '호텔운영', '금융': '금융', '자문사딜': '자문사딜', '주거': '주거', '경공매': '경공매'
+  };
+  /* 유형 태그 → 축 (기존 데이터 호환: 모르는 태그는 상업용으로) */
+  var TAG_AXIS = {
+    'TR': 'commercial', '매입': 'commercial', '매각': 'commercial', '임대': 'commercial',
+    '호텔운영': 'commercial', '금융': 'commercial', '자문사딜': 'commercial',
+    '주거': 'residential', '경공매': 'auction'
+  };
   function tagOf(t) { return TYPE_TAGS[t.code] || String(t.label || '').split(' ')[0]; }
   /** 폼에 '물건명' 입력칸이 있는 유형인지 — 없는 유형(TR·매입·호텔·금융)에
       물건명을 요구하면 입력할 칸조차 없어 접수가 영구히 막힙니다. */
@@ -349,6 +430,55 @@
   function sectorLabel(v) {
     var hit = SECTORS.filter(function (o) { return o.v === v; })[0];
     return hit ? hit.l.split(' ')[0] : (v || '기타');
+  }
+
+  /* ─────── 경·공매 트랙 (auction_rights.js 와 같은 기준 — 없으면 같은 규칙으로 직접 판정) ─────── */
+  var TRACK_LABEL = { commercial: '🏢 상업·개발', residential: '🏠 주거·소액' };
+  function isAuctionAsset(a) {
+    if (!a) return false;
+    if (window.naiMap && window.naiMap.isAuction) { try { return !!window.naiMap.isAuction(a); } catch (e) { /* noop */ } }
+    if (a.deal_type === 'auction') return true;
+    if (/^auc-/i.test(String(a.id || ''))) return true;
+    if (a.status_group === '경·공매') return true;
+    return (a.facts || []).some(function (f) { return String(f.label || '') === '경매구분'; });
+  }
+  function auctionTrackOf(a) {
+    if (window.NAI_RIGHTS && window.NAI_RIGHTS.trackOf) { try { return window.NAI_RIGHTS.trackOf(a); } catch (e) { /* noop */ } }
+    var t = String((a && a.track) || '').toLowerCase();
+    if (t === 'residential' || t === '주거' || t === '주거·소액') return 'residential';
+    if (t === 'commercial' || t === '상업' || t === '상업·개발') return 'commercial';
+    var hay = [a && a.sub_type, a && a.name, a && a.scale_info, a && a.status, a && a.notes].join(' ');
+    ((a && a.facts) || []).forEach(function (f) { if (/용도|경매구분/.test(String(f.label || ''))) hay += ' ' + f.value; });
+    if (/주거용건물|아파트|오피스텔|다세대|연립|단독주택|다가구|빌라|원룸|주상복합|주택/.test(hay)) return 'residential';
+    return 'commercial';
+  }
+  /** 물건 DB 의 경·공매 물건 건수 (트랙별) */
+  function auctionTrackCounts() {
+    var c = { commercial: 0, residential: 0 };
+    var st = window.naiMap && window.naiMap.state;
+    ((st && st.assets) || []).forEach(function (a) {
+      if (!isAuctionAsset(a)) return;
+      var t = auctionTrackOf(a);
+      if (c[t] !== undefined) c[t]++;
+    });
+    return c;
+  }
+  /** 경·공매 축에서 트랙을 고르면 지도 탭 경·공매 뷰를 같은 트랙으로 열어 줍니다. */
+  function goAuctionTrack(track) {
+    track = (track === 'residential') ? 'residential' : 'commercial';
+    try {
+      if (window.naiMap && window.naiMap.setDealType) window.naiMap.setDealType('auction');
+      if (window.naiMap && window.naiMap.setAuctionTrack) window.naiMap.setAuctionTrack(track);
+      else if (window.NAI_RIGHTS && window.NAI_RIGHTS.setTrack) window.NAI_RIGHTS.setTrack(track);
+      else {
+        var st = window.naiMap && window.naiMap.state;
+        if (st && st.filters) st.filters.track = track;
+      }
+      try { localStorage.setItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1', track); } catch (e2) { /* noop */ }
+      if (window.naiShowView) window.naiShowView('map');
+    } catch (e) { /* noop */ }
+    close();
+    if (window.naiToast) window.naiToast(TRACK_LABEL[track] + ' 경·공매 물건으로 이동했습니다.');
   }
 
   /* ─────────────────────── 입력 필드 렌더 ─────────────────────── */
@@ -400,8 +530,22 @@
     return host;
   }
 
-  function chipsHTML(active) {
-    return TYPES.map(function (t, i) {
+  /** 축 선택 — 등록 허브 진입 시 상업용 / 주거 / 경·공매를 먼저 고릅니다. */
+  function axisPickerHTML(active) {
+    var h = '';
+    AXES.forEach(function (a) {
+      var hide = RESTRICT.logi && a.code !== 'commercial';
+      h += '<button type="button" class="hub-axpick ax-' + a.code + (a.code === active ? ' on' : '') + '"' +
+        (hide ? ' hidden' : '') + ' data-hub-axis="' + a.code + '" aria-pressed="' + (a.code === active) + '">' +
+        '<span class="ha-top"><span class="ha-i">' + a.icon + '</span><span class="ha-t">' + esc(a.label) + '</span></span>' +
+        '<span class="ha-d">' + esc(a.note) + '</span></button>';
+    });
+    return '<div class="hub-axbar" role="group" aria-label="고객 · 자산 축 선택">' + h + '</div>';
+  }
+
+  function chipsHTML(active, axis) {
+    var list = typesOfAxis(axis || axisOfType(active));
+    return list.map(function (t, i) {
       var hide = RESTRICT.logi && ['sale', 'lease', 'tr'].indexOf(t.code) < 0;
       return '<button type="button" class="hub-type' + (hide ? ' hidden' : '') + '"' + (t.code === active ? ' on' : '') + '" data-hub-type="' + t.code + '">' +
         '<span class="ht-i">' + t.icon + '</span><span class="ht-n">' + (i + 1) + '</span>' +
@@ -409,18 +553,33 @@
     }).join('');
   }
 
+  /** 경·공매 축 — 물건 DB의 경·공매 뷰(상업·개발 / 주거·소액)로 바로 연결 */
+  function auctionLinksHTML() {
+    var c = auctionTrackCounts();
+    return '<div class="hub-auclink">' +
+      '<b>🏛️ 경·공매 물건 목록으로 바로 가기</b>' +
+      '<div class="hub-aucbtnrow">' +
+      '<button type="button" class="hub-aucbtn ax-commercial" data-hub-auction="commercial">🏢 상업·개발 <b>' + (c.commercial || 0) + '</b></button>' +
+      '<button type="button" class="hub-aucbtn ax-residential" data-hub-auction="residential">🏠 주거·소액 <b>' + (c.residential || 0) + '</b></button>' +
+      '</div>' +
+      '<span class="hub-aucnote">물건 DB의 경·공매 물건 건수입니다. 누르면 지도 탭 경·공매 뷰가 같은 트랙으로 열립니다.</span></div>';
+  }
+
   function buildForm(type) {
     var t = typeByCode(type) || TYPES[3];
+    var ax = axisOfType(t.code);
     var p = HUB.prefill || {};
     var h = '';
     h += '<div class="tr-head">';
     h += '<div><h3>' + t.icon + ' 딜·참여 등록 허브</h3>';
-    h += '<p>매각·매입·임대·TR·호텔운영·금융·자문사딜 7가지 유형을 한 곳에서 등록합니다. 접수 내용은 담당자만 확인합니다.</p></div>';
+    h += '<p>고객·자산 축(<b>상업용 · 주거 · 경·공매</b>)을 먼저 고르고, 그 축의 유형으로 접수합니다. 접수 내용은 담당자만 확인합니다.</p></div>';
     h += '<button type="button" class="tr-x" data-hub="close" aria-label="닫기">×</button>';
     h += '</div>';
-    h += '<div class="hub-types">' + chipsHTML(t.code) + '</div>';
+    h += axisPickerHTML(ax);
+    h += '<div class="hub-types">' + chipsHTML(t.code, ax) + '</div>';
     h += '<div class="tr-scroll">';
-    h += '<div class="hub-desc"><b>' + TYPES[typeIndexOf(t.code)].icon + ' ' + esc(t.label) + '</b><span>' + esc(t.desc) + '</span></div>';
+    h += '<div class="hub-desc"><b>' + t.icon + ' ' + esc(t.label) + '</b><span>' + esc(t.desc) + '</span></div>';
+    if (ax === 'auction') h += auctionLinksHTML();
     h += '<div class="tr-sec"><h4>① ' + esc(t.label.split(' ')[0]) + ' 조건</h4><div class="tr-grid">';
     h += fieldsHTML(t, { sector: p.sector, region: p.region, deal: p.deal, area: p.area, rent: p.rent, timeline: p.timeline, spec: p.spec, memo: p.memo, asset: p.asset });
     h += '</div>';
@@ -475,6 +634,10 @@
     document.addEventListener('keydown', escKey);
     host.onclick = function (e) {
       if (e.target === host) { close(); return; }
+      var ax = e.target.closest('[data-hub-axis]');
+      if (ax) { switchAxis(ax.getAttribute('data-hub-axis')); return; }
+      var au = e.target.closest('[data-hub-auction]');
+      if (au) { goAuctionTrack(au.getAttribute('data-hub-auction')); return; }
       var t = e.target.closest('[data-hub-type]');
       if (t) { switchType(t.getAttribute('data-hub-type')); return; }
       var b = e.target.closest('[data-hub]');
@@ -501,6 +664,22 @@
     });
     HUB.prefill = keep;
     open(code, keep);
+  }
+
+  /** 축 전환: 입력값을 유지한 채 그 축의 첫 유형으로 폼을 다시 그립니다 */
+  function switchAxis(code) {
+    if (!AXIS_BY[code]) return;
+    var list = typesOfAxis(code);
+    if (!list.length) return;
+    var host = $('#hubModal');
+    var keep = {};
+    if (host) {
+      ['company', 'name', 'title', 'phone', 'email'].forEach(function (k) {
+        var el = host.querySelector('[name="' + k + '"]');
+        if (el) keep[k] = el.value;
+      });
+    }
+    open(list[0].code, keep);
   }
 
   function val(host, name) {
@@ -556,7 +735,9 @@
     try {
       var list = JSON.parse(localStorage.getItem(MINE_KEY) || '[]');
       list.unshift({
-        at: new Date().toISOString(), request_type: tagOf(t), asset_name: title,
+        at: new Date().toISOString(), request_type: tagOf(t), request_code: t.code,
+        axis: axisOfType(t.code), track: (t.code === 'auction') ? (String(v.track || '').indexOf('주거') >= 0 ? 'residential' : 'commercial') : '',
+        asset_name: title,
         company: v.company, blind_name: v._blind || blindNameOf(v.company), name: v.name, phone: v.phone,
         price: v.price || v.amount || v.rent || '', status: '접수'
       });
@@ -594,6 +775,9 @@
       asset_name: title,
       request_type: tagOf(t),
       request_code: t.code,
+      /* 축 — 서버가 모르는 컬럼이면 무시되고, 화면은 request_type/memo로 다시 계산합니다 */
+      axis: axisOfType(t.code),
+      track: (t.code === 'auction') ? (String(v.track || '').indexOf('주거') >= 0 ? 'residential' : 'commercial') : '',
       deal_type: (v.deal || t.deal || '임차'),
       price: v.price || v.amount || '',
       area_py: v.area || v.rooms || '',
@@ -613,7 +797,7 @@
       for (var k in common) if (Object.prototype.hasOwnProperty.call(common, k)) lo[k] = common[k];
       lo.deal_type = (common.deal_type === '매입') ? '매입' : '임차';
       lo.memo = '[유형=' + common.request_type + '] ' + common.memo;
-      delete lo.request_type; delete lo.request_code;
+      delete lo.request_type; delete lo.request_code; delete lo.axis; delete lo.track;
       return fetch(base, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ token: getToken(), action: 'submit_loi', loi: lo })
@@ -659,7 +843,27 @@
     return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
 
-  var LIST = { items: [], filter: 'ALL', q: '', source: '' };
+  var LIST = { items: [], axis: 'ALL', filter: 'ALL', q: '', source: '' };
+  /* 축·유형 필터는 새로고침 후에도 유지합니다 (검색어는 이 브라우저 세션 동안만) */
+  var LISTF_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':hub:listfilter:v2';
+  function readListFilter() {
+    try {
+      var o = JSON.parse(localStorage.getItem(LISTF_KEY) || '{}');
+      if (!o || typeof o !== 'object') return;
+      if (o.axis === 'ALL' || AXIS_BY[o.axis]) LIST.axis = o.axis;
+      if (typeof o.filter === 'string' && o.filter) LIST.filter = o.filter;
+      /* 저장된 필터가 축과 맞지 않으면(예: 축을 옮긴 뒤) 전체로 되돌립니다 */
+      if (LIST.filter.indexOf('track:') === 0) {
+        if (LIST.axis !== 'auction') LIST.filter = 'ALL';
+      } else if (LIST.filter !== 'ALL') {
+        if (!TAG_AXIS[LIST.filter]) LIST.filter = 'ALL';
+        else if (LIST.axis !== 'ALL' && TAG_AXIS[LIST.filter] !== LIST.axis) LIST.filter = 'ALL';
+      }
+    } catch (e) { /* noop */ }
+  }
+  function writeListFilter() {
+    try { localStorage.setItem(LISTF_KEY, JSON.stringify({ axis: LIST.axis, filter: LIST.filter })); } catch (e) { /* noop */ }
+  }
 
   function normType(row) {
     var t = String(row.request_type || '').trim();
@@ -671,26 +875,147 @@
     return 'TR';
   }
 
+  /** 레코드의 축 — 저장된 request_type → request_code → axis → 기본 상업용 */
+  function normAxis(row) {
+    var rt = String((row && row.request_type) || '').trim();
+    if (rt && TAG_AXIS[rt]) return TAG_AXIS[rt];
+    var code = String((row && row.request_code) || '');
+    if (TYPE_AXIS[code]) return TYPE_AXIS[code];
+    var a = String((row && row.axis) || '').toLowerCase();
+    if (AXIS_BY[a]) return a;
+    return TAG_AXIS[normType(row)] || 'commercial';
+  }
+
+  /** 경·공매 레코드의 트랙 — 저장된 track → 메모의 '경·공매 구분=' → 기본 상업·개발 */
+  function normTrack(row) {
+    var t = String((row && row.track) || '').toLowerCase();
+    if (t === 'residential' || t === '주거' || t === '주거·소액') return 'residential';
+    if (t === 'commercial' || t === '상업' || t === '상업·개발') return 'commercial';
+    var m = String((row && row.memo) || '').match(/(?:경·공매 구분|경매구분|트랙)=([^|]+)/);
+    if (m) return /주거/.test(m[1]) ? 'residential' : 'commercial';
+    return 'commercial';
+  }
+
+  function haystack(r) {
+    return [r.asset_name, companyOf(r), r.name, r.phone, r.email, r.memo, r.price, r.area_py, r.rent, r.timeline, r.owner]
+      .join(' ').toLowerCase();
+  }
+
+  function qOf() { return String(LIST.q || '').toLowerCase(); }
+
+  /** 축별 건수 — 검색어가 있으면 검색 결과 기준(목록과 항상 같은 기준) */
+  function axisCounts() {
+    var q = qOf();
+    var c = { ALL: 0, commercial: 0, residential: 0, auction: 0 };
+    LIST.items.forEach(function (r) {
+      if (q && haystack(r).indexOf(q) < 0) return;
+      c.ALL++;
+      var a = normAxis(r);
+      if (c[a] !== undefined) c[a]++;
+    });
+    return c;
+  }
+
+  /** 현재 축 안의 유형(또는 경·공매 트랙) 건수 */
+  function typeCounts(axis, q) {
+    q = (q === undefined) ? qOf() : String(q || '').toLowerCase();
+    var c = {};
+    LIST.items.forEach(function (r) {
+      if (axis !== 'ALL' && normAxis(r) !== axis) return;
+      if (q && haystack(r).indexOf(q) < 0) return;
+      var k = (axis === 'auction') ? ('track:' + normTrack(r)) : normType(r);
+      c[k] = (c[k] || 0) + 1;
+    });
+    return c;
+  }
+
+  /** 전체 요약 카드 — 축별 건수를 먼저 보여 줍니다 */
+  function axisCardsHTML() {
+    var c = axisCounts();
+    var tc = typeCounts('ALL');
+    var at = typeCounts('auction');
+    var comParts = ['TR', '매입', '매각', '임대'].map(function (t) {
+      return (TAG_LABEL[t] || t).replace(' 임차', '') + ' ' + (tc[t] || 0);
+    });
+    var otherCom = (tc['호텔운영'] || 0) + (tc['금융'] || 0) + (tc['자문사딜'] || 0);
+    if (otherCom) comParts.push('기타 ' + otherCom);
+    var notes = {
+      ALL: '상업 ' + (c.commercial || 0) + ' · 주거 ' + (c.residential || 0) + ' · 경공매 ' + (c.auction || 0),
+      commercial: comParts.join(' · '),
+      residential: '매입·임차 ' + (c.residential || 0) + '건',
+      auction: '상업·개발 ' + (at['track:commercial'] || 0) + ' · 주거·소액 ' + (at['track:residential'] || 0)
+    };
+    function card(code, icon, label, note, cls) {
+      var on = LIST.axis === code;
+      return '<button type="button" class="hub-axcard ' + cls + (on ? ' on' : '') + '" data-hub-axis="' + code + '" aria-pressed="' + on + '">' +
+        '<span class="ha-top"><span class="ha-i">' + icon + '</span><span class="ha-t">' + esc(label) + '</span></span>' +
+        '<span class="ha-n">' + (c[code] || 0) + '<em>건</em></span>' +
+        '<span class="ha-b">' + esc(note) + '</span></button>';
+    }
+    var h = card('ALL', '📥', '전체', notes.ALL, 'ax-all');
+    AXES.forEach(function (a) { h += card(a.code, a.icon, a.label, notes[a.code], 'ax-' + a.code); });
+    return h;
+  }
+
+  /** 경·공매 축에서만 — 물건 DB 트랙별 건수와 지도 뷰 바로가기 */
+  function aucInvHTML() {
+    if (LIST.axis !== 'auction') return '';
+    var ac = auctionTrackCounts();
+    return '<div class="hub-axinv"><b>🏛️ 경·공매 물건</b>' +
+      '<span>상업·개발 <b>' + (ac.commercial || 0) + '</b> · 주거·소액 <b>' + (ac.residential || 0) + '</b></span>' +
+      '<button type="button" class="mini-btn" data-hub-auction="commercial">🏢 상업·개발 물건 보기</button>' +
+      '<button type="button" class="mini-btn" data-hub-auction="residential">🏠 주거·소액 물건 보기</button>' +
+      '<em>물건 DB 기준 · 지도 탭 경·공매 뷰로 이동합니다.</em></div>';
+  }
+
+  /** 축 안의 유형 필터·칩 (경·공매는 트랙 칩) */
   function typeChipsHTML() {
-    var counts = {};
-    LIST.items.forEach(function (r) { var k = normType(r); counts[k] = (counts[k] || 0) + 1; });
-    var codes = ['매각', '매입', '임대', 'TR', '호텔운영', '금융', '자문사딜'];
-    var h = '<button type="button" class="hub-fchip' + (LIST.filter === 'ALL' ? ' on' : '') + '" data-hub-filter="ALL">전체 <b>' + LIST.items.length + '</b></button>';
-    codes.forEach(function (c) {
-      h += '<button type="button" class="hub-fchip' + (LIST.filter === c ? ' on' : '') + '" data-hub-filter="' + esc(c) + '">' +
-        esc(c) + ' <b>' + (counts[c] || 0) + '</b></button>';
+    var axis = LIST.axis;
+    var counts = typeCounts(axis);
+    var total = 0;
+    Object.keys(counts).forEach(function (k) { total += counts[k]; });
+    var h = '<button type="button" class="hub-fchip' + (LIST.filter === 'ALL' ? ' on' : '') + '" data-hub-filter="ALL">전체 <b>' + total + '</b></button>';
+    if (axis === 'auction') {
+      ['commercial', 'residential'].forEach(function (k) {
+        var f = 'track:' + k;
+        h += '<button type="button" class="hub-fchip trk-' + k + (LIST.filter === f ? ' on' : '') + '" data-hub-filter="' + f + '">' +
+          TRACK_LABEL[k] + ' <b>' + (counts[f] || 0) + '</b></button>';
+      });
+      return h;
+    }
+    var tags = (axis === 'ALL')
+      ? ['TR', '매입', '매각', '임대', '호텔운영', '금융', '자문사딜', '주거', '경공매']
+      : typesOfAxis(axis).map(tagOf);
+    tags.forEach(function (tag) {
+      if (axis === 'ALL' && !(counts[tag] > 0)) return;   /* 전체 보기에서는 실제 있는 유형만 */
+      h += '<button type="button" class="hub-fchip' + (LIST.filter === tag ? ' on' : '') + '" data-hub-filter="' + esc(tag) + '">' +
+        esc(TAG_LABEL[tag] || tag) + ' <b>' + (counts[tag] || 0) + '</b></button>';
     });
     return h;
   }
 
   function rowsForList() {
-    var q = LIST.q.toLowerCase();
+    var q = qOf();
     return LIST.items.filter(function (r) {
-      if (LIST.filter !== 'ALL' && normType(r) !== LIST.filter) return false;
-      if (!q) return true;
-      var hay = [r.asset_name, companyOf(r), r.name, r.phone, r.email, r.memo, r.price, r.area_py, r.owner].join(' ').toLowerCase();
-      return hay.indexOf(q) >= 0;
+      if (LIST.axis !== 'ALL' && normAxis(r) !== LIST.axis) return false;
+      if (LIST.filter !== 'ALL') {
+        if (LIST.filter.indexOf('track:') === 0) {
+          if (normAxis(r) !== 'auction') return false;
+          if (normTrack(r) !== LIST.filter.slice(6)) return false;
+        } else if (normType(r) !== LIST.filter) return false;
+      }
+      if (q && haystack(r).indexOf(q) < 0) return false;
+      return true;
     });
+  }
+
+  /** 유형 배지 — 축 색을 왼쪽 선으로, 경·공매는 트랙까지 함께 표시 */
+  function badgeHTML(row) {
+    var tag = normType(row);
+    var ax = normAxis(row);
+    var h = '<span class="hub-tag t-' + esc(tag) + ' ax-' + ax + '">' + esc(TAG_LABEL[tag] || tag) + '</span>';
+    if (ax === 'auction') h += '<span class="hub-track trk-' + normTrack(row) + '">' + TRACK_LABEL[normTrack(row)] + '</span>';
+    return h;
   }
 
   function tableHTML() {
@@ -710,9 +1035,9 @@
           ? ' <button type="button" class="mini-btn" data-hub-edit="' + esc(id) + '" title="이 접수 건 수정">✏️</button>' +
             ' <button type="button" class="mini-btn danger" data-hub-del="' + esc(id) + '" title="이 접수 건 삭제">🗑️</button>'
           : '');
-      h += '<tr class="hub-row" data-hub-open="' + esc(id) + '">' +
+      h += '<tr class="hub-row ax-' + normAxis(r) + '" data-hub-open="' + esc(id) + '">' +
         '<td class="nowrap">' + esc(when) + '</td>' +
-        '<td><span class="hub-tag t-' + esc(normType(r)) + '">' + esc(normType(r)) + '</span></td>' +
+        '<td class="c-type-cell">' + badgeHTML(r) + '</td>' +
         '<td class="wide-cell"><b>' + esc(r.asset_name || '') + '</b>' +
         (r.memo ? '<span class="hub-memo">' + esc(String(r.memo).slice(0, 110)) + '</span>' : '') + '</td>' +
         '<td>' + companyCell(r) + '</td>' +
@@ -727,7 +1052,15 @@
     return h;
   }
 
-  /** 접수 내역 엑셀 다운로드 (관리자) — 현재 유형·검색 조건 기준, 브라우저에서 생성 (2026-11-27) */
+  /** 파일 이름용 필터 라벨 — ':' 등 파일명에 쓸 수 없는 글자를 걷어냅니다 */
+  function filterLabel() {
+    var ax = (LIST.axis === 'ALL' || !AXIS_BY[LIST.axis]) ? '' : AXIS_BY[LIST.axis].label + '_';
+    if (LIST.filter === 'ALL') return ax + '전체유형';
+    if (LIST.filter.indexOf('track:') === 0) return ax + (TRACK_LABEL[LIST.filter.slice(6)] || '').replace('·', '');
+    return ax + (TAG_LABEL[LIST.filter] || LIST.filter).replace(/[·:\/\\]/g, '');
+  }
+
+  /** 접수 내역 엑셀 다운로드 (관리자) — 현재 축·유형·검색 조건 기준, 브라우저에서 생성 (2026-11-27) */
   function exportListXlsx() {
     if (!isAdmin()) { toast('접수 내역 다운로드는 관리자만 가능합니다.', true); return; }
     var rows = rowsForList();
@@ -736,7 +1069,9 @@
       var when = String(r.timestamp || r.at || '').replace('T', ' ').slice(0, 16);
       return {
         '접수일시': when,
+        '축': axisLabelOf(r).replace(/^\S+\s/, ''),
         '유형': normType(r),
+        '트랙': normAxis(r) === 'auction' ? TRACK_LABEL[normTrack(r)].replace(/^\S+\s/, '') : '',
         '대상': r.asset_name || '',
         '회사': r.company || r.blind_name || '',
         '담당': [r.name, r.title].filter(Boolean).join(' '),
@@ -750,7 +1085,7 @@
     var d = new Date();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     var stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
-    var fname = 'DealBridge_접수내역_' + (LIST.filter === 'ALL' ? '전체유형' : LIST.filter) + '_' + stamp;
+    var fname = 'DealBridge_접수내역_' + filterLabel() + '_' + stamp;
     try {
       if (window.XLSX && XLSX.utils && XLSX.writeFile) {
         var ws = XLSX.utils.json_to_sheet(data);
@@ -862,7 +1197,8 @@
       '<button type="button" class="tr-x" data-hub="close" aria-label="닫기">×</button></div>';
     h += '<div class="tr-scroll hub-detail">';
     h += '<div class="hd-grid">';
-    h += hdField('유형', '<span class="hub-tag t-' + esc(t) + '">' + esc(t) + '</span>');
+    h += hdField('유형', badgeHTML(row));
+    h += hdField('축', esc(axisLabelOf(row)) + (normAxis(row) === 'auction' ? ' · ' + TRACK_LABEL[normTrack(row)] : ''));
     h += hdField('진행 상태', esc(row.status || '접수'));
     h += hdField('회사', companyCell(row));
     h += hdField('요청자', masked ? '<span class="hub-blind">🔒 비공개</span>' : esc(personOf(row) || '—'));
@@ -948,7 +1284,11 @@
 
   /* ── 수정 폼 ── */
   var STATUS_OPTS = ['접수', '검토중', '진행', '종결', '완료', '보류'];
-  var TYPE_OPTS = ['매각', '매입', '임대', 'TR', '호텔운영', '금융', '자문사딜'];
+  var TYPE_OPTS = ['매각', '매입', '임대', 'TR', '호텔운영', '금융', '자문사딜', '주거', '경공매'];
+  function axisLabelOf(row) {
+    var a = AXIS_BY[normAxis(row)];
+    return a ? a.icon + ' ' + a.label : '';
+  }
   /** 현재 값이 목록에 없으면 맨 앞에 넣어 저장 시 값이 바뀌지 않게 합니다 */
   function optsWith(list, cur) {
     var v = String(cur == null ? '' : cur).trim();
@@ -1196,19 +1536,25 @@
     }).catch(function () { toast('삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.', true); });
   }
 
-  function renderListBody() {    var body = $('#hubListBody');
-    if (!body) return;
-    $$('[data-hub-filter]', body.parentNode).length; /* noop */
+  function paintList() {
+    var cards = $('#hubAxisCards');
+    if (cards) cards.innerHTML = axisCardsHTML();
+    var inv = $('#hubAucInv');
+    if (inv) { var ih = aucInvHTML(); inv.innerHTML = ih; inv.classList.toggle('hidden', !ih); }
     var chips = $('#hubListChips');
     if (chips) chips.innerHTML = typeChipsHTML();
     var cnt = $('#hubListCount');
     if (cnt) cnt.textContent = rowsForList().length + '건 / 전체 ' + LIST.items.length + '건';
-    body.innerHTML = tableHTML();
+    var body = $('#hubListBody');
+    if (body) body.innerHTML = tableHTML();
   }
+
+  function renderListBody() { paintList(); }
 
   function openList() {
     var host = ensureHost();
     DET.full = false;
+    readListFilter();
     host.classList.remove('is-full', 'mg-host', 'mg-max');
     document.body.classList.remove('hub-full');
     if (!host || host.classList.contains('hidden')) {
@@ -1230,10 +1576,12 @@
 
   function listShellHTML() {
     return '<div class="tr-head"><div><h3>📥 접수 목록</h3>' +
-      '<p>딜·참여 등록 허브로 접수된 내역입니다. 유형별로 걸러 보고 검색할 수 있습니다.' +
-      ' <b>행을 누르면</b> 접수 내용이 팝업으로 크게 열리고(더블클릭 = 전체 화면), 본인·관리자는 그 자리에서 수정·삭제할 수 있습니다.' +
+      '<p>딜·참여 등록 허브로 접수된 내역을 <b>상업용 · 주거 · 경·공매</b> 축으로 나눠 봅니다. 축을 누르면 그 축의 목록만 보이고, 축 안에서 유형(경·공매는 트랙)과 검색으로 좁힐 수 있습니다.' +
+      '<span class="hub-extra"> <b>행을 누르면</b> 접수 내용이 팝업으로 크게 열리고(더블클릭 = 전체 화면), 본인·관리자는 그 자리에서 수정·삭제할 수 있습니다.</span>' +
       (isAdmin() ? ' <b>관리자</b> 권한에서는 업체명·요청자 원문이 보입니다.' : ' 업체명은 <b>🔒 블라인드</b>, TR 요청자·연락처는 <b>🔒 비공개</b>로 표시됩니다.') + '</p></div>' +
       '<button type="button" class="tr-x" data-hub="close" aria-label="닫기">×</button></div>' +
+      '<div class="hub-axcards" id="hubAxisCards" role="group" aria-label="고객 · 자산 축"></div>' +
+      '<div class="hub-axinv hidden" id="hubAucInv"></div>' +
       '<div class="hub-list-tools"><div id="hubListChips" class="hub-fchips"></div>' +
       '<input id="hubListQ" type="search" data-enter="search" placeholder="물건 · 회사 · 담당 · 연락처 검색" autocomplete="off">' +
       '<span id="hubListCount" class="hub-count">불러오는 중…</span>' +
@@ -1249,6 +1597,19 @@
     if (!host) return;
     host.onclick = function (e) {
       if (e.target === host) { close(); return; }
+      var ax = e.target.closest('[data-hub-axis]');
+      if (ax) {
+        var code = ax.getAttribute('data-hub-axis');
+        if (code === 'ALL' || AXIS_BY[code]) {
+          LIST.axis = code;
+          LIST.filter = 'ALL';
+          writeListFilter();
+          paintList();
+        }
+        return;
+      }
+      var au = e.target.closest('[data-hub-auction]');
+      if (au) { goAuctionTrack(au.getAttribute('data-hub-auction')); return; }
       var sh = e.target.closest('[data-hub-share]');
       if (sh) { openShare(sh.getAttribute('data-hub-share')); return; }
       var ed = e.target.closest('[data-hub-edit]');
@@ -1258,7 +1619,7 @@
       var op = e.target.closest('[data-hub-open]');
       if (op) { openDetail(op.getAttribute('data-hub-open')); return; }
       var f = e.target.closest('[data-hub-filter]');
-      if (f) { LIST.filter = f.getAttribute('data-hub-filter'); renderListBody(); return; }
+      if (f) { LIST.filter = f.getAttribute('data-hub-filter'); writeListFilter(); paintList(); return; }
       var b = e.target.closest('[data-hub]');
       if (!b) return;
       var act = b.getAttribute('data-hub');
@@ -1287,12 +1648,10 @@
   function loadList() {
     var body = $('#hubListBody');
     function paint() {
-      var chips = $('#hubListChips');
-      if (chips) chips.innerHTML = typeChipsHTML();
-      var cnt = $('#hubListCount');
-      if (cnt) cnt.textContent = rowsForList().length + '건 / 전체 ' + LIST.items.length + '건';
-      body.innerHTML = LIST.items.length ? tableHTML() :
-        '<p class="hub-empty">아직 접수한 내역이 없습니다. <b>＋ 새 등록</b>으로 첫 건을 등록해 보세요.</p>';
+      paintList();
+      if (!LIST.items.length) {
+        body.innerHTML = '<p class="hub-empty">아직 접수한 내역이 없습니다. <b>＋ 새 등록</b>으로 첫 건을 등록해 보세요.</p>';
+      }
     }
     function localRender(note) {
       LIST.items = withoutDeleted(JSON.parse(localStorage.getItem(MINE_KEY) || '[]'));

@@ -1,0 +1,188 @@
+/* =========================================================================
+   딜브릿지 — auction_rights.css  (2026-11-29)
+   경·공매 트랙 토글 · 실투자금 계산기 · AI 권리분석기 스타일
+   ========================================================================= */
+
+/* ── ① 경·공매 트랙 토글 ─────────────────────────────────────────────── */
+.ar-track-host { margin-top: 10px; }
+.ar-track {
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 10px;
+  padding: 8px 10px 9px;
+  background: linear-gradient(180deg, #fffdf7, #fffaf0);
+}
+.ar-track-h {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #92400e;
+  margin-bottom: 6px;
+}
+.ar-seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ar-seg {
+  display: inline-flex; align-items: center; gap: 5px;
+  justify-content: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.ar-seg:hover { border-color: var(--seg-color, #b45309); }
+.ar-seg.is-on {
+  background: var(--seg-color, #b45309);
+  border-color: var(--seg-color, #b45309);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .18);
+}
+.ar-seg-i { font-size: 12px; }
+.ar-seg-c {
+  font-size: 10px; font-weight: 700;
+  background: rgba(15, 23, 42, .08);
+  border-radius: 99px; padding: 0 5px; min-width: 16px; text-align: center;
+}
+.ar-seg.is-on .ar-seg-c { background: rgba(255, 255, 255, .26); }
+.ar-track-note {
+  display: block; margin-top: 6px;
+  font-size: 10px; line-height: 1.45; color: #92400e; opacity: .85;
+}
+
+/* ── 공통 ─────────────────────────────────────────────────────────────── */
+.ar-sub {
+  font-size: 10px; font-weight: 500; color: var(--muted, #64748b);
+  margin-left: 6px; letter-spacing: 0;
+}
+.ar-f { display: flex; flex-direction: column; gap: 3px; }
+.ar-f > span { font-size: 10.5px; font-weight: 600; color: var(--muted, #64748b); }
+.ar-f > b { font-size: 12.5px; color: var(--text, #0f172a); }
+.ar-f > input, .ar-f > select, .ar-f > textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 7px;
+  font-size: 12px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text, #0f172a);
+  box-sizing: border-box;
+}
+.ar-f > input:focus, .ar-f > select:focus, .ar-f > textarea:focus {
+  outline: 2px solid #f59e0b55;
+  border-color: #f59e0b;
+}
+.ar-f.ar-block { display: block; }
+.ar-f.ar-block > span { display: block; margin-bottom: 4px; }
+.ar-f.ar-span2 { grid-column: span 2; }
+.ar-note {
+  margin: 8px 0 0; font-size: 10px; line-height: 1.5;
+  color: var(--muted, #64748b);
+}
+.ar-disc {
+  margin: 6px 0 0; padding: 6px 8px;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  font-size: 10px; line-height: 1.5; color: #92400e;
+  border-radius: 0 6px 6px 0;
+}
+
+/* ── ② 실투자금 계산기 ────────────────────────────────────────────────── */
+.ar-calc .ar-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin-top: 6px;
+}
+.ar-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 11px;
+}
+.ar-kpi {
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: #f8fafc;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.ar-kpi.primary {
+  background: linear-gradient(135deg, #0b2a4a, #155e91);
+  border-color: #0b2a4a; color: #fff;
+}
+.ar-kpi > span { font-size: 10px; opacity: .8; }
+.ar-kpi > b { font-size: 14px; letter-spacing: -.01em; }
+.ar-kpi > i { font-size: 9.5px; font-style: normal; opacity: .72; }
+.ar-kpi.primary > b { font-size: 18px; }
+.ar-tb {
+  width: 100%; border-collapse: collapse; margin-top: 10px;
+  font-size: 11px;
+}
+.ar-tb th, .ar-tb td {
+  border-bottom: 1px solid var(--line, #eef2f6);
+  padding: 5px 6px; text-align: left;
+}
+.ar-tb th { color: var(--muted, #64748b); font-weight: 600; width: 26%; }
+.ar-tb td { text-align: right; font-variant-numeric: tabular-nums; }
+.ar-tb tr.sum th { color: #0b2a4a; }
+.ar-tb tr.sum td b { color: #b45309; }
+
+/* ── ③ AI 권리분석기 ──────────────────────────────────────────────────── */
+.ar-rights {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px; margin-bottom: 9px;
+}
+.ar-rt {
+  border: 1px solid var(--line, #e2e8f0); border-radius: 8px;
+  padding: 6px 7px; background: #f8fafc;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.ar-rt > span { font-size: 9.5px; color: var(--muted, #64748b); }
+.ar-rt > b { font-size: 11.5px; }
+.ar-ai-actions {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px;
+}
+.ar-btn {
+  border: 1px solid var(--line, #cbd5e1);
+  background: #fff; color: var(--text, #0f172a);
+  border-radius: 8px; padding: 6px 10px;
+  font-size: 11.5px; font-weight: 600; cursor: pointer;
+  font-family: inherit;
+}
+.ar-btn:hover { border-color: #94a3b8; }
+.ar-btn.primary {
+  background: linear-gradient(135deg, #0b2a4a, #155e91);
+  border-color: #0b2a4a; color: #fff;
+}
+.ar-btn.primary:disabled { opacity: .6; cursor: progress; }
+.ar-ai-status { font-size: 10.5px; color: #0f766e; }
+.ar-ai-status.err { color: #b91c1c; }
+.ar-ai-out {
+  margin-top: 10px; padding: 10px 11px;
+  border: 1px solid var(--line, #e2e8f0); border-radius: 10px;
+  background: #fbfdff;
+  font-size: 12px; line-height: 1.62;
+  max-height: 460px; overflow: auto;
+}
+.ar-ai-out .ar-md-h {
+  margin: 10px 0 5px; font-size: 12.5px; color: #0b2a4a;
+}
+.ar-ai-out p { margin: 5px 0; }
+.ar-ai-out ul, .ar-ai-out ol { margin: 5px 0 5px 18px; padding: 0; }
+.ar-ai-out li { margin: 2px 0; }
+.ar-md-tb { width: 100%; border-collapse: collapse; margin: 7px 0; font-size: 11px; }
+.ar-md-tb th, .ar-md-tb td {
+  border: 1px solid #e5e7eb; padding: 4px 6px; text-align: left; vertical-align: top;
+}
+.ar-md-tb th { background: #f1f5f9; font-weight: 600; }
+
+@media (max-width: 720px) {
+  .ar-kpis { grid-template-columns: 1fr 1fr; }
+  .ar-rights { grid-template-columns: 1fr 1fr; }
+  .ar-calc .ar-grid2 { grid-template-columns: 1fr; }
+  .ar-f.ar-span2 { grid-column: auto; }
+}

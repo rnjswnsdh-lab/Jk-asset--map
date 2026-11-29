@@ -27,6 +27,12 @@ window.NAI_MAP_CONFIG = {
   /* 저장 키 접두어 (같은 브라우저에서 여러 지도를 쓸 때 구분용) */
   STORAGE_PREFIX: "nai-map",
 
+  /* 🏛️ 경·공매 주거·소액 분류 기준 (2026-11-29)
+     감정가가 이 값(억원) 미만이면 '주거·소액' 트랙으로 봅니다. 토지 섹터는 제외. 0 이면 소액 규칙을 끕니다.
+     시트 assets 에 track 컬럼('residential' | 'commercial')이 생기면 그 값이 항상 우선합니다.
+     판별 순서: ① track 컬럼 ② facts '경매트랙' ③ 용도·물건명 키워드(아파트·오피스텔 등) ④ 이 소액 기준 */
+  AUCTION_RESI_MAX_EOK: 5,
+
   /* 지도 초기 위치 (서울시청) */
   DEFAULT_CENTER: { lat: 37.5665, lng: 126.9780 },
   DEFAULT_LEVEL: 8,

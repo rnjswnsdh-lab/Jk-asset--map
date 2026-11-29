@@ -4564,3 +4564,9 @@ html.mg-panel-lock { overflow: hidden; }
 }
 .mk-inboxopt { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2);
   background: #f6f9fd; border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 9px; }
+
+/* ── 경·공매 구분 토글 ([상업·개발 | 주거·소액]) — 경·공매 선택 시에만 노출 (2026-11-29) ──
+   auction_rights.js 가 #dealTypeFilters 안에 #arTrackHost 를 붙입니다.
+   app.js 가 칩을 다시 그릴 때 data-deal-type 을 갱신합니다. */
+#dealTypeFilters .ar-track-host { display: none; }
+#dealTypeFilters[data-deal-type="auction"] .ar-track-host { display: block; }

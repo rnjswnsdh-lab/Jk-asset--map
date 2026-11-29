@@ -40,6 +40,7 @@
       sectors: {},          // sector -> bool
       statuses: {},         // statusGroup -> bool
       dealType: 'ALL',      // ALL | general | auction — 일반 자산 ↔ 경·공매
+      track: 'commercial',  // commercial | residential — 경·공매 뷰 분리 (2026-11-29)
       trade: '',            // '' | sale | lease — 매각중·임대중만 보기
       region: 'ALL',
       subType: 'ALL',
@@ -265,6 +266,35 @@
       }
     }
     return false;
+  }
+
+  /* ─────────── 경·공매 트랙 구분 (2026-11-29 신설) ───────────
+     [상업·개발 | 주거·소액] 토글의 판별 규칙입니다. 시트에 별도 컬럼이 없으므로
+     ① assets 행의 track 컬럼('residential'|'commercial') ② facts '경매트랙'
+     ③ 용도·물건명 키워드 ④ 감정가 AUCTION_RESI_MAX_EOK 미만 소액(토지 제외)
+     순으로 판단합니다. config.js 의 AUCTION_RESI_MAX_EOK 로 ④ 기준을 바꿀 수 있습니다. */
+  function auctionAppraisalEok(a) {
+    var v = factValue(a, '감정가') || factValue(a, '감정평가액') || '';
+    var m = String(v).match(/([\d,.]+)\s*억/);
+    if (m) return Number(m[1].replace(/,/g, ''));
+    var m2 = String(a && a.price_info || '').match(/감정\s*([\d,.]+)\s*억/);
+    if (m2) return Number(m2[1].replace(/,/g, ''));
+    return null;
+  }
+  function auctionTrack(a) {
+    if (!isAuction(a)) return '';
+    var t = String(a.track || factValue(a, '경매트랙') || '').toLowerCase();
+    if (t === 'residential' || t === '주거' || t === '주거·소액') return 'residential';
+    if (t === 'commercial' || t === '상업' || t === '상업·개발') return 'commercial';
+    var hay = [a.sub_type, a.name, a.scale_info, a.status, a.notes, factValue(a, '물건용도')].join(' ');
+    if (/주거용건물|아파트|오피스텔|다세대|연립|단독주택|다가구|빌라|원룸|주상복합|주택/.test(hay)) return 'residential';
+    var maxEok = (CFG.AUCTION_RESI_MAX_EOK === undefined || CFG.AUCTION_RESI_MAX_EOK === null)
+      ? 5 : Number(CFG.AUCTION_RESI_MAX_EOK);
+    if (maxEok > 0 && a.sector !== 'land') {
+      var ap = auctionAppraisalEok(a);
+      if (ap !== null && ap > 0 && ap < maxEok) return 'residential';
+    }
+    return 'commercial';
   }
 
   /* ─────────── 📋 공시·공공 데이터 (2026-11-23 신설) ───────────
@@ -874,7 +904,7 @@
   /* ────────────────────────────── 필터 ────────────────────────────── */
   function initFilters() {
     var sc = {}, gc = {}, regions = {}, subTypes = {};
-    var dealCount = { ALL: 0, general: 0, auction: 0, nai: 0, naiSale: 0, naiLm: 0, demand: 0, trPin: 0, buyPin: 0 };
+    var dealCount = { ALL: 0, general: 0, auction: 0, aucComm: 0, aucResi: 0, nai: 0, naiSale: 0, naiLm: 0, demand: 0, trPin: 0, buyPin: 0 };
     var tradeCount = { sale: 0, lease: 0 };
     state.assets.forEach(function (a) {
       /* 📎 참고자료(벤치마크 IM)는 물건 지도에서 제외 — 집계에도 넣지 않습니다 (2026-11-27) */
@@ -897,7 +927,10 @@
       else if (isNaiDeal(a)) {
         dealCount.nai++;
         if (isNaiSale(a)) dealCount.naiSale++;
-      } else if (isAuction(a)) dealCount.auction++;
+      } else if (isAuction(a)) {
+        dealCount.auction++;
+        if (auctionTrack(a) === 'residential') dealCount.aucResi++; else dealCount.aucComm++;
+      }
       else dealCount.general++;
     });
     SECTOR_KEYS.forEach(function (k) {
@@ -908,6 +941,8 @@
     var dhost = $('#dealTypeFilters');
     if (dhost) {
       var cur = state.filters.dealType || 'ALL';
+      /* 경·공매 구분 토글(auction_rights.js)은 경·공매 선택 시에만 보입니다 — style.css 규칙이 이 속성을 봅니다 */
+      dhost.setAttribute('data-deal-type', cur);
       var dealChip = function (k, label, n, color) {
         var on = (cur === k);
         return '<button type="button" class="deal-chip' + (on ? ' is-on' : '') + '" data-deal="' + k + '" ' +
@@ -920,7 +955,7 @@
           '<div class="deal-row cols-3">' +
             dealChip('ALL', '전체', dealCount.ALL, '#334155') +
             dealChip('general', '🏢 일반 자산', dealCount.general, '#0b2a4a') +
-            dealChip('auction', '🏛️ 경·공매', dealCount.auction, '#b45309') +
+            dealChip('auction', '🏛️ 경·공매', (cur === 'auction' && state.filters.track === 'residential') ? dealCount.aucResi : dealCount.auction, '#b45309') +
           '</div>' +
         '</div>' +
         '<div class="deal-group">' +
@@ -934,7 +969,8 @@
     var dealHint = $('#dealTypeHint');
     if (dealHint) {
       var hints = {
-        auction: '경·공매 ' + dealCount.auction + '건 — 토지 100억↑ · 건물포함 300억↑ (온비드 2026-11-22 수집)',
+        auction: '경·공매 ' + dealCount.auction + '건 — 상업·개발 ' + dealCount.aucComm + ' · 주거·소액 ' + dealCount.aucResi +
+          ' (온비드 2026-11-22 수집 + 법원경매)',
         naiSale: '🏷️ NAI 매각 ' + dealCount.naiSale + '건 — NAI가 수행 중인 매각·매각자문 건 (source 「NAI 매각·LM」 기준 · 임대 제외)',
         naiLm: '🔑 NAI 임대(LM) ' + dealCount.naiLm + '건 — 임대 진행 건 전체 (모두 NAI 임대자문 건 · 임차인 모집/임대 진행/임대 완료)',
         nai: 'NAI 매각·임대(LM) ' + dealCount.nai + '건 — 매각 ' + dealCount.naiSale + ' · 임대 ' + dealCount.naiLm,
@@ -1051,7 +1087,10 @@
       if (f.dealType && f.dealType !== 'ALL') {
         var au = isAuction(a);
         var nai = isNaiDeal(a);
-        if (f.dealType === 'auction' && !au) return false;
+        if (f.dealType === 'auction') {
+          if (!au) return false;
+          if (auctionTrack(a) !== (f.track || 'commercial')) return false;
+        }
         if (f.dealType === 'nai' && !nai) return false;
         if (f.dealType === 'naiSale' && !(nai && (naiKindOf(a) === '매각·LM' || !isLeaseTrack(a)))) return false;
         if (f.dealType === 'naiLm' && !isLeaseTrack(a)) return false;
@@ -3013,7 +3052,9 @@
       applyFilters();
     });
     $('#btnResetFilters').addEventListener('click', function () {
-      state.filters = { sectors: {}, statuses: {}, dealType: 'ALL', trade: '', region: 'ALL', subType: 'ALL', query: '' };
+      state.filters = { sectors: {}, statuses: {}, dealType: 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
+      /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
+      try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
       $('#searchInput').value = '';
       $('#btnClearSearch').classList.add('hidden');
       initFilters();
@@ -3497,6 +3538,12 @@
   /* 외부(Apps Script·다른 스크립트)에서 접근할 수 있는 최소 인터페이스 */
   window.naiMap = {
     state: state,
+    auctionTrack: auctionTrack,
+    setAuctionTrack: function (t) {
+      state.filters.track = (t === 'residential') ? 'residential' : 'commercial';
+      applyFilters();
+    },
+    refreshFilters: function () { initFilters(); applyFilters(); },
     sync: { connect: connect, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },
     select: function (id) { selectAsset(id, { pan: true }); },
@@ -3517,8 +3564,12 @@
     normStatus: normStatus,
     canIm: canOpenImDoc,
     setDealType: function (k) {
-      if (k === 'auc') { state.filters.dealType = 'auction'; state.filters.trade = ''; }
-      else { state.filters.dealType = 'ALL'; state.filters.trade = (k === 'sale' || k === 'lease') ? k : ''; }
+      /* 'auction'|'auc' → 경·공매 (트랙은 상업·개발부터), 'sale'|'lease' → 일반 자산 + 거래상태 (home.js 스트립) */
+      if (k === 'auction' || k === 'auc') {
+        state.filters.dealType = 'auction'; state.filters.trade = ''; state.filters.track = 'commercial';
+      } else {
+        state.filters.dealType = 'ALL'; state.filters.trade = (k === 'sale' || k === 'lease') ? k : '';
+      }
       initFilters();
       applyFilters();
     },

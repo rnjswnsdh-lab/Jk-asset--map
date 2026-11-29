@@ -317,7 +317,7 @@
       '    </div>',
       '    <div class="aii-head-r">',
       '      <span class="aii-status" id="aiiStatus" title="서버 AI 연결 상태">연결 확인 중…</span>',
-      '      <button type="button" class="aii-x" id="aiiClose" aria-label="닫기">×</button>',
+      '      <button type="button" class="aii-x" id="aiiClose" data-close aria-label="닫기">×</button>',
       '    </div>',
       '  </div>',
       '  <div class="aii-note">물건 스펙·매스 스터디 수치를 서버 AI(Gemini/Claude)로 보내 이 창에서 바로 분석합니다. ',

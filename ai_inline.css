@@ -86,6 +86,7 @@ body.aii-body-lock { overflow: hidden; }
   cursor: pointer;
 }
 .aii-btn:hover { background: var(--panel-2, #f8fafc); }
+.aii-btn[hidden] { display: none; }   /* class 의 display 가 [hidden] 을 덮어쓰지 않도록 */
 .aii-btn.main { background: linear-gradient(180deg, #1b6fca 0%, #0b5cb0 100%); border-color: #0b5cb0; color: #fff; }
 .aii-btn.main:hover { filter: brightness(1.07); }
 .aii-btn.main[disabled] { opacity: .68; cursor: progress; }

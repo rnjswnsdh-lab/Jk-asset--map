@@ -345,7 +345,7 @@
       '    <div class="ms-head-t"><span class="ms-ic">🧱</span><h3 id="msTitle">개략 가설계 · 매스 스터디</h3>',
       '      <span class="ms-ctx" id="msCtx"></span></div>',
       '    <div class="ms-head-r"><span class="ms-tag">HBU 검토용</span>',
-      '      <button type="button" class="ms-x" id="msClose" aria-label="닫기">×</button></div>',
+      '      <button type="button" class="ms-x" id="msClose" data-close aria-label="닫기">×</button></div>',
       '  </div>',
       '  <div class="ms-disclaim" role="note"><b>※ ' + esc(DISCLAIM) + '</b> ',
       '    법정 건폐율·용적률은 시·군 도시계획조례·지구단위계획으로 더 낮아질 수 있고, 층수·전용률·주차는 가정치입니다.</div>',

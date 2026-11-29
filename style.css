@@ -2549,8 +2549,9 @@ body.role-external .pf-toggle { display: none; }
 @media (max-width: 760px) {
   /* 좁은 화면에서는 축 카드·축 선택이 가로 스크롤 없이 한 줄에 모두 보이도록 4/3열로 */
   .hub-axbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 8px 10px 0; overflow: visible; }
-  .hub-axpick { min-width: 0; padding: 6px 8px; }
-  .hub-axpick .ha-d { font-size: 8.8px; white-space: normal; line-height: 1.3; }
+  .hub-axpick { min-width: 0; padding: 8px; justify-content: center; }
+  .hub-axpick .ha-d { display: none; }
+  .hub-axpick .ha-t { font-size: 11.2px; }
   .hub-axcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 8px 10px; overflow: visible; }
   .hub-axcard { min-width: 0; max-width: none; padding: 6px 7px 5px; }
   .hub-axcard .ha-b { display: none; }

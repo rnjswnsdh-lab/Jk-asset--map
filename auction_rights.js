@@ -635,7 +635,11 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      return j || { ok: false, code: 'bad_response', message: '빈 응답' };
+      j = j || { ok: false, code: 'bad_response', message: '빈 응답' };
+      /* 서버가 실패를 {error: 'unknown_action'} 형태로 돌려주는 경우(구 AiProxy 미배포)를
+         '알 수 없는 오류' 대신 그대로 보여 줍니다 — ai_inline.js 와 같은 규칙 (2026-11-29) */
+      if (!j.ok && !j.code && j.error) j.code = String(j.error);
+      return j;
     }).catch(function (e) {
       return { ok: false, code: 'network', message: '서버에 닿지 못했습니다 — ' + (e && e.message ? e.message : 'network') };
     });
@@ -774,7 +778,7 @@
           '**사유**: ' + reason + '\n\n' +
           '아래 순서로 이어서 진행하세요.\n' +
           '1. [프롬프트 복사] → Gemini·Claude·피클 대화창에 붙여넣기\n' +
-          '2. Apps Script 스크립트 속성에 `GEMINI_API_KEY` 등록 후 새 버전 배포\n' +
+          '2. Apps Script 에 `AiProxy.gs`(ai_analyze) 가 배포돼 있는지, 스크립트 속성에 `GEMINI_API_KEY` 가 있는지 확인 후 새 버전 배포\n' +
           '3. 앱을 새로고침하면 이 화면에서 바로 분석됩니다.\n\n' +
           '### 이번 요청의 프롬프트 요약\n- 물건: ' + String(a.name || '') + '\n- 감정가: ' + eok(appraisalOf(a)) + ' / 최저입찰가: ' + eok(minPriceOf(a)) + '\n- 붙여넣은 명세서: ' + (src ? '있음(' + src.length + '자)' : '없음'));
       });

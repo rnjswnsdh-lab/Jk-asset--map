@@ -985,6 +985,8 @@
   /* ─────────────────────────── 렌더 ─────────────────────────── */
   function tabList(room) {
     var tabs = [['blind', '📄 블라인드 티저'], ['docs', '📁 자료 관리'], ['ca', '🔐 CA·열람'], ['loi', '📝 LOI']];
+    /* ✍️ 문서작성 — VDR 룸 자료 + 업로드 파일 → 제안서·검토보고서·IM 초안 (운영자 전용, 2026-12-01) */
+    if (operatorView()) tabs.push(['doc', '✍️ 문서작성']);
     if (operatorView()) tabs.push(['ai', '🤖 AI 쇼트리스트']);
     return tabs;
   }
@@ -1035,12 +1037,15 @@
       else if (S.tab === 'docs') h += docsTabHTML();
       else if (S.tab === 'ca') h += caTabHTML(room);
       else if (S.tab === 'loi') h += loiTabHTML(room);
+      else if (S.tab === 'doc' && operatorView() && window.NAI_DOCSTUDIO) h += window.NAI_DOCSTUDIO.render(room);
       else if (S.tab === 'ai' && operatorView()) h += shortlistHTML(room.id);
       else h += blindTabHTML(room);
     }
     h += '</main></div></div>';
     host.innerHTML = h;
     bind();
+    /* ✍️ 문서작성 탭 — 껍데기만 위에서 그렸고, 실제 화면·이벤트는 docstudio.js 가 붙입니다 */
+    if (S.tab === 'doc' && operatorView() && window.NAI_DOCSTUDIO) window.NAI_DOCSTUDIO.attach(host, room);
     if (S.tab === 'rfp' && room && room.rfp_id && window.NAI_DEALROOM) window.NAI_DEALROOM.bind(host, room, function () { render(); });
   }
 

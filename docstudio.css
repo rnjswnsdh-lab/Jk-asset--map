@@ -1,0 +1,260 @@
+/* =============================================================================
+   딜브릿지 (DealBridge) — docstudio.css  (VDR 룸 · 문서작성 화면, 2026-12-01)
+   -----------------------------------------------------------------------------
+   VDR 룸의 '✍️ 문서작성' 탭에서 쓰는 스타일만 담습니다.
+   · 자료(근거) → 작업지시 → 결과물 3단 흐름
+   · 결과물은 흰 종이(paper) 형태로 렌더 — 인쇄/PDF에서도 같은 모양이 나오도록
+     인쇄용 규칙(@media print)을 함께 둡니다.
+   ============================================================================= */
+
+.dsc { display: block; padding: 2px 0 8px; }
+.dsc * { box-sizing: border-box; }
+
+/* ── 머리말 ───────────────────────────────────────────────────────────── */
+.dsc-head { margin: 0 0 12px; }
+.dsc-head h3 { margin: 0 0 4px; font-size: 15px; letter-spacing: -.2px; color: var(--navy, #0b2a4a); }
+.dsc-head p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted, #6b7c91); }
+
+/* 연동 메일 안내 */
+.dsc-mail {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 8px 10px; border-radius: 9px;
+  background: linear-gradient(180deg, #f2f7ff, #e9f1fd);
+  border: 1px solid #cfe0f6;
+}
+.dsc-mail .dsc-mail-ico { font-size: 15px; }
+.dsc-mail b { font-size: 12px; color: var(--navy, #0b2a4a); }
+.dsc-mail code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  background: #fff; border: 1px solid #cfe0f6; border-radius: 6px; padding: 2px 6px; color: #0b4d99;
+}
+.dsc-mail .dsc-mail-how { flex: 1 1 320px; font-size: 11.5px; line-height: 1.55; color: #3c4b5f; }
+.dsc-mail .dsc-mail-how em { font-style: normal; color: #0b4d99; font-weight: 600; }
+
+/* ── 3단 그리드 ───────────────────────────────────────────────────────── */
+.dsc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 1180px) { .dsc-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.dsc-card {
+  border: 1px solid var(--line, #dfe6ef); border-radius: 11px; background: #fff;
+  padding: 11px 12px 12px; box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 35, 60, .08));
+  min-width: 0;
+}
+.dsc-card > h4 {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  font-size: 12.5px; color: var(--navy, #0b2a4a); letter-spacing: -.2px;
+}
+.dsc-card > h4 .dsc-n {
+  display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  background: var(--navy, #0b2a4a); color: #fff; font-size: 10.5px; font-weight: 700;
+}
+.dsc-card > h4 small { margin-left: auto; font-weight: 500; color: var(--muted, #6b7c91); font-size: 11px; }
+
+/* ── 1. 자료 ──────────────────────────────────────────────────────────── */
+.dsc-drop {
+  border: 1.5px dashed #c3d3e6; border-radius: 10px; background: #f8fbff;
+  padding: 12px; text-align: center; font-size: 11.5px; color: var(--muted, #6b7c91);
+  transition: background .15s, border-color .15s;
+}
+.dsc-drop.on { background: #e8f1fd; border-color: #5b93d6; }
+.dsc-drop b { color: #1d4f8f; }
+.dsc-drop .dsc-exts { display: block; margin-top: 4px; font-size: 10.5px; color: #8a99ab; }
+
+.dsc-btn {
+  border: 1px solid #c9d7e8; background: #fff; color: #1d4f8f; border-radius: 7px;
+  padding: 5px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; line-height: 1.35;
+}
+.dsc-btn:hover { background: #f2f7ff; }
+.dsc-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dsc-btn.primary { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.dsc-btn.primary:hover { background: #123a63; }
+.dsc-btn.go { background: #0b6bcb; border-color: #0b6bcb; color: #fff; font-size: 12.5px; padding: 7px 14px; }
+.dsc-btn.go:hover { background: #0a5cb0; }
+.dsc-btn.sm { padding: 3px 7px; font-size: 11px; }
+.dsc-btn.danger { color: #b3262c; border-color: #eec9c9; }
+
+.dsc-files { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+.dsc-files li {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px;
+  border: 1px solid var(--line-2, #eef2f7); border-radius: 8px; padding: 5px 8px; background: #fcfdff;
+}
+.dsc-files li .dsc-f-ico { flex: 0 0 auto; }
+.dsc-files li .dsc-f-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #26374d; }
+.dsc-files li .dsc-f-meta { flex: 0 0 auto; font-size: 10.5px; color: var(--muted, #6b7c91); }
+.dsc-files li.warn { background: #fff8f0; border-color: #f3ddc2; }
+
+/* VDR 자료 선택 */
+.dsc-src { margin-top: 10px; border-top: 1px dashed var(--line, #dfe6ef); padding-top: 9px; }
+.dsc-src h5 { margin: 0 0 6px; font-size: 11.5px; color: #3c4b5f; }
+.dsc-src ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dsc-src li { display: flex; align-items: flex-start; gap: 7px; font-size: 11.5px; line-height: 1.45; }
+.dsc-src li label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; flex: 1 1 auto; }
+.dsc-src li input[type="checkbox"] { margin: 2px 0 0; }
+.dsc-src li .dsc-src-meta { color: var(--muted, #6b7c91); font-size: 10.5px; white-space: nowrap; }
+.dsc-src li.empty { color: var(--muted, #6b7c91); font-size: 11px; }
+
+.dsc-paste { margin-top: 9px; }
+.dsc-paste summary { cursor: pointer; font-size: 11.5px; color: #1d4f8f; font-weight: 600; }
+.dsc-paste textarea { width: 100%; margin-top: 6px; }
+
+.dsc-budget {
+  margin-top: 9px; font-size: 11px; color: var(--muted, #6b7c91);
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.dsc-budget .dsc-bar { flex: 1 1 120px; height: 5px; border-radius: 3px; background: #e9eef6; overflow: hidden; }
+.dsc-budget .dsc-bar i { display: block; height: 100%; background: #4d8ede; }
+.dsc-budget.over .dsc-bar i { background: #d68a2a; }
+
+/* ── 2. 작업지시 ──────────────────────────────────────────────────────── */
+.dsc-seg { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
+.dsc-seg button {
+  flex: 1 1 auto; border: 1px solid #c9d7e8; background: #fff; border-radius: 8px;
+  padding: 7px 8px; font-size: 11.5px; font-weight: 600; color: #3c4b5f; cursor: pointer; text-align: center;
+}
+.dsc-seg button small { display: block; font-weight: 500; font-size: 10px; color: #7d8da1; margin-top: 2px; }
+.dsc-seg button.on { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.dsc-seg button.on small { color: #c9dcf2; }
+
+.dsc-field { margin-bottom: 8px; }
+.dsc-field > span { display: block; font-size: 11px; font-weight: 600; color: #3c4b5f; margin-bottom: 3px; }
+.dsc-field input[type="text"], .dsc-field select, .dsc-field textarea {
+  width: 100%; border: 1px solid #cfdae7; border-radius: 7px; padding: 6px 8px;
+  font-size: 12px; font-family: inherit; color: var(--text, #16202e); background: #fff;
+}
+.dsc-field textarea { min-height: 84px; line-height: 1.55; resize: vertical; }
+.dsc-field select { height: 30px; padding: 3px 6px; }
+.dsc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.dsc-presets { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; }
+.dsc-presets button {
+  border: 1px solid #d7e2f0; background: #f6faff; color: #1d4f8f; border-radius: 20px;
+  padding: 4px 9px; font-size: 11px; cursor: pointer;
+}
+.dsc-presets button:hover { background: #e8f1fd; }
+
+.dsc-run-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.dsc-stat { font-size: 11px; color: var(--muted, #6b7c91); }
+.dsc-stat.busy { color: #0b6bcb; font-weight: 600; }
+.dsc-stat.err { color: #b3262c; }
+.dsc-spin {
+  display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid #bcd4ef; border-top-color: #0b6bcb; animation: dsc-spin .8s linear infinite;
+  vertical-align: -1px; margin-right: 4px;
+}
+@keyframes dsc-spin { to { transform: rotate(360deg); } }
+
+/* ── 3. 결과물 ────────────────────────────────────────────────────────── */
+.dsc-out { margin-top: 12px; border: 1px solid var(--line, #dfe6ef); border-radius: 11px; background: #fff; overflow: hidden; }
+.dsc-out-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 12px; background: #f7fafd; border-bottom: 1px solid var(--line, #dfe6ef);
+}
+.dsc-out-head h4 { margin: 0; font-size: 12.5px; color: var(--navy, #0b2a4a); }
+.dsc-out-head .dsc-out-meta { font-size: 11px; color: var(--muted, #6b7c91); }
+.dsc-out-head .dsc-tools { margin-left: auto; display: flex; gap: 5px; flex-wrap: wrap; }
+
+.dsc-paper-wrap { padding: 14px; background: #eef2f7; }
+.dsc-paper {
+  max-width: 860px; margin: 0 auto; background: #fff; padding: 34px 40px 44px;
+  box-shadow: 0 2px 10px rgba(15, 35, 60, .10); border-radius: 3px;
+  font-size: 13px; line-height: 1.78; color: #1b2735;
+}
+.dsc-paper .dsc-doc-head { border-bottom: 2.5px solid var(--navy, #0b2a4a); padding-bottom: 12px; margin-bottom: 16px; }
+.dsc-paper .dsc-doc-brand { font-size: 10.5px; letter-spacing: .22em; font-weight: 700; color: #7d8da1; }
+.dsc-paper h1 { font-size: 20px; margin: 4px 0 6px; color: var(--navy, #0b2a4a); letter-spacing: -.4px; line-height: 1.35; }
+.dsc-paper .dsc-doc-sub { font-size: 11.5px; color: #5b6b80; }
+.dsc-paper h2 {
+  font-size: 14.5px; margin: 22px 0 8px; padding-bottom: 4px; color: var(--navy, #0b2a4a);
+  border-bottom: 1px solid #dbe4ef; letter-spacing: -.2px;
+}
+.dsc-paper h3 { font-size: 13px; margin: 15px 0 6px; color: #123a63; }
+.dsc-paper h4 { font-size: 12.5px; margin: 12px 0 5px; color: #123a63; }
+.dsc-paper p { margin: 6px 0; }
+.dsc-paper ul, .dsc-paper ol { margin: 6px 0 8px; padding-left: 20px; }
+.dsc-paper li { margin: 3px 0; }
+.dsc-paper strong { color: #0b2a4a; }
+.dsc-paper hr { border: 0; border-top: 1px solid #e4ebf3; margin: 16px 0; }
+.dsc-paper blockquote {
+  margin: 8px 0; padding: 7px 12px; border-left: 3px solid #b9cfe8; background: #f7fafd;
+  color: #3c4b5f; font-size: 12.5px;
+}
+.dsc-paper table { width: 100%; border-collapse: collapse; margin: 9px 0 12px; font-size: 11.8px; }
+.dsc-paper th { background: var(--navy, #0b2a4a); color: #fff; font-weight: 600; padding: 6px 8px; text-align: left; }
+.dsc-paper td { border-bottom: 1px solid #e6ecf4; padding: 5px 8px; vertical-align: top; }
+.dsc-paper tbody tr:nth-child(even) td { background: #fafcfe; }
+.dsc-paper code { background: #f2f5f9; padding: 1px 4px; border-radius: 3px; font-size: 11.5px; }
+.dsc-paper .dsc-doc-foot {
+  margin-top: 26px; padding-top: 10px; border-top: 1px solid #e4ebf3;
+  font-size: 10.5px; color: #7d8da1; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+
+.dsc-edit { padding: 12px; background: #eef2f7; }
+.dsc-edit textarea {
+  width: 100%; max-width: 860px; display: block; margin: 0 auto; min-height: 460px;
+  border: 1px solid #cfdae7; border-radius: 8px; padding: 14px 16px; font-size: 12.5px; line-height: 1.7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, "Malgun Gothic", monospace;
+  background: #fff; resize: vertical;
+}
+
+.dsc-empty-result { padding: 26px 16px; text-align: center; color: var(--muted, #6b7c91); font-size: 12px; }
+
+/* 실패 안내 */
+.dsc-fail { margin: 12px; padding: 12px; border-radius: 9px; background: #fff6f6; border: 1px solid #f0cfcf; }
+.dsc-fail b { color: #b3262c; font-size: 12.5px; }
+.dsc-fail p { margin: 5px 0 8px; font-size: 11.5px; color: #6a3b3b; line-height: 1.6; }
+.dsc-fail .dsc-fail-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 저장된 산출물 */
+.dsc-saved { margin-top: 12px; border: 1px solid var(--line, #dfe6ef); border-radius: 11px; background: #fff; }
+.dsc-saved-head {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border-bottom: 1px solid var(--line-2, #eef2f7); font-size: 12.5px; color: var(--navy, #0b2a4a);
+}
+.dsc-saved-head small { margin-left: auto; font-size: 11px; color: var(--muted, #6b7c91); font-weight: 500; }
+.dsc-saved ul { list-style: none; margin: 0; padding: 6px 12px 10px; display: grid; gap: 5px; }
+.dsc-saved li {
+  display: flex; align-items: center; gap: 8px; font-size: 11.8px; padding: 6px 8px;
+  border: 1px solid var(--line-2, #eef2f7); border-radius: 8px; background: #fcfdff;
+}
+.dsc-saved li .dsc-sv-t { flex: 1 1 auto; min-width: 0; }
+.dsc-saved li .dsc-sv-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #26374d; }
+.dsc-saved li .dsc-sv-t span { font-size: 10.5px; color: var(--muted, #6b7c91); }
+.dsc-saved .dsc-empty { padding: 10px 12px; font-size: 11.5px; color: var(--muted, #6b7c91); }
+
+/* 인쇄 미리보기 안내 */
+.dsc-note { margin: 8px 0 0; font-size: 10.8px; color: var(--muted, #6b7c91); line-height: 1.55; }
+
+@media (max-width: 700px) {
+  .dsc-paper { padding: 20px 16px 26px; font-size: 12.5px; }
+  .dsc-paper h1 { font-size: 17px; }
+  .dsc-out-head .dsc-tools { margin-left: 0; width: 100%; }
+}
+
+/* ── 수치 검증 바 ───────────────────────────────────────────────────── */
+.dsc-audit {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; font-size: 11.5px; border-bottom: 1px solid var(--line, #dfe6ef);
+}
+.dsc-audit b { font-size: 11.8px; }
+.dsc-audit span { color: #5b6b80; }
+.dsc-audit.ok { background: #f2fbf5; }
+.dsc-audit.ok b { color: #12703f; }
+.dsc-audit.warn { background: #fff8ec; }
+.dsc-audit.warn b { color: #a2630a; }
+.dsc-audit-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.dsc-audit-chips i {
+  font-style: normal; font-size: 10.5px; font-weight: 700; color: #8a4b06;
+  background: #fff; border: 1px solid #f0d3a3; border-radius: 20px; padding: 1px 7px;
+}
+
+/* ── 전송 프롬프트 미리보기 ─────────────────────────────────────────── */
+.dsc-pv { margin-top: 9px; border-top: 1px dashed var(--line, #dfe6ef); padding-top: 8px; }
+.dsc-pv summary { cursor: pointer; font-size: 11.5px; font-weight: 600; color: #1d4f8f; }
+.dsc-pv-pre {
+  margin: 7px 0 0; max-height: 240px; overflow: auto; padding: 9px 10px;
+  background: #f7fafd; border: 1px solid #dbe4ef; border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.8px; line-height: 1.5;
+  color: #33475f; white-space: pre-wrap; word-break: break-all;
+}
+.dsc-pv-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.dsc-audit-chips i.nm { color: #6b3a86; border-color: #dcc7ea; background: #fdf9ff; }

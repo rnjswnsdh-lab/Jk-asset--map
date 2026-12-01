@@ -118,7 +118,7 @@
 .dcs-badge.t-public { background: #e5f6f2; color: #0d6b5b; border-color: #c9ece2; }
 .dcs-badge.t-private { background: #fdf0e3; color: #8a5410; border-color: #f7e0c4; }
 .dcs-badge.t-sub { background: #eef2f7; color: #4a5a6e; border-color: #e2e9f2; }
-.dcs-badge .dcs-kv { font-weight: 800; }
+.dcs-badge .dcs-kvn { font-weight: 800; }
 .dcs-i {
   display: inline-block; width: 13px; height: 13px; line-height: 13px; text-align: center;
   border-radius: 50%; background: #e6edf6; color: #48627f; font-size: 9.5px; font-weight: 800;

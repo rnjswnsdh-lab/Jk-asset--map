@@ -74,7 +74,7 @@
   function kvBadge(kv) {
     if (kv == null) return '<span class="dcs-dim">-</span>';
     var cls = kv === 765 ? 'zero' : (kv === 345 ? 'warn' : 'soft');
-    return '<span class="dcs-badge ' + cls + '"><span class="dcs-kv">' + esc(kv) + '</span>kV</span>';
+    return '<span class="dcs-badge ' + cls + '"><span class="dcs-kvn">' + esc(kv) + '</span>kV</span>';
   }
   function areaCell(r) {
     var t = isNum(r.site_area_m2) ? fmt(r.site_area_m2, 0) + '㎡' : (r.area_note ? '' : '');

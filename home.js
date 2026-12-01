@@ -69,7 +69,7 @@
   /* 접속자 표기는 역할만 — 개인 실명을 화면에 쓰지 않습니다 (2026-11-28) */
   function roleTag() {
     var r = (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external';
-    return ({ admin: '관리자', internal: '내부', logi: '물류TF', person: '부여 범위 열람', guest: '초대 열람', external: '외부 열람' })[r] || '열람';
+    return ({ admin: '관리자', internal: '사용 제한', logi: '사용 제한(물류TF)', person: '사용 제한(범위)', guest: '사용 제한(초대)', external: '일반 열람' })[r] || '열람';
   }
   function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
@@ -1445,7 +1445,7 @@
   /* ─────────────────── TM / IM 브리프 (인쇄·PDF 저장) ─────────────────── */
   function naipHeader() {
     return '<div class="naip-brand"><span class="naip-logo">NAI<span>KOREA</span></span>' +
-      '<span class="naip-conf">CONFIDENTIAL · 내부 검토용</span></div>';
+      '<span class="naip-conf">CONFIDENTIAL · 검토용</span></div>';
   }
 
   /* ══════════ IM 슬라이드 프리뷰 (16:9) — 2026-11-24 ══════════

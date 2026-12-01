@@ -682,13 +682,15 @@
     var badge = $('#poolRole');
     var ext = isExternal();
     if (badge) {
-      badge.classList.remove('hidden');
+      /* 투자자 Pool 자체가 열리지 않는 화면(일반 접속자·👁️ 공개 미리보기)에서는 역할 칩도 감춥니다 */
+      var poolOpen = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
+      badge.classList.toggle('hidden', !poolOpen);
       badge.className = 'role-chip' + ((state.role === 'internal' || state.role === 'logi' || state.role === 'person') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
       badge.textContent = state.role === 'admin' ? '관리자'
         : (state.role === 'internal' ? '사용 제한 · 전화번호 비공개'
-          : (state.role === 'logi' ? '물류TF · 화주만'
-            : (state.role === 'person' ? '담당자 · 본인 등록 컨택트만'
-              : (state.role === 'guest' ? '초대 열람' : '외부 방문자 · 연락처 비공개'))));
+          : (state.role === 'logi' ? '사용 제한(물류TF) · 화주만'
+            : (state.role === 'person' ? '사용 제한(범위) · 본인 등록 컨택트만'
+              : (state.role === 'guest' ? '사용 제한(초대)' : '일반 방문자 · 연락처 비공개'))));
     }
     var add = $('#poolAddBtn');
     if (add) add.classList.toggle('hidden', !canEdit());

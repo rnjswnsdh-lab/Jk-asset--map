@@ -77,10 +77,15 @@
   }
   /* 담당자명 — 비관리자에게는 회사명·기관명형 표기(쿠팡 CLS·에스원 임차자문 등)를 숨깁니다 */
   var CORP_NAME = /(㈜|\(주\)|주식회사|자산운용|CLS|임차자문|파트너스|캐피탈|증권|은행|리츠|AMC|물류|화주)/;
+  /* 개인 이름·직함 — 비관리자에게는 '담당 관리자'로 (2026-12-02 블라인드 원칙: 개인 실명·직함 노출 금지) */
+  var PERSON_NAME = /^[가-힣]{2,4}(\s*(상무|이사|팀장|본부장|전무|대표|차장|과장|부장|사원))?$/;
+  var TITLE_WORD = /(상무|이사|팀장|본부장|전무|대표|차장|과장|부장|사원)/;
   function personOf(row) {
-    var nm = String((row && row.name) || '');
+    var nm = String((row && row.name) || '').trim();
     if (isAdmin()) return nm;
-    return CORP_NAME.test(nm) ? '' : nm;
+    if (CORP_NAME.test(nm)) return '';
+    if (PERSON_NAME.test(nm)) return TITLE_WORD.test(nm) ? '담당 관리자' : '';
+    return nm;
   }
 
   /* 🔒 TR 요청자·연락처 비공개 (2026-11-28)
@@ -91,11 +96,13 @@
     if (row.requester_private === true || String(row.requester_private) === 'true') return true;
     return String(row.name || '') === '비공개';
   }
-  /* 담당 표기 — 운영자(관리자) 계정으로 등록된 건은 실명 대신 '관리자'로 (2026-11-28 블라인드 원칙) */
+  /* 담당 표기 — 운영자(관리자) 계정으로 등록된 건은 실명 대신 '관리자'로 (2026-11-28 블라인드 원칙)
+     비관리자에게는 담당자 개인 이름·직함을 '담당 관리자'로 표기합니다 (2026-12-02). */
   function ownerLabel(row) {
     var owner = String((row && row.owner) || '').trim();
     if (!owner) return '';
     if (String((row && row.role) || '') === 'admin' || String((row && row.created_by) || '') === 'admin') return '관리자';
+    if (!isAdmin()) return '담당 관리자';
     return owner;
   }
   function requesterCell(row) {

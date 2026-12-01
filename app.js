@@ -1586,6 +1586,7 @@
   var UF_MEMO = { map: null, loading: null };
   var UF_ORDER = ['userName', 'mobile', 'tel', '실소유주', '실소유주 연락처', '추천인', '추천인 연락처',
                   '등록기업 대표', '등록기업 담당', '등록기업 전화'];
+  var UF_LABEL = { userName: '등록 담당자', mobile: '휴대전화', tel: '유선전화' };
 
   function ufContactSectionHTML(a) {
     if (state.role !== 'admin' || !a || !a.id) return '';
@@ -1629,12 +1630,12 @@
         if (!v) return;
         used[k] = 1;
         var isTel = /^[0-9+][0-9\-\s]{6,}$/.test(v);
-        html += '<div class="uf-row"><span class="uf-k">' + esc(k) + '</span><span class="uf-v">' +
+        html += '<div class="uf-row"><span class="uf-k">' + esc(UF_LABEL[k] || k) + '</span><span class="uf-v">' +
           (isTel ? '<a href="tel:' + v.replace(/[^0-9+]/g, '') + '">' + esc(v) + '</a>' : esc(v)) + '</span></div>';
       });
       Object.keys(c).forEach(function (k) {
         if (used[k]) return;
-        html += '<div class="uf-row"><span class="uf-k">' + esc(k) + '</span><span class="uf-v">' + esc(String(c[k])) + '</span></div>';
+        html += '<div class="uf-row"><span class="uf-k">' + esc(UF_LABEL[k] || k) + '</span><span class="uf-v">' + esc(String(c[k])) + '</span></div>';
       });
       if (!html) return;
       $('.uf-body', sec).innerHTML = html + '<div class="uf-note">출처: 유플로우 담당자 등록정보 (2026-12-01 수집) · 관리자에게만 표시</div>';

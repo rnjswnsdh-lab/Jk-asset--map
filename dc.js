@@ -405,7 +405,9 @@
     if (!wrap) return;
     if (S.tab === 'subs') return renderSubs(wrap);
     var rows = filteredSites();
-    $('#dcCount').innerHTML = '결과 <b>' + rows.length + '</b> / ' + SITES.length + '건';
+    var dupExtra = rows.reduce(function (a, r) { return a + ((r._dup || 1) - 1); }, 0);
+    $('#dcCount').innerHTML = '결과 <b>' + rows.length + '</b> / ' + SITES.length + '건' +
+      (dupExtra ? ' <span class="dcs-dim">(중복 ' + dupExtra + '건 묶음)</span>' : '');
     var head =
       '<thead><tr>' +
         '<th data-dcsort="type"' + thCls('type') + '>유형' + sortMark('type') + '</th>' +

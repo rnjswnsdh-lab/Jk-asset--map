@@ -776,16 +776,21 @@
         S.statKind = 'err'; paint(); return;
       }
       var prev = (mode === 'continue' && s.result) ? s.result.text : '';
+      var wantP = s.provider || 'gemini';
+      var gotP = String(j.provider || wantP);
+      var mismatch = gotP && gotP !== wantP;
       s.result = {
         text: prev ? prev.replace(/\s+$/, '') + '\n\n' + text : text,
         type: typeKey, at: new Date().toISOString(), model: j.model || '',
-        provider: j.provider || s.provider || '',
+        provider: gotP,
+        warn: mismatch ? ('요청한 모델(' + modelOf(wantP).t + ') 대신 ' + modelOf(gotP).t + '로 생성되었습니다 — 서버가 아직 이 모델을 모릅니다(Apps Script 재배포 필요).') : '',
         ms: j.ms || (Date.now() - t0), savedId: '', mode: mode || 'new',
         sources: selectedSources().length, files: (s.files || []).length,
         chars: (prev ? prev.length : 0) + text.length
       };
       s.view = 'preview';
       S.stat = '초안 완성 — ' + nfmt(s.result.text.length) + '자 · ' + (s.result.model || 'AI');
+      if (mismatch) S.stat = '초안 완성 — ' + modelOf(gotP).t + '로 생성됨(요청: ' + modelOf(wantP).t + ')';
       S.statKind = '';
       paint();
       toast('초안을 만들었습니다.');
@@ -1229,7 +1234,8 @@
       '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' +
       (s.result.provider ? esc(modelOf(s.result.provider).t) + ' · ' : '') + esc(s.result.model || 'AI') +
       ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
-      '<span class="dsc-tools">' + tools + '</span></div>' + auditHtml + body;
+      '<span class="dsc-tools">' + tools + '</span></div>' +
+      (s.result.warn ? '<div class="dsc-audit warn">⚠️ <b>' + esc(s.result.warn) + '</b></div>' : '') + auditHtml + body;
   }
 
   function failHtml() {

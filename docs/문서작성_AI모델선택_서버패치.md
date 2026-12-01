@@ -1,5 +1,10 @@
 # 🤖 문서작성 AI 모델 선택 — 서버 패치·배포 안내 (2026-12-02)
 
+> **✅ 2026-12-02 08:49 배포 완료 — Apps Script 새 버전(v20), `aiproxy-2026-12-02-v21`.**
+> `Comments.gs` 신규 + `Code.gs` 라우팅 2곳 + `AiProxy.gs` 전체 교체를 한 번에 올렸습니다.
+> 실배포 확인: `ai_status` → `version aiproxy-2026-12-02-v21`, `text:{gemini:true, openai:false, anthropic:false}`, `comment_qa:true` · Gemini 실제 호출 성공(문서형 208토큰, 1.2초) · `OPENAI_API_KEY`/`ANTHROPIC_API_KEY` 미등록 안내 정상 · 익명 요청 4종 모두 `unauthorized`(PII 0).
+> ChatGPT·Claude 버튼은 **키를 넣기 전까지 "키 없음"** 으로 표시되고, Gemini로 조용히 대체되지 않습니다.
+
 > 대상: `docs/AiProxy.gs` (Apps Script 프로젝트 「NAI 물건DB 동기화 API」의 `AiProxy` 파일)
 > 프런트(`docstudio.js` · `docstudio.css` · `index.html` 캐시 버전)는 **이미 GitHub Pages에 올라갔습니다.**
 > ChatGPT(OpenAI) 분기와 모델 기본값 변경은 **서버 파일을 붙여넣고 새 버전으로 배포해야** 켜집니다.
@@ -52,8 +57,10 @@
 
 ## 4. 모델명 근거 (2026-12-02 확인)
 
-- **Gemini** — Google AI Studio 최신 모델 안내에서 일반용 기본은 `gemini-4-hydrogen`. `gemini-2.5-flash`는 2026-12-01 종료되어 `gemini-3.5-flash-lite`로 자동 라우팅됩니다(문서작성에 쓰던 모델이 조용히 lite로 내려가 있었음).
-  상위 reasoning이 필요하면 `gemini-4-carbon`·`gemini-4-neon`.
+- **Gemini** — 서버 속성 `GEMINI_MODEL` 은 현재 **`gemini-3.5-flash-lite` 유지**(무료 등급, 문서 200~400토큰 1~2초).
+  - `gemini-4-hydrogen` 은 짧은 답변은 되지만(7.5초) **문서형 프롬프트에서 thinking 이 출력 한도를 다 써 `finishReason: MAX_TOKENS` 빈 응답**이 나왔습니다(2026-12-02 실측). 올리려면 `thinkingConfig.thinkingBudget` 을 낮추는 코드 수정이 먼저입니다.
+  - `gemini-3.8-flash` 는 같은 시각 `503 high demand` 로 일시 불가였습니다.
+  - `gemini-2.5-flash` 는 2026-12-01 종료되어 `gemini-3.5-flash-lite` 로 자동 라우팅됩니다.
 - **OpenAI** — `gpt-6.2-sol`(일반 업무용, $2/$10 per MTok) 기본, 최상위는 `gpt-6.2-astra`($8/$40).
   Chat Completions(`/v1/chat/completions`)를 쓰며 `max_completion_tokens`로 출력 한도를 보냅니다. 추론형 모델이 `temperature`를 거부하는 경우가 있어 **temperature는 보내지 않습니다**(문서 톤은 시스템 프롬프트가 잡음).
 - **Anthropic** — `claude-sonnet-5-5`가 현역(2026-09-28 출시). `claude-sonnet-4-5`는 2026-11-30 종료.
@@ -61,5 +68,16 @@
 
 ## 5. 되돌리기
 
-- 문제가 생기면 Apps Script **배포 관리 → 이전 버전**으로 되돌리면 됩니다(프런트는 그대로 두어도 Gemini 생성은 동작).
+- 문제가 생기면 Apps Script **배포 관리 → 이전 버전**(v19)으로 되돌리면 됩니다(프런트는 그대로 두어도 Gemini 생성은 동작).
 - 프런트만 되돌리려면 `index.html`의 `docstudio.js?v=` 값을 이전 값(`20261201b`)으로 바꿔 푸시합니다.
+
+## 6. 외부 사용자 키 방식 — 설계 방향 (2026-12-02 준오 님 지시, **미구현**)
+
+> "각자 회사 사람들이 해야지" · "외부에서 많이 쓸면 각자 결제, 각자 키(코드)를 해야지" — 외부 사용자는 **각자 회사 키로 돌리는 것**이 기본 설계입니다.
+> 발표 전 위험을 피하려고 지금은 구현하지 않았습니다. 아래는 그렇게 바꿀 때 필요한 것입니다.
+
+1. **키 보관** — `PropertiesService`(스크립트 속성)는 전 사용자 공용 한 벌뿐입니다. 사용자·회사별 키는 별도 저장소(시트 `tenant_keys`: tenant_id · key_cipher · 등록일 · 상태)에 **암호화(예: AES-GCM, 마스터 키는 스크립트 속성)** 해 두고 값은 절대 응답·로그에 싣지 않습니다.
+2. **호출 라우팅** — `ai_analyze` 가 토큰의 소속(company/tenant)을 보고 그 회사 키를 골라 호출하고, 키가 없으면 `no_api_key(내 키 등록 필요)` 로 멈춥니다(준오 님 키로 대신 돌리지 않음).
+3. **한도·과금 분리** — 오늘의 `AI_DAILY_LIMIT`(역할별)은 공용 키 기준입니다. 회사별 한도·사용량 집계(`ai_usage` 에 tenant_id 추가)와 회사별 차단이 필요합니다.
+4. **실패 시 폴백 금지** — 회사 키 실패를 공용 키나 Gemini lite 로 자동 대체하지 않습니다(각자 결제 원칙과 충돌).
+5. **등록 UI·검증** — 관리자 화면에서 회사별 키 등록·회수, 키 검증 1회 호출(짧은 프롬프트), 키 마지막 4자만 표시.

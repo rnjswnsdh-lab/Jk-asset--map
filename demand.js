@@ -455,13 +455,12 @@
     var cnt = $('#dmdCount');
     if (cnt) cnt.innerHTML = '결과 <b>' + rows.length + '</b> / ' + LEASE.length + '건';
     if (!rows.length) { body.innerHTML = '<div class="dmd-empty">조건에 맞는 임대 리스팅이 없습니다.</div>'; return; }
-    var head = '<thead><tr><th>물건 · 주소</th><th>권역</th><th>임대가용(평)</th><th>연면적(평)</th><th>임대가(원/평/월)</th><th>온도</th><th>상태</th><th>갱신</th><th>지도</th></tr></thead>';
+    var head = '<thead><tr><th>물건 · 주소</th><th>권역</th><th>임대가용(평)</th><th>임대가(원/평/월)</th><th>온도</th><th>상태</th><th>갱신</th><th>지도</th></tr></thead>';
     var tb = rows.slice(0, 400).map(function (r) {
       return '<tr>' +
         '<td><b>' + esc(r.name || '-') + '</b><span class="dmd-sub">' + esc(r.address || '') + '</span></td>' +
         '<td>' + esc(r.region || '-') + '</td>' +
         '<td class="num"><b>' + (isNum(r.avail_py) ? fmt(r.avail_py, 0) : '-') + '</b></td>' +
-        '<td class="num">' + (isNum(r.gfa_py) ? fmt(r.gfa_py, 0) : '<span class="dmd-dim">-</span>') + '</td>' +
         '<td class="num">' + rentCell(r.rent) + '</td>' +
         '<td>' + esc(r.temp || '-') + '</td>' +
         '<td>' + statBadge(r.status) + '</td>' +
@@ -501,7 +500,7 @@
     var head = '<thead><tr><th>준공</th><th>물건 · 주소</th><th>권역</th><th>대지(평)</th><th>연면적(평)</th><th>온도</th><th>소유·시행</th><th>25.4Q 공정</th><th>지도</th></tr></thead>';
     var tb = rows.slice(0, 500).map(function (r) {
       return '<tr>' +
-        '<td><b>' + (r.y ? esc(String(r.y)) + '년 ' + esc(r.q || '') : '<span class="dmd-badge gray">미정</span>') + '</b></td>' +
+        '<td><b>' + (isNum(Number(r.y)) && Number(r.y) > 2000 ? esc(String(r.y)) + '년' + (r.q ? ' ' + esc(r.q) : '') : '<span class="dmd-badge gray">미정</span>') + '</b></td>' +
         '<td><b>' + esc(r.name || '-') + '</b><span class="dmd-sub">' + esc(r.addr || '') + '</span></td>' +
         '<td>' + esc(r.region || '-') + (r.sub ? '<span class="dmd-sub">' + esc(r.sub) + '</span>' : '') + '</td>' +
         '<td class="num">' + (isNum(r.land_py) ? fmt(r.land_py, 0) : '<span class="dmd-dim">-</span>') + '</td>' +
@@ -642,6 +641,7 @@
 
       var tab = t.closest('[data-dmdtab]');
       if (tab) {
+        closeDetail();
         S.tab = tab.getAttribute('data-dmdtab');
         $$('#demandView .dmd-tab').forEach(function (b) { b.classList.toggle('is-on', b === tab); });
         renderFilters(); renderBody(); return;
@@ -705,8 +705,8 @@
       });
       download('딜브릿지_임차매칭', rows2);
     } else if (S.tab === 'supply' && S.sup === 'lease') {
-      var rows3 = [['물건', '주소', '권역', '임대가용(평)', '연면적(평)', '임대가(원/평/월)', '온도', '상태', '갱신']];
-      filteredLease().forEach(function (r) { rows3.push([r.name, r.address, r.region, r.avail_py, r.gfa_py, r.rent, r.temp, r.status, r.updated]); });
+      var rows3 = [['물건', '주소', '권역', '임대가용(평)', '임대가(원/평/월)', '온도', '상태', '갱신']];
+      filteredLease().forEach(function (r) { rows3.push([r.name, r.address, r.region, r.avail_py, r.rent, r.temp, r.status, r.updated]); });
       download('딜브릿지_물류임대리스팅', rows3);
     } else if (S.tab === 'supply') {
       var rows4 = [['준공연도', '분기', '물건', '주소', '권역', '대지(평)', '연면적(평)', '온도', '소유·시행', '공정', '좌표']];

@@ -685,7 +685,7 @@
       head.push('[이어 쓸 기존 초안의 끝부분]');
       head.push(opts.tail);
       head.push('');
-      head.push('[이어쓰기 지시] 위 초안에 이어서 다음 장을 작성하시오. 이미 쓴 내용을 반복하지 말고, 이어지는 장 제목("## N. …")부터 쓰시오.');
+      head.push('[이어쓰기 지시] 위 초안에 이어서 다음 장 1~2개를 쓰시오. 이미 쓴 내용을 반복하지 말고, 이어지는 장 제목("## N. …")부터 시작해 1,000자 이상으로 작성하시오.');
     }
     var prompt = head.join('\n');
     if (prompt.length > MAX_PROMPT) prompt = prompt.slice(0, MAX_PROMPT) + '\n…[프롬프트 한도로 잘림]';
@@ -1134,14 +1134,19 @@
       readonly: '',
       network: '서버에 닿지 못했습니다. 네트워크를 확인하세요.'
     }[code] || '';
-    return '<div class="dsc-fail"><b>⚠️ 초안을 만들지 못했습니다' + (code ? ' (' + esc(code) + ')' : '') + '</b>' +
+    var title = (code === 'readonly')
+      ? '💾 VDR 저장만 할 수 없습니다 (관리자 전용)'
+      : '⚠️ 초안을 만들지 못했습니다' + (code ? ' (' + esc(code) + ')' : '');
+    return '<div class="dsc-fail"><b>' + title + '</b>' +
       '<p>' + esc(S.err.message || '') + (guide ? '<br>' + esc(guide) : '') + '</p>' +
       '<div class="dsc-fail-acts">' +
-      '<button type="button" class="dsc-btn" data-dsc="copy-prompt">프롬프트 복사</button>' +
-      '<button type="button" class="dsc-btn" data-dsc="ext-gemini">Gemini 새 창</button>' +
-      '<button type="button" class="dsc-btn" data-dsc="ext-claude">Claude 새 창</button>' +
-      '<button type="button" class="dsc-btn" data-dsc="skeleton">자료로 골격 만들기</button>' +
-      '<button type="button" class="dsc-btn" data-dsc="retry">다시 시도</button>' +
+      (code === 'readonly'
+        ? '<button type="button" class="dsc-btn" data-dsc="dl-md">MD로 내려받기</button><button type="button" class="dsc-btn" data-dsc="print">PDF·인쇄</button>'
+        : '<button type="button" class="dsc-btn" data-dsc="copy-prompt">프롬프트 복사</button>' +
+          '<button type="button" class="dsc-btn" data-dsc="ext-gemini">Gemini 새 창</button>' +
+          '<button type="button" class="dsc-btn" data-dsc="ext-claude">Claude 새 창</button>' +
+          '<button type="button" class="dsc-btn" data-dsc="skeleton">자료로 골격 만들기</button>' +
+          '<button type="button" class="dsc-btn" data-dsc="retry">다시 시도</button>') +
       '</div></div>';
   }
 

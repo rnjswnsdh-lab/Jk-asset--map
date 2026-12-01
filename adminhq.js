@@ -144,6 +144,7 @@
       asset: String(it.asset || b.asset || ''),
       dealTags: String(it.deal_tags || DEAL_TAGS[String(it.id || '')] || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean),
       tags: String(it.tags || ''),
+      source: String(it.source || ''),
       text: String(b.text || ''), raw: raw,
       body: String(it.body || ''),
       updated_at: String(it.updated_at || ''), updated_by: String(it.updated_by || ''),

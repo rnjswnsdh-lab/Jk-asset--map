@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딜브릿지 — 역할별 탭 구조 미리보기 (목업)</title>
+<style>
+:root{
+  --navy:#0b2a4a; --navy-2:#123a63; --navy-3:#1b4b7d;
+  --bg:#eef2f7; --panel:#fff; --panel-2:#f8fafc;
+  --line:#dfe6ef; --line-2:#eef2f7;
+  --text:#16202e; --text-2:#3c4b5f; --muted:#6b7c91;
+  --accent:#0b6bcb; --danger:#d93636;
+  --shadow-sm:0 1px 2px rgba(15,35,60,.08);
+  --shadow-md:0 6px 20px rgba(15,35,60,.12);
+  --shadow-lg:0 18px 48px rgba(9,27,48,.22);
+  --radius:10px;
+  --font:"Pretendard","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --tabs-h:44px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--font); color:var(--text); background:var(--bg);
+  -webkit-font-smoothing:antialiased; font-size:14px;
+}
+button{font-family:inherit}
+.hidden{display:none !important}
+
+/* ─────────── 헤더 ─────────── */
+.app-header{
+  height:58px; display:flex; align-items:center; gap:14px; padding:0 14px;
+  background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);
+  color:#fff; position:relative; z-index:40; box-shadow:var(--shadow-sm);
+}
+.brand{display:flex; align-items:center; gap:10px; min-width:0}
+.brand-mark{
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  width:46px; height:34px; border-radius:6px; background:#fff; color:var(--navy);
+  font-weight:900; font-size:14px; line-height:1; letter-spacing:.02em; flex:0 0 auto;
+}
+.brand-mark span{font-size:7.5px; font-weight:800; letter-spacing:.18em; margin-top:2px; color:var(--navy-3)}
+.brand-text{display:flex; flex-direction:column; min-width:0}
+.brand-text strong{font-size:14.5px; font-weight:700; letter-spacing:-.01em; white-space:nowrap}
+.brand-text strong .pseudo{font-weight:500; color:#b9cbe0; font-size:12.5px}
+.brand-text span{font-size:11px; color:#b9cbe0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.header-actions{margin-left:auto; display:flex; align-items:center; gap:8px}
+.icon-btn{
+  width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:8px; border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08); color:#fff; font-size:15px; cursor:pointer;
+}
+.btn{
+  border:1px solid transparent; border-radius:8px; padding:7px 11px;
+  font-size:12.5px; font-weight:600; cursor:pointer; white-space:nowrap;
+}
+.btn-primary{background:#fff; color:var(--navy)}
+.btn-ghost{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.18); color:#e8f0f9}
+.sync-chip{
+  font-size:10.5px; font-weight:700; color:#d7e6f7; background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.2); padding:3px 7px; border-radius:20px; white-space:nowrap;
+}
+
+/* ─────────── 역할 전환 바 ─────────── */
+.role-bar{
+  display:flex; align-items:center; gap:12px; padding:8px 14px; min-height:50px;
+  background:linear-gradient(180deg,var(--navy-3),#15446f);
+  border-bottom:1px solid rgba(0,0,0,.12); color:#dbe8f6;
+}
+.role-bar-label{
+  font-size:11px; font-weight:800; letter-spacing:.06em; color:#a9c6e2; white-space:nowrap;
+  display:flex; align-items:center; gap:6px;
+}
+.role-bar-label::before{content:""; width:6px; height:6px; border-radius:50%; background:#7fd4a7; box-shadow:0 0 0 3px rgba(127,212,167,.18)}
+.role-seg{display:inline-flex; gap:2px; padding:3px; background:rgba(0,0,0,.22); border-radius:9px; overflow-x:auto; scrollbar-width:none}
+.role-seg::-webkit-scrollbar{display:none}
+.role-btn{
+  border:0; background:transparent; color:#cfdcea; font-size:12.5px; font-weight:700;
+  padding:6px 11px; border-radius:7px; cursor:pointer; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.role-btn .cnt{
+  font-size:10px; font-weight:800; padding:1px 5px; border-radius:20px;
+  background:rgba(255,255,255,.14); color:#dce9f7;
+}
+.role-btn:hover{color:#fff; background:rgba(255,255,255,.09)}
+.role-btn.is-active{background:#fff; color:var(--navy); box-shadow:var(--shadow-sm)}
+.role-btn.is-active .cnt{background:var(--navy); color:#fff}
+.role-btn .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.role-hint{
+  margin-left:auto; font-size:11px; font-weight:600; color:#c9dcf0;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16);
+  padding:4px 10px; border-radius:20px; white-space:nowrap;
+}
+
+/* ─────────── 탭 바 ─────────── */
+.app-tabs{
+  height:var(--tabs-h); display:flex; align-items:center; gap:3px; padding:0 10px;
+  background:#fff; border-bottom:1px solid var(--line);
+  position:relative; z-index:30; overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:thin;
+}
+.app-tabs::-webkit-scrollbar{height:4px}
+.app-tabs::-webkit-scrollbar-thumb{background:#cbd5e1; border-radius:999px}
+.vt-btn{
+  border:1px solid transparent; background:transparent; color:var(--text-2);
+  font-size:12.2px; font-weight:600; padding:5px 9px; min-height:32px; line-height:1.2;
+  border-radius:8px; cursor:pointer; white-space:nowrap; flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.vt-btn:hover{background:var(--panel-2)}
+.vt-btn.is-active{background:var(--navy); color:#fff; border-color:var(--navy); box-shadow:var(--shadow-sm)}
+.vt-btn .ico{font-size:13px}
+.more-wrap{position:relative; margin-left:2px; flex:0 0 auto}
+.more-wrap .vt-btn{border-color:var(--line); color:var(--text-2)}
+.more-wrap .vt-btn.is-open{background:var(--panel-2); border-color:#c9d6e6}
+.more-badge{
+  font-size:10px; font-weight:800; background:#eaf3fd; color:var(--accent);
+  border:1px solid #cfe0f8; padding:0 5px; border-radius:20px;
+}
+.more-menu{
+  position:fixed; z-index:80;
+  background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg);
+  padding:8px; display:grid; grid-template-columns:1fr 1fr; gap:2px; width:min(420px,calc(100vw - 20px));
+}
+.more-menu .mm{
+  border:0; background:transparent; text-align:left; padding:8px 10px; border-radius:8px;
+  font-size:12.5px; font-weight:600; color:var(--text-2); cursor:pointer;
+  display:flex; align-items:center; gap:7px;
+}
+.more-menu .mm:hover{background:var(--panel-2); color:var(--text)}
+.more-menu .mm .tag{font-size:9.5px; font-weight:800; color:#8a97a8; background:#eef2f7; border-radius:4px; padding:1px 4px; margin-left:auto}
+.more-menu .mm-note{grid-column:1 / -1; font-size:10.5px; color:var(--muted); padding:6px 10px 2px; border-top:1px solid var(--line-2); margin-top:4px}
+
+/* ─────────── 하위 탭 ─────────── */
+.subtabs{
+  display:flex; align-items:center; gap:4px; padding:0 14px; background:#fff;
+  border-bottom:1px solid var(--line); height:42px; overflow-x:auto; scrollbar-width:none;
+}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs .lbl{font-size:10.5px; font-weight:800; color:#a0adbd; letter-spacing:.05em; margin-right:6px; white-space:nowrap}
+.st-btn{
+  border:0; background:transparent; color:var(--muted); font-size:12.5px; font-weight:700;
+  padding:0 10px; height:42px; cursor:pointer; white-space:nowrap; position:relative;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.st-btn:hover{color:var(--text-2)}
+.st-btn.is-active{color:var(--accent)}
+.st-btn.is-active::after{
+  content:""; position:absolute; left:8px; right:8px; bottom:0; height:2.5px;
+  background:var(--accent); border-radius:3px 3px 0 0;
+}
+
+
+/* ─────────── 본문 ─────────── */
+.stage{padding:16px 18px 8px; max-width:1560px; margin:0 auto}
+.stage-grid{display:grid; grid-template-columns:minmax(0,1fr) 318px; gap:16px; align-items:start}
+.card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm)}
+.crumb{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted); font-weight:600; flex-wrap:wrap}
+.crumb .sep{color:#c3ccd8}
+.crumb .now{color:var(--text-2)}
+.crumb .mock-tag{
+  margin-left:auto; font-size:10px; font-weight:800; color:#9a6a00; background:#fff6dd;
+  border:1px solid #f3e0a8; border-radius:20px; padding:3px 8px; white-space:nowrap;
+}
+.main-card{padding:16px 18px 14px}
+h2.tab-title{margin:10px 0 4px; font-size:19px; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+h2.tab-title .role-chip{
+  font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:20px;
+  background:#eef4fb; color:var(--navy-3); border:1px solid #d8e5f3; letter-spacing:0;
+}
+.tab-desc{margin:0 0 14px; font-size:12.5px; color:var(--text-2); line-height:1.55}
+.kpi-row{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px}
+.kpi{background:var(--panel-2); border:1px solid var(--line-2); border-radius:9px; padding:10px 12px}
+.kpi-k{font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:.01em}
+.kpi-v{font-size:18px; font-weight:800; color:#9aa8b9; letter-spacing:-.01em; margin-top:5px; display:flex; align-items:center; gap:6px}
+.kpi-sk{display:inline-block; width:46px; height:15px; border-radius:5px; background:linear-gradient(90deg,#e6edf6,#eef3f9 60%,#e6edf6); border:1px solid #e2eaf4}
+.kpi-v em{font-style:normal; font-size:9.5px; font-weight:800; color:#a9b5c4; background:#eef2f7; border-radius:4px; padding:2px 5px}
+.kpi-s{font-size:10px; color:#a4b1c1; margin-top:2px}
+
+.list-head{display:flex; align-items:center; gap:8px; padding:2px 0 10px; border-bottom:1px solid var(--line-2)}
+.list-head h3{margin:0; font-size:13px; font-weight:800; color:var(--text)}
+.list-head .badge{font-size:10px; font-weight:800; color:#7d8b9c; background:#eef2f7; border-radius:5px; padding:2px 6px}
+.list-head .right{margin-left:auto; display:flex; gap:5px}
+.chip{font-size:10.5px; font-weight:700; color:#6b7c91; background:#fff; border:1px solid var(--line); border-radius:20px; padding:3px 9px}
+.chip.on{color:var(--accent); background:#eaf3fd; border-color:#cfe0f8}
+.tbl-head{display:grid; gap:10px; padding:9px 2px 6px; font-size:10.5px; font-weight:800; color:#96a4b5; border-bottom:1px solid var(--line-2)}
+.row{display:grid; gap:10px; align-items:center; padding:11px 2px; border-bottom:1px solid var(--line-2)}
+.row:last-child{border-bottom:0}
+.r-main{display:flex; align-items:center; gap:9px; min-width:0}
+.r-ico{width:28px; height:28px; border-radius:7px; background:#eef4fb; display:flex; align-items:center; justify-content:center; font-size:14px; flex:0 0 auto}
+.r-title{font-size:12.5px; font-weight:700; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.r-sub{font-size:10.5px; color:#a4b1c1; margin-top:2px}
+.sk{display:inline-block; height:8px; border-radius:4px; background:#e9eff6; vertical-align:middle}
+.pill-soft{font-size:10px; font-weight:800; color:#7d8b9c; background:#f1f5f9; border-radius:20px; padding:3px 8px; justify-self:start; white-space:nowrap}
+.mock-line{
+  margin-top:12px; font-size:11px; color:var(--muted); background:#f7fafd;
+  border:1px dashed #d9e4f0; border-radius:8px; padding:8px 10px; line-height:1.5;
+}
+
+/* ─────────── 우측 레일 ─────────── */
+.rail{padding:15px 16px 14px; position:sticky; top:12px}
+.rail h3{margin:0 0 8px; font-size:12.5px; font-weight:800; display:flex; align-items:center; gap:6px}
+.rail p.lead{margin:0 0 12px; font-size:11.8px; line-height:1.55; color:var(--text-2)}
+.rail .sect{font-size:10.5px; font-weight:800; letter-spacing:.04em; color:#96a4b5; margin:12px 0 6px}
+.rail ul{margin:0; padding:0; list-style:none}
+.rail li{font-size:11.8px; line-height:1.5; color:var(--text-2); padding:4px 0 4px 18px; position:relative}
+.rail li::before{position:absolute; left:0; top:5px; font-size:10px}
+.rail .show li::before{content:"✓"; color:#12805c; font-weight:900}
+.rail .hide li{color:#96a4b5}
+.rail .hide li::before{content:"🔒"; font-size:9px}
+.rail .note-box{
+  margin-top:13px; font-size:11px; line-height:1.55; color:#6b5a2a; background:#fff9e8;
+  border:1px solid #f2e3b8; border-radius:8px; padding:9px 10px;
+}
+.rail .note-box b{display:block; font-size:10.5px; margin-bottom:3px; color:#8a6d13}
+
+/* ─────────── 각주 ─────────── */
+.notes{max-width:1560px; margin:4px auto 0; padding:10px 18px 34px}
+.notes-inner{background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm); padding:16px 18px 18px}
+.notes h2{margin:0 0 3px; font-size:14px; font-weight:800; letter-spacing:-.01em}
+.notes .sub{font-size:11.4px; color:var(--muted); margin:0 0 12px}
+table.sum{width:100%; border-collapse:collapse; font-size:11.6px; margin-bottom:16px}
+table.sum th{
+  text-align:left; font-size:10.5px; font-weight:800; color:#96a4b5; letter-spacing:.03em;
+  padding:6px 8px; border-bottom:1px solid var(--line); background:#fafcfe; white-space:nowrap;
+}
+table.sum td{padding:7px 8px; border-bottom:1px solid var(--line-2); color:var(--text-2); vertical-align:top}
+table.sum td:first-child{font-weight:800; color:var(--text); white-space:nowrap}
+table.sum td.tabs{font-size:11.4px; color:#3c4b5f}
+table.sum tr.is-cur td{background:#f4f9ff}
+.notes-grid{display:grid; grid-template-columns:1.15fr 1.15fr .9fr; gap:18px}
+.notes h3{margin:0 0 6px; font-size:12px; font-weight:800; display:flex; align-items:center; gap:6px}
+.notes h3 .num{
+  width:18px; height:18px; border-radius:5px; background:var(--navy); color:#fff;
+  font-size:10px; display:inline-flex; align-items:center; justify-content:center; font-weight:800;
+}
+.notes ul,.notes ol{margin:0; padding-left:16px}
+.notes li{font-size:11.5px; line-height:1.6; color:var(--text-2); margin-bottom:3px}
+.notes li b{color:var(--text)}
+.notes .warn{font-size:11.4px; line-height:1.6; color:#7a4b00; background:#fff9ec; border:1px solid #f3e3c0; border-radius:8px; padding:9px 10px}
+.before{margin-top:18px; padding-top:14px; border-top:1px solid var(--line-2)}
+.before h3{display:flex; align-items:center; gap:8px; font-size:12px; margin:0 0 8px}
+.before h3 .tag{font-size:9.5px; font-weight:800; color:#a33; background:#fdecec; border:1px solid #f5cdcd; border-radius:4px; padding:1px 5px}
+.before-bar{
+  display:flex; gap:3px; align-items:center; height:44px; padding:0 8px; background:#fff;
+  border:1px solid var(--line); border-radius:8px; overflow:hidden; position:relative;
+}
+.before-bar::after{
+  content:""; position:absolute; right:0; top:0; bottom:0; width:34px;
+  background:linear-gradient(90deg,rgba(255,255,255,0),#fff 70%); pointer-events:none;
+}
+.before-bar .vt-btn{font-size:11.6px; padding:5px 8px; min-height:30px}
+.before-measure{display:flex; align-items:baseline; gap:8px; margin-top:7px; font-size:11px; color:var(--muted); flex-wrap:wrap}
+.before-measure b{color:var(--text-2); font-weight:800}
+.before-measure .ok{color:#12805c; font-weight:800}
+.before-measure .warn2{color:#b45309; font-weight:800}
+
+/* ─────────── 반응형 ─────────── */
+@media (max-width:1100px){
+  .stage-grid{grid-template-columns:minmax(0,1fr) 280px}
+  .notes-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:820px){
+  .app-header{padding:0 10px; gap:8px}
+  .header-actions .hide-sm{display:none !important}
+  .brand-text strong .pseudo{display:none}
+  .role-bar{padding:7px 10px; gap:8px; flex-wrap:wrap; min-height:0}
+  .role-bar-label{font-size:10px}
+  .role-hint{margin-left:0; order:3; font-size:10px; padding:3px 8px}
+  .role-seg{order:2; flex:1 1 100%; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; padding:4px}
+  .role-btn{padding:6px 4px; font-size:11.4px; justify-content:center; min-width:0; grid-column:span 2}
+  .role-btn:nth-child(4),.role-btn:nth-child(5){grid-column:span 3}
+  .role-btn .cnt{padding:1px 4px}
+  .app-tabs{padding:0 6px; flex-wrap:wrap; height:auto; min-height:var(--tabs-h); padding-top:4px; padding-bottom:4px; gap:2px}
+  .vt-btn{font-size:11.6px; padding:5px 7px}
+  .more-wrap{margin-left:auto}
+  .subtabs{padding:0 8px; height:38px}
+  .st-btn{height:38px; font-size:11.8px; padding:0 8px}
+  .stage{padding:12px 10px 4px}
+  .stage-grid{grid-template-columns:minmax(0,1fr)}
+  .main-card{padding:13px 13px 12px}
+  h2.tab-title{font-size:17px}
+  .kpi-row{grid-template-columns:1fr 1fr 1fr; gap:6px}
+  .kpi{padding:8px 9px}
+  .kpi-k{font-size:9.6px}
+  .kpi-v{font-size:15px; margin-top:4px; gap:4px}
+  .kpi-v em{font-size:9px; padding:1px 4px}
+  .kpi-sk{width:30px; height:12px}
+  .kpi-s{font-size:9px}
+  .rail{position:static; order:2}
+  .notes{padding:8px 10px 26px}
+  .notes-grid{grid-template-columns:1fr; gap:14px}
+  .notes-inner{padding:13px 13px 15px}
+  .tbl-head,.row{grid-template-columns:1fr auto !important}
+  .tbl-head>*:nth-child(2),.tbl-head>*:nth-child(3),
+  .row>*:nth-child(2),.row>*:nth-child(3){display:none}
+  .crumb .mock-tag{margin-left:0}
+}
+@media (max-width:420px){
+  .header-actions .icon-btn.hide-xs{display:none}
+  .kpi-k{font-size:9.2px; letter-spacing:-.01em}
+  .kpi{padding:7px 7px}
+  .kpi-s{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ 상단 헤더 ═══════════ -->
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark">DEAL<span>BRIDGE</span></span>
+    <div class="brand-text">
+      <strong>딜브릿지 <span class="pseudo">(DealBridge)</span></strong>
+      <span>역할별 탭 구조 미리보기 · 2026-11-29</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span class="sync-chip hide-sm" id="tabCountChip">탭 4개</span>
+    <button class="icon-btn hide-sm" type="button" title="리포트">📊</button>
+    <button class="icon-btn hide-xs" type="button" title="도움말">?</button>
+    <button class="btn btn-primary hide-sm" type="button">＋ 신규 물건</button>
+  </div>
+</header>
+
+<!-- ═══════════ 역할 전환 ═══════════ -->
+<div class="role-bar">
+  <span class="role-bar-label">보기 모드</span>
+  <div class="role-seg" id="roleSeg" role="tablist" aria-label="역할 전환"></div>
+  <span class="role-hint" id="roleHint"></span>
+</div>
+
+<!-- ═══════════ 탭 바 ═══════════ -->
+<nav class="app-tabs" id="appTabs" role="tablist" aria-label="탭"></nav>
+
+<!-- ═══════════ 하위 탭 ═══════════ -->
+<div class="subtabs" id="subtabs" role="tablist" aria-label="하위 탭"></div>
+
+<!-- ═══════════ 본문 ═══════════ -->
+<main class="stage">
+  <div class="stage-grid">
+    <section class="card main-card" id="mainCard"></section>
+    <aside class="card rail" id="rail"></aside>
+  </div>
+</main>
+
+<!-- ═══════════ 각주 ═══════════ -->
+<section class="notes">
+  <div class="notes-inner">
+    <h2>역할별 탭 구조 안 — 확정안과 판단 지점</h2>
+    <p class="sub">탭 16개를 역할 5개로 나눈 뒤, 각 탭 안의 하위 탭까지 같은 기준으로 정리한 안입니다. 화면의 목록·수치는 모두 자리표시입니다.</p>
+
+    <table class="sum" id="sumTable"></table>
+
+    <div class="notes-grid">
+      <div>
+        <h3><span class="num">1</span>이렇게 나눈 근거</h3>
+        <ul>
+          <li><b>진입 목적</b>이 다릅니다 — 일반 고객은 <b>탐색</b>, 매도인은 <b>내 자산 진행 관리</b>, 매수자는 <b>소싱</b>, 자문사는 <b>배정 딜 수행</b>, 내부는 <b>운영</b>.</li>
+          <li>한 역할에서 <b>4~6개</b>로 묶어 1440px 한 줄에 들어가게 했습니다. 내부는 16개를 유지하되 <b>매일 쓰는 9개 + 더보기 7개</b>로 나눴습니다.</li>
+          <li>하위 탭은 같은 기준(단계 · 자료 · 사람)으로 2~4개 — 매각은 <b>단계</b>, VDR은 <b>자료/질의/입찰</b>, SI는 <b>후보/수요/투자자</b>.</li>
+          <li>역할이 달라도 <b>물건·딜 ID는 그대로</b> 이어집니다. 같은 딜을 매도인은 "진행", 내부는 "운영" 시점으로 봅니다.</li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="num">2</span>판단이 갈릴 지점</h3>
+        <ol>
+          <li><b>밸류에이션 탭</b> — 초안대로 내부에만 두었습니다. 매도인(매각가·렌트롤 점검)과 매수자(매입가 산정)에게도 열지 결정이 필요합니다.</li>
+          <li><b>자문사에게 NAI 매각·NAI 임대(LM)</b> — 열면 영업 기회가 늘지만 경쟁사 매물·타 매도인 조건까지 보입니다. 자문사는 VDR·RFP·포털로 분리하는 쪽을 권합니다.</li>
+          <li><b>매도인에게 지도·매칭 마켓</b> — 시장 비교용으로 필요할 수 있으나, 우리가 맡은 다른 자산이 노출됩니다. 익명·권역 단위로만 보여주는 중간 단계가 대안입니다.</li>
+        </ol>
+      </div>
+      <div>
+        <h3><span class="num">3</span>주의</h3>
+        <div class="warn">
+          이 파일은 <b>로컬 미리보기</b>이며 실사이트·레포(main)와 분리되어 있습니다. 화면의 모든 이름·수치는 <b>자리표시</b>로, 실제 물건·딜·개인정보를 넣지 않았습니다.<br><br>
+          역할 전환은 화면에서 탭을 숨기는 수준입니다. 외부 공유 시에는 <b>기존 acl·poolRole 권한</b>과 함께 걸어야 실제 정보 차단이 됩니다.
+        </div>
+      </div>
+    </div>
+
+    <div class="before">
+      <h3>개선 전 — 현재 탭 바 <span class="tag">16개</span><span style="font-weight:500;color:#96a4b5;font-size:11px">(한 줄에 빽빽하게 붙어 있고, 모든 역할이 같은 16개를 봅니다)</span></h3>
+      <div class="before-bar" id="beforeBar"></div>
+      <div class="before-measure" id="beforeMeasure"></div>
+    </div>
+  </div>
+</section>
+
+<div id="moreMenuHost"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   역할 · 탭 · 하위 탭 정의 (예시 구조)
+   ══════════════════════════════════════════════════════════════ */
+const ROLES = {
+  guest: {
+    label:'일반 고객', icon:'👤', color:'#0b6bcb', tone:'공개 모드',
+    lead:'로그인 없이 들어오는 기본 화면입니다. 공개 정보와 문의 연결만.',
+    shows:['공개 매물의 위치·섹터·권역','오늘의 딜 아티클·공지·3Q 리포트','조건 등록 후 추천·상담 연결'],
+    hides:['가격·임차인·렌트롤 등 딜 내부','투자자·자문사 실명과 연락처'],
+    note:'지도는 공개해도 상세 패널의 임대료·임차인은 잠금 처리하는 쪽이 안전합니다.',
+    tabs:[
+      {id:'home', icon:'🏠', label:'홈', desc:'처음 온 방문자에게 오늘의 시장과 공지를 먼저 보여줍니다.', noun:'콘텐츠',
+       subs:['오늘의 딜 아티클','공지·이벤트','3Q 마켓 리포트'], kpi:['오늘 아티클','새 공지','이번 주 리포트'],
+       cols:['구분','제목','게시일','상태']},
+      {id:'map', icon:'🗺️', label:'지도', desc:'공개 매물의 위치와 권역만. 상세는 문의 후 열립니다.', noun:'물건',
+       subs:['전체 물건','섹터별','지역별'], kpi:['공개 물건','섹터','권역'],
+       cols:['물건','섹터','권역','공개 범위']},
+      {id:'match', icon:'🤖', label:'AI 매칭', desc:'조건을 넣으면 공개 매물 중에서 추천하고 상담으로 연결합니다.', noun:'추천',
+       subs:['내 조건','추천 매물','문의 내역'], kpi:['등록 조건','추천','문의'],
+       cols:['조건','추천 물건','적합도','상태']},
+      {id:'market', icon:'🧩', label:'매칭 마켓', desc:'누가 무엇을 찾는지 공개 범위에서 익명으로 보여줍니다.', noun:'수요',
+       subs:['매수 수요','임차 수요','매도 매물'], kpi:['매수 수요','임차 수요','매도 매물'],
+       cols:['구분','섹터','규모','상태']}
+    ]
+  },
+  seller: {
+    label:'매도인', icon:'🏷️', color:'#b45309', tone:'내 자산 관리',
+    lead:'자산을 맡긴 자산운용사·오너. 내 자산의 진행 상황만 봅니다.',
+    shows:['내 자산의 매각 단계(진행·우협·계약·완료)','VDR 자료·질의·입찰 현황','자문사별 산출물과 미팅 로그'],
+    hides:['다른 매도인의 자산·가격','매수자 pool 전체와 경쟁 구도'],
+    note:'NAI 매각의 "완료"는 최근 1년만 남기고 아카이브로 내리는 게 좋습니다.',
+    tabs:[
+      {id:'home', icon:'🏠', label:'홈', desc:'내가 맡긴 자산의 상태와 이번 주 할 일만 모았습니다.', noun:'자산',
+       subs:['내 자산 요약','진행 중 딜','새 소식'], kpi:['내 자산','진행 딜','새 소식'],
+       cols:['자산','단계','다음 할 일','기준일']},
+      {id:'nai', icon:'🏷️', label:'NAI 매각', desc:'매각 절차 단계별 현황. 자산별 진행률과 다음 할 일.', noun:'물건',
+       subs:['진행중','우선협상','계약','완료'], kpi:['진행중','우선협상','마감 임박'],
+       cols:['물건','단계','입찰·협상','다음 할 일']},
+      {id:'vdr', icon:'🏢', label:'VDR', desc:'IM·실사자료·질의응답·입찰서를 한곳에서 관리합니다.', noun:'딜',
+       subs:['자료실','Q&A','입찰(LOI)'], kpi:['공개 자료','미답변 Q&A','접수 입찰'],
+       cols:['자료·질의','구분','공개 범위','상태']},
+      {id:'advise', icon:'🧾', label:'자문사 딜', desc:'어느 자문사가 어떤 산출물을 냈는지 확인합니다.', noun:'자문사',
+       subs:['자문사 현황','산출물','미팅 로그'], kpi:['참여 자문사','산출물','미팅'],
+       cols:['자문사','산출물','최근 미팅','상태']}
+    ]
+  },
+  buyer: {
+    label:'매수자', icon:'🔎', color:'#0f766e', tone:'소싱 모드',
+    lead:'SI·FI·임차 수요자. 조건에 맞는 물건을 찾고 수요 pool과 붙입니다.',
+    shows:['지도에서 조건에 맞는 물건 탐색','SI·사옥 이전 후보와 만기 임차 수요','물류 화주·FI pool, 매칭 마켓'],
+    hides:['다른 매수자의 응찰가·관심 목록','매도인 내부 메모·자문사 계약 조건'],
+    note:'매칭 마켓은 실명 대신 익명 코드로 노출하고, 문의 시에만 공개하는 편이 안전합니다.',
+    tabs:[
+      {id:'home', icon:'🏠', label:'홈', desc:'내 조건에 맞춰 추천된 물건과 검토 중인 건만.', noun:'물건',
+       subs:['추천 물건','관심 목록','검토 중'], kpi:['추천','관심','검토 중'],
+       cols:['물건','섹터','규모','상태']},
+      {id:'map', icon:'🗺️', label:'지도', desc:'내 조건 반경 안의 물건을 지도에서 바로 비교합니다.', noun:'물건',
+       subs:['전체 물건','내 조건 반경','섹터별'], kpi:['물건','반경','섹터'],
+       cols:['물건','권역','면적','상태']},
+      {id:'si', icon:'🏢', label:'SI·사옥', desc:'사옥 이전 후보, 만기 임차 수요, 전략투자 후보.', noun:'후보',
+       subs:['이전 후보','만기·임차 수요','전략투자(SI)'], kpi:['이전 후보','만기 임차','SI 후보'],
+       cols:['기업·자산','섹터','조건','상태']},
+      {id:'ship', icon:'🚚', label:'물류 화주', desc:'화주 수요와 후보 센터, 임대 조건을 함께 봅니다.', noun:'화주',
+       subs:['화주 수요','후보 센터','임대 조건'], kpi:['화주','후보 센터','임대 조건'],
+       cols:['화주','업종','필요 면적','상태']},
+      {id:'fi', icon:'🏦', label:'FI', desc:'대출·PF, 지분 투자, 딜 클럽 참여 기관.', noun:'기관',
+       subs:['대출·PF','지분 투자','딜 클럽'], kpi:['대출','지분','딜 클럽'],
+       cols:['기관','상품','조건','상태']},
+      {id:'market', icon:'🧩', label:'매칭 마켓', desc:'지금 나와 있는 매물과 다른 수요를 함께 봅니다.', noun:'매물',
+       subs:['매도 매물','매수 경쟁','임차 수요'], kpi:['매물','매수 수요','임차 수요'],
+       cols:['구분','섹터','규모','상태']}
+    ]
+  },
+  advisor: {
+    label:'자문사', icon:'🧑‍💼', color:'#6d28d9', tone:'수행 모드',
+    lead:'배정받은 딜을 수행하는 외부 자문사. RFP·VDR·포털만.',
+    shows:['내게 배정된 RFP와 제출 이력','VDR 자료실·Q&A·다운로드 이력','산출물 제출과 정산'],
+    hides:['다른 자문사의 제안서·평가 점수','NAI 내부 매물·매도인 조건'],
+    note:'자문사에게 NAI 매각 탭을 열면 영업 기회는 늘지만 경쟁사 매물까지 보이므로 분리 권장.',
+    tabs:[
+      {id:'home', icon:'🏠', label:'홈', desc:'내게 배정된 딜과 이번 주 일정만 모았습니다.', noun:'딜',
+       subs:['내 딜 요약','초대·알림','일정'], kpi:['배정 딜','새 알림','이번 주 일정'],
+       cols:['딜','단계','다음 할 일','기한']},
+      {id:'vdr', icon:'🏢', label:'VDR', desc:'배정 딜의 자료를 열람하고 질의를 남깁니다.', noun:'자료',
+       subs:['자료실','Q&A','다운로드 이력'], kpi:['공개 자료','Q&A','열람'],
+       cols:['자료','딜','권한','상태']},
+      {id:'rfp', icon:'📑', label:'RFP', desc:'진행 중 RFP 확인과 제안서 제출.', noun:'RFP',
+       subs:['진행 중 RFP','제출 이력','배정 딜'], kpi:['진행 RFP','제출','배정 딜'],
+       cols:['RFP','발주처','마감','상태']},
+      {id:'portal', icon:'🤝', label:'포털', desc:'자문사 프로필, 산출물 제출, 정산.', noun:'항목',
+       subs:['자문사 프로필','산출물 제출','정산'], kpi:['프로필','제출물','정산'],
+       cols:['항목','제출일','검토','상태']}
+    ]
+  },
+  internal: {
+    label:'내부(NAI)', icon:'🛰️', color:'#0b2a4a', tone:'운영 모드',
+    lead:'NAI 내부. 16개 탭을 유지하되 매일 쓰는 9개만 1차 노출합니다.',
+    shows:['16개 탭 전체(운영·자산·딜·도구)','행정·관리자(비노출)','역할 전환으로 외부 화면 점검'],
+    hides:['없음 — 외부 공유 시 역할 모드를 기본값으로'],
+    note:'"더보기" 묶음 기준은 사용 빈도입니다. 매일 쓰는 9개만 앞에 두었습니다.',
+    tabs:[
+      {id:'home', icon:'🏠', label:'홈', desc:'오늘의 운영 현황과 내 할 일.', noun:'항목',
+       subs:['운영 현황','내 할 일','공지 발송'], kpi:['진행 딜','오늘 할 일','공지'],
+       cols:['구분','내용','담당','상태']},
+      {id:'map', icon:'🗺️', label:'지도', desc:'전체 물건을 지도에서. 담당자별 필터.', noun:'물건',
+       subs:['전체','섹터','내 담당'], kpi:['물건','섹터','내 담당'],
+       cols:['물건','섹터','권역','상태']},
+      {id:'match', icon:'🤖', label:'AI 매칭', desc:'매물과 수요를 붙이고 미매칭을 확인합니다.', noun:'매칭',
+       subs:['매물↔수요','미매칭','매칭 이력'], kpi:['매칭','미매칭','이력'],
+       cols:['매물','수요','적합도','상태']},
+      {id:'nai', icon:'🏷️', label:'NAI 매각', desc:'매각 딜 진행 단계 관리.', noun:'물건',
+       subs:['진행중','우선협상','계약','완료'], kpi:['진행중','우선협상','마감 임박'],
+       cols:['물건','단계','입찰·협상','다음 할 일']},
+      {id:'lm', icon:'🔑', label:'NAI 임대', desc:'임대 물건과 TR 임차 수요.', noun:'물건',
+       subs:['임대 물건','TR 임차 수요','계약'], kpi:['임대 물건','임차 수요','계약'],
+       cols:['물건·수요','섹터','조건','상태']},
+      {id:'vdr', icon:'🏢', label:'VDR', desc:'딜별 자료 권한과 열람 로그.', noun:'딜',
+       subs:['딜 목록','자료 권한','열람 로그'], kpi:['VDR 딜','권한','열람'],
+       cols:['딜','자료','권한','상태']},
+      {id:'rfp', icon:'📑', label:'RFP', desc:'접수·평가·선정 흐름.', noun:'RFP',
+       subs:['접수','평가','선정'], kpi:['접수','평가 중','선정'],
+       cols:['RFP','발주처','마감','상태']},
+      {id:'market', icon:'🧩', label:'매칭 마켓', desc:'매도·매수·임차 수요를 한 판에서.', noun:'수요',
+       subs:['매도 매물','매수 수요','임차 수요'], kpi:['매물','매수','임차'],
+       cols:['구분','섹터','규모','상태']},
+      {id:'valuation', icon:'📊', label:'밸류', desc:'시세·렌트롤, RLV, 감정가 산정.', noun:'산정',
+       subs:['시세·렌트롤','RLV','감정가'], kpi:['대상','모델','산출물'],
+       cols:['대상','방식','기준일','상태']},
+      {id:'advise', icon:'🧾', label:'자문사 딜', more:true, desc:'자문사 보드·산출물·정산.', noun:'자문사',
+       subs:['자문사 보드','산출물','정산'], kpi:['자문사','산출물','정산'],
+       cols:['자문사','딜','최근 활동','상태']},
+      {id:'portal', icon:'🤝', label:'포털', more:true, desc:'자문사 계정·공지·문의.', noun:'계정',
+       subs:['자문사 계정','공지','문의'], kpi:['계정','공지','문의'],
+       cols:['항목','대상','일자','상태']},
+      {id:'pool', icon:'🏢', label:'SI·사옥', more:true, desc:'SI 후보·이전 후보·만기 watch.', noun:'후보',
+       subs:['이전 후보','SI 후보','만기 watch'], kpi:['이전 후보','SI 후보','만기'],
+       cols:['기업·자산','섹터','조건','상태']},
+      {id:'ship', icon:'🚚', label:'물류 화주', more:true, desc:'화주 DB·후보 센터·임대 조건.', noun:'화주',
+       subs:['화주 DB','후보 센터','임대 조건'], kpi:['화주','후보 센터','조건'],
+       cols:['화주','업종','필요 면적','상태']},
+      {id:'fi', icon:'🏦', label:'FI', more:true, desc:'대출·PF·지분·딜 클럽.', noun:'기관',
+       subs:['대출·PF','지분','딜 클럽'], kpi:['대출','지분','딜 클럽'],
+       cols:['기관','상품','조건','상태']},
+      {id:'adminhq', icon:'🗂️', label:'행정', more:true, tag:'비노출', desc:'계정·권한, 접속 로그, 데이터 정합성.', noun:'계정',
+       subs:['계정·권한','접속 로그','데이터 정합성'], kpi:['계정','로그','정합성'],
+       cols:['항목','대상','일자','상태']},
+      {id:'admin', icon:'🛰️', label:'관리자', more:true, desc:'물건 승인·접속코드·백업.', noun:'항목',
+       subs:['물건 승인','접속코드','백업·복구'], kpi:['승인 대기','코드','백업'],
+       cols:['항목','대상','일자','상태']}
+    ]
+  }
+};
+const ROLE_ORDER = ['guest','seller','buyer','advisor','internal'];
+const NOUN_ICON = {'물건':'🏢','딜':'📑','자문사':'🧾','화주':'🚚','기관':'🏦','후보':'🏢','계정':'🗂️',
+  '콘텐츠':'📰','수요':'🧩','추천':'🎯','산정':'📊','매칭':'🤖','자료':'📁','항목':'📄','RFP':'📑'};
+const state = { role:'guest', tab:'home', sub:0, moreOpen:false };
+
+const $ = (s)=>document.querySelector(s);
+const role = ()=>ROLES[state.role];
+const curTab = ()=>role().tabs.find(t=>t.id===state.tab) || role().tabs[0];
+
+/* ── 역할 칩 ── */
+function renderRoleSeg(){
+  const seg = $('#roleSeg');
+  seg.innerHTML = ROLE_ORDER.map(k=>{
+    const r = ROLES[k], on = k===state.role;
+    return `<button class="role-btn ${on?'is-active':''}" type="button" role="tab"
+      aria-selected="${on}" data-role="${k}">
+      <span class="dot" style="background:${r.color}"></span>${r.label}
+      <span class="cnt">${r.tabs.length}</span></button>`;
+  }).join('');
+  seg.querySelectorAll('[data-role]').forEach(b=>{
+    b.addEventListener('click',()=>setRole(b.dataset.role));
+  });
+  const r = role();
+  $('#roleHint').textContent = `${r.tone} · 탭 ${r.tabs.length}개`;
+  $('#tabCountChip').textContent = `탭 ${r.tabs.length}개`;
+}
+
+/* ── 탭 바 ── */
+function renderTabs(){
+  const nav = $('#appTabs');
+  const r = role();
+  const primary = r.tabs.filter(t=>!t.more);
+  const more = r.tabs.filter(t=>t.more);
+  let html = primary.map(t=>{
+    const on = t.id===state.tab;
+    return `<button class="vt-btn ${on?'is-active':''}" type="button" role="tab"
+      aria-selected="${on}" data-tab="${t.id}"><span class="ico">${t.icon}</span>${t.label}</button>`;
+  }).join('');
+  if(more.length){
+    const anyMore = more.find(t=>t.id===state.tab);
+    const mLabel = anyMore ? `<span class="ico">${anyMore.icon}</span>${anyMore.label} ▾` : '더보기 ▾';
+    html += `<div class="more-wrap">
+      <button class="vt-btn ${anyMore?'is-active':''} ${state.moreOpen?'is-open':''}" type="button" id="btnMore"
+        aria-expanded="${state.moreOpen}">${mLabel}<span class="more-badge">${more.length}</span></button>
+    </div>`;
+  }
+  nav.innerHTML = html;
+
+  const host = $('#moreMenuHost');
+  host.innerHTML = '';
+  if(more.length && state.moreOpen){
+    host.innerHTML = `<div class="more-menu" id="moreMenu" role="menu" aria-label="더보기 탭">
+      ${more.map(t=>`<button class="mm" type="button" role="menuitem" data-tab="${t.id}">
+        <span class="ico">${t.icon}</span>${t.label}${t.tag?`<span class="tag">${t.tag}</span>`:''}</button>`).join('')}
+      <div class="mm-note">매일 쓰는 9개만 위에 두고, 나머지 ${more.length}개는 여기에 묶었습니다.</div>
+    </div>`;
+    const btn = $('#btnMore');
+    if(btn){
+      const r = btn.getBoundingClientRect();
+      const m = $('#moreMenu');
+      m.style.top = Math.round(r.bottom + 6) + 'px';
+      m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+    }
+  }
+
+  nav.querySelectorAll('[data-tab]').forEach(b=>{
+    b.addEventListener('click',()=>{ state.tab=b.dataset.tab; state.sub=0; state.moreOpen=false; render(); });
+  });
+  const btnMore = $('#btnMore');
+  if(btnMore) btnMore.addEventListener('click',(e)=>{ e.stopPropagation(); state.moreOpen=!state.moreOpen; renderTabs(); });
+  if(host) host.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+    state.tab=b.dataset.tab; state.sub=0; state.moreOpen=false; render();
+  }));
+}
+
+/* ── 하위 탭 ── */
+function renderSubs(){
+  const t = curTab(), box = $('#subtabs');
+  box.innerHTML = `<span class="lbl">${t.label} 안</span>` + t.subs.map((s,i)=>
+    `<button class="st-btn ${i===state.sub?'is-active':''}" type="button" role="tab"
+      aria-selected="${i===state.sub}" data-sub="${i}">${s}</button>`
+  ).join('');
+  box.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{
+    state.sub = Number(b.dataset.sub); render();
+  }));
+}
+
+/* ── 본문 ── */
+function renderMain(){
+  const r = role(), t = curTab(), sub = t.subs[state.sub] || t.subs[0];
+  const sk = [[70,44,96],[58,80,64],[86,52,110],[64,68,88]][state.sub % 4];
+  const letters = ['A','B','C','D'];
+  const rows = letters.map((L,i)=>`
+    <div class="row" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.8fr) auto">
+      <div class="r-main"><span class="r-ico">${NOUN_ICON[t.noun] || '📄'}</span>
+        <div style="min-width:0"><div class="r-title">예시 ${t.noun} ${L}</div>
+        <div class="r-sub">자리표시 · 실제 데이터 아님</div></div></div>
+      <span class="sk" style="width:${60+((i*17)%40)}%"></span>
+      <span class="sk" style="width:${40+((i*23)%35)}%"></span>
+      <span class="pill-soft">예시</span>
+    </div>`).join('');
+
+  $('#mainCard').innerHTML = `
+    <div class="crumb">
+      <span>${r.label}</span><span class="sep">›</span>
+      <span>${t.label}</span><span class="sep">›</span>
+      <span class="now">${sub}</span>
+      <span class="mock-tag">미리보기 · 수치 자리표시</span>
+    </div>
+    <h2 class="tab-title">${t.icon} ${t.label} <span style="color:#b5c1cf;font-weight:600">/</span> ${sub}
+      <span class="role-chip">${r.label} 모드</span></h2>
+    <p class="tab-desc">${t.desc}</p>
+    <div class="kpi-row">
+      ${t.kpi.map(k=>`<div class="kpi"><div class="kpi-k">${k}</div>
+        <div class="kpi-v"><span class="kpi-sk"></span><em>예시</em></div><div class="kpi-s">실제 수치 아님</div></div>`).join('')}
+    </div>
+    <div class="list-head">
+      <h3>${sub}</h3><span class="badge">${t.subs.length}개 하위 탭 중 ${state.sub+1}번째</span>
+      <div class="right"><span class="chip on">전체</span><span class="chip">내 조건</span><span class="chip">기간</span></div>
+    </div>
+    <div class="tbl-head" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.8fr) auto">
+      ${t.cols.map(c=>`<span>${c}</span>`).join('')}
+    </div>
+    ${rows}
+    <div class="mock-line">이 화면은 <b>구조를 보기 위한 자리표시</b>입니다. 실제 물건·딜·개인정보는 넣지 않았습니다. ${
+      state.role==='internal' ? '내부는 "더보기"로 16개 탭을 모두 유지합니다.' :
+      `${r.label} 모드에서는 ${r.hides.length}종류의 정보가 숨겨진 상태를 가정합니다.`}</div>`;
+}
+
+/* ── 우측 레일 ── */
+function renderRail(){
+  const r = role();
+  $('#rail').innerHTML = `
+    <h3><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color}"></span>
+      ${r.label} 역할</h3>
+    <p class="lead">${r.lead}</p>
+    <div class="sect">보이는 것</div>
+    <ul class="show">${r.shows.map(s=>`<li>${s}</li>`).join('')}</ul>
+    <div class="sect">숨기는 것</div>
+    <ul class="hide">${r.hides.map(s=>`<li>${s}</li>`).join('')}</ul>
+    <div class="note-box"><b>판단 필요</b>${r.note}</div>`;
+}
+
+/* ── 역할 전환 ── */
+function setRole(k){
+  state.role = k;
+  const r = ROLES[k];
+  state.tab = r.tabs[0].id;
+  state.sub = 0;
+  state.moreOpen = false;
+  render();
+  const active = document.querySelector('.role-btn.is-active');
+  if(active) active.scrollIntoView({inline:'nearest', block:'nearest'});
+}
+
+/* ── 각주: 역할 요약 표 ── */
+function renderSummary(){
+  const tbl = $('#sumTable');
+  tbl.innerHTML = `<thead><tr><th>역할</th><th>탭 (하위 탭 수)</th><th>탭 수</th><th>하위 탭 합계</th></tr></thead><tbody>` +
+    ROLE_ORDER.map(k=>{
+      const r=ROLES[k];
+      const tabs = r.tabs.map(t=>`${t.label}(${t.subs.length})`).join(' · ');
+      const subTotal = r.tabs.reduce((a,t)=>a+t.subs.length,0);
+      return `<tr class="${k===state.role?'is-cur':''}"><td>${r.label}</td><td class="tabs">${tabs}</td>
+        <td>${r.tabs.length}</td><td>${subTotal}</td></tr>`;
+    }).join('') + `</tbody>`;
+}
+
+/* ── 각주: 개선 전 16탭 측정 ── */
+function renderBefore(){
+  const labels = ['🏠 홈','🗺️ 지도','🤖 AI 매칭','🏷️ NAI 매각','🔑 NAI 임대','📑 RFP','🏢 VDR','🧾 자문사 딜','🤝 포털','🧩 매칭 마켓','🏢 SI·사옥','🚚 물류 화주','🏦 FI','📊 밸류','🗂️ 행정','🛰️ 관리자'];
+  const bar = $('#beforeBar');
+  bar.innerHTML = labels.map(l=>`<button class="vt-btn" type="button" tabindex="-1">${l}</button>`).join('');
+  const kids = [...bar.children];
+  const inner = kids.length
+    ? Math.round(kids[kids.length-1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left)
+    : 0;
+  const avail = Math.round(bar.getBoundingClientRect().width - 18);
+  const cut = Math.max(0, inner - avail);
+  const limit = inner + 36;   /* 이 폭 아래로 줄면 스크롤이 생깁니다 */
+  $('#beforeMeasure').innerHTML = cut > 0
+    ? `16개 탭 폭 <b>${inner}px</b> · 이 화면 ${avail}px → <span class="warn2">약 ${cut}px 초과 — 우측 탭이 스크롤로 밀립니다</span>`
+    : `16개 탭 폭 <b>${inner}px</b> · 이 화면 ${avail}px → <span class="ok">한 줄에 들어가지만 여백 ${avail-inner}px</span> · 창 폭 <b>${limit}px 이하</b>(노트북 125% 확대·창 분할)에서는 우측이 스크롤로 밀립니다`;
+}
+
+function render(){
+  renderRoleSeg(); renderTabs(); renderSubs(); renderMain(); renderRail(); renderSummary();
+}
+
+document.addEventListener('click',(e)=>{
+  if(state.moreOpen && !e.target.closest('.more-wrap')){ state.moreOpen=false; renderTabs(); }
+});
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape' && state.moreOpen){ state.moreOpen=false; renderTabs(); }
+});
+
+render();
+requestAnimationFrame(renderBefore);
+window.addEventListener('resize',()=>{ renderBefore(); });
+
+/* 스크린샷용 진입점: ?role=seller&tab=nai&sub=1 */
+(function(){
+  const p = new URLSearchParams(location.search);
+  const r = p.get('role');
+  if(r && ROLES[r]){
+    state.role = r; state.tab = ROLES[r].tabs[0].id; state.sub = 0;
+    const t = p.get('tab');
+    if(t && ROLES[r].tabs.some(x=>x.id===t)){ state.tab = t; }
+    const s = Number(p.get('sub')||0);
+    if(!Number.isNaN(s)) state.sub = Math.max(0, Math.min(s, curTab().subs.length-1));
+    render();
+  }
+})();
+</script>
+</body>
+</html>

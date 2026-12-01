@@ -4695,3 +4695,14 @@ html.mg-panel-lock { overflow: hidden; }
    app.js 가 칩을 다시 그릴 때 data-deal-type 을 갱신합니다. */
 #dealTypeFilters .ar-track-host { display: none; }
 #dealTypeFilters[data-deal-type="auction"] .ar-track-host { display: block; }
+
+/* ─── 🔒 담당자 연락처 — 관리자 전용 (2026-12-01) ─── */
+.detail-section.uf-contact{ background:#fffbf0; border:1px solid #f1dda2; border-radius:12px; padding:12px 14px; }
+.detail-section.uf-contact h4{ display:flex; align-items:center; gap:6px; }
+.uf-badge{ font-size:10px; font-weight:700; color:#8a6d1f; background:#fdeec4; border:1px solid #e9d18d; border-radius:999px; padding:1px 7px; }
+.uf-row{ display:flex; gap:10px; padding:4px 0; border-bottom:1px dashed rgba(140,110,30,.18); font-size:12.5px; }
+.uf-row:last-of-type{ border-bottom:0; }
+.uf-k{ flex:0 0 84px; color:#8a6d1f; font-weight:600; }
+.uf-v{ flex:1; word-break:break-all; color:#3a2f10; }
+.uf-v a{ color:#0b5ea8; text-decoration:none; }
+.uf-note{ margin-top:6px; font-size:10.5px; color:#8a6d1f; opacity:.85; }

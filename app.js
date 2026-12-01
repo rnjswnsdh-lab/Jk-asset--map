@@ -1435,6 +1435,9 @@
     });
     html += '</div></section>';
 
+    /* 🔒 담당자 연락처 — 관리자 전용 메모(시트 admin 탭)에서 비동기로 채웁니다 (2026-12-01) */
+    html += ufContactSectionHTML(a);
+
     /* ── 경·공매 핵심 지표 (감정가·최저입찰가·할인율·유찰·입찰일·기관·원문) */
     if (aucInfo) {
       var cells = [
@@ -1572,6 +1575,71 @@
     root.innerHTML = html;
     root.classList.remove('hidden');
     $('.detail-scroll', root).scrollTop = 0;
+    fillUfContact(root, a.id);
+  }
+
+  /* ─────────── 🔒 담당자 연락처 (관리자 전용 메모) ───────────
+     유플로우(uflow.kr) 매물의 등록 담당자·실소유주 연락처는 공개 영역(assets)에 넣지 않고
+     비공개 시트 admin 탭의 kind='유플로우연락처' 행(body=JSON)에만 저장합니다.
+     서버(GET ?type=admin)가 관리자 외 권한을 거부하고(share_scope='admin'), 프런트도
+     state.role==='admin' 일 때만 이 섹션을 그리고 조회합니다 — 이중 차단. */
+  var UF_MEMO = { map: null, loading: null };
+  var UF_ORDER = ['userName', 'mobile', 'tel', '실소유주', '실소유주 연락처', '추천인', '추천인 연락처',
+                  '등록기업 대표', '등록기업 담당', '등록기업 전화'];
+
+  function ufContactSectionHTML(a) {
+    if (state.role !== 'admin' || !a || !a.id) return '';
+    return '<section class="detail-section uf-contact" data-ufct="' + esc(a.id) + '" hidden>' +
+      '<h4>🔒 담당자 연락처 <span class="uf-badge">관리자 전용</span></h4>' +
+      '<div class="uf-body"></div></section>';
+  }
+
+  function loadUfMemo() {
+    if (UF_MEMO.map) return Promise.resolve(UF_MEMO.map);
+    if (UF_MEMO.loading) return UF_MEMO.loading;
+    if (!isRemote() || state.role !== 'admin') { UF_MEMO.map = {}; return Promise.resolve(UF_MEMO.map); }
+    var u = CFG.SYNC_URL + (CFG.SYNC_URL.indexOf('?') < 0 ? '?' : '&') + 'type=admin&token=' + encodeURIComponent(getToken());
+    UF_MEMO.loading = fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var map = {};
+      if (j && j.ok && Array.isArray(j.items)) {
+        j.items.forEach(function (it) {
+          if (String(it.kind || '').trim() !== '유플로우연락처') return;
+          try {
+            var b = JSON.parse(it.body || '{}');
+            var c = (b && b.contacts) || {};
+            Object.keys(c).forEach(function (k) { map[k] = c[k]; });
+          } catch (e) { /* noop */ }
+        });
+      }
+      UF_MEMO.map = map; UF_MEMO.loading = null; return map;
+    }).catch(function () { UF_MEMO.loading = null; UF_MEMO.map = {}; return UF_MEMO.map; });
+    return UF_MEMO.loading;
+  }
+
+  function fillUfContact(root, id) {
+    var sec = $('.uf-contact[data-ufct="' + String(id).replace(/"/g, '') + '"]', root);
+    if (!sec) return;
+    loadUfMemo().then(function (map) {
+      var c = map[id];
+      if (!c) return;
+      var html = '';
+      var used = {};
+      UF_ORDER.forEach(function (k) {
+        var v = c[k] ? String(c[k]).trim() : '';
+        if (!v) return;
+        used[k] = 1;
+        var isTel = /^[0-9+][0-9\-\s]{6,}$/.test(v);
+        html += '<div class="uf-row"><span class="uf-k">' + esc(k) + '</span><span class="uf-v">' +
+          (isTel ? '<a href="tel:' + v.replace(/[^0-9+]/g, '') + '">' + esc(v) + '</a>' : esc(v)) + '</span></div>';
+      });
+      Object.keys(c).forEach(function (k) {
+        if (used[k]) return;
+        html += '<div class="uf-row"><span class="uf-k">' + esc(k) + '</span><span class="uf-v">' + esc(String(c[k])) + '</span></div>';
+      });
+      if (!html) return;
+      $('.uf-body', sec).innerHTML = html + '<div class="uf-note">출처: 유플로우 담당자 등록정보 (2026-12-01 수집) · 관리자에게만 표시</div>';
+      sec.hidden = false;
+    });
   }
 
   /* ── 🏢 기업·소유주 재무 (Open DART 연계 대비) ─────────────────────────────

@@ -677,6 +677,27 @@
     return '일반 방문자';
   }
 
+  /* 🔐 화면 단계 PII 가림 (2026-12-02) — 서버가 아직 응답을 줄여 주지 않는 동안의 2차 방어선입니다.
+     전화번호·이메일은 안내 문구로 바꾸고, 개인명+직함은 '담당자'로, 개인 명의 소유는 '개인 소유'로 표기합니다.
+     관리자(원본 열람)에게는 적용하지 않습니다. 서버 응답 단계 제거는 docs/PII_서버패치_20261202.md 참고. */
+  var RE_PII_PHONE = /(?<![\d-])(01[016789]|02|0[3-6][0-9]|070)[-\s.]?\d{3,4}[-\s.]?\d{4}(?![\d-])/g;
+  var RE_PII_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  var RE_PII_PERSON = /[가-힣]{2,4}\s?(상무|이사|팀장|본부장|전무|대표|차장|과장|부장|실장|센터장|사원|대리)/g;
+  function piiRedact(s) {
+    if (curRole() === 'admin') return s;
+    return String(s == null ? '' : s)
+      .replace(RE_PII_EMAIL, '(이메일 비공개)')
+      .replace(RE_PII_PHONE, '연락처는 담당자에게 문의')
+      .replace(RE_PII_PERSON, '담당자');
+  }
+  function ownerRedact(v) {
+    var s0 = String(v == null ? '' : v).trim();
+    if (!s0 || curRole() === 'admin') return s0;
+    var corp = /(㈜|\(주\)|주식회사|운용|리츠|증권|은행|보험|연기금|공제회|물류|로지스|캐피탈|파트너스|인베스트|투자|신탁|AMC|REIT|호텔|리조트|건설|개발|산업|그룹)/;
+    if (!corp.test(s0) && /^[가-힣]{2,4}(\s?(상무|이사|팀장|본부장|전무|대표|차장|과장|부장))?$/.test(s0)) return '개인 소유';
+    return piiRedact(s0);
+  }
+
   /* ── 화면(탭) ↔ 범위 키 — 서버 Acl.gs 의 ACL_SCOPES 와 같습니다 ── */
   var VIEW_SCOPE = {
     map: 'map', nai: 'nai_sale', lm: 'nai_lease', match: 'match', rfp: 'rfp', vdr: 'vdr',
@@ -777,6 +798,9 @@
       var poolOk = canSeePool();
       poolTab.classList.toggle('hidden', !poolOk);
       poolTab.disabled = !poolOk;
+      /* 탭 옆 역할 칩(투자자 Pool 모드)도 함께 감춥니다 — 일반 접속자·공개 미리보기 */
+      var poolChip = $('#poolRole');
+      if (poolChip && !poolOk) poolChip.classList.add('hidden');
     }
     if (!canSeePool() && document.body.classList.contains('view-pool') && window.naiShowView) {
       try { window.naiShowView('home'); } catch (eP) { /* noop */ }
@@ -1420,11 +1444,11 @@
       ['섹터', sectorLabel(a.sector)],
       ['구분', a.sub_type],
       ['진행상태', (isDualTrade(a) ? (a.status || '임대 중 · 매각 중') : (isNaiLm(a) ? lmStatusOf(a) + ' (' + (a.status || 'LM') + ')' : (a.status || a.status_group)))],
-      [aucInfo ? '진행기관(신탁사)' : '운용사/소유주', aucInfo ? aucInfo.institution : a.owner_amc],
-      ['펀드/리츠', a.fund_vehicle],
+      [aucInfo ? '진행기관(신탁사)' : '운용사/소유주', aucInfo ? aucInfo.institution : ownerRedact(a.owner_amc)],
+      ['펀드/리츠', curRole() === 'admin' ? a.fund_vehicle : piiRedact(a.fund_vehicle)],
       ['규모', a.scale_info],
       ['가격', a.price_info],
-      ['임차인/운영', a.tenants],
+      ['임차인/운영', piiRedact(a.tenants)],
       [aucInfo ? '입찰일·방식' : '만기/일정', aucInfo ? aucInfo.bidDate : a.maturity_schedule],
       ['주소', cleanAddress(a.address), 'addr'],
       ['좌표', (a.lat && a.lng) ? (a.lat + ', ' + a.lng) : '좌표 미확정'],
@@ -1589,7 +1613,7 @@
       if (restFacts.length) {
         html += '<section class="detail-section"><h4>상세 스펙</h4><table class="facts">';
         restFacts.forEach(function (f) {
-          html += '<tr><th>' + esc(f.label) + '</th><td>' + esc(f.value) + '</td></tr>';
+          html += '<tr><th>' + esc(f.label) + '</th><td>' + esc(piiRedact(f.value)) + '</td></tr>';
         });
         html += '</table></section>';
       }
@@ -1609,7 +1633,7 @@
     }
 
     if (a.notes) {
-      html += '<section class="detail-section"><h4>비고 · 메모</h4><div class="detail-note">' + esc(a.notes) + '</div></section>';
+      html += '<section class="detail-section"><h4>비고 · 메모</h4><div class="detail-note">' + esc(piiRedact(a.notes)) + '</div></section>';
     }
     /* ── 🔒 팀장회의 (관리자 응답에만 존재) ── */
     var teams = teamItemsFor(a.id);

@@ -1130,6 +1130,7 @@
     var m = modelOf(s.provider);
     var sup = S.aiSup;
     if (!sup) return '선택: <b>' + esc(m.t) + '</b> · 서버에 쓸 수 있는 모델을 확인하는 중…';
+    if (sup.ok === false) return '선택: <b>' + esc(m.t) + '</b> · 서버 모델 상태를 확인하지 못했습니다 — 생성은 그대로 시도합니다.';
     var stt = modelState(m.k);
     if (stt.cls === ' need') {
       return '선택: <b>' + esc(m.t) + '</b> — 지금 서버(AiProxy v18)에는 ChatGPT 분기가 없습니다. ' +

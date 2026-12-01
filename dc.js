@@ -621,7 +621,9 @@
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '딜브릿지_DC스크리닝_' + (S.tab === 'subs' ? '변전소' : '후보지') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+    var d = new Date();
+    var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    a.download = '딜브릿지_DC스크리닝_' + (S.tab === 'subs' ? '변전소' : '후보지') + '_' + ymd + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     toast(rows.length + '건을 CSV로 내려받았습니다.');

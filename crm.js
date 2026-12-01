@@ -2,7 +2,7 @@
    딜브릿지 — crm.js (🗒 미팅·의향 히스토리, 2026-11-24)
    -------------------------------------------------------------------------
    SI / 물류센터 화주 / FI 각 기업·투자자별로 NAI 내부의 미팅·의향 기록을
-   시간순으로 누적합니다. 내부용(CM팀)·관리자에게만 보입니다.
+   시간순으로 누적합니다. 사용 제한(CM팀)·관리자에게만 보입니다.
 
    기록 항목 : 작성자명(브라우저에 저장해 재입력 없음) · 의향/단계 · 메모 · 일시(서버 자동)
    저장      : Apps Script Hub.gs `crm_logs` 시트  (GET ?type=crm / POST crm_save)
@@ -120,7 +120,7 @@
       (list.length ? '<ol class="crm-time">' + list.map(function (x) {
         return '<li><div class="crm-tl-head"><span class="crm-stage s-' + esc(String(x.stage || '').replace(/\s/g, '')) + '">' + esc(x.stage || '-') + '</span>' +
           '<b>' + esc(x.author || '작성자 미기재') + '</b><em>' + esc(dateText(x.timestamp)) + '</em>' +
-          (x.role ? '<span class="crm-role">' + esc(x.role === 'admin' ? '관리자' : (x.role === 'internal' ? '내부용' : x.role)) + '</span>' : '') + '</div>' +
+          (x.role ? '<span class="crm-role">' + esc(x.role === 'admin' ? '관리자' : (x.role === 'internal' ? '사용 제한' : x.role)) + '</span>' : '') + '</div>' +
           '<p>' + esc(x.note || '') + '</p></li>';
       }).join('') + '</ol>'
         : '<p class="crm-empty">아직 기록이 없습니다. 상담·미팅 후 의향과 단계를 남겨 두면 다음 담당자가 이어받기 쉽습니다.</p>') +
@@ -130,7 +130,7 @@
 
   /* ─────────────────────────── 입력 모달 ─────────────────────────── */
   function openForm(targetId, kind, company) {
-    if (!visible()) { toast('내부용·관리자만 기록할 수 있습니다.', true); return; }
+    if (!visible()) { toast('사용 제한·관리자만 기록할 수 있습니다.', true); return; }
     var host = $('#crmModal');
     if (!host) {
       host = document.createElement('div');

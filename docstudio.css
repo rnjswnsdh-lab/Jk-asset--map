@@ -150,6 +150,9 @@
   padding: 9px 12px; background: #f7fafd; border-bottom: 1px solid var(--line, #dfe6ef);
 }
 .dsc-out-head h4 { margin: 0; font-size: 12.5px; color: var(--navy, #0b2a4a); }
+/* 🧪 시연·검증용 표시 (2026-12-02) */
+.dsc-out-head .dsc-demo { font-size: 10.6px; font-weight: 800; color: #7a4b00; background: #fff7e6; border: 1px solid #f3d9a2; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.dsc-btn.on { border-color: #f3d9a2; background: #fff7e6; color: #7a4b00; }
 .dsc-out-head .dsc-out-meta { font-size: 11px; color: var(--muted, #6b7c91); }
 .dsc-out-head .dsc-tools { margin-left: auto; display: flex; gap: 5px; flex-wrap: wrap; }
 

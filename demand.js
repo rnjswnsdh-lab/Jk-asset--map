@@ -933,7 +933,7 @@
   }
 
   function toggleLayerAndGo() {
-    if (!allowed()) { toast('화주 수요는 내부 전용 화면입니다.'); return; }
+    if (!allowed()) { toast('화주 수요는 사용 제한 화면입니다.'); return; }
     if (!L.lease.length) L.lease = ['임대 진행 중'];
     if (!L.pipe.length) L.pipe = ['2026', '2027'];
     saveL();
@@ -964,7 +964,7 @@
   }
 
   function goMapById(sid, kind) {
-    if (!allowed()) { toast('화주 수요는 내부 전용 화면입니다.'); return; }
+    if (!allowed()) { toast('화주 수요는 사용 제한 화면입니다.'); return; }
     var rec = kind === 'pipe' ? pipeById(sid) : leaseById(sid);
     if (!rec) {
       rec = pipeById(sid) || leaseById(sid);

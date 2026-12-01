@@ -418,7 +418,7 @@
       '<div style="font-family:monospace;font-size:16px;letter-spacing:1px;margin:8px 0">' + esc(c.code) + '</div>' +
       '<button type="button" class="mini-btn" id="aclCopyCode">📋 코드 복사</button> ' +
       '<button type="button" class="mini-btn" id="aclCopyHow">📋 전달 문구 복사</button> ' +
-      '<p class="hq-meta" style="margin:8px 0 0">사용법: ' + esc(APP_URL) + ' → [🔑 내부 접속] → 코드 입력</p>';
+      '<p class="hq-meta" style="margin:8px 0 0">사용법: ' + esc(APP_URL) + ' → [🔑 사용 제한 접속] → 코드 입력</p>';
     host.insertBefore(box, host.children[1] || null);
     $('#aclCopyCode').onclick = function () { copyText(c.code, '접속코드를 복사했습니다.'); };
     $('#aclCopyHow').onclick = function () {
@@ -554,7 +554,7 @@
       '<p class="hq-meta">물류센터 TFT가 함께 쓰던 공용 아이디입니다. 개인 계정(사람별 권한 + 개인 코드)으로 옮긴 뒤 여기서 닫으면, 그 코드로는 더 이상 들어올 수 없습니다. <b>언제든 다시 켤 수 있습니다.</b></p>' +
       '<p style="font-size:13px;margin:10px 0"><b>현재 상태: ' + (on ? '🟢 열려 있음 (기존 TFT 사용 중)' : '🔴 닫힘') + '</b></p>' +
       '<button type="button" class="btn ' + (on ? 'btn-outline' : 'btn-solid') + '" id="legacyToggle">' + (on ? '공용 접속 닫기' : '공용 접속 다시 열기') + '</button>' +
-      '<p class="hq-meta" style="margin-top:10px">닫아도 관리자·내부(CM) 접근과 이미 발급한 개인 코드는 그대로입니다.</p>' +
+      '<p class="hq-meta" style="margin-top:10px">닫아도 관리자·사용 제한(CM) 접근과 이미 발급한 개인 코드는 그대로입니다.</p>' +
       '<p class="hq-meta">게스트 초대 기본 만료일: ' + esc(String(f.guest_days_default || '30')) + '일</p>';
   }
 

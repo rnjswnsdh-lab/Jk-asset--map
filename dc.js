@@ -863,7 +863,7 @@
 
   function goMap(r) {
     if (!r) return;
-    if (!allowed()) { toast('DC 스크리닝은 내부 전용 화면입니다.'); return; }
+    if (!allowed()) { toast('DC 스크리닝은 사용 제한 화면입니다.'); return; }
     if (r.type === '변전소') { setLayer('subs', true); } else { setLayer(r.type, true); }
     if (window.naiShowView) window.naiShowView('map');
     var tries = 0;

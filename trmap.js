@@ -201,6 +201,9 @@
       updateButton();
       return S.items;
     };
+    /* 🔒 2026-12-02 — 일반 접속자(외부 방문자)에게는 다른 사람의 TR·매입 수요를 지도에도 올리지 않습니다.
+       본인이 제출한 내역만 핀으로 표시하고, 서버 전체 목록은 사용 제한 권한부터 조회합니다. */
+    if (!isAdmin() && (role() === 'external' || role() === 'guest' || role() === 'person')) return done(localRows());
     if (!isAdmin()) return apiGet('requests').then(function (j) {
       if (j && j.ok && j.items) return done(j.items);
       return done(localRows());

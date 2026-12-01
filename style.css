@@ -3149,6 +3149,16 @@ body.role-logi [data-home="loan"] { display: none !important; }
   .hq-acl-form input, .hq-acl-form select { min-width: 120px; }
 }
 /* 🤝 공유 그룹(TFT) 필터 — 2026-11-27 */
+/* 👁️ 공개 화면 미리보기 바 — 2026-12-02 (발표 시연용, 표시만) */
+.preview-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  margin: 8px 16px 0; padding: 7px 12px; border-radius: 9px;
+  background: #fff7e6; border: 1px solid #f3d9a2; color: #7a4b00; font-size: 11.8px;
+}
+.preview-bar b { font-size: 12px; }
+.preview-bar .mini-btn { margin-left: auto; }
+.preview-bar.hidden { display: none; }
+#btnPreviewPublic.is-on { border-color: #f3d9a2; background: #fff7e6; color: #7a4b00; }
 .tft-banner {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   margin: 8px 16px 0; padding: 7px 12px; border-radius: 9px;

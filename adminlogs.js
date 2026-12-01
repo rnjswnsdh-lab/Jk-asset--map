@@ -71,7 +71,7 @@
   /* ───────────────────── 파싱 · 집계 ───────────────────── */
 
   function roleLabel(r) {
-    return r === 'admin' ? '관리자' : (r === 'internal' ? '내부용' : (r === 'external' ? '외부' : (r || '—')));
+    return r === 'admin' ? '관리자' : (r === 'internal' ? '사용 제한' : (r === 'external' ? '외부' : (r || '—')));
   }
   function roleCls(r) {
     return r === 'admin' ? 'ra' : (r === 'internal' ? 'ri' : (r === 'external' ? 're' : ''));

@@ -542,7 +542,7 @@
   /* 구버전 서버(라우팅 미배포)에서 특히 도움이 되는 안내 */
   var FAIL_HINT = {
     unknown_action: 'Apps Script 에 AiProxy.gs 를 추가하고 Code.gs 라우팅 4줄을 넣은 뒤 새 버전(v17)으로 배포하면 이 창에서 바로 분석됩니다. 지금은 아래 [프롬프트 복사] → Gemini·Claude 로 그대로 진행할 수 있습니다.',
-    readonly: '관리자·내부 계정으로 접속하거나 관리자에게 AI 범위(valuation·map) 부여를 요청하세요.',
+    readonly: '관리자·사용 제한 계정으로 접속하거나 관리자에게 AI 범위(valuation·map) 부여를 요청하세요.',
     unauthorized: '접속코드로 다시 로그인한 뒤 시도해 주세요.'
   };
 

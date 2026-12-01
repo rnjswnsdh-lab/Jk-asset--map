@@ -27,13 +27,13 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261202a">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261129y">
 <link rel="stylesheet" href="mass_study.css?v=20261129y">
 <link rel="stylesheet" href="auction_rights.css?v=20261129a">
 <link rel="stylesheet" href="comments.css?v=20261130b">
-<link rel="stylesheet" href="docstudio.css?v=20261201a">
+<link rel="stylesheet" href="docstudio.css?v=20261202a">
 <link rel="stylesheet" href="dc.css?v=20261202c">
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
@@ -58,6 +58,7 @@
     <button id="btnReport" class="icon-btn report-btn" type="button" aria-label="2026 3Q 통합 마켓 리포트" title="📊 2026 3Q 통합 마켓 리포트 (공실률 2계열 · 거래 35건 · 4Q 전망)">📊</button>
     <button id="btnCodeChange" class="icon-btn" type="button" aria-label="접속코드 변경" title="접속코드 변경 (관리자 / 읽기 전용)">🔑</button>
     <span id="roleBadge" class="role-chip hidden">관리자</span>
+    <button id="btnPreviewPublic" class="btn btn-ghost hidden" type="button" title="일반 접속자(비로그인·외부)에게 보이는 화면을 미리 봅니다">👁️ 공개 화면</button>
     <span id="syncStatus" class="sync-chip hidden">동기화</span>
     <div class="seg" role="group" aria-label="보기 전환">
       <button id="btnMapView" class="seg-btn is-active" type="button">지도</button>
@@ -84,14 +85,18 @@
 </header>
 
 <div id="tftBanner" class="tft-banner hidden"></div>
+<div id="previewBar" class="preview-bar hidden">
+  <span>👁️ <b>일반 접속자 화면 미리보기</b> — 이 화면에서는 홈·물건 지도만 보이고, 나머지 화면과 사용 제한 자료는 보이지 않습니다.</span>
+  <button id="previewBarExit" class="mini-btn" type="button">↩ 사용 제한 화면으로</button>
+</div>
 
 <div class="app-tabs" role="tablist" aria-label="화면 전환">
   <button class="vt-btn is-active" type="button" data-view="home" role="tab" aria-selected="true" title="홈">🏠 홈</button>
   <button class="vt-btn" type="button" data-view="map" role="tab" aria-selected="false" title="물건 지도">🗺️ 지도</button>
   <!-- ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02). 외부·물류TF·범위 계정에는 숨깁니다(default hidden). -->
-  <button class="vt-btn hidden" type="button" data-view="dc" role="tab" aria-selected="false" id="btnDcTab" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소 (내부 전용)">⚡ DC 스크리닝</button>
-  <button class="vt-btn hidden" type="button" data-view="demand" role="tab" aria-selected="false" id="btnDemandTab" title="화주 수요 — 확장계획·임차 매칭·물류 준공예정 (내부 전용)">📦 화주 수요</button>
-  <button class="vt-btn" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭">🤖 AI 매칭</button>
+  <button class="vt-btn hidden" type="button" data-view="dc" role="tab" aria-selected="false" id="btnDcTab" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소 (사용 제한)">⚡ DC 스크리닝</button>
+  <button class="vt-btn hidden" type="button" data-view="demand" role="tab" aria-selected="false" id="btnDemandTab" title="화주 수요 — 확장계획·임차 매칭·물류 준공예정 (사용 제한)">📦 화주 수요</button>
+  <button class="vt-btn hidden" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭 (사용 제한)">🤖 AI 매칭</button>
   <button class="vt-btn" type="button" data-view="nai" role="tab" aria-selected="false" title="NAI 매각">🏷️ NAI 매각</button>
   <button class="vt-btn" type="button" data-view="lm" role="tab" aria-selected="false" title="NAI 임대(LM)">🔑 NAI 임대</button>
   <button class="vt-btn" type="button" data-view="rfp" role="tab" aria-selected="false" id="btnRfpTab" title="RFP 발주">📑 RFP</button>
@@ -100,7 +105,7 @@
   <button class="vt-btn" type="button" data-view="portal" role="tab" aria-selected="false" title="자문사 포털">🤝 포털</button>
   <button class="vt-btn" type="button" data-view="finance" role="tab" aria-selected="false" title="매칭 마켓">🧩 매칭 마켓</button>
   <!-- 💼 투자자 Pool — SI · FI · 물류·화주를 한 탭으로 묶었습니다 (2026-11-30). 외부·일반고객에게는 숨깁니다(default hidden). -->
-  <button class="vt-btn hidden" type="button" data-view="pool" role="tab" aria-selected="false" id="btnPoolTab" title="투자자 Pool — SI · FI · 물류·화주 (내부 전용)">💼 투자자 Pool</button>
+  <button class="vt-btn hidden" type="button" data-view="pool" role="tab" aria-selected="false" id="btnPoolTab" title="투자자 Pool — SI · FI · 물류·화주 (사용 제한)">💼 투자자 Pool</button>
   <button class="vt-btn" type="button" data-view="valuation" role="tab" aria-selected="false" title="밸류에이션">📊 밸류</button>
   <button class="vt-btn hidden" type="button" data-view="adminhq" role="tab" aria-selected="false" id="btnAdminHqTab" title="NAI 행정">🗂️ 행정</button>
   <button class="vt-btn" type="button" data-view="admin" role="tab" aria-selected="false" id="btnAdminTab" title="관리자">🛰️ 관리자</button>
@@ -221,7 +226,7 @@
     <button type="button" class="pool-subtab is-active" data-pool-mode="si" role="tab" aria-selected="true">🏢 SI</button>
     <button type="button" class="pool-subtab" data-pool-mode="fi" role="tab" aria-selected="false">🏦 FI</button>
     <button type="button" class="pool-subtab" data-pool-mode="ship" role="tab" aria-selected="false">🚚 물류·화주</button>
-    <span class="pool-subhint">SI · FI · 물류·화주 — 한 곳에서 전환 (내부 전용)</span>
+    <span class="pool-subhint">SI · FI · 물류·화주 — 한 곳에서 전환 (사용 제한)</span>
   </div>
   <div class="pool-head">
     <div class="pool-title">
@@ -327,21 +332,21 @@
   <div id="gateCard" class="gate-card">
     <span class="brand-mark gate-mark">DEAL<span>BRIDGE</span></span>
     <h1 id="gateTitle" class="gate-title">딜브릿지<span class="brand-pseudo">(DealBridge)</span></h1>
-    <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br>내부 접속코드 또는 <b>리멤버 명함 인증</b>으로 입장하세요.</p>
+    <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br>사용 제한 접속코드 또는 <b>리멤버 명함 인증</b>으로 입장하세요.</p>
 
     <div class="gate-tabs" role="tablist" aria-label="접속 방식">
-      <button type="button" class="gate-tab is-active" data-gate-tab="code" role="tab" aria-selected="true">🔑 내부 접속</button>
+      <button type="button" class="gate-tab is-active" data-gate-tab="code" role="tab" aria-selected="true">🔑 사용 제한 접속</button>
       <button type="button" class="gate-tab" data-gate-tab="ext" role="tab" aria-selected="false">🤝 외부 방문자</button>
     </div>
 
-    <!-- ── 1) 관리자 / 내부용 코드 ── -->
+    <!-- ── 1) 관리자 / 사용 제한 코드 ── -->
     <div id="gatePanelCode" class="gate-panel">
       <form id="gateForm" autocomplete="off" novalidate>
         <input id="gateCode" type="password" placeholder="접속코드" aria-label="접속코드"
                autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button id="gateSubmit" class="btn btn-primary gate-submit" type="submit">접속</button>
       </form>
-      <p class="gate-hint">관리자 코드는 조회·수정·저장·삭제, 내부용 코드는 조회(이메일 유지·전화번호 가림)만 가능합니다.</p>
+      <p class="gate-hint">관리자 코드는 조회·수정·저장·삭제, 사용 제한 코드는 열람(이메일 유지·전화번호 가림)만 가능합니다.</p>
     </div>
 
     <!-- ── 2) 외부 방문자: 리멤버 명함 인증 / 신규 등록 ── -->
@@ -416,7 +421,7 @@
       <li><b>밸류에이션</b> — 임대료·공실률·금리 등을 바꿔 보는 수익성 시뮬레이션(가정값 기반)</li>
     </ul>
     <p class="gp-note">
-      물건 DB·아티클·공지·접수 내역은 <b>리멤버 명함 인증</b>(또는 내부 접속코드)을 거친 멤버에게 제공됩니다.
+      물건 DB·아티클·공지·접수 내역은 <b>리멤버 명함 인증</b>(또는 사용 제한 접속코드)을 거친 멤버에게 제공됩니다.
       TM·IM 원문은 NDA·CA 체결 후 담당자 확인을 거쳐 제공하며, 사이트에는 보유 여부만 표시됩니다.
     </p>
     <p class="gp-law">
@@ -450,9 +455,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261129g"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261202d"></script>
+<script src="app.js?v=20261202a"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261202b"></script>
+<script src="investors.js?v=20261202a"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261129r3"></script>
 <script src="modalgrow.js?v=20261129f"></script>
@@ -463,15 +468,15 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="market_review_2026q3.js?v=20261127z"></script>
 <script src="market_report_2026q3.js?v=20261129f"></script>
 <script src="report.js?v=20261129f"></script>
-<script src="hub.js?v=20261129g"></script>
+<script src="hub.js?v=20261202a"></script>
 <script src="trreview.js?v=20261129f" defer></script>
 <script src="tft.js?v=20261129f"></script>
 <script src="sharelist.js?v=20261129f"></script>
 <script src="share.js?v=20261129f"></script>
 <script src="vdr.js?v=20261201a"></script>
-<script src="docstudio.js?v=20261201b"></script>
-<script src="trmap.js?v=20261129f"></script>
-<script src="crm.js?v=20261129f"></script>
+<script src="docstudio.js?v=20261202a"></script>
+<script src="trmap.js?v=20261202a"></script>
+<script src="crm.js?v=20261202a"></script>
 <script src="rfp_template.js?v=20261129f"></script>
 <script src="rfpcore.js?v=20261129f"></script>
 <script src="rfp.js?v=20261129f"></script>
@@ -483,18 +488,18 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="portal.js?v=20261129f"></script>
 <!-- vdr.js 는 위(460줄)에서 이미 한 번 로드됩니다. 캐시 버전만 다른 중복 로드라 제거(2026-12-01) -->
 <script src="match.js?v=20261129f"></script>
-<script src="adminlogs.js?v=20261129g"></script>
+<script src="adminlogs.js?v=20261202a"></script>
 <script src="adminhq.js?v=20261201b"></script>
 <script src="broadcast.js?v=20261129f"></script>
-<script src="acl.js?v=20261130a"></script>
-<script src="ai_inline.js?v=20261129z"></script>
+<script src="acl.js?v=20261202a"></script>
+<script src="ai_inline.js?v=20261202a"></script>
 <script src="mass_study.js?v=20261129r2"></script>
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261129c"></script>
 <script src="comments.js?v=20261130b"></script>
 <script src="dc_data.js?v=20261202b"></script>
-<script src="dc.js?v=20261202f"></script>
+<script src="dc.js?v=20261202a"></script>
 <script src="demand_data.js?v=20261202c"></script>
-<script src="demand.js?v=20261202c"></script>
+<script src="demand.js?v=20261202a"></script>
 </body>
 </html>

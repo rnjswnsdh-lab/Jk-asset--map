@@ -112,7 +112,9 @@
   }
 
   /* ───────────────────────────── 상태 ───────────────────────────── */
-  var S = { roomId: '', host: null, rooms: {}, busy: false, stat: '', statKind: '', err: null, tick: null, abort: null };
+  var S = { roomId: '', host: null, rooms: {}, busy: false, stat: '', statKind: '', err: null, tick: null, abort: null,
+    /* 🧪 시연·검증용 표시 — 초안이 '실제 고객 자료'가 아님을 화면에 보이게 합니다(2026-12-02). 기본 켜짐, 한 번에 끌 수 있습니다. */
+    demo: true };
 
   function st(roomId) {
     if (!S.rooms[roomId]) {
@@ -1089,6 +1091,7 @@
     }
     var t = typeOf(s.result.type);
     var tools = [
+      '<button type="button" class="dsc-btn sm' + (S.demo ? ' on' : '') + '" data-dsc="demo" title="시연·검증용 표시를 켜고 끕니다">🧪 시연 표시 ' + (S.demo ? 'ON' : 'OFF') + '</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="view" data-v="' + (s.view === 'edit' ? 'preview' : 'edit') + '">' + (s.view === 'edit' ? '👁 미리보기' : '✏️ 편집') + '</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="save">💾 VDR 저장' + (s.result.savedId ? ' ✓' : '') + '</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="dl-md">MD</button>',
@@ -1118,6 +1121,7 @@
       : '<div class="dsc-audit ok">🔎 <b>자료 대조 통과</b><span>초안의 수치·고유명사가 입력 자료에서 확인되었습니다.</span></div>';
     return '<div class="dsc-out-head">' +
       '<h4>' + t.icon + ' ' + esc(t.label) + ' 초안</h4>' +
+      (S.demo ? '<span class="dsc-demo" title="시연·검증용 초안입니다 — 실제 고객 자료가 아닙니다">🧪 시연·검증용 · 실제 고객 자료 아님</span>' : '') +
       '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' + esc(s.result.model || 'AI') +
       ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
       '<span class="dsc-tools">' + tools + '</span></div>' + auditHtml + body;
@@ -1269,6 +1273,7 @@
         clearInterval(S.tick); S.busy = false; S.stat = '중지했습니다.'; S.statKind = '';
         paint(); return;
       }
+      if (act === 'demo') { S.demo = !S.demo; paint(); return; }
       if (act === 'view') {
         s.view = b.getAttribute('data-v') || 'preview'; paint(); return;
       }

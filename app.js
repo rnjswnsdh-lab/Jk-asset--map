@@ -48,6 +48,7 @@
     },
     selectedId: null,
     role: 'external',      // admin | internal | logi | person | guest | external — 토큰 권한으로 서버가 정합니다
+    previewPublic: false,  // 👁️ 공개 화면 미리보기 — 사용 제한 계정이 '일반 접속자에게 보이는 화면'을 확인할 때(표시만, 데이터는 이미 받은 것)
     scopes: null,          // 사람·게스트에게 서버가 부여한 범위(탭 키) — null 이면 종전 역할 기준
     roleCanEdit: false,    // 사람 계정의 수정 허용 여부
     me: null,              // { name, company } — 외부 방문자 신원
@@ -658,16 +659,22 @@
     el.className = 'sync-chip' + (isErr ? ' err' : '') + (text === '저장 중…' ? ' busy' : '');
   }
 
-  /* ──────────────────── 권한 3단 (관리자 / 내부용 / 외부 방문자) ──────────────────── */
-  function canEdit() { return state.role === 'admin'; }
-  function isExternal() { return state.role === 'external'; }
+  /* ──────────────────── 권한 3단 (관리자 / 사용 제한 / 외부 방문자) ────────────────────
+     표기는 '사용 제한 권한'(제한된 사용자)입니다 — '내부용'은 공개해 줄 것처럼 읽혀 쓰지 않습니다(2026-12-02 지시). */
+  function canEdit() { return curRole() === 'admin'; }
+  function isExternal() { return curRole() === 'external'; }
+  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
+  function curRole() {
+    if (state.previewPublic && (state.role === 'internal' || state.role === 'admin')) return 'external';
+    return state.role;
+  }
   function roleLabel(r) {
     if (r === 'admin') return '관리자';
-    if (r === 'internal') return '내부용(CM팀)';
-    if (r === 'logi') return '물류TF';
-    if (r === 'person') return '담당자(범위 권한)';
-    if (r === 'guest') return '초대 열람';
-    return '외부 방문자';
+    if (r === 'internal') return '사용 제한 (CM팀)';
+    if (r === 'logi') return '사용 제한 (물류TF)';
+    if (r === 'person') return '사용 제한 (범위 지정)';
+    if (r === 'guest') return '사용 제한 (초대)'; 
+    return '일반 방문자';
   }
 
   /* ── 화면(탭) ↔ 범위 키 — 서버 Acl.gs 의 ACL_SCOPES 와 같습니다 ── */
@@ -677,16 +684,16 @@
     valuation: 'valuation', adminhq: 'adminhq', finance: 'finance', admin: 'admin'
   };
   function hasScope(k) {
-    if (state.role === 'admin') return true;
+    if (curRole() === 'admin') return true;
     if (!state.scopes) return true;               /* 종전 역할(내부·외부·물류TF)은 서버 규칙 그대로 */
     return state.scopes.indexOf(k) >= 0;
   }
   /* 💼 투자자 Pool — SI · FI · 물류·화주 (2026-11-30 하나로 묶음)
-     외부·일반고객(비로그인·리멤버 외부 세션)에게는 공개하지 않습니다.
-     관리자·내부(CM)·물류TF, 그리고 pool/ship/fi 범위를 받은 개인·게스트만 볼 수 있습니다. */
+     일반 접속자(비로그인·리멤버 외부 세션)에게는 탭 자체를 열지 않습니다(2026-12-02).
+     사용 제한 권한(내부 CM·물류TF)과 pool/ship/fi 범위를 받은 개인·게스트만 볼 수 있습니다. */
   var POOL_VIEWS = ['pool', 'ship', 'fi'];
   function canSeePool() {
-    var r = state.role;
+    var r = curRole();
     if (r === 'admin' || r === 'internal' || r === 'logi') return true;
     if (r === 'person' || r === 'guest') {
       return POOL_VIEWS.some(function (v) { return hasScope(VIEW_SCOPE[v]); });
@@ -697,12 +704,23 @@
      외부 방문자·물류TF·범위 계정(사람·게스트)에게는 탭과 지도 레이어를 열지 않습니다. */
   var OPS_VIEWS = ['dc', 'demand'];
   function canSeeInternalOps() {
-    var r = state.role;
+    var r = curRole();
     return r === 'admin' || r === 'internal';
   }
-  /** 탭을 볼 수 있는가 — 홈은 항상, 나머지는 부여 범위 */
+  /* 🌐 일반 접속자(비로그인·외부 방문자) 공개 범위 (2026-12-02 확정)
+     홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
+     밸류에이션·딜 매칭·RFP·자문사 딜 현황·VDR·문서작성·SI/화주/FI/투자자 풀·사용 제한 자료(팀장 회의록 등)·관리자는
+     사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
+  var PUBLIC_VIEWS = ['home', 'map'];
+  /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;
+    if (view === 'admin') return state.role === 'admin' && !state.previewPublic;
+    if (view === 'adminhq') {
+      if (state.previewPublic) return false;
+      return !!(window.NAI_HQ && window.NAI_HQ.canAccess && window.NAI_HQ.canAccess());
+    }
+    if (curRole() === 'external') return PUBLIC_VIEWS.indexOf(view) >= 0;
     if (POOL_VIEWS.indexOf(view) >= 0) return canSeePool();
     if (OPS_VIEWS.indexOf(view) >= 0) return canSeeInternalOps();
     var k = VIEW_SCOPE[view];
@@ -710,14 +728,14 @@
     return hasScope(k);
   }
   function canEditScope() {
-    if (state.role === 'admin') return true;
-    if (state.role === 'person') return !!state.roleCanEdit;
-    return state.role === 'internal';
+    if (curRole() === 'admin') return true;
+    if (curRole() === 'person') return !!state.roleCanEdit;
+    return curRole() === 'internal';
   }
 
-  /** 접속 권한에 따른 화면 잠금: 내부용은 수정 불가, 외부용은 수정·추가·삭제·메일 바를 숨깁니다. */
+  /** 접속 권한에 따른 화면 잠금: 사용 제한 권한은 수정 불가, 일반 방문자는 수정·추가·삭제·메일 바를 숨깁니다. */
   function applyRoleUI() {
-    var role = state.role;
+    var role = curRole();
     var admin = role === 'admin';
     var ext = role === 'external';
     /* 권한이 바뀌면 NAI 탭의 🔒 팀장회의 데이터를 즉시 버린다 (관리자 외에는 받지 않음) */
@@ -738,20 +756,19 @@
     document.body.classList.toggle('role-logi', role === 'logi');
     document.body.classList.toggle('role-person', role === 'person');
     document.body.classList.toggle('role-guest', role === 'guest');
-    /* 사람·게스트 — 부여받은 범위 밖 탭은 아예 숨깁니다(서버도 내려주지 않음) */
-    if (state.scopes) {
-      $$('.vt-btn').forEach(function (b) {
-        var v = b.getAttribute('data-view');
-        if (v === 'home') return;
-        var ok = canView(v);
-        b.classList.toggle('hidden', !ok);
-        b.disabled = !ok;
-      });
-      var cur = document.querySelector('.vt-btn.is-active');
-      if (cur && !canView(cur.getAttribute('data-view'))) {
-        var first = $$('.vt-btn').filter(function (b) { return canView(b.getAttribute('data-view')); })[0];
-        if (window.naiShowView) { try { window.naiShowView((first && first.getAttribute('data-view')) || 'home'); } catch (eS) { /* noop */ } }
-      }
+    /* 탭 노출 — 역할과 무관하게 이 한 곳에서 정합니다(2026-12-02).
+       일반 접속자는 홈·지도만 남고, 사용 제한 권한은 부여 범위·역할 규칙을 따릅니다. */
+    $$('.vt-btn').forEach(function (b) {
+      var v = b.getAttribute('data-view');
+      if (v === 'home') return;
+      var ok = canView(v);
+      b.classList.toggle('hidden', !ok);
+      b.disabled = !ok;
+    });
+    var cur = document.querySelector('.vt-btn.is-active');
+    if (cur && !canView(cur.getAttribute('data-view'))) {
+      var first = $$('.vt-btn').filter(function (b) { return canView(b.getAttribute('data-view')); })[0];
+      if (window.naiShowView) { try { window.naiShowView((first && first.getAttribute('data-view')) || 'home'); } catch (eS) { /* noop */ } }
     }
     /* 💼 투자자 Pool — 외부·일반고객에게는 탭을 감춥니다 (2026-11-30).
        범위(scopes)가 없는 종전 역할(내부·물류TF·외부)은 위 루프를 타지 않으므로 여기서 한 번 더 맞춥니다. */
@@ -812,18 +829,34 @@
     var badge = $('#roleBadge');
     if (badge) {
       badge.classList.remove('hidden');
-      badge.textContent = roleLabel(role);
+      badge.textContent = roleLabel(role) + (state.previewPublic ? ' · 미리보기' : '');
       badge.className = 'role-chip' + ((role === 'internal' || role === 'logi' || role === 'person') ? ' is-internal' : ((ext || role === 'guest') ? ' is-external' : ''));
-      badge.title = ext
-        ? ('리멤버 명함 인증 세션' + (state.me && state.me.name ? ' · ' + state.me.name : '') + ' — 담당자 연락처 비공개')
-        : (role === 'logi' ? '물류TF — 물류센터·화주 데이터만 (전화번호 가림)'
-          : (role === 'internal' ? 'CM팀 내부용 — 전체 섹터, 전화번호는 서버에서 가려집니다'
-            : (role === 'person' ? ('부여 범위: ' + (state.scopes || []).length + '개 — ' + (state.scopes || []).join(', '))
-              : (role === 'guest' ? ('초대 열람 — 부여 범위만 볼 수 있습니다' + (state.me && state.me.name ? ' · ' + state.me.name : ''))
-                : '관리자 — 전체 조회·수정·저장·삭제'))));
+      var t2 = '관리자 — 전체 조회·수정·저장·삭제';
+      if (state.previewPublic) t2 = '일반 접속자에게 보이는 화면을 미리 보는 중입니다 — 제한 자료는 표시되지 않습니다';
+      else if (ext) t2 = '리멤버 명함 인증 세션' + (state.me && state.me.name ? ' · ' + state.me.name : '') + ' — 담당자 연락처 비공개';
+      else if (role === 'logi') t2 = '사용 제한(물류TF) — 물류센터·화주 데이터만 (전화번호 가림)';
+      else if (role === 'internal') t2 = '사용 제한 권한(CM팀) — 전 사역 열람, 전화번호는 서버에서 가려집니다';
+      else if (role === 'person') t2 = '부여 범위: ' + (state.scopes || []).length + '개 — ' + (state.scopes || []).join(', ');
+      else if (role === 'guest') t2 = '초대 열람 — 부여 범위만 볼 수 있습니다' + (state.me && state.me.name ? ' · ' + state.me.name : '');
+      badge.title = t2;
     }
+    /* 👁️ 공개 화면 미리보기 토글 — 사용 제한 계정만 (발표에서 '일반 접속자에게 보이는 화면'을 보여줄 때) */
+    var pvBtn = $('#btnPreviewPublic');
+    if (pvBtn) {
+      var canPv = (state.role === 'internal');
+      pvBtn.classList.toggle('hidden', !canPv);
+      pvBtn.disabled = !canPv;
+      pvBtn.textContent = state.previewPublic ? '↩ 제한 화면' : '👁️ 공개 화면';
+      pvBtn.classList.toggle('is-on', !!state.previewPublic);
+      pvBtn.title = state.previewPublic
+        ? '사용 제한 화면으로 돌아갑니다'
+        : '일반 접속자(비로그인·외부)에게 보이는 화면을 미리 봅니다 — 홈·물건 지도만 보입니다';
+    }
+    var pvBar = $('#previewBar');
+    if (pvBar) pvBar.classList.toggle('hidden', !state.previewPublic);
+    document.body.classList.toggle('preview-public', !!state.previewPublic);
     var codeBtn = $('#btnCodeChange');
-    if (codeBtn) codeBtn.title = ext ? '외부 세션 종료 (접속 화면으로)' : '접속코드 변경 (관리자 / 내부용)';
+    if (codeBtn) codeBtn.title = ext ? '외부 세션 종료 (접속 화면으로)' : '접속코드 변경 (관리자 / 사용 제한)';
     /* 🛰️ 관리자 탭 — 관리자에게만 보입니다 */
     var adTab = $('#btnAdminTab');
     if (adTab) {
@@ -834,21 +867,22 @@
        서버가 권한 없는 요청에는 회의록을 내려주지 않으므로, 화면 숨김은 보조 수단입니다. */
     var hqTab = $('#btnAdminHqTab');
     if (hqTab) {
-      var hqOk = !!(window.NAI_HQ && window.NAI_HQ.canAccess && window.NAI_HQ.canAccess());
+      var hqOk = canView('adminhq');
       hqTab.classList.toggle('hidden', !hqOk);
       hqTab.disabled = !hqOk;
     }
     if (!admin && (document.body.classList.contains('view-admin') || document.body.classList.contains('view-adminhq')) && window.naiShowView) {
       try { window.naiShowView('home'); } catch (e4) { /* noop */ }
     }
-    /* 📑 RFP 발주 — 의뢰인(관리자·내부 CM)만 노출. 🤝 자문사 포털 — 물류TF 제외 (2026-11-27)
-       실제 데이터 차단은 rfpcore.js 의 가시 범위 함수가 하고, 여기는 탭 노출만 담당합니다. */
-    var canRfp = (role === 'admin' || role === 'internal');
+    /* 📑 RFP 발주 — 의뢰인(관리자·사용 제한 CM)만 내용 열람. 🤝 자문사 포털 — 물류TF 제외 (2026-11-27)
+       실제 데이터 차단은 rfpcore.js 의 가시 범위 함수가 하고, 여기는 탭 노출만 담당합니다.
+       2026-12-02: 일반 접속자에게는 RFP 탭도 열지 않습니다. */
+    var canRfp = canView('rfp');
     var rfpTab = document.getElementById('btnRfpTab');
     if (rfpTab) { rfpTab.classList.toggle('hidden', !canRfp); rfpTab.disabled = !canRfp; }
-    $$('.vt-btn[data-view="portal"]').forEach(function (b) { b.classList.toggle('hidden', role === 'logi'); });
+    $$('.vt-btn[data-view="portal"]').forEach(function (b) { b.classList.toggle('hidden', role === 'logi' || ext); });
     if (!canRfp && document.body.classList.contains('view-rfp') && window.naiShowView) {
-      try { window.naiShowView('portal'); } catch (e7) { /* noop */ }
+      try { window.naiShowView('home'); } catch (e7) { /* noop */ }
     }
     /* 권한이 바뀌면 받아 둔 회의록을 즉시 버립니다 */
     if (window.NAI_HQ && window.NAI_HQ.reset) {
@@ -860,14 +894,14 @@
     $$('#exportMenu [data-export="im-import"], #exportMenu [data-export="reset"]').forEach(function (b) {
       b.classList.toggle('hidden', !admin);
     });
-    /* 홈 바로가기 타일도 부여 범위 밖이면 감춥니다 */
-    if (state.scopes) {
-      var tileScope = { advise: 'advise', vdr: 'vdr', match: 'match', loan: 'fi', 'hub-list': 'requests' };
+    /* 홈 바로가기 타일 — 그 화면을 볼 수 없으면 타일도 감춥니다 (2026-12-02: 역할과 무관하게 항상 적용) */
+    (function () {
+      var tileView = { advise: 'advise', vdr: 'vdr', match: 'match', loan: 'fi', report: 'valuation' };
       $$('[data-home]').forEach(function (el) {
-        var sc = tileScope[el.getAttribute('data-home')];
-        if (sc && !hasScope(sc)) el.classList.add('hidden');
+        var v = tileView[el.getAttribute('data-home')];
+        if (v && !canView(v)) el.classList.add('hidden');
       });
-    }
+    })();
     var compose = $('#poolCompose');
     if (compose) compose.classList.toggle('hidden', ext);
     var mailToggle = $('#poolOnlyEmail');
@@ -878,6 +912,20 @@
       else $('#detailPanel').classList.add('hidden');
     }
     if (window.NAI_POOL_ROLE_SYNC) { try { window.NAI_POOL_ROLE_SYNC(); } catch (e) { /* noop */ } }
+  }
+
+  /** 👁️ 공개 화면 미리보기 — 표시만 바꿉니다(이미 받은 데이터는 그대로, 화면에서만 숨김).
+      사용 제한(내부)·관리자 계정에서만 켜지고, 일반 접속자 화면을 그대로 재현합니다. */
+  function setPreviewPublic(on) {
+    if (state.role !== 'internal' && state.role !== 'admin') return;
+    state.previewPublic = !!on;
+    /* 화면에 남아 있던 사용 제한 화면을 끕니다 */
+    if (window.NAI_VDR && window.NAI_VDR.state) { try { window.NAI_VDR.state.tab = 'blind'; } catch (eV) { /* noop */ } }
+    applyRoleUI();
+    if (window.naiShowView) { try { window.naiShowView('home'); } catch (e) { /* noop */ } }
+    toast(state.previewPublic
+      ? '일반 접속자 화면으로 보는 중입니다 — 홈·물건 지도만 보입니다.'
+      : '사용 제한 화면으로 돌아왔습니다.');
   }
 
   /** 주요 조회·탭 이동·물건 클릭을 비동기로 서버(access_logs)에 남깁니다. */
@@ -3279,6 +3327,11 @@
     $('#btnPreviewHelp').addEventListener('click', showHelp);
     var btnCode = $('#btnCodeChange');
     if (btnCode) btnCode.addEventListener('click', changeAccessCode);
+    /* 👁️ 공개 화면 미리보기 (사용 제한 계정 전용 · 발표 시연용) */
+    var btnPv = $('#btnPreviewPublic');
+    if (btnPv) btnPv.addEventListener('click', function () { setPreviewPublic(!state.previewPublic); });
+    var pvExit = $('#previewBarExit');
+    if (pvExit) pvExit.addEventListener('click', function () { setPreviewPublic(false); });
 
     $('#btnAdd').addEventListener('click', function () {
       if (!canEdit()) { toast('읽기 전용 모드입니다. 물건을 추가할 수 없습니다.', true); return; }
@@ -3503,12 +3556,12 @@
 
   /** 접속코드 다시 입력 / 외부 세션 종료. */
   function changeAccessCode() {
-    var ext = isExternal();
+    var ext = state.role === 'external';   /* 미리보기 중이어도 실제 세션 기준 */
     showModal({
       title: ext ? '외부 세션 종료' : '접속코드 변경',
       body: ext
         ? '이 브라우저의 외부 열람 세션을 종료하고 접속 화면으로 돌아갑니다. 다시 입장하려면 리멤버 명함 인증을 다시 해 주세요.'
-        : '접속코드를 다시 입력합니다. <b>관리자 코드</b>는 수정·추가·삭제까지, <b>내부용 코드</b>는 조회(전화번호 가림)만 됩니다.',
+        : '접속코드를 다시 입력합니다. <b>관리자 코드</b>는 수정·추가·삭제까지, <b>사용 제한 코드</b>는 조회(전화번호 가림)만 됩니다.',
       actions: [{ label: '취소', value: false, cls: 'btn-outline' }, { label: ext ? '세션 종료' : '코드 입력', value: true, cls: 'btn-solid' }]
     }).then(function (ok) {
       if (!ok) return;
@@ -3577,7 +3630,7 @@
     return 'external';
   }
 
-  /** 접속 토큰으로 비공개 시트 데이터를 받아 앱에 올립니다. (관리자·내부용·외부 세션 공통) */
+  /** 접속 토큰으로 비공개 시트 데이터를 받아 앱에 올립니다. (관리자·사용 제한·외부 세션 공통) */
   function connect(token, isUserInput) {
     if (connectPromise) return connectPromise;
     setSyncStatus('연결 중…');
@@ -3692,7 +3745,11 @@
     sync: { connect: connect, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },
     select: function (id) { selectAsset(id, { pan: true }); },
-    role: function () { return state.role; },
+    role: function () { return curRole(); },
+    realRole: function () { return state.role; },
+    previewPublic: function () { return !!state.previewPublic; },
+    setPreviewPublic: function (on) { setPreviewPublic(on); },
+    publicViews: function () { return PUBLIC_VIEWS.slice(); },
     me: function () { return state.me; },
     scopes: function () { return state.scopes; },
     hasScope: hasScope,

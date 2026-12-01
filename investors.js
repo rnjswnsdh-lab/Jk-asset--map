@@ -633,11 +633,11 @@
   function load(force) {
     if (state.busy) return Promise.resolve();
     if (!getToken()) { renderNotReady(); return Promise.resolve(); }
-    /* 💼 투자자 Pool 은 내부 전용 — 외부·일반고객 세션에서는 서버에 요청하지 않습니다 */
+    /* 💼 투자자 Pool 은 사용 제한 전용 — 일반 접속자(외부) 세션에서는 서버에 요청하지 않습니다 */
     if (window.naiMap && window.naiMap.canSeePool && !window.naiMap.canSeePool()) {
       state.loaded = false; state.rows = []; state.sel = {};
       try { localStorage.removeItem(CACHE_KEY); } catch (eX) { /* noop */ }
-      renderNotReady('투자자 Pool은 내부 전용 화면입니다.');
+      renderNotReady('투자자 Pool은 사용 제한 화면입니다.');
       return Promise.resolve();
     }
     if (state.loaded && !force) return Promise.resolve();
@@ -685,7 +685,7 @@
       badge.classList.remove('hidden');
       badge.className = 'role-chip' + ((state.role === 'internal' || state.role === 'logi' || state.role === 'person') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
       badge.textContent = state.role === 'admin' ? '관리자'
-        : (state.role === 'internal' ? '내부용 · 전화번호 비공개'
+        : (state.role === 'internal' ? '사용 제한 · 전화번호 비공개'
           : (state.role === 'logi' ? '물류TF · 화주만'
             : (state.role === 'person' ? '담당자 · 본인 등록 컨택트만'
               : (state.role === 'guest' ? '초대 열람' : '외부 방문자 · 연락처 비공개'))));
@@ -910,7 +910,7 @@
     if (!d.count) { toast('다운로드할 항목이 없습니다. 필터를 조정해 보세요.', true); return; }
     var base = 'NAI_' + d.name + '_' + ymd();
     var note = isExternal() ? '외부 공개본(연락처 비공개)'
-      : (state.role === 'internal' || state.role === 'logi') ? '내부용(전화번호 비공개)'
+      : (state.role === 'internal' || state.role === 'logi') ? '사용 제한(전화번호 비공개)'
         : state.role === 'person' ? '담당자용(본인 등록분 외 비공개)'
           : state.role === 'guest' ? '초대 열람용(등록자 외 비공개)' : '관리자용';
     if (window.XLSX && window.XLSX.utils) {
@@ -1430,7 +1430,7 @@
     if (r.source) {
       body += '<div class="dc-sec"><h4>출처</h4><div class="dc-text">' + esc(r.source) + (r.updated_at ? ' · ' + esc(r.updated_at) : '') + '</div></div>';
     }
-    /* 🗒 미팅·의향 히스토리 (내부용·관리자만) */
+    /* 🗒 미팅·의향 히스토리 (사용 제한·관리자만) */
     if (window.NAI_CRM) {
       try { body += window.NAI_CRM.detail(r, isFiKind(r.kind) ? 'FI' : (r.kind === 'shipper' ? '화주' : 'SI')); } catch (e) { /* noop */ }
     }
@@ -1811,6 +1811,12 @@
   var VIEWS = ['home', 'map', 'dc', 'demand', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
+    /* 🛡️ 역할별 공개 범위의 단일 판정은 app.js 의 canView 입니다 (2026-12-02).
+       일반 접속자(비로그인·외부)는 홈·물건 지도만 열립니다 — 그 밖 화면은 탭에도 없고, 주소로 들어와도 막힙니다. */
+    if (view !== 'home' && window.naiMap && window.naiMap.canView && !window.naiMap.canView(view)) {
+      if (window.naiToast) window.naiToast('이 화면은 사용 제한 권한(NAI 아이디)으로 로그인해야 볼 수 있습니다.', true);
+      view = 'home';
+    }
     var home = view === 'home';
     var lmMode = view === 'lm';
     var nai = view === 'nai' || lmMode;
@@ -1847,7 +1853,7 @@
     if (dcView || demandView) {
       var opsOk = (window.naiMap && window.naiMap.canSeeInternalOps) ? window.naiMap.canSeeInternalOps() : false;
       if (!opsOk) {
-        if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요는 내부 전용 화면입니다.', true);
+        if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요는 사용 제한 화면입니다.', true);
         view = 'home'; dcView = false; demandView = false; home = true;
       }
     }
@@ -1857,7 +1863,7 @@
       var poolOk = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
       var want = view === 'ship' ? 'ship' : (fi ? 'fi' : 'si');
       if (!poolOk) {
-        if (window.naiToast) window.naiToast('투자자 Pool은 내부 전용 화면입니다.', true);
+        if (window.naiToast) window.naiToast('투자자 Pool은 사용 제한 화면입니다.', true);
         view = 'home'; fi = false; poolLike = false; home = true;
       } else if (!modeAllowed_(want)) {
         /* 물류TF · 범위 제한 계정 — 열 수 있는 첫 서브탭으로 */

@@ -1578,7 +1578,9 @@
     return '<div class="tr-head"><div><h3>📥 접수 목록</h3>' +
       '<p>딜·참여 등록 허브로 접수된 내역을 <b>상업용 · 주거 · 경·공매</b> 축으로 나눠 봅니다. 축을 누르면 그 축의 목록만 보이고, 축 안에서 유형(경·공매는 트랙)과 검색으로 좁힐 수 있습니다.' +
       '<span class="hub-extra"> <b>행을 누르면</b> 접수 내용이 팝업으로 크게 열리고(더블클릭 = 전체 화면), 본인·관리자는 그 자리에서 수정·삭제할 수 있습니다.</span>' +
-      (isAdmin() ? ' <b>관리자</b> 권한에서는 업체명·요청자 원문이 보입니다.' : ' 업체명은 <b>🔒 블라인드</b>, TR 요청자·연락처는 <b>🔒 비공개</b>로 표시됩니다.') + '</p></div>' +
+      (isAdmin() ? ' <b>관리자</b> 권한에서는 업체명·요청자 원문이 보입니다.' : (role() === 'external'
+        ? ' 본인이 등록한 내역만 표시되고, 다른 사람의 TR·회사·연락처는 목록에도 상세에도 표시되지 않습니다.'
+        : ' 업체명은 <b>🔒 블라인드</b>, TR 요청자·연락처는 <b>🔒 비공개</b>로 표시됩니다.')) + '</p></div>' +
       '<button type="button" class="tr-x" data-hub="close" aria-label="닫기">×</button></div>' +
       '<div class="hub-axcards" id="hubAxisCards" role="group" aria-label="고객 · 자산 축"></div>' +
       '<div class="hub-axinv-wrap hidden" id="hubAucInv"></div>' +
@@ -1659,8 +1661,12 @@
       LIST.items.forEach(function (r, i) { r._local = true; if (!r.id) r.id = 'local-' + i + '-' + String(r.at || '').slice(-6); });
       LIST.source = note || 'local';
       paint();
-      body.innerHTML += '<p class="hub-foot">' + (note === 'server' ? '비공개 시트 <b>lois</b> 기준.' : '이 브라우저에서 제출한 내역입니다.') + '</p>';
+      body.innerHTML += '<p class="hub-foot">' + (note === 'server' ? '비공개 시트 <b>lois</b> 기준.' : '이 브라우저에서 제출한 내역입니다.') +
+        (role() === 'external' ? ' 다른 사람이 등록한 TR·회사 정보는 표시되지 않습니다.' : '') + '</p>';
     }
+    /* 🔒 2026-12-02 — 일반 접속자(외부 방문자·비로그인)에게는 다른 사람의 TR·접수 목록을 보여 주지 않습니다.
+       본인이 제출한 내역(이 브라우저 저장분)만 확인할 수 있고, 서버 전체 목록은 사용 제한 권한부터 조회합니다. */
+    if (role() === 'external' || role() === 'guest' || role() === 'person') { localRender('local'); return; }
     /* 서버 접수 목록 — 관리자=원문, 그 외 권한=업체명 블라인드(서버가 마스킹해 내려줍니다) */
     apiGet('requests').then(function (j) {
       if (j && j.ok && j.items && j.items.length) {

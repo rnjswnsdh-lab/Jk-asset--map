@@ -360,6 +360,16 @@ API 응답은 기존 규격을 그대로 두고 `type=investors` 파라미터(�
 | `internal` | 접속코드 | 전체 | 보임 | `비공개`(서버 가림) | 불가(서버 거부) | 보임 |
 | `external` | 리멤버 명함 인증 / 신규 등록 | 전체(조회·시뮬레이션) | 제거 | 제거 | 불가(서버 거부) | 숨김 |
 
+### 내부 전용 탭 — ⚡ DC 스크리닝 · 📦 화주 수요 (2026-12-02)
+
+`⚡ DC 스크리닝`(`dc.js`)·`📦 화주 수요`(`demand.js`) 탭은 **관리자(`admin`)·내부 CM팀(`internal`)에게만** 노출됩니다.
+
+- 외부 방문자(`external`)·물류TF(`logi`)·범위 계정(`person`·`guest`) — 탭 버튼이 `hidden`이고, `showView('dc'|'demand')`·`#dc`/`#demand` 직접 접근도 토스트와 함께 홈으로 되돌립니다.
+- 물건 지도의 **`⚡ DC·수전 레이어`**·**`📦 물류 임대·준공예정 레이어`** 패널과 오버레이도 같은 규칙으로 그리지 않습니다(`buildLayerPanel`·`draw`/`drawLayers` 가 `canSeeInternalOps()` 확인).
+- 판단은 `app.js`의 `canSeeInternalOps()` 한 곳에서 하며(`window.naiMap.canSeeInternalOps`), `canView()`·`applyRoleUI()`·`showView()` 가 같은 함수를 씁니다.
+
+> ⚠️ 이 잠금은 **화면 잠금**입니다. 데이터 파일(`dc_data.js`·`demand_data.js`)은 저장소에 정적 자산으로 있어 주소를 아는 사람이 직접 내려받을 수 있습니다. 원자료까지 감추려면 `dc`·`demand` 데이터를 Apps Script(`type=dc`·`type=demand`)로 옮겨 토큰 권한으로 내려주도록 바꾸고, 저장소에서는 `README`·`.gitignore` 정리와 함께 파일을 비공개 보관소로 옮겨야 합니다.
+
 ### 외부 방문자 흐름
 
 - **Case A — 이미 명함을 교환한 분**: 이름·회사·전화번호를 입력하면 Apps Script가 비공개 시트

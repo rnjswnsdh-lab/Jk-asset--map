@@ -732,11 +732,28 @@
   };
   var M = { map: null, overlays: [], panel: null, info: null };
 
+  /* 📦 화주 수요는 관리자·내부(CM팀) 전용 (2026-12-02) — 탭과 같은 규칙(app.js canSeeInternalOps).
+     지도 레이어 패널·오버레이도 같은 규칙으로 막습니다. */
+  function allowed() {
+    return !!(window.naiMap && window.naiMap.canSeeInternalOps && window.naiMap.canSeeInternalOps());
+  }
+  function dropPanel() {
+    if (M.panel) { try { if (M.panel.parentNode) M.panel.parentNode.removeChild(M.panel); } catch (e) { /* noop */ } M.panel = null; }
+    var stale = document.getElementById('dmdLayerPanel');
+    if (stale && stale.parentNode) { try { stale.parentNode.removeChild(stale); } catch (e2) { /* noop */ } }
+  }
+  function refreshLayer() {
+    if (!allowed()) { dropPanel(); clearOverlays(); M.map = null; return; }
+    buildLayerPanel();
+    draw(false);
+  }
+
   function saveL() { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { /* noop */ } }
   function mapState() { return (window.naiMap && window.naiMap.state) ? window.naiMap.state : null; }
   function pipeKey(r) { return r.y ? String(r.y) : '미정'; }
 
   function buildLayerPanel() {
+    if (!allowed()) { dropPanel(); return; }
     if (M.panel && document.body.contains(M.panel)) return;
     var area = document.querySelector('.map-area');
     if (!area) return;
@@ -867,6 +884,7 @@
   }
 
   function draw(force) {
+    if (!allowed()) { clearOverlays(); M.map = null; return; }
     var st = mapState();
     if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
     if (!force && M.map === st.map) return;
@@ -915,6 +933,7 @@
   }
 
   function toggleLayerAndGo() {
+    if (!allowed()) { toast('화주 수요는 내부 전용 화면입니다.'); return; }
     if (!L.lease.length) L.lease = ['임대 진행 중'];
     if (!L.pipe.length) L.pipe = ['2026', '2027'];
     saveL();
@@ -945,6 +964,7 @@
   }
 
   function goMapById(sid, kind) {
+    if (!allowed()) { toast('화주 수요는 내부 전용 화면입니다.'); return; }
     var rec = kind === 'pipe' ? pipeById(sid) : leaseById(sid);
     if (!rec) {
       rec = pipeById(sid) || leaseById(sid);
@@ -986,6 +1006,7 @@
       show: function () { buildView(); renderFilters(); renderBody(); },
       goMap: goMapById,
       layer: toggleLayerAndGo,
+      refreshLayer: refreshLayer,
       data: D
     };
   }

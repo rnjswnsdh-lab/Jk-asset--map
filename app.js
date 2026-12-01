@@ -693,10 +693,18 @@
     }
     return false;                                  /* external · 비로그인 */
   }
+  /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
+     외부 방문자·물류TF·범위 계정(사람·게스트)에게는 탭과 지도 레이어를 열지 않습니다. */
+  var OPS_VIEWS = ['dc', 'demand'];
+  function canSeeInternalOps() {
+    var r = state.role;
+    return r === 'admin' || r === 'internal';
+  }
   /** 탭을 볼 수 있는가 — 홈은 항상, 나머지는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;
     if (POOL_VIEWS.indexOf(view) >= 0) return canSeePool();
+    if (OPS_VIEWS.indexOf(view) >= 0) return canSeeInternalOps();
     var k = VIEW_SCOPE[view];
     if (!k) return true;
     return hasScope(k);
@@ -755,6 +763,29 @@
     }
     if (!canSeePool() && document.body.classList.contains('view-pool') && window.naiShowView) {
       try { window.naiShowView('home'); } catch (eP) { /* noop */ }
+    }
+    /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
+       외부 방문자·물류TF·범위 계정에는 탭 자체를 감추고, 지도 레이어도 dc.js·demand.js 가 같은 규칙으로 막습니다. */
+    var opsOk = canSeeInternalOps();
+    ['btnDcTab', 'btnDemandTab'].forEach(function (id) {
+      var tab = document.getElementById(id);
+      if (!tab) return;
+      tab.classList.toggle('hidden', !opsOk);
+      tab.disabled = !opsOk;
+    });
+    if (!opsOk) {
+      var opsCur = document.querySelector('.vt-btn.is-active');
+      var opsOn = opsCur && OPS_VIEWS.indexOf(opsCur.getAttribute('data-view')) >= 0;
+      if (opsOn && window.naiShowView) {
+        try { window.naiShowView('home'); } catch (eO) { /* noop */ }
+      }
+      /* 열려 있던 화면·지도 레이어를 닫습니다 */
+      if (window.NAI_DC && window.NAI_DC.attach) { try { window.NAI_DC.attach(); } catch (eD) { /* noop */ } }
+      if (window.NAI_DMD && window.NAI_DMD.refreshLayer) { try { window.NAI_DMD.refreshLayer(); } catch (eM) { /* noop */ } }
+    } else {
+      /* 권한이 뒤늦게 확정된 경우(관리자·내부 로그인) 지도 레이어 패널을 다시 그립니다 */
+      if (window.NAI_DC && window.NAI_DC.attach) { try { window.NAI_DC.attach(); } catch (eD2) { /* noop */ } }
+      if (window.NAI_DMD && window.NAI_DMD.refreshLayer) { try { window.NAI_DMD.refreshLayer(); } catch (eM2) { /* noop */ } }
     }
     /* 물류TF — 물류센터·화주 외 영역은 탭 자체를 숨깁니다 (투자자 Pool 은 남기고 화주만) */
     if (role === 'logi') {
@@ -3667,6 +3698,7 @@
     hasScope: hasScope,
     canView: canView,
     canSeePool: canSeePool,
+    canSeeInternalOps: canSeeInternalOps,
     canEditScope: canEditScope,
     isNai: isNaiDeal,
     naiKind: naiKindOf,

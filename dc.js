@@ -644,11 +644,23 @@
 
   var M = { map: null, overlays: [], panel: null, info: null, infoKey: '' };
 
+  /* ⚡ DC 스크리닝은 관리자·내부(CM팀) 전용 (2026-12-02) — 탭과 같은 규칙(app.js canSeeInternalOps).
+     지도 레이어 패널·오버레이도 같은 규칙으로 막습니다. */
+  function allowed() {
+    return !!(window.naiMap && window.naiMap.canSeeInternalOps && window.naiMap.canSeeInternalOps());
+  }
+  function dropPanel() {
+    if (M.panel) { try { if (M.panel.parentNode) M.panel.parentNode.removeChild(M.panel); } catch (e) { /* noop */ } M.panel = null; }
+    var stale = document.getElementById('dcLayerPanel');
+    if (stale && stale.parentNode) { try { stale.parentNode.removeChild(stale); } catch (e2) { /* noop */ } }
+  }
+
   function mapState() {
     return (window.naiMap && window.naiMap.state) ? window.naiMap.state : null;
   }
 
   function buildLayerPanel() {
+    if (!allowed()) { dropPanel(); return; }
     if (M.panel && document.body.contains(M.panel)) return;
     var area = document.querySelector('.map-area');
     if (!area) return;
@@ -816,6 +828,7 @@
   }
 
   function drawLayers(force) {
+    if (!allowed()) { clearOverlays(); M.map = null; return; }
     var st = mapState();
     if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
     if (!force && M.map === st.map) return;
@@ -843,12 +856,14 @@
 
   /** 지도가 새로 만들어졌는지 확인하고(탭 진입·재생성) 레이어를 다시 그립니다. */
   function attach() {
+    if (!allowed()) { dropPanel(); clearOverlays(); M.map = null; return; }
     buildLayerPanel();
     drawLayers(false);
   }
 
   function goMap(r) {
     if (!r) return;
+    if (!allowed()) { toast('DC 스크리닝은 내부 전용 화면입니다.'); return; }
     if (r.type === '변전소') { setLayer('subs', true); } else { setLayer(r.type, true); }
     if (window.naiShowView) window.naiShowView('map');
     var tries = 0;

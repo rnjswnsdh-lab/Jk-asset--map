@@ -1842,6 +1842,15 @@
         view = 'portal'; rfpView = false; portalView = true;
       }
     }
+    /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
+       판단은 app.js 의 canSeeInternalOps() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
+    if (dcView || demandView) {
+      var opsOk = (window.naiMap && window.naiMap.canSeeInternalOps) ? window.naiMap.canSeeInternalOps() : false;
+      if (!opsOk) {
+        if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요는 내부 전용 화면입니다.', true);
+        view = 'home'; dcView = false; demandView = false; home = true;
+      }
+    }
     /* 💼 투자자 Pool — 외부·일반고객에게는 열지 않습니다 (2026-11-30).
        판단은 app.js 의 canSeePool() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
     if (poolLike) {

@@ -88,8 +88,9 @@
 <div class="app-tabs" role="tablist" aria-label="화면 전환">
   <button class="vt-btn is-active" type="button" data-view="home" role="tab" aria-selected="true" title="홈">🏠 홈</button>
   <button class="vt-btn" type="button" data-view="map" role="tab" aria-selected="false" title="물건 지도">🗺️ 지도</button>
-  <button class="vt-btn" type="button" data-view="dc" role="tab" aria-selected="false" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소">⚡ DC 스크리닝</button>
-  <button class="vt-btn" type="button" data-view="demand" role="tab" aria-selected="false" title="화주 수요 — 확장계획·임차 매칭·물류 준공예정">📦 화주 수요</button>
+  <!-- ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02). 외부·물류TF·범위 계정에는 숨깁니다(default hidden). -->
+  <button class="vt-btn hidden" type="button" data-view="dc" role="tab" aria-selected="false" id="btnDcTab" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소 (내부 전용)">⚡ DC 스크리닝</button>
+  <button class="vt-btn hidden" type="button" data-view="demand" role="tab" aria-selected="false" id="btnDemandTab" title="화주 수요 — 확장계획·임차 매칭·물류 준공예정 (내부 전용)">📦 화주 수요</button>
   <button class="vt-btn" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭">🤖 AI 매칭</button>
   <button class="vt-btn" type="button" data-view="nai" role="tab" aria-selected="false" title="NAI 매각">🏷️ NAI 매각</button>
   <button class="vt-btn" type="button" data-view="lm" role="tab" aria-selected="false" title="NAI 임대(LM)">🔑 NAI 임대</button>
@@ -449,7 +450,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261129g"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261201b"></script>
+<script src="app.js?v=20261202d"></script>
 <script src="investors_fin.js?v=20261129f"></script>
 <script src="investors.js?v=20261202b"></script>
 <script src="valsec.js?v=20261129f"></script>
@@ -492,8 +493,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="auction_rights.js?v=20261129c"></script>
 <script src="comments.js?v=20261130b"></script>
 <script src="dc_data.js?v=20261202b"></script>
-<script src="dc.js?v=20261202e"></script>
+<script src="dc.js?v=20261202f"></script>
 <script src="demand_data.js?v=20261202c"></script>
-<script src="demand.js?v=20261202b"></script>
+<script src="demand.js?v=20261202c"></script>
 </body>
 </html>

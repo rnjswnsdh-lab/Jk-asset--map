@@ -1808,7 +1808,7 @@
   }
 
   /* ─────────────── 탭 전환 (홈 / 지도 / 💼 투자자 Pool[SI·FI·물류·화주] / 밸류에이션) ─────────────── */
-  var VIEWS = ['home', 'map', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
+  var VIEWS = ['home', 'map', 'dc', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
     var home = view === 'home';
@@ -1821,6 +1821,7 @@
     var fi = view === 'fi';
     var poolLike = view === 'pool' || fi || view === 'ship';
     var val = view === 'valuation';
+    var dcView = view === 'dc';        /* ⚡ DC 스크리닝 — 전국 DC·후보지·변전소 스크리닝 (2026-12-02) */
     var match = view === 'match';
     var adminView = view === 'admin';    /* 관리자 탭은 관리자만 — 아니면 홈으로 되돌립니다 */
     var hqView = view === 'adminhq';     /* 🗂️ NAI 행정(회의록) — 관리자/권한 부여자만 */
@@ -1886,6 +1887,9 @@
     $('#poolView').classList.toggle('hidden', !poolLike);
     var vv = $('#valView');
     if (vv) vv.classList.toggle('hidden', !val);
+    var dcv = $('#dcView');
+    if (dcv) dcv.classList.toggle('hidden', !dcView);
+    document.body.classList.toggle('view-dc', dcView);
     var dv = $('#vdrView');
     if (dv) dv.classList.toggle('hidden', !vdr);
     var advv = $('#adviseView');
@@ -1910,6 +1914,7 @@
       syncRoleFromApp();
     }
     if (val && window.NAI_VAL && window.NAI_VAL.show) window.NAI_VAL.show();
+    if (dcView && window.NAI_DC && window.NAI_DC.show) window.NAI_DC.show();
     if (match && window.NAI_MATCH && window.NAI_MATCH.show) window.NAI_MATCH.show();
     if (adminView && window.NAI_LOGS && window.NAI_LOGS.show) window.NAI_LOGS.show();
     if (hqView && window.NAI_HQ && window.NAI_HQ.show) window.NAI_HQ.show();
@@ -1921,11 +1926,11 @@
     if (portalView && window.NAI_PORTAL && window.NAI_PORTAL.show) window.NAI_PORTAL.show();
     if (view === 'finance' && window.NAI_FIN && window.NAI_FIN.show) window.NAI_FIN.show();
     if (window.naiLog) {
-      var VIEW_LABEL = { home: '홈', map: '물건 지도', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
+      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
-      var HASHES = { home: '#home', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation' };
+      var HASHES = { home: '#home', dc: '#dc', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation' };
       /* history.state 는 보존합니다 — 뒤로가기 처리(backnav.js)가 상태 표시를 씁니다 */
       history.replaceState(history.state, '', HASHES[view] || (location.pathname + location.search));
     } catch (e) { /* noop */ }

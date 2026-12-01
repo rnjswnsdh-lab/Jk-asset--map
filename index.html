@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="auction_rights.css?v=20261129a">
 <link rel="stylesheet" href="comments.css?v=20261130b">
 <link rel="stylesheet" href="docstudio.css?v=20261201a">
+<link rel="stylesheet" href="dc.css?v=20261202a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
@@ -86,6 +87,7 @@
 <div class="app-tabs" role="tablist" aria-label="화면 전환">
   <button class="vt-btn is-active" type="button" data-view="home" role="tab" aria-selected="true" title="홈">🏠 홈</button>
   <button class="vt-btn" type="button" data-view="map" role="tab" aria-selected="false" title="물건 지도">🗺️ 지도</button>
+  <button class="vt-btn" type="button" data-view="dc" role="tab" aria-selected="false" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소">⚡ DC 스크리닝</button>
   <button class="vt-btn" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭">🤖 AI 매칭</button>
   <button class="vt-btn" type="button" data-view="nai" role="tab" aria-selected="false" title="NAI 매각">🏷️ NAI 매각</button>
   <button class="vt-btn" type="button" data-view="lm" role="tab" aria-selected="false" title="NAI 임대(LM)">🔑 NAI 임대</button>
@@ -300,6 +302,9 @@
 <!-- ───────────────────── 📊 밸류에이션·민감도 (별도 탭) ───────────────────── -->
 <section id="valView" class="val-view hidden" aria-label="물건별 밸류에이션·민감도 시뮬레이터"></section>
 
+<!-- ⚡ DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소 (별도 탭 · 2026-12-02) -->
+<section id="dcView" class="dc-view hidden" aria-label="DC 스크리닝"></section>
+
 <!-- AI 매물 매칭 (별도 탭 · 2026-11-24) -->
 <section id="matchView" class="match-view hidden" aria-label="AI 매물 매칭"></section>
 
@@ -481,5 +486,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261129c"></script>
 <script src="comments.js?v=20261130b"></script>
+<script src="dc_data.js?v=20261202a"></script>
+<script src="dc.js?v=20261202a"></script>
 </body>
 </html>

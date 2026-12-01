@@ -115,6 +115,17 @@
 .dsc-seg button.on { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
 .dsc-seg button.on small { color: #c9dcf2; }
 
+/* ── 🤖 AI 모델 선택 (2026-12-02) ── */
+.dsc-model { margin: 2px 0 10px; }
+.dsc-model h5 { margin: 0 0 4px; font-size: 11px; font-weight: 600; color: #3c4b5f; }
+.dsc-model h5 small { font-weight: 500; font-size: 10.5px; color: #7d8da1; }
+.dsc-model .dsc-seg { margin-bottom: 3px; }
+.dsc-seg button.off { border-style: dashed; }
+.dsc-seg button.off small { color: #b3262c; }
+.dsc-seg button.need { border-style: dashed; }
+.dsc-seg button.need small { color: #b26a00; }
+.dsc-model .dsc-note code { background: #eef4fb; border-radius: 4px; padding: 0 3px; font-size: 10px; color: #1d4f8f; }
+
 .dsc-field { margin-bottom: 8px; }
 .dsc-field > span { display: block; font-size: 11px; font-weight: 600; color: #3c4b5f; margin-bottom: 3px; }
 .dsc-field input[type="text"], .dsc-field select, .dsc-field textarea {

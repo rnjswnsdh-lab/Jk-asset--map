@@ -73,8 +73,10 @@ scriptId `1O_igCuBDJ7vCNztqf-80Ze_yzaJrlN_hF0bjCWx0LQQmwAIFQpDVpmSr`
 | 속성 | 값 | 필수 |
 |---|---|---|
 | `GEMINI_API_KEY` | `AIza…` (https://aistudio.google.com/apikey) | ✅ (텍스트·이미지 공용) |
+| `OPENAI_API_KEY` | `sk-…` (https://platform.openai.com/api-keys) — **2026-12-02 추가** | 선택(ChatGPT 문서작성) |
 | `ANTHROPIC_API_KEY` | `sk-ant-…` | 선택 |
-| `GEMINI_MODEL` | 기본 `gemini-2.5-flash` | 선택 |
+| `GEMINI_MODEL` | 기본 `gemini-4-hydrogen` (2.5-flash 는 2026-12-01 종료) | 선택 |
+| `OPENAI_MODEL` | 기본 `gpt-6.2-sol` (상위 `gpt-6.2-astra`) | 선택 |
 | `ANTHROPIC_MODEL` | 기본 `claude-sonnet-5-5` | 선택 |
 | `GEMINI_IMAGE_MODEL` | 비우면 자동 탐색 · 예: `gemini-3.1-flash-image` | 선택 |
 | `AI_DAILY_LIMIT` | `admin=300,internal=150,default=40` | 선택 |

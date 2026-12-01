@@ -18,7 +18,10 @@
    AI 호출
      서버는 기존 Apps Script 프록시(AiProxy.gs)의 'ai_analyze' 하나만 씁니다(키는 서버에만).
      → 클라이언트가 AI 키를 갖지 않고, 접속코드 ACL·역할별 일일 한도·5초 중복 차단을 그대로 탑승.
-     → 실패(키 미등록·한도·네트워크)하면 프롬프트 복사 / Gemini·Claude 새 창 / 템플릿 골격으로 폴백.
+     → 🤖 **AI 모델 선택(2026-12-02)** — Gemini(기본) / ChatGPT(OpenAI) / Claude(Anthropic). 고른 값이
+       provider 로 실려 가고, ai_status 로 키 등록 여부를 확인해 버튼에 '키 없음·재배포 필요'를 표시합니다.
+       키가 없는 모델은 Gemini 로 조용히 대체하지 않고 사유와 함께 벌춤니다.
+     → 실패(키 미등록·한도·네트워크)하면 프롬프트 복사 / Gemini·ChatGPT·Claude 새 창 / 템플릿 골격으로 폴백.
 
    문체
      deliverables/NAI_KPMG_문서작성_스타일가이드.md 원칙을 시스템 프롬프트에 넣었습니다.
@@ -49,6 +52,16 @@
   var MAX_PROMPT = 15500;             /* 서버 ai_analyze 한도 16,000자 */
   var DOC_MAX_TOKENS = 8192;
   var TEMP = 0.35;
+
+  /* 🤖 문서작성 AI 모델 — 화면에서 고른 값이 서버(AiProxy.gs)의 provider 로 그대로 갑니다.
+     기본 Gemini. 모델명은 서버 스크립트 속성(GEMINI_MODEL · OPENAI_MODEL · ANTHROPIC_MODEL)이 있으면 그 값이 우선입니다.
+     여기 적힌 모델명은 '서버 속성이 없을 때의 기본값'을 화면에 보여 주기 위한 것입니다(2026-12-02 확인). */
+  var MODELS = [
+    { k: 'gemini', t: 'Gemini', by: 'Google', model: 'gemini-4-hydrogen', key: 'GEMINI_API_KEY' },
+    { k: 'openai', t: 'ChatGPT', by: 'OpenAI', model: 'gpt-6.2-sol', key: 'OPENAI_API_KEY' },
+    { k: 'anthropic', t: 'Claude', by: 'Anthropic', model: 'claude-sonnet-5-5', key: 'ANTHROPIC_API_KEY' }
+  ];
+  function modelOf(k) { for (var i = 0; i < MODELS.length; i++) if (MODELS[i].k === k) return MODELS[i]; return MODELS[0]; }
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -113,6 +126,7 @@
 
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var S = { roomId: '', host: null, rooms: {}, busy: false, stat: '', statKind: '', err: null, tick: null, abort: null,
+    aiSup: null, aiSupTried: false, aiSupAt: 0,   /* aiSup = 서버 ai_status 응답(키 등록 여부·모델명) */
     /* 🧪 시연·검증용 표시 — 초안이 '실제 고객 자료'가 아님을 화면에 보이게 합니다(2026-12-02). 기본 켜짐, 한 번에 끌 수 있습니다. */
     demo: true };
 
@@ -125,6 +139,7 @@
         openPaste: false,
         type: 'REPORT',
         persp: 'advisor',
+        provider: 'gemini',   /* 🤖 기본 Gemini — 화면에서 ChatGPT/Claude 로 바꿀 수 있습니다 */
         subject: '',
         prompt: '',
         len: 'standard',
@@ -712,6 +727,15 @@
     var prompt = buildPrompt(typeKey, tail ? { tail: tail } : null);
     var system = STYLE_SYS + '\n\n' + (TYPE_SYS[typeKey] || TYPE_SYS.FREE);
 
+    /* 구서버(v18)에는 ChatGPT 분기가 없습니다 — 고른 모델과 다른 모델로 조용히 생성되지 않게 미리 막습니다. */
+    if (s.provider === 'openai' && S.aiSup && S.aiSup.text && !Object.prototype.hasOwnProperty.call(S.aiSup.text, 'openai')) {
+      S.err = { code: 'server_old',
+        message: '지금 서버(AiProxy v18)에는 ChatGPT 모델 분기가 없습니다. Apps Script 를 재배포한 뒤 다시 시도하거나 AI 모델을 Gemini 로 바꿔 주세요.' };
+      S.stat = '생성 불가 — 서버 재배포 필요'; S.statKind = 'err';
+      paint();
+      return;
+    }
+
     S.busy = true; S.err = null; S.stat = 'AI 초안 작성 중… 0초'; S.statKind = 'busy';
     var t0 = Date.now();
     paint();
@@ -725,6 +749,7 @@
 
     apiPost({
       action: 'ai_analyze', prompt: prompt, system: system, mode: 'general',
+      provider: s.provider || 'gemini',
       maxTokens: DOC_MAX_TOKENS, temperature: TEMP
     }).then(function (j) {
       clearInterval(S.tick);
@@ -744,6 +769,7 @@
       s.result = {
         text: prev ? prev.replace(/\s+$/, '') + '\n\n' + text : text,
         type: typeKey, at: new Date().toISOString(), model: j.model || '',
+        provider: j.provider || s.provider || '',
         ms: j.ms || (Date.now() - t0), savedId: '', mode: mode || 'new',
         sources: selectedSources().length, files: (s.files || []).length,
         chars: (prev ? prev.length : 0) + text.length
@@ -1074,6 +1100,73 @@
     }).join('') + '</div>';
   }
 
+  /* ─────────────────────────── 🤖 AI 모델 선택 ─────────────────────────── */
+  /* 서버 ai_status 응답으로 고른 모델의 준비 상태를 표시합니다.
+     · sup.text.{gemini|openai|anthropic} = 키 등록 여부(boolean)
+     · 키 자체(openai)가 응답에 없으면 = ChatGPT 분기가 없는 구서버(v18 이전) → '재배포 필요' */
+  function modelState(k) {
+    var sup = S.aiSup;
+    if (!sup || !sup.text) return { tag: '', cls: '' };
+    if (Object.prototype.hasOwnProperty.call(sup.text, k)) {
+      return sup.text[k] ? { tag: '', cls: '' } : { tag: '키 없음', cls: ' off' };
+    }
+    return { tag: '재배포 필요', cls: ' need' };
+  }
+
+  function providerButtons() {
+    var s = st(S.roomId);
+    return '<div class="dsc-model"><h5>🤖 AI 모델 <small>— 쓸 모델을 고르십시오(기본 Gemini)</small></h5>' +
+      '<div class="dsc-seg">' + MODELS.map(function (m) {
+        var stt = modelState(m.k);
+        var cls = (s.provider === m.k ? 'on' : '') + (stt.cls || '');
+        return '<button type="button" data-dsc="provider" data-v="' + m.k + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' +
+          esc(m.t) + '<small>' + esc(m.by + (stt.tag ? ' · ' + stt.tag : '')) + '</small></button>';
+      }).join('') + '</div>' +
+      '<p class="dsc-note" id="dscModelNote">' + modelNoteHtml() + '</p></div>';
+  }
+
+  function modelNoteHtml() {
+    var s = st(S.roomId);
+    var m = modelOf(s.provider);
+    var sup = S.aiSup;
+    if (!sup) return '선택: <b>' + esc(m.t) + '</b> · 서버에 쓸 수 있는 모델을 확인하는 중…';
+    var stt = modelState(m.k);
+    if (stt.cls === ' need') {
+      return '선택: <b>' + esc(m.t) + '</b> — 지금 서버(AiProxy v18)에는 ChatGPT 분기가 없습니다. ' +
+        'Apps Script 재배포 후 동작하며, 그 전에는 Gemini로 생성하십시오.';
+    }
+    if (stt.cls === ' off') {
+      return '선택: <b>' + esc(m.t) + '</b> — 서버에 <code>' + esc(m.key) + '</code> 가 등록되지 않았습니다. ' +
+        '관리자가 스크립트 속성에 키를 넣고 재배포하면 켜지며, 지금은 Gemini로 생성하십시오.';
+    }
+    var used = (sup.model && sup.model[m.k]) || m.model;
+    return '선택: <b>' + esc(m.t) + '</b> · ' + esc(used) + ' — 서버 스크립트 속성 ' + esc(m.key) + ' 사용(키는 서버에만 있음).';
+  }
+
+  function refreshModelNote() {
+    var el = $('#dscModelNote');
+    if (el) el.innerHTML = modelNoteHtml();
+  }
+
+  /** 서버 AI 준비 상태(키 등록 여부) — 한 번만 묻고, 모델 선택 UI 에만 씁니다. */
+  function loadAiStatus(force) {
+    if (S.aiSup && S.aiSup.ok && !force) return;
+    if (!force && S.aiSupTried && (Date.now() - (S.aiSupAt || 0)) < 60000) return;
+    S.aiSupTried = true; S.aiSupAt = Date.now();
+    apiPost({ action: 'ai_status' }).then(function (j) {
+      if (j && j.ok) S.aiSup = j;
+      else S.aiSup = { ok: false, text: null };
+      refreshModelNote();
+      /* 사용자가 이미 입력 중이면 화면을 다시 그리지 않고 모델 안내만 갱신 */
+      var ae = document.activeElement;
+      var typing = ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT');
+      if (!typing && !S.busy) paint();
+    }).catch(function () {
+      S.aiSup = { ok: false, text: null };
+      refreshModelNote();
+    });
+  }
+
   function presetButtons() {
     var s = st(S.roomId);
     var list = PRESETS[s.type] || [];
@@ -1122,7 +1215,8 @@
     return '<div class="dsc-out-head">' +
       '<h4>' + t.icon + ' ' + esc(t.label) + ' 초안</h4>' +
       (S.demo ? '<span class="dsc-demo" title="시연·검증용 초안입니다 — 실제 고객 자료가 아닙니다">🧪 시연·검증용 · 실제 고객 자료 아님</span>' : '') +
-      '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' + esc(s.result.model || 'AI') +
+      '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' +
+      (s.result.provider ? esc(modelOf(s.result.provider).t) + ' · ' : '') + esc(s.result.model || 'AI') +
       ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
       '<span class="dsc-tools">' + tools + '</span></div>' + auditHtml + body;
   }
@@ -1132,7 +1226,8 @@
     var s = st(S.roomId);
     var code = S.err.code || '';
     var guide = {
-      no_api_key: '서버에 AI 키가 등록되지 않았습니다(관리자: Apps Script 스크립트 속성 GEMINI_API_KEY).',
+      no_api_key: '고른 모델의 키가 서버에 없습니다(관리자: Apps Script 스크립트 속성). Gemini로 바꾸면 바로 생성됩니다.',
+      server_old: 'Apps Script 재배포 후 ChatGPT 선택이 동작합니다. 지금은 Gemini로 생성해 주세요.',
       forbidden: '이 계정에는 AI 호출 권한이 없습니다.',
       quota_exceeded: '오늘 AI 호출 한도를 다 썼습니다. 내일 다시 시도하세요.',
       readonly: '',
@@ -1148,6 +1243,7 @@
         ? '<button type="button" class="dsc-btn" data-dsc="dl-md">MD로 내려받기</button><button type="button" class="dsc-btn" data-dsc="print">PDF·인쇄</button>'
         : '<button type="button" class="dsc-btn" data-dsc="copy-prompt">프롬프트 복사</button>' +
           '<button type="button" class="dsc-btn" data-dsc="ext-gemini">Gemini 새 창</button>' +
+          '<button type="button" class="dsc-btn" data-dsc="ext-chatgpt">ChatGPT 새 창</button>' +
           '<button type="button" class="dsc-btn" data-dsc="ext-claude">Claude 새 창</button>' +
           '<button type="button" class="dsc-btn" data-dsc="skeleton">자료로 골격 만들기</button>' +
           '<button type="button" class="dsc-btn" data-dsc="retry">다시 시도</button>') +
@@ -1203,8 +1299,9 @@
       '</div>' + budgetHtml() + '</section>';
 
     /* 2. 작업지시 */
-    h += '<section class="dsc-card"><h4><span class="dsc-n">2</span>작업지시<small>유형 · 관점 · 프롬프트</small></h4>' +
+    h += '<section class="dsc-card"><h4><span class="dsc-n">2</span>작업지시<small>유형 · 모델 · 관점 · 프롬프트</small></h4>' +
       typeButtons() +
+      providerButtons() +
       '<div class="dsc-row2">' +
       '<label class="dsc-field"><span>문서 관점</span><select data-dsc="persp">' +
       PERSP.map(function (p) { return '<option value="' + p.k + '"' + (s.persp === p.k ? ' selected' : '') + '>' + esc(p.t) + '</option>'; }).join('') +
@@ -1258,6 +1355,14 @@
       }
       if (act === 'paste-toggle') { s.openPaste = !s.openPaste; paint(); return; }
       if (act === 'type') { s.type = b.getAttribute('data-v'); S.err = null; paint(); return; }
+      if (act === 'provider') {
+        s.provider = b.getAttribute('data-v') || 'gemini';
+        S.err = null;
+        var m = modelOf(s.provider);
+        S.stat = 'AI 모델: ' + m.t + ' — 초안 생성 시 이 모델로 요청합니다.';
+        S.statKind = '';
+        paint(); return;
+      }
       if (act === 'preset') {
         var p = (PRESETS[s.type] || [])[Number(b.getAttribute('data-i'))];
         if (p) { s.prompt = p.p; paint(); }
@@ -1292,10 +1397,11 @@
         copyText(pr).then(function (ok) { toast(ok ? '프롬프트를 복사했습니다 — Gemini/ChatGPT에 붙여넣으세요.' : '복사가 차단되었습니다.', !ok); });
         return;
       }
-      if (act === 'ext-gemini' || act === 'ext-claude') {
+      if (act === 'ext-gemini' || act === 'ext-claude' || act === 'ext-chatgpt') {
         var pr2 = buildPrompt(st(S.roomId).type, null);
         copyText(pr2);
-        var url = act === 'ext-gemini' ? 'https://gemini.google.com/app' : 'https://claude.ai/new';
+        var url = act === 'ext-gemini' ? 'https://gemini.google.com/app'
+          : (act === 'ext-chatgpt' ? 'https://chatgpt.com/' : 'https://claude.ai/new');
         window.open(url, '_blank', 'noopener');
         return;
       }
@@ -1374,6 +1480,7 @@
     if (vr && vr.roomId) S.roomId = vr.roomId;
     if (!root()) return;
     paint();
+    loadAiStatus();
   }
 
   window.NAI_DOCSTUDIO = {
@@ -1388,6 +1495,8 @@
     _audit: auditNumbers,
     _auditNames: auditNames,
     _materials: packedMaterials,
-    _skeleton: skeleton
+    _skeleton: skeleton,
+    _status: function () { return S.aiSup; },
+    _reloadStatus: function () { return loadAiStatus(true); }
   };
 })();

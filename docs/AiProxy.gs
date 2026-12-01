@@ -24,7 +24,7 @@
  *                        키 값은 절대 내보내지 않고, 설정 여부(boolean)만 보냅니다.
  *
  *  ■ 응답 규격 (프런트가 그대로 분기)
- *    성공 텍스트 : { ok:true, provider:'gemini'|'anthropic', model:'…',
+ *    성공 텍스트 : { ok:true, provider:'gemini'|'openai'|'anthropic', model:'…',
  *                    text:'…', usage:{input,output}, ms:1234 }
  *    성공 이미지 : { ok:true, provider:'gemini', model:'…',
  *                    image:{ mime:'image/png', base64:'…', dataUrl:'data:image/png;base64,…' },
@@ -37,8 +37,10 @@
  *
  *  ■ 스크립트 속성(프로젝트 설정 → 스크립트 속성)
  *    GEMINI_API_KEY      (필수 · 텍스트+이미지)  Google AI Studio 키
+ *    OPENAI_API_KEY      (선택)                  ChatGPT 를 쓰고 싶을 때 (2026-12-02 추가)
  *    ANTHROPIC_API_KEY   (선택)                  Claude 를 쓰고 싶을 때
- *    GEMINI_MODEL        (선택) 기본 gemini-2.5-flash
+ *    GEMINI_MODEL        (선택) 기본 gemini-4-hydrogen  ← 2026-12-01 부로 gemini-2.5-flash 는 종료·자동대체
+ *    OPENAI_MODEL        (선택) 기본 gpt-6.2-sol         (상위: gpt-6.2-astra)
  *    ANTHROPIC_MODEL     (선택) 기본 claude-sonnet-5-5
  *    GEMINI_IMAGE_MODEL  (선택) 기본 자동탐색(아래 설명) — 예: gemini-3.1-flash-image
  *    AI_DAILY_LIMIT      (선택) 역할별 호출 한도 덮어쓰기 "admin=300,internal=150,default=40"
@@ -72,6 +74,16 @@ var AI_LIMITS = { text: { admin: 300, internal: 150, person: 60, external: 40, g
 /* AI 사용 허용 범위(ACL scope) — 이 중 하나라도 있으면 통과 */
 var AI_SCOPES = ['valuation', 'map'];
 
+/* ── 모델 기본값 — 한 곳에서 관리합니다(스크립트 속성이 있으면 그 값이 우선) ──
+   2026-12-02 확인: Google AI Studio 는 gemini-4-hydrogen 을 일반용 기본 모델로 안내,
+   gemini-2.5-flash 는 2026-12-01 종료되어 gemini-3.5-flash-lite 로 자동 라우팅됩니다.
+   OpenAI 는 gpt-6.2-sol(일반 업무용) / gpt-6.2-astra(최상위), Anthropic 은 claude-sonnet-5-5 가 현역. */
+var AI_MODELS = {
+  gemini:    'gemini-4-hydrogen',
+  openai:    'gpt-6.2-sol',
+  anthropic: 'claude-sonnet-5-5'
+};
+
 var AI_MAX_TEXT_PROMPT = 16000;
 var AI_MAX_IMAGE_PROMPT = 4000;
 var AI_MAX_IMAGE_B64 = 8000000;          /* 약 6MB 원본 — 매스 캡처 PNG */
@@ -88,21 +100,47 @@ function aiProp_(k, dflt) {
 
 function aiGeminiKey_() { return aiProp_('GEMINI_API_KEY'); }
 function aiAnthropicKey_() { return aiProp_('ANTHROPIC_API_KEY'); }
+function aiOpenAIKey_() { return aiProp_('OPENAI_API_KEY'); }
+
+/** 공급자 이름·키 속성명 — 오류 안내에만 씁니다(키 값은 절대 내보내지 않음) */
+function aiProviderLabel_(p) {
+  return p === 'openai' ? 'ChatGPT(OpenAI)' : (p === 'anthropic' ? 'Claude(Anthropic)' : 'Gemini(Google)');
+}
+function aiKeyProp_(p) {
+  return p === 'openai' ? 'OPENAI_API_KEY' : (p === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GEMINI_API_KEY');
+}
+function aiProviderKey_(p) {
+  return p === 'openai' ? aiOpenAIKey_() : (p === 'anthropic' ? aiAnthropicKey_() : aiGeminiKey_());
+}
+/** 프런트가 보내는 별칭(chatgpt·gpt·claude·google)을 정식 이름으로 */
+function aiNormProvider_(w) {
+  var s = String(w || 'auto').toLowerCase().trim();
+  if (s === 'openai' || s === 'chatgpt' || s === 'gpt' || s === 'chat-gpt') return 'openai';
+  if (s === 'anthropic' || s === 'claude') return 'anthropic';
+  if (s === 'gemini' || s === 'google') return 'gemini';
+  return 'auto';
+}
 
 /** 어떤 공급자를 쓸지 결정 — 요청값 → 설정된 키 순서 */
 function aiPickProvider_(want) {
-  var w = String(want || 'auto').toLowerCase();
-  if (w === 'gemini' && aiGeminiKey_()) return 'gemini';
-  if (w === 'anthropic' && aiAnthropicKey_()) return 'anthropic';
-  if (w === 'gemini' || w === 'anthropic') return '';      /* 지정했는데 키가 없음 */
+  var w = aiNormProvider_(want);
+  if (w !== 'auto') return aiProviderKey_(w) ? w : '';   /* 지정했는데 그 키가 없음 */
   if (aiGeminiKey_()) return 'gemini';
   if (aiAnthropicKey_()) return 'anthropic';
+  if (aiOpenAIKey_()) return 'openai';
   return '';
 }
 
-function aiNoKey_() {
+function aiNoKey_(provider) {
+  var p = aiNormProvider_(provider);
+  if (p === 'openai' || p === 'anthropic') {
+    return { ok: false, code: 'no_api_key',
+      message: aiProviderLabel_(p) + ' 모델은 이 서버에 키가 등록되지 않았습니다. (관리자: Apps Script 스크립트 속성 ' + aiKeyProp_(p) + ')' +
+        ' 다른 모델(Gemini)을 고르면 바로 생성됩니다.',
+      hint: 'Apps Script → 프로젝트 설정 → 스크립트 속성 → ' + aiKeyProp_(p) + ' 추가 → 배포 관리 → 새 버전' };
+  }
   return { ok: false, code: 'no_api_key',
-    message: '서버에 AI 키가 등록되어 있지 않습니다. 앱 관리자가 Apps Script 스크립트 속성에 GEMINI_API_KEY(또는 ANTHROPIC_API_KEY)를 넣고 새 버전으로 배포하면 켜집니다.',
+    message: 'Gemini 모델은 이 서버에 키가 등록되지 않았습니다. 앱 관리자가 Apps Script 스크립트 속성 GEMINI_API_KEY 를 넣고 새 버전으로 배포하면 켜집니다.',
     hint: 'Apps Script → 프로젝트 설정 → 스크립트 속성 → GEMINI_API_KEY 추가 → 배포 관리 → 새 버전' };
 }
 
@@ -242,17 +280,18 @@ function aiForbidden_() {
 function aiStatus_(who) {
   var ok = aiAllowed_(who);
   return { ok: true, type: 'ai_status', allowed: ok,
-    text: { gemini: !!aiGeminiKey_(), anthropic: !!aiAnthropicKey_() },
+    text: { gemini: !!aiGeminiKey_(), openai: !!aiOpenAIKey_(), anthropic: !!aiAnthropicKey_() },
     image: !!aiGeminiKey_(),
     provider: aiPickProvider_('auto'),
     limits: ok ? { text: aiLimitFor_('text', String(who.role || '')) ,
                   image: aiLimitFor_('image', String(who.role || '')) } : null,
-    model: { gemini: aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'),
-             anthropic: aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+    model: { gemini: aiProp_('GEMINI_MODEL', AI_MODELS.gemini),
+             openai: aiProp_('OPENAI_MODEL', AI_MODELS.openai),
+             anthropic: aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic),
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
     /* 💬 물건 Q&A(Comments.gs) 사용 가능 여부 — 프런트가 'type=ai_status' 만으로 판단합니다 */
     comment_qa: (typeof commentsGet_ === 'function'),
-    version: 'aiproxy-2026-11-30-v19c' };
+    version: 'aiproxy-2026-12-02-v21' };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -379,7 +418,7 @@ function aiCommentAnswer_(b, who) {
   if (prompt.length > AI_MAX_TEXT_PROMPT) prompt = prompt.slice(0, AI_MAX_TEXT_PROMPT);
 
   var provider = aiPickProvider_(b.provider);
-  if (!provider) return aiNoKey_();
+  if (!provider) return aiNoKey_(b.provider);
 
   var guard = aiCommentGuard_(who, String(b.asset_id || ''));
   if (guard) return guard;
@@ -387,9 +426,7 @@ function aiCommentAnswer_(b, who) {
   var t0 = new Date().getTime();
   var res;
   try {
-    res = (provider === 'gemini')
-      ? aiGeminiText_(prompt, aiCommentSystemPrompt_(), { maxTokens: 1400, temperature: 0.4 })
-      : aiAnthropicText_(prompt, aiCommentSystemPrompt_(), { maxTokens: 1400, temperature: 0.4 });
+    res = aiTextCall_(provider, prompt, aiCommentSystemPrompt_(), { maxTokens: 1400, temperature: 0.4 });
   } catch (err) {
     res = { ok: false, code: 'upstream_error', message: String((err && err.message) || err).slice(0, 400) };
   }
@@ -411,7 +448,7 @@ function aiAnalyze_(b, who) {
       message: '프롬프트가 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_TEXT_PROMPT + '자). 물건 스펙을 줄이거나 항목을 나눠 보내세요.' };
   }
   var provider = aiPickProvider_(b.provider);
-  if (!provider) return aiNoKey_();
+  if (!provider) return aiNoKey_(b.provider);
 
   var frozen = aiQuotaGuard_('text', who);
   if (frozen) return frozen;
@@ -420,9 +457,7 @@ function aiAnalyze_(b, who) {
   var t0 = new Date().getTime();
   var res;
   try {
-    res = (provider === 'gemini')
-      ? aiGeminiText_(prompt, sys, b)
-      : aiAnthropicText_(prompt, sys, b);
+    res = aiTextCall_(provider, prompt, sys, b);
   } catch (e) {
     res = { ok: false, code: 'upstream_error', message: String((e && e.message) || e).slice(0, 400) };
   }
@@ -430,8 +465,24 @@ function aiAnalyze_(b, who) {
   aiLog_(who, 'text', provider, res.model || '', prompt.length, !!res.ok, res.code || '', ms, prompt);
 
   if (!res.ok) { res.ms = ms; return res; }
-  return { ok: true, provider: provider, model: res.model, text: res.text,
+  return { ok: true, provider: provider, model: res.model, text: aiNormalizeText_(res.text),
     usage: res.usage || null, ms: ms };
+}
+
+/** 공급자별 텍스트 호출 디스패치 — 프롬프트·시스템 문장은 셋 다 같습니다 */
+function aiTextCall_(provider, prompt, system, b) {
+  if (provider === 'openai') return aiOpenAIText_(prompt, system, b || {});
+  if (provider === 'anthropic') return aiAnthropicText_(prompt, system, b || {});
+  return aiGeminiText_(prompt, system, b || {});
+}
+
+/** 출력 정규화 — 공급자마다 다른 코드펜스·줄바꿈을 문서 마크다운 한 형태로 맞춥니다.
+    (전체가 ```markdown … ``` 로 감싸인 경우만 벗깁니다. 본문 중간의 코드블록은 그대로 둡니다.) */
+function aiNormalizeText_(t) {
+  var s = String(t || '').replace(/\r\n/g, '\n').trim();
+  var m = s.match(/^```[a-zA-Z]*\s*\n([\s\S]*?)\n```$/);
+  if (m && m[1]) s = m[1].trim();
+  return s;
 }
 
 /** 한도·중복 호출 가드. 통과하면 null, 막히면 실패 객체 */
@@ -480,7 +531,7 @@ function aiSystemPrompt_(mode) {
 /* ── Gemini 텍스트 ── */
 function aiGeminiText_(prompt, system, b) {
   var key = aiGeminiKey_();
-  var model = String(b.model || aiProp_('GEMINI_MODEL', 'gemini-2.5-flash'));
+  var model = String(b.model || aiProp_('GEMINI_MODEL', AI_MODELS.gemini));
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   var payload = {
     systemInstruction: system ? { parts: [{ text: system }] } : undefined,
@@ -516,7 +567,7 @@ function aiGeminiText_(prompt, system, b) {
 /* ── Claude 텍스트 ── */
 function aiAnthropicText_(prompt, system, b) {
   var key = aiAnthropicKey_();
-  var model = String(b.model || aiProp_('ANTHROPIC_MODEL', 'claude-sonnet-5-5'));
+  var model = String(b.model || aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic));
   var payload = {
     model: model,
     max_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192),
@@ -538,6 +589,64 @@ function aiAnthropicText_(prompt, system, b) {
   if (!text) return { ok: false, code: 'upstream_error', model: model, message: 'AI가 빈 응답을 보냈습니다.' };
   var u = j.usage || {};
   return { ok: true, model: model, text: text, usage: { input: u.input_tokens || null, output: u.output_tokens || null } };
+}
+
+/* ── ChatGPT(OpenAI) 텍스트 — Chat Completions ──
+   · 추론형 모델(gpt-6.x)은 temperature 를 거부할 수 있어 보내지 않습니다(문서 톤은 시스템 프롬프트로 잡습니다).
+   · max_tokens 는 폐기되어 max_completion_tokens 를 씁니다.
+   · 키는 Authorization 헤더로만 보내고 URL·로그·응답에 남기지 않습니다. */
+function aiOpenAIText_(prompt, system, b) {
+  var key = aiOpenAIKey_();
+  if (!key) return aiNoKey_('openai');
+  var model = String(b.model || aiProp_('OPENAI_MODEL', AI_MODELS.openai));
+  var messages = [];
+  if (system) messages.push({ role: 'system', content: system });
+  messages.push({ role: 'user', content: prompt });
+  var payload = {
+    model: model,
+    messages: messages,
+    max_completion_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192)
+  };
+  var r = aiFetch_('https://api.openai.com/v1/chat/completions', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'Authorization': 'Bearer ' + key },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  }, 'openai', model);
+  if (!r.ok) {
+    /* 모델이 max_completion_tokens 를 모르는 경우(구형 모델)에만 max_tokens 로 1회 재시도 */
+    if (r.code === 'bad_request' && /max_completion_tokens|unknown parameter|unsupported parameter/i.test(String(r.message || ''))) {
+      payload.max_completion_tokens = undefined;
+      payload.max_tokens = aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192);
+      r = aiFetch_('https://api.openai.com/v1/chat/completions', {
+        method: 'post', contentType: 'application/json',
+        headers: { 'Authorization': 'Bearer ' + key },
+        payload: JSON.stringify(payload), muteHttpExceptions: true
+      }, 'openai', model);
+      if (!r.ok) return r;
+    } else {
+      return r;
+    }
+  }
+
+  var j = r.json;
+  var ch = (j.choices && j.choices[0]) || null;
+  var msg = (ch && ch.message) || {};
+  var text = '';
+  if (typeof msg.content === 'string') text = msg.content;
+  else if (msg.content && msg.content.length) {
+    text = msg.content.map(function (p) { return (typeof p === 'string') ? p : ((p && p.text) || ''); }).join('');
+  }
+  text = String(text || '').trim();
+  if (!text) {
+    var fr = (ch && ch.finish_reason) || '';
+    return { ok: false, code: 'upstream_error', model: j.model || model,
+      message: 'AI가 빈 응답을 보냈습니다' + (fr ? ' (finish_reason: ' + fr + ')' : '') + '. 프롬프트를 조금 줄여 다시 시도하세요.' };
+  }
+  var u = j.usage || {};
+  return { ok: true, model: j.model || model, text: text,
+    usage: { input: u.prompt_tokens || null, output: u.completion_tokens || null } };
 }
 
 function aiClamp_(v, dflt, lo, hi) {
@@ -570,26 +679,32 @@ function aiFetch_(url, opt, provider, model) {
   } catch (e3) { detail = ''; }
   if (!detail) detail = body.slice(0, 300);
 
-  if (code === 400 && /API key not valid|API_KEY_INVALID|invalid api key/i.test(body)) {
+  if (code === 400 && /API key not valid|API_KEY_INVALID|invalid api key|invalid_api_key|Incorrect API key/i.test(body)) {
     return { ok: false, code: 'no_api_key', model: model,
-      message: 'API 키가 유효하지 않습니다. 스크립트 속성의 키를 다시 확인하세요.',
-      hint: 'Google AI Studio 에서 키를 재발급 → 스크립트 속성 GEMINI_API_KEY 교체 → 새 버전 배포' };
+      message: aiProviderLabel_(provider) + ' 키가 유효하지 않습니다. 스크립트 속성의 키를 다시 확인하세요.',
+      hint: '키 재발급 → 스크립트 속성 ' + aiKeyProp_(provider) + ' 교체 → 새 버전 배포' };
   }
   if (code === 401 || code === 403) {
     return { ok: false, code: 'no_api_key', model: model,
-      message: 'AI 키가 거부되었습니다(권한·결제 상태 확인 필요).' + (detail ? ' — ' + detail : '') };
+      message: aiProviderLabel_(provider) + ' 키가 거부되었습니다(권한·결제 상태 확인 필요).' + (detail ? ' — ' + detail : '') };
   }
   if (code === 404) {
     return { ok: false, code: 'model_not_found', model: model,
-      message: '모델을 찾을 수 없습니다(' + provider + '/' + model + ').' + (detail ? ' — ' + detail : ''),
-      hint: provider === 'gemini' ? 'GEMINI_MODEL / GEMINI_IMAGE_MODEL 속성에 현재 제공되는 모델명을 넣으세요.' : 'ANTHROPIC_MODEL 속성의 모델명을 확인하세요.' };
+      message: '모델을 찾을 수 없습니다(' + aiProviderLabel_(provider) + '/' + model + ').' + (detail ? ' — ' + detail : ''),
+      hint: provider === 'openai' ? 'OPENAI_MODEL 속성의 모델명을 확인하세요(2026-12 기준 기본 gpt-6.2-sol).'
+        : (provider === 'anthropic' ? 'ANTHROPIC_MODEL 속성의 모델명을 확인하세요(2026-12 기준 기본 claude-sonnet-5-5).'
+        : 'GEMINI_MODEL / GEMINI_IMAGE_MODEL 속성에 현재 제공되는 모델명을 넣으세요(2026-12 기준 기본 gemini-4-hydrogen).') };
   }
   if (code === 429) {
     return { ok: false, code: 'quota_exceeded', model: model,
-      message: 'AI 공급자 쪽 한도(분당/일일)에 걸렸습니다. 잠시 후 다시 시도하세요.' + (detail ? ' — ' + detail : '') };
+      message: aiProviderLabel_(provider) + ' 쪽 한도(분당/일일)에 걸렸습니다. 잠시 후 다시 시도하세요.' + (detail ? ' — ' + detail : '') };
   }
-  return { ok: false, code: 'upstream_error', model: model,
-    message: 'AI 서버 오류(HTTP ' + code + ').' + (detail ? ' — ' + detail : '') };
+  if (code === 400 && /context_length|maximum context|too many tokens/i.test(body)) {
+    return { ok: false, code: 'bad_request', model: model,
+      message: '프롬프트가 이 모델의 컨텍스트 한도를 넘었습니다. 자료를 줄이거나 문서를 나눠 생성하세요.' + (detail ? ' — ' + detail : '') };
+  }
+  return { ok: false, code: code === 400 ? 'bad_request' : 'upstream_error', model: model,
+    message: aiProviderLabel_(provider) + ' 오류(HTTP ' + code + ').' + (detail ? ' — ' + detail : '') };
 }
 
 /* ───────────────────────────── 이미지 생성 (조감도·투시도) ───────────────────────────── */
@@ -763,7 +878,11 @@ function aiImagen_(key, model, prompt, ratio) {
 function aiSelfTest(kind) {
   var out = [];
   out.push('GEMINI_API_KEY: ' + (aiGeminiKey_() ? '설정됨(' + aiGeminiKey_().slice(0, 4) + '…)' : '없음'));
+  out.push('OPENAI_API_KEY: ' + (aiOpenAIKey_() ? '설정됨(' + aiOpenAIKey_().slice(0, 4) + '…)' : '없음'));
   out.push('ANTHROPIC_API_KEY: ' + (aiAnthropicKey_() ? '설정됨(' + aiAnthropicKey_().slice(0, 4) + '…)' : '없음'));
+  out.push('모델: gemini=' + aiProp_('GEMINI_MODEL', AI_MODELS.gemini) +
+    ' · openai=' + aiProp_('OPENAI_MODEL', AI_MODELS.openai) +
+    ' · anthropic=' + aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic));
   if (kind === 'image') {
     var models = aiImageCandidates_(aiGeminiKey_());
     out.push('이미지 후보 모델: ' + models.slice(0, 5).join(', '));
@@ -774,13 +893,13 @@ function aiSelfTest(kind) {
       out.push('생성 테스트: ' + (r.ok ? ('성공 · ' + r.mime + ' · ' + Math.round((r.base64 || '').length / 1365) + 'KB') : ('실패 · ' + r.code + ' · ' + r.message)));
     }
   } else {
-    var models2 = ['gemini', 'anthropic'].filter(function (p) { return p === 'gemini' ? aiGeminiKey_() : aiAnthropicKey_(); });
+    var models2 = ['gemini', 'openai', 'anthropic'].filter(function (p) { return !!aiProviderKey_(p); });
     if (!models2.length) out.push('텍스트 호출 테스트: 키 없음 — 건너뜀');
     else {
-      var res = models2[0] === 'gemini'
-        ? aiGeminiText_('한 문장으로 "연결 확인"이라고만 답하세요.', '', {})
-        : aiAnthropicText_('한 문장으로 "연결 확인"이라고만 답하세요.', '', {});
-      out.push('텍스트 호출 테스트(' + models2[0] + '): ' + (res.ok ? ('성공 · ' + res.text.slice(0, 80)) : ('실패 · ' + res.code + ' · ' + res.message)));
+      models2.forEach(function (p) {
+        var res = aiTextCall_(p, '한 문장으로 "연결 확인"이라고만 답하세요.', '', {});
+        out.push('텍스트 호출 테스트(' + p + '): ' + (res.ok ? ('성공 · ' + String(res.text || '').slice(0, 80)) : ('실패 · ' + res.code + ' · ' + res.message)));
+      });
     }
   }
   var s = out.join('\n');

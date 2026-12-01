@@ -109,13 +109,13 @@
     var owner = ownerLabel(row);
     var own = owner ? '<span class="hub-sub">담당 ' + esc(owner) + '</span>' : '';
     if (requesterMasked(row)) {
-      return '<span class="hub-blind nowrap" title="TR 요청자·연락처는 관리자와 이 TR 을 등록한 본인만 볼 수 있습니다">🔒 비공개</span>' + own;
+      return '<span class="hub-blind nowrap" title="TR 요청자·연락처는 이 TR 을 등록한 본인과 관리자만 볼 수 있습니다">연락처는 담당자에게 문의</span>' + own;
     }
     var who = [personOf(row), (row && row.title) || ''].filter(Boolean).join(' ');
     return esc(who || '-') + own;
   }
   function phoneCell(row) {
-    if (requesterMasked(row)) return '<span class="hub-blind">🔒 비공개</span>';
+    if (requesterMasked(row)) return '<span class="hub-blind">연락처는 담당자에게 문의</span>';
     var p = String((row && row.phone) || '');
     if (!p) return '';
     if (p === '비공개') return '<span class="hub-blind">비공개</span>';

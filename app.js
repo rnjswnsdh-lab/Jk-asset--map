@@ -3332,6 +3332,13 @@
     if (btnPv) btnPv.addEventListener('click', function () { setPreviewPublic(!state.previewPublic); });
     var pvExit = $('#previewBarExit');
     if (pvExit) pvExit.addEventListener('click', function () { setPreviewPublic(false); });
+    /* 🔐 개인정보 처리방침 (문구 초안 · 2026-12-02) */
+    var pvOpen = $('#btnPrivacy');
+    if (pvOpen) pvOpen.addEventListener('click', function () { var m = $('#privacyModal'); if (m) m.classList.remove('hidden'); });
+    var pvModal = $('#privacyModal');
+    if (pvModal) pvModal.addEventListener('click', function (e) {
+      if (e.target === pvModal || (e.target.closest && e.target.closest('[data-privacy-close]'))) pvModal.classList.add('hidden');
+    });
 
     $('#btnAdd').addEventListener('click', function () {
       if (!canEdit()) { toast('읽기 전용 모드입니다. 물건을 추가할 수 없습니다.', true); return; }

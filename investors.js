@@ -314,6 +314,22 @@
   }
   function canDelete() { return state.role === 'admin'; }
   function isExternal() { return state.role === 'external'; }
+  function isAdminUser() { return state.role === 'admin'; }
+  /** 개인 이메일 마스킹 — 담당자에게 문의하도록 (2026-12-02 개인정보 최소 노출). 관리자는 원본. */
+  function maskEmail(v) {
+    var s0 = String(v || '').trim();
+    if (!s0 || isAdminUser()) return s0;
+    return s0.split(/[,;]/).map(function (one) {
+      var e = one.trim();
+      var at = e.indexOf('@');
+      if (at < 1) return e ? '•••' : '';
+      var local = e.slice(0, at), dom = e.slice(at);
+      var keep = local.slice(0, Math.min(2, Math.max(0, local.length - 1)));
+      return keep + '•••' + dom;
+    }).filter(Boolean).join(', ');
+  }
+  /** 전화·연락처 자리 표기 — 가려진 칸은 '제한' 배지 대신 안내 문구로 */
+  var CONTACT_HINT = '연락처는 담당자에게 문의';
   function roleName_() {
     return state.role === 'admin' ? '관리자'
       : state.role === 'logi' ? '물류TF'
@@ -873,10 +889,10 @@
     if (isExternal() || (r && r.contact_private)) {
       return { contact: '비공개', title: '', email: '', phone: '비공개' };
     }
-    if (state.role === 'internal' || state.role === 'logi' || !phone || phone === '비공개') phone = '비공개';
+    if (state.role === 'internal' || state.role === 'logi' || !phone || phone === '비공개') phone = CONTACT_HINT;
     return {
       contact: (r && r.contact) || '', title: (r && r.title) || '',
-      email: (r && r.email) || '', phone: phone
+      email: maskEmail(r && r.email), phone: phone
     };
   }
 
@@ -1008,8 +1024,11 @@
     var phoneMasked = !phone || phone === '비공개';
     return '<div class="pr-contact">' +
       (r.contact ? '<span class="pc-name">👤 ' + esc(r.contact) + (r.title ? ' <span class="pc-title">' + esc(r.title) + '</span>' : '') + '</span>' : '') +
-      (r.email ? '<a class="pc-mail" href="mailto:' + esc(r.email.split(',')[0].trim()) + '">✉️ ' + esc(r.email) + '</a>' : '<span class="pc-none">이메일 없음</span>') +
-      (phoneMasked ? '<span class="pc-none">☎ 비공개</span>'
+      (r.email ? (isAdminUser()
+          ? '<a class="pc-mail" href="mailto:' + esc(r.email.split(',')[0].trim()) + '">✉️ ' + esc(r.email) + '</a>'
+          : '<span class="pc-mail pc-masked-mail" title="개인 이메일은 담당자에게 문의해 주세요">✉️ ' + esc(maskEmail(r.email)) + '</span>')
+        : '<span class="pc-none">이메일 없음</span>') +
+      (phoneMasked ? '<span class="pc-none">☎ ' + esc(CONTACT_HINT) + '</span>'
         : '<a class="pc-tel" href="tel:' + esc(phone.replace(/[^0-9+]/g, '')) + '">☎ ' + esc(phone) + '</a>') +
       '</div>';
   }
@@ -1075,9 +1094,11 @@
       body = (r.contact
           ? '<span class="pc-name">👤 ' + esc(r.contact) + (r.title ? ' <span class="pc-title">' + esc(r.title) + '</span>' : '') + '</span>'
           : '<span class="pc-none">👤 담당자 미기재</span>') +
-        (r.email ? '<a class="pc-mail" href="mailto:' + esc(String(r.email).split(',')[0].trim()) + '">✉️ ' + esc(r.email) + '</a>'
+        (r.email ? (isAdminUser()
+            ? '<a class="pc-mail" href="mailto:' + esc(String(r.email).split(',')[0].trim()) + '">✉️ ' + esc(r.email) + '</a>'
+            : '<span class="pc-mail pc-masked-mail" title="개인 이메일은 담당자에게 문의해 주세요">✉️ ' + esc(maskEmail(r.email)) + '</span>')
           : '<span class="pc-none">이메일 없음</span>') +
-        ((!phone || phone === '비공개') ? '<span class="pc-none">☎ 비공개</span>'
+        ((!phone || phone === '비공개') ? '<span class="pc-none">☎ ' + esc(CONTACT_HINT) + '</span>'
           : '<a class="pc-tel" href="tel:' + esc(phone.replace(/[^0-9+]/g, '')) + '">☎ ' + esc(phone) + '</a>');
     }
     return '<div class="pr-crow' + (on ? ' is-sel' : '') + '" data-id="' + esc(r.id) + '">' +

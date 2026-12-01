@@ -67,6 +67,16 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   /* ───────────────────────────── 공통 유틸 ───────────────────────────── */
+  /** 화면에 그대로 보이지 않게 — 개인 계정 아이디가 화면·화면공유에 노출되지 않도록 (2026-12-02) */
+  function maskMail(addr) {
+    var a = String(addr || '');
+    var at = a.indexOf('@');
+    if (at < 1) return a;
+    var local = a.slice(0, at), domain = a.slice(at);
+    var keep = local.slice(0, 2);
+    return keep + '•'.repeat(Math.max(3, local.length - keep.length)) + domain;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1282,7 +1292,7 @@
     h += '<div class="dsc-head"><h3>✍️ 문서작성 — 자료 → 작업지시 → 제안서·검토보고서·IM 초안</h3>' +
       '<p>' + esc(room ? (room.asset_name || room.name) : '딜룸') + ' 룸의 자료와 업로드 파일을 근거로, AI가 실무 문체(헤드라인 1문장 → 근거 불릿 → 결론)의 초안을 이 창에서 바로 만듭니다. 결과물은 VDR 룸 산출물로 저장하거나 MD·HTML·Word·PDF로 내려받습니다.</p>' +
       '<div class="dsc-mail"><span class="dsc-mail-ico">📧</span><b>연동 메일</b>' +
-      '<code id="dscMail">' + esc(MAIL_ADDR) + '</code>' +
+      '<code id="dscMail" title="복사 버튼으로 실제 주소를 가져갈 수 있습니다">' + esc(maskMail(MAIL_ADDR)) + '</code>' +
       '<button type="button" class="dsc-btn sm" data-dsc="copy-mail">복사</button>' +
       '<span class="dsc-mail-how">이 주소로 <em>참고자료를 첨부</em>하고 본문에 <em>작업지시(프롬프트)</em>를 보내면, 접수 감시 작업이 자료를 읽어 초안을 만들어 <em>회신</em>하고 <em>VDR 룸 산출물</em>에 등록합니다. (제목 예: <code>[제안서] OO빌딩 매각</code>)</span></div></div>';
 

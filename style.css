@@ -880,6 +880,17 @@ button { font-family: inherit; }
 
 /* 관리자 편집 모달 */
 #poolModal .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(9, 22, 38, .45); }
+.sf-link {
+  margin-left: auto; flex: 0 0 auto; border: 0; background: transparent; cursor: pointer;
+  font-family: inherit; font-size: 11.4px; font-weight: 700; color: #ffe3a3;
+  text-decoration: underline; text-underline-offset: 2px; padding: 0 2px;
+}
+/* 🔐 개인정보 처리방침 (초안) — 2026-12-02 */
+.pv-draft { font-size: 10.5px; font-weight: 800; color: #7a4b00; background: #fff7e6; border: 1px solid #f3d9a2; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+.pv-body h4 { margin: 14px 0 4px; font-size: 12.4px; color: var(--navy, #0b2a4a); }
+.pv-body p { margin: 0; }
+.pv-note { background: #fff7e6; border: 1px solid #f3d9a2; color: #7a4b00; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+.pv-contact { color: var(--muted); }
 .modal-card {
   position: fixed;
   z-index: 101;

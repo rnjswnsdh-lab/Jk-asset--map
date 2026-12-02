@@ -1401,7 +1401,14 @@
     copyText(body).then(function (copied) {
       var head = body.split('\n').slice(0, 22).join('\n');
       var url = 'mailto:' + MAIL_TO + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(head + '\n…(전체 지시는 붙여넣기)');
-      try { window.location.href = url; } catch (e) { /* noop */ }
+      /* 메일 앱이 없는 환경(웹 전용 브라우저)에서도 화면이 다른 페이지로 넘어가지 않게 앵커로 엽니다. */
+      try {
+        var a = document.createElement('a');
+        a.href = url; a.rel = 'noopener';
+        a.style.cssText = 'position:fixed;left:-9999px;top:0';
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 800);
+      } catch (e) { /* noop */ }
       toast((copied ? '메일 본문 전체를 복사했습니다. ' : '') +
         '메일 앱이 열리면 붙여넣고 참고자료를 첨부해 보내십시오 — 회신으로 초안·PPTX가 옵니다.', !copied);
     });

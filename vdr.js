@@ -46,6 +46,9 @@
     { k: 'CAPEX', label: 'CAPEX (투자비)', icon: '🏗️', cols: ['항목', '금액(억)', '시기', '비고'], hint: '한 줄에 "항목 | 금액 | 시기 | 비고" 형식입니다.' }
   ];
   var STAGES = ['자료 배포', 'LOI 접수', '실사', '최종 입찰', '우선협상', '종결'];
+  /* 🗑 삭제 표시 — 서버(Hub.gs)에 vdr_room_delete 가 배포되기 전에도 목록에서 빼기 위한 값.
+     vdr_room_save 로 stage 를 이 값으로 덮으면 loadRooms 가 그 방을 목록에서 제외합니다. */
+  var ROOM_DELETED = '__DELETED__';
   var FUNDING = ['확약(Commitment)', '조건부(Conditional)', '미확보'];
   var CA_SCOPES = [
     '블라인드 자산소개서(Teaser)',
@@ -153,7 +156,14 @@
       if (!m) return;
       BLIND_FIELDS.forEach(function (k) { if ((r[k] === undefined || r[k] === '') && m[k] !== undefined) r[k] = m[k]; });
     });
-    return rooms;
+    /* 삭제 표시된 딜룸은 어느 역할에서도 목록에 올리지 않습니다(서버 시트에는 보존). */
+    return (rooms || []).filter(function (r) { return !isRoomDeleted(r); });
+  }
+
+  function isRoomDeleted(r) {
+    if (!r) return false;
+    return String(r.stage || '').toUpperCase() === ROOM_DELETED ||
+      ['DELETED', '삭제'].indexOf(String(r.status || '').trim()) >= 0;
   }
 
   function apiGet(qs) {
@@ -362,6 +372,7 @@
         S.rooms = applyRoomMeta(j.items);
         S.mode = 'server';
         S.loaded = true; S.loading = false;
+        if (S.roomId && !roomById(S.roomId)) S.roomId = S.rooms[0] ? S.rooms[0].id : '';
         return S.rooms;
       }
       throw new Error('no_api');
@@ -370,6 +381,7 @@
       S.rooms = applyRoomMeta(db.rooms);
       S.mode = 'local';
       S.loaded = true; S.loading = false;
+      if (S.roomId && !roomById(S.roomId)) S.roomId = S.rooms[0] ? S.rooms[0].id : '';
       return S.rooms;
     });
   }
@@ -1025,6 +1037,7 @@
         '<span><b>' + esc(room.bid_deadline || '-') + '</b>입찰 마감</span>' +
         '<span><b>' + (ok ? bidsOf(room.id).length + '건' : '—') + '</b>접수</span></div></div>';
       if (isAdmin() && operatorView()) h += '<div class="jkv-room-tools"><button type="button" class="mini-btn" data-vdr="room-edit">✏️ 딜룸·블라인드 정보</button>' +
+        '<button type="button" class="mini-btn danger" data-vdr="room-delete" title="목록에서 삭제합니다 — 자료·LOI 기록은 시트에 보존됩니다">🗑️ 딜룸 삭제</button>' +
         '<span>섹터·규모·임대율·권역 등 블라인드 표기 항목을 채우면 Pre-CA 화면이 완성됩니다.</span></div>';
       if (ok && room.description) h += '<p class="vdr-desc">' + esc(room.description) + '</p>';
       h += '<div class="vdr-tabs" role="tablist">' +
@@ -1106,7 +1119,15 @@
       '</div><div class="tr-actions"><button type="button" class="btn btn-ghost" data-vdr="close">취소</button>' +
       '<button type="button" class="btn btn-primary" data-vdr="room-save">저장</button></div>';
     var m = modalShell(room ? '✏️ 딜룸 수정' : '＋ 새 딜룸', body, true);
-    m.querySelector('[data-vdr="room-save"]').addEventListener('click', function () {
+    var saveBtn = m.querySelector('[data-vdr="room-save"]');
+    var releaseSave = function () {
+      if (!saveBtn) return;
+      saveBtn.disabled = false;
+      saveBtn.textContent = '저장';
+    };
+    saveBtn.addEventListener('click', function () {
+      /* 더블 클릭·연타로 딜룸이 2개 만들어지지 않게 저장 중에는 버튼을 잠깁니다. */
+      if (saveBtn.disabled) return;
       var v = function (k) { var el = m.querySelector('[name="' + k + '"]'); return el ? el.value.trim() : ''; };
       var nm = v('name');
       if (!nm) { toast('딜룸 이름을 입력하세요.', true); return; }
@@ -1124,8 +1145,10 @@
         updated_at: new Date().toISOString()
       };
       saveRoomMeta(obj);
+      saveBtn.disabled = true;
+      saveBtn.textContent = '저장 중…';
       persistRoom(obj).then(function (j) {
-        if (!j || !j.ok) { toast('저장 실패: ' + ((j && j.error) || ''), true); return; }
+        if (!j || !j.ok) { releaseSave(); toast('저장 실패: ' + ((j && j.error) || ''), true); return; }
         S.roomId = obj.id;
         S.loaded = true;
         mergeRoomLocal(obj);
@@ -1133,7 +1156,59 @@
         setTimeout(function () {
           loadRooms(true).then(function () { mergeRoomLocal(obj); return loadRoomData(obj.id, true); }).then(function () { render(); });
         }, 1600);
-      }).catch(function () { toast('저장 실패(네트워크)', true); });
+      }).catch(function () { releaseSave(); toast('저장 실패(네트워크)', true); });
+    });
+  }
+
+  /* ─────────────────────────── 🗑 딜룸 삭제 (관리자) ───────────────────────────
+     · 서버에 vdr_room_delete 가 배포돼 있으면 그 액션으로 삭제 표시합니다.
+     · 아직 없으면(unknown_action) vdr_room_save 로 stage='__DELETED__' · status='삭제' 를 저장하는
+       폴백으로 즉시 목록에서 뺍니다. 시트 행·자료·LOI 기록은 보존되므로 되돌리기도 쉽습니다. */
+  function deleteRoom(room) {
+    if (!room || !room.id) return;
+    if (!isAdmin()) { toast('딜룸 삭제는 관리자만 할 수 있습니다.', true); return; }
+    var nm = room.name || room.asset_name || room.id;
+    if (!window.confirm('딜룸 "' + nm + '"을(를) 목록에서 삭제할까요?\n\n· VDR 자료·LOI 접수 기록은 시트에 그대로 보존됩니다.\n· 목록에서만 사라지며, 필요하면 서버 시트 vdr_rooms 의 stage/status 를 되돌리면 복구됩니다.')) return;
+    toast('딜룸을 삭제하는 중…');
+
+    function markDeleted() {
+      var tomb = {};
+      Object.keys(room).forEach(function (k) { tomb[k] = room[k]; });
+      tomb.stage = ROOM_DELETED;
+      tomb.status = '삭제';
+      tomb.updated_at = nowISO();
+      return persistRoom(tomb).then(function (j) {
+        return (j && j.ok) ? { ok: true, how: 'mark' } : { ok: false, error: (j && (j.error || j.message)) || '' };
+      }).catch(function () { return { ok: false, error: 'network' }; });
+    }
+
+    function dropLocal() {
+      S.rooms = S.rooms.filter(function (x) { return x.id !== room.id; });
+      delete S.docsByRoom[room.id];
+      delete S.bidsByRoom[room.id];
+      delete S.casByRoom[room.id];
+      delete S.reqsByRoom[room.id];
+      var all = roomMetaAll();
+      if (all[room.id]) { delete all[room.id]; try { localStorage.setItem(ROOMMETA_KEY, JSON.stringify(all)); } catch (e) { /* noop */ } }
+      if (S.roomId === room.id) S.roomId = S.rooms[0] ? S.rooms[0].id : '';
+      S.loaded = true;
+    }
+
+    return apiPost({ action: 'vdr_room_delete', id: room.id }).then(function (j) {
+      if (j && j.ok) return { ok: true, how: 'server' };
+      return markDeleted();
+    }).catch(function () {
+      return markDeleted();
+    }).then(function (res) {
+      if (!res || !res.ok) {
+        toast('딜룸을 삭제하지 못했습니다' + (res && res.error ? ' (' + res.error + ')' : '') + '.', true);
+        return;
+      }
+      dropLocal();
+      render();
+      toast(res.how === 'server' ? '딜룸을 삭제했습니다.' : '딜룸을 삭제했습니다 — 서버 표시(stage __DELETED__)로 목록에서 뺐습니다.');
+      /* 서버 목록과 다시 맞춥니다(다른 기기·다른 관리자 화면에도 같은 필터가 적용됩니다). */
+      setTimeout(function () { loadRooms(true).then(function () { render(); }); }, 1200);
     });
   }
 
@@ -1448,6 +1523,7 @@
       var act = b.getAttribute('data-vdr');
       if (act === 'room-new') openRoomEditor(null);
       else if (act === 'room-edit') openRoomEditor(selectedRoom());
+      else if (act === 'room-delete') deleteRoom(selectedRoom());
       else if (act === 'reload') { S.loaded = false; loadRooms(true).then(function () { return loadRoomData(S.roomId, true); }).then(render); }
       else if (act === 'bid-new' || act === 'loi-new') openLoiForm();
       else if (act === 'bid-seed') seedBids();

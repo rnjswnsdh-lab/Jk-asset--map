@@ -48,9 +48,14 @@
   var MAIL_ADDR = 'rnjswnsdh+dealbridge@gmail.com';
 
   var OUT_KIND = 'DOC:';              /* vdr_docs kind 접두어 */
-  var MAX_MATERIAL = 12000;           /* 자료에 쓸 글자 예산 */
-  var MAX_PROMPT = 15500;             /* 서버 ai_analyze 한도 16,000자 */
-  var DOC_MAX_TOKENS = 8192;
+  /* 분량 상한 — 서버 AiProxy v22(프롬프트 40,000자 · 출력 16,384토큰)에 맞춘 값.
+     서버가 v21 이하(ai_status.limits_io 없음)면 아래 OLD_* 로 자동 축소합니다. */
+  var MAX_MATERIAL = 30000;           /* 자료에 쓸 글자 예산 */
+  var MAX_PROMPT = 39000;             /* 서버 ai_analyze 한도 40,000자 − 안내문 여유 1,000자 */
+  var DOC_MAX_TOKENS = 16384;
+  var OLD_MAX_MATERIAL = 12000;       /* 구서버(v21) 자료 예산 */
+  var OLD_MAX_PROMPT = 15500;         /* 구서버(v21) ai_analyze 한도 16,000자 */
+  var OLD_MAX_TOKENS = 8192;          /* 구서버(v21) 출력 상한 */
   var TEMP = 0.35;
 
   /* 🤖 문서작성 AI 모델 — 화면에서 고른 값이 서버(AiProxy.gs)의 provider 로 그대로 갑니다.
@@ -137,6 +142,7 @@
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var S = { roomId: '', host: null, rooms: {}, busy: false, stat: '', statKind: '', err: null, tick: null, abort: null,
     aiSup: null, aiSupTried: false, aiSupAt: 0,   /* aiSup = 서버 ai_status 응답(키 등록 여부·모델명) */
+    limitsOld: false,                             /* 서버가 프롬프트 길이로 거부했을 때 → 구서버 한도로 재시도 */
     /* 🧪 시연·검증용 표시 — 초안이 '실제 고객 자료'가 아님을 화면에 보이게 합니다(2026-12-02). 기본 켜짐, 한 번에 끌 수 있습니다. */
     demo: true };
 
@@ -659,6 +665,27 @@
     });
   }
 
+  /* 서버 한도 정합 — ai_status.limits_io 를 기준으로 화면의 분량 한도를 정합니다.
+     · v22  : limits_io {prompt:40000, output:16384} → 프롬프트 39,000자 · 자료 30,000자 · 출력 16,384
+     · v21↓ : limits_io 없음 → 15,500자 · 12,000자 · 8,192토큰(서버가 400 으로 거부하지 않는 값)
+     · 아직 ai_status 를 못 받았으면 v22 값으로 먼저 보내고, 서버가 프롬프트 길이로 거부하면
+       runGenerate 가 limitsOld 를 세우고 한 번만 줄여 재시도합니다. */
+  function lim() {
+    var sup = S.aiSup;
+    if (S.limitsOld || (sup && sup.ok && !sup.limits_io)) {
+      return { prompt: OLD_MAX_PROMPT, material: OLD_MAX_MATERIAL, tokens: OLD_MAX_TOKENS, old: true };
+    }
+    var io = (sup && sup.limits_io) || null;
+    var sp = io && Number(io.prompt) > 2000 ? Number(io.prompt) : MAX_PROMPT + 1000;
+    var so = io && Number(io.output) > 0 ? Number(io.output) : DOC_MAX_TOKENS;
+    return {
+      prompt: Math.max(4000, Math.min(MAX_PROMPT, sp - 1000)),
+      material: Math.max(6000, Math.min(MAX_MATERIAL, sp - 1000 - 9000)),
+      tokens: Math.max(1024, Math.min(DOC_MAX_TOKENS, so)),
+      old: false
+    };
+  }
+
   function packedMaterials() {
     var s = st(S.roomId);
     var items = [];
@@ -668,7 +695,7 @@
     });
     if (txt(s.paste)) items.push({ label: '직접 붙여넣은 자료', text: String(s.paste), unit: '붙여넣기' });
     var total = items.reduce(function (n, it) { return n + it.text.length; }, 0);
-    var budget = MAX_MATERIAL;
+    var budget = lim().material;
     if (total > budget) {
       var floor = 700;
       items.forEach(function (it) {
@@ -715,7 +742,8 @@
       head.push('[이어쓰기 지시] 위 초안에 이어서 다음 장 1~2개를 쓰시오. 이미 쓴 내용을 반복하지 말고, 이어지는 장 제목("## N. …")부터 시작해 1,000자 이상으로 작성하시오.');
     }
     var prompt = head.join('\n');
-    if (prompt.length > MAX_PROMPT) prompt = prompt.slice(0, MAX_PROMPT) + '\n…[프롬프트 한도로 잘림]';
+    var pLimit = lim().prompt;
+    if (prompt.length > pLimit) prompt = prompt.slice(0, pLimit) + '\n…[프롬프트 한도로 잘림]';
     return prompt;
   }
 
@@ -736,7 +764,6 @@
     }
     var prompt = buildPrompt(typeKey, tail ? { tail: tail } : null);
     var system = STYLE_SYS + '\n\n' + (TYPE_SYS[typeKey] || TYPE_SYS.FREE);
-
     /* 구서버(v18)에는 ChatGPT 분기가 없습니다 — 고른 모델과 다른 모델로 조용히 생성되지 않게 미리 막습니다. */
     if (s.provider === 'openai' && S.aiSup && S.aiSup.text && !Object.prototype.hasOwnProperty.call(S.aiSup.text, 'openai')) {
       S.err = { code: 'server_old',
@@ -744,6 +771,26 @@
       S.stat = '생성 불가 — 서버 재배포 필요'; S.statKind = 'err';
       paint();
       return;
+    }
+
+    var L = lim();
+    /* 서버가 프롬프트 길이로 거부하면(구서버 v21 = 16,000자 한도) 근거를 줄여 한 번만 재시도합니다. */
+    function send(pr, tk, retried) {
+      return apiPost({
+        action: 'ai_analyze', prompt: pr, system: system, mode: 'general',
+        provider: s.provider || 'gemini',
+        maxTokens: tk, temperature: TEMP
+      }).then(function (j) {
+        if (!retried && j && !j.ok && j.code === 'bad_request' && /너무 깁니다|too long/i.test(String(j.message || ''))) {
+          S.limitsOld = true;
+          var L2 = lim();
+          var pr2 = buildPrompt(typeKey, tail ? { tail: tail } : null);
+          S.stat = '서버 한도에 맞춰 근거 분량을 줄여 다시 시도합니다…';
+          var el2 = $('#dscStat'); if (el2) el2.textContent = S.stat;
+          return send(pr2, L2.tokens, true);
+        }
+        return j;
+      });
     }
 
     S.busy = true; S.err = null; S.stat = 'AI 초안 작성 중… 0초'; S.statKind = 'busy';
@@ -757,11 +804,7 @@
       if (el) el.textContent = S.stat;
     }, 1000);
 
-    apiPost({
-      action: 'ai_analyze', prompt: prompt, system: system, mode: 'general',
-      provider: s.provider || 'gemini',
-      maxTokens: DOC_MAX_TOKENS, temperature: TEMP
-    }).then(function (j) {
+    send(prompt, L.tokens, false).then(function (j) {
       clearInterval(S.tick);
       S.busy = false; S.statKind = '';
       if (!j || !j.ok) {
@@ -784,6 +827,7 @@
         type: typeKey, at: new Date().toISOString(), model: j.model || '',
         provider: gotP,
         warn: mismatch ? ('요청한 모델(' + modelOf(wantP).t + ') 대신 ' + modelOf(gotP).t + '로 생성되었습니다 — 서버가 아직 이 모델을 모릅니다(Apps Script 재배포 필요).') : '',
+        truncated: !!j.truncated,
         ms: j.ms || (Date.now() - t0), savedId: '', mode: mode || 'new',
         sources: selectedSources().length, files: (s.files || []).length,
         chars: (prev ? prev.length : 0) + text.length
@@ -791,9 +835,12 @@
       s.view = 'preview';
       S.stat = '초안 완성 — ' + nfmt(s.result.text.length) + '자 · ' + (s.result.model || 'AI');
       if (mismatch) S.stat = '초안 완성 — ' + modelOf(gotP).t + '로 생성됨(요청: ' + modelOf(wantP).t + ')';
+      if (s.result.truncated) S.stat += ' · ✂️ 분량 상한으로 뒷부분 잘림 — ➕ 이어쓰기로 이어서 작성';
       S.statKind = '';
       paint();
-      toast('초안을 만들었습니다.');
+      toast(s.result.truncated
+        ? '초안을 만들었습니다 — 분량 상한에 닿아 뒷부분이 잘렸습니다. 이어쓰기로 이어서 작성하세요.'
+        : '초안을 만들었습니다.', false);
     }).catch(function (e) {
       clearInterval(S.tick);
       S.busy = false;
@@ -1099,12 +1146,18 @@
 
   function budgetHtml() {
     var mats = packedMaterials();
-    var pct = Math.min(100, Math.round(mats.total / MAX_MATERIAL * 100));
-    var over = mats.total > MAX_MATERIAL;
+    var L = lim();
+    var pct = Math.min(100, Math.round(mats.total / L.material * 100));
+    var over = mats.total > L.material;
     return '<div class="dsc-budget' + (over ? ' over' : '') + '">' +
-      '<span>근거 분량 <b>' + nfmt(mats.total) + '</b>자 / 한도 ' + nfmt(MAX_MATERIAL) + '자' + (over ? ' — 넘는 부분은 균등 축소됩니다' : '') + '</span>' +
+      '<span>근거 분량 <b>' + nfmt(mats.total) + '</b>자 / 한도 ' + nfmt(L.material) + '자' + (over ? ' — 넘는 부분은 균등 축소됩니다' : '') + '</span>' +
       '<span class="dsc-bar"><i style="width:' + Math.max(3, pct) + '%"></i></span>' +
-      '<span>' + mats.items.length + '건</span></div>';
+      '<span>' + mats.items.length + '건</span></div>' +
+      (L.old
+        ? '<p class="dsc-note" id="dscLimitNote">⚠️ 지금 서버는 문서작성 한도가 구버전(v21)입니다 — 서버가 프롬프트 16,000자 · 출력 8,192토큰까지만 받아 근거를 <b>12,000자</b>로 줄입니다. Apps Script 에 v22(AiProxy.gs)를 배포하면 <b>30,000자 · 16,384토큰</b>으로 늘어나고, 긴 초안은 뒷부분이 잘리면 <b>➕ 이어쓰기</b>로 나눠 쓸 수 있습니다.</p>'
+        : (S.aiSup && S.aiSup.limits_io
+          ? '<p class="dsc-note" id="dscLimitNote">서버 한도 확인: 프롬프트 ' + nfmt(Number(S.aiSup.limits_io.prompt) || 0) + '자 · 출력 ' + nfmt(Number(S.aiSup.limits_io.output) || 0) + '토큰 — 이 화면은 그 안에서 근거 ' + nfmt(L.material) + '자 · 출력 ' + nfmt(L.tokens) + '토큰으로 보냅니다.</p>'
+          : ''));
   }
 
   function typeButtons() {
@@ -1235,7 +1288,9 @@
       (s.result.provider ? esc(modelOf(s.result.provider).t) + ' · ' : '') + esc(s.result.model || 'AI') +
       ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
       '<span class="dsc-tools">' + tools + '</span></div>' +
-      (s.result.warn ? '<div class="dsc-audit warn">⚠️ <b>' + esc(s.result.warn) + '</b></div>' : '') + auditHtml + body;
+      (s.result.warn ? '<div class="dsc-audit warn">⚠️ <b>' + esc(s.result.warn) + '</b></div>' : '') +
+      (s.result.truncated ? '<div class="dsc-audit warn" id="dscTrunc">✂️ <b>분량 상한으로 뒷부분이 잘렸습니다 — \'➕ 이어쓰기\'로 이어서 작성할 수 있습니다</b>' +
+        '<span>출력 한도(' + nfmt(lim().tokens) + '토큰)에 닿았습니다. 이어쓰기로 다음 장을 이어 가거나 분량을 줄여 다시 생성하세요.</span></div>' : '') + auditHtml + body;
   }
 
   function failHtml() {

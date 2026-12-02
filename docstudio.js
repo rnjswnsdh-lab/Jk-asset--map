@@ -35,6 +35,13 @@
      NAI_DOCSTUDIO.render(room)   VDR 탭이 부르는 HTML 껍데기
      NAI_DOCSTUDIO.attach(host)   껍데기 안에 실제 화면을 그리고 이벤트 연결
      NAI_DOCSTUDIO.state          내부 상태(디버그·검증용)
+
+   2026-12-02 — 장표(PPT) 대응
+     · 분량 상한 상향: 근거자료 30,000자 · 프롬프트 38,000자 · 출력 16,384토큰
+       (서버 AiProxy 는 프롬프트 40,000자 · 출력 16,384토큰까지 받습니다)
+     · 초안을 8~15장 장표 구조로 씁니다('## ' = 슬라이드 1장, 장마다 '> 결론:' 바).
+     · 결과물에 📄 문서형 / 🎞️ PPT 슬라이드형 전환 뷰와 📊 PPTX(16:9) 다운로드,
+       📧 피클(doc@dealbridge.co.kr)에게 요청 버튼을 둡니다.
    ========================================================================== */
 (function () {
   'use strict';
@@ -44,8 +51,10 @@
   var TOKEN_KEY = PREFIX + ':token:v1';
   var VDR_LS = PREFIX + ':vdr:v1';
 
-  /* 📧 딜브릿지 연동 메일 — 플러스 주소(같은 Gmail 함으로 들어옵니다) */
+  /* 📧 딜브릿지 연동 메일 — 공식 접수 주소(ForwardEmail → 같은 Gmail 함)와 백업 플러스 주소 */
+  var MAIL_TO = 'doc@dealbridge.co.kr';
   var MAIL_ADDR = 'rnjswnsdh+dealbridge@gmail.com';
+  var PPTX_CDN = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
 
   var OUT_KIND = 'DOC:';              /* vdr_docs kind 접두어 */
   /* 분량 상한 — 서버 AiProxy v22(프롬프트 40,000자 · 출력 16,384토큰)에 맞춘 값.
@@ -160,7 +169,8 @@
         prompt: '',
         len: 'standard',
         result: null,         /* {text, type, at, model, ms, savedId, mode} */
-        view: 'preview'
+        view: 'preview',      /* preview(문서형) | edit | deck(PPT 슬라이드형) */
+        slide: 0,             /* 장표 보기에서 지금 보고 있는 장 번호(0 = 표지) */
       };
     }
     return S.rooms[roomId];
@@ -179,10 +189,14 @@
       outline: [
         '## 1. 제안 요지',
         '## 2. 대상 자산 이해',
-        '## 3. 시장 환경과 포지셔닝',
-        '## 4. 제안 가격·거래 조건',
-        '## 5. 수행 계획(일정·역할·산출물)',
-        '## 6. 리스크와 대응',
+        '## 3. 입지·접근성',
+        '## 4. 시장 환경과 거래 사례',
+        '## 5. 포지셔닝과 매각 전략',
+        '## 6. 제안 가격·거래 조건',
+        '## 7. 가격 민감도',
+        '## 8. 잠재 매수자 풀',
+        '## 9. 수행 계획(일정·역할·산출물)',
+        '## 10. 리스크와 대응',
         '## 종합 의견'
       ]
     },
@@ -191,9 +205,13 @@
       outline: [
         '## 1. 검토 요약',
         '## 2. 자산 개요',
-        '## 3. 수익·비용 구조',
-        '## 4. 가격 적정성',
-        '## 5. 리스크와 확인 필요 사항',
+        '## 3. 입지·권역 분석',
+        '## 4. 임차 구조와 현금흐름',
+        '## 5. 수익·비용 구조',
+        '## 6. 가격 적정성',
+        '## 7. 민감도 분석',
+        '## 8. 금융 구조·자금조달',
+        '## 9. 리스크와 확인 필요 사항',
         '## 종합 의견'
       ]
     },
@@ -204,8 +222,12 @@
         '## Ⅱ. Property Overview',
         '## Ⅲ. Location Analysis',
         '## Ⅳ. Market Analysis',
-        '## Ⅴ. Process & Schedule',
-        '## Ⅵ. Disclaimer'
+        '## Ⅴ. Lease & Tenant Profile',
+        '## Ⅵ. Financial Summary',
+        '## Ⅶ. Value-add · Business Plan',
+        '## Ⅷ. Risk Factors',
+        '## Ⅸ. Process & Schedule',
+        '## Ⅹ. Disclaimer'
       ]
     },
     {
@@ -245,9 +267,9 @@
     { k: 'lender', t: '대주·금융기관' }
   ];
   var LENS = [
-    { k: 'concise', t: '간결 (약 1,200자)' },
-    { k: 'standard', t: '표준 (약 2,400자)' },
-    { k: 'detail', t: '상세 (약 4,500자)' }
+    { k: 'concise', t: '간결 (장표 5~6장)' },
+    { k: 'standard', t: '표준 (장표 8~10장)' },
+    { k: 'detail', t: '상세 (장표 12~15장)' }
   ];
 
   /* ───────────────────────────── 서버 호출 ───────────────────────────── */
@@ -611,49 +633,67 @@
     "- 장은 '## 1. 제목', 하위는 '### 1.1 제목'. 비교는 마크다운 표(3~6열)를 쓴다.",
     '- 수치가 없는 장은 만들지 않는다. 해당 장이 필요하면 "확인 필요" 1줄로 대체한다.',
     '- 개인 실명·연락처·회사 로고 문구는 쓰지 않는다(운영 주체는 "딜브릿지 (DealBridge)").',
+    '',
+    '[장표(PPT) 구조 — 이 문서는 16:9 슬라이드 덱으로도 그대로 넘어갑니다]',
+    "- '## ' 로 시작하는 장 하나가 슬라이드 1장입니다. 장 수는 위 [분량]에 적힌 장수를 지킨다.",
+    '- 장 제목은 핵심 수치가 들어간 한 문장으로 쓴다(슬라이드 헤드라인이 됨). 예: "## 3. 여의도 1km · 3년 공실률 2%대"',
+    '- 슬라이드 1장은 ① 도입 1~2문장 ② 불릿 3~7개(1불릿 1줄, 45자 내외) ③ 필요할 때만 표 1개(머리 1행 + 본문 5행 이내, 5열 이내) ④ 마지막에 "> 결론: …" 한 줄.',
+    '- "### " 소제목은 슬라이드를 나누지 않는다. 같은 슬라이드 안의 구획으로만 쓴다.',
+    '- 한 장에 담기지 않는 분량을 한 장에 밀어 넣지 않는다. 장을 나누는 편이 낫다.',
     '- 마지막에 결론 1문장으로 맺는다.'
   ].join('\n');
 
   var TYPE_SYS = {
     PROPOSAL: [
-      '[문서 유형: 제안서]',
-      '목차 뼈대를 따르되 자료가 없으면 해당 장을 "확인 필요"로 둔다:',
-      '## 1. 제안 요지 (핵심 3문장 + 제안 조건 요약표)',
-      '## 2. 대상 자산 이해 (개요·입지·규모)',
-      '## 3. 시장 환경과 포지셔닝',
-      '## 4. 제안 가격·거래 조건 (산정 근거·가정·민감도)',
-      '## 5. 수행 계획 (일정·역할·산출물 표)',
-      '## 6. 리스크와 대응',
-      '## 종합 의견 (결론 1문장 + 실행 제안 1줄)',
+      '[문서 유형: 제안서] — 아래 장순서를 그대로 쓴다(자료가 없는 장은 "확인 필요" 1줄).',
+      '## 1. 제안 요지 — 핵심 3문장 + 제안 조건 요약표(3~5행)',
+      '## 2. 대상 자산 이해 — 개요·규모·용도·준공 표',
+      '## 3. 입지·접근성 — 교통·배후·권역 특성',
+      '## 4. 시장 환경과 거래 사례 — 권역 수급·거래 표(자료에 있을 때만)',
+      '## 5. 포지셔닝과 매각 전략 — 매각 방식·경쟁 구도',
+      '## 6. 제안 가격·거래 조건 — 산정 근거·가정·조건 표',
+      '## 7. 가격 민감도 — 가정별 매각가·수익률 표',
+      '## 8. 잠재 매수자 풀 — 유형·명단(자료에 있을 때만)·접근 방법',
+      '## 9. 수행 계획 — 단계·기한·산출물 표',
+      '## 10. 리스크와 대응 — 리스크 | 내용 | 대응 표',
+      '## 종합 의견 — 결론 1문장 + 실행 제안 1줄',
       '설득 순서는 "자산을 이해했고 → 시장을 알고 → 가격을 알고 → 어떻게 팔지 안다" 순으로 둔다.'
     ].join('\n'),
     REPORT: [
-      '[문서 유형: 검토보고서]',
-      '## 1. 검토 요약 (판단 1문장 + 근거 불릿 3개 + 매입/매각 시 확인할 3가지)',
-      '## 2. 자산 개요 (표)',
-      '## 3. 수익·비용 구조 (표)',
-      '## 4. 가격 적정성 (비교 기준·가정 명시)',
-      '## 5. 리스크와 확인 필요 사항 (표: 항목 | 내용 | 확인 방법)',
-      '## 종합 의견 (결론 1문장 + 다음 단계 3개)',
-      '결론은 "무엇을, 어떤 조건에서, 무엇을 먼저 확인해야 하는가" 순으로 쓴다.'
+      '[문서 유형: 검토보고서] — 아래 장순서를 그대로 쓴다(자료가 없는 장은 "확인 필요" 1줄).',
+      '## 1. 검토 요약 — 판단 1문장 + 근거 불릿 3개 + 먼저 확인할 3가지',
+      '## 2. 자산 개요 — 소재지·규모·용도·준공·임대율 표',
+      '## 3. 입지·권역 분석',
+      '## 4. 임차 구조와 현금흐름 — 임차인·만기·WALE 표',
+      '## 5. 수익·비용 구조 — 임대수입·OPEX·NOI 표',
+      '## 6. 가격 적정성 — 수익환원·비교사례·가정 명시',
+      '## 7. 민감도 분석 — 금리·임대료·공실률 표',
+      '## 8. 금융 구조·자금조달 — LTV·금리 가정(자료에 있을 때만)',
+      '## 9. 리스크와 확인 필요 사항 — 리스크 | 내용 | 확인 방법 표',
+      '## 종합 의견 — 결론 1문장 + 다음 단계 3개',
+      '결론은 "무엇을, 어떤 조건에서, 무엇을 먼저 확인해야 하는가" 순서로 쓴다.'
     ].join('\n'),
     IM: [
-      '[문서 유형: IM(Information Memorandum)]',
-      '## Ⅰ. Investment Highlights — 3~4개 메시지, 각 메시지는 헤드라인 1줄 + 근거 불릿 2~3개(수치 포함)',
-      '## Ⅱ. Property Overview — 소재지·규모·용도·준공·임대율·WALE 등 1개 표',
+      '[문서 유형: IM(Information Memorandum)] — 아래 장순서를 그대로 쓴다.',
+      '## Ⅰ. Investment Highlights — 메시지 3~5개, 각각 헤드라인 1줄 + 근거 불릿 2~3개(수치 포함)',
+      '## Ⅱ. Property Overview — 소재지·규모·용도·준공·임대율·WALE 표',
       '## Ⅲ. Location Analysis — 접근성·배후·개발 호재',
-      '## Ⅳ. Market Analysis — 권역 수급·거래 (자료에 있을 때만)',
-      '## Ⅴ. Process & Schedule — 단계·기한 표',
-      '## Ⅵ. Disclaimer — 3~5개 항목(참고용·보장 없음·자료 변경 가능·비밀유지)',
+      '## Ⅳ. Market Analysis — 권역 수급·거래(자료에 있을 때만)',
+      '## Ⅴ. Lease & Tenant Profile — 임차인·만기 구조 표',
+      '## Ⅵ. Financial Summary — 임대수입·OPEX·NOI·Cap Rate 표',
+      '## Ⅶ. Value-add · Business Plan — 리모델링·임대차 전략·EXIT 시나리오',
+      '## Ⅷ. Risk Factors — 리스크 | 영향 | 대응 표',
+      '## Ⅸ. Process & Schedule — 단계·기한 표',
+      '## Ⅹ. Disclaimer — 3~5개 항목(참고용·보장 없음·자료 변경 가능·비밀유지)',
       '자산을 특정할 수 있는 정보(주소·임차인 실명)는 자료에 있을 때만 쓰고, 없으면 밴드·권역으로 표기한다.'
     ].join('\n'),
-    FREE: ['[문서 유형: 자유 문서]', '작업지시의 목적에 맞는 목차를 스스로 세우고, 위 문체 규칙을 지켜 작성한다.'].join('\n')
+    FREE: ['[문서 유형: 자유 문서]', '작업지시의 목적에 맞는 장표 목차를 스스로 세우고(장표 5장 이상), 위 문체·장표 규칙을 지켜 작성한다.'].join('\n')
   };
 
   function lensRule(k) {
-    if (k === 'concise') return '분량: 약 1,200자(표 포함). 각 장 2~3줄.';
-    if (k === 'detail') return '분량: 약 4,500자(표 포함). 각 장 근거 불릿 4~6개, 표 2개 이상.';
-    return '분량: 약 2,400자(표 포함). 각 장 도입 2문장 + 불릿 3~4개.';
+    if (k === 'concise') return '분량: 장표 5~6장(문서 4,000자 이상). 각 장 불릿 3~4개, 표는 1~2개.';
+    if (k === 'detail') return '분량: 장표 12~15장(문서 9,000자 이상). 각 장 불릿 5~7개, 표는 5개 이상, 모든 장에 "> 결론:" 줄.';
+    return '분량: 장표 8~10장(문서 6,000자 이상). 각 장 불릿 4~6개, 표는 3개 이상, 모든 장에 "> 결론:" 줄.';
   }
 
   function selectedSources() {
@@ -721,6 +761,7 @@
     head.push('[문서 관점] ' + ((PERSP.filter(function (p) { return p.k === s.persp; })[0] || PERSP[0]).t));
     head.push('[대상·목적] ' + (txt(s.subject) || (room ? txt(room.name) : '') || '확인 필요'));
     head.push('[분량] ' + lensRule(s.len));
+    head.push("[장표 구성] '## ' 제목 하나 = 16:9 슬라이드 1장 · 장마다 마지막 줄에 \"> 결론: …\" 한 줄 · 장 제목에 핵심 수치 포함");
     head.push('');
     head.push('[작업지시]');
     head.push(txt(s.prompt) || (typeKey === 'IM' ? '자료를 근거로 IM 초안을 작성하시오.' : '자료를 근거로 문서 초안을 작성하시오.'));
@@ -767,7 +808,7 @@
     /* 구서버(v18)에는 ChatGPT 분기가 없습니다 — 고른 모델과 다른 모델로 조용히 생성되지 않게 미리 막습니다. */
     if (s.provider === 'openai' && S.aiSup && S.aiSup.text && !Object.prototype.hasOwnProperty.call(S.aiSup.text, 'openai')) {
       S.err = { code: 'server_old',
-        message: '지금 서버(AiProxy v18)에는 ChatGPT 모델 분기가 없습니다. Apps Script 를 재배포한 뒤 다시 시도하거나 AI 모델을 Gemini 로 바꿔 주세요.' };
+        message: '이 서버에는 ChatGPT 모델 분기가 아직 없습니다(구버전 AiProxy). Apps Script 재배포 후 다시 시도하거나 AI 모델을 Gemini 로 바꿔 주세요.' };
       S.stat = '생성 불가 — 서버 재배포 필요'; S.statKind = 'err';
       paint();
       return;
@@ -833,14 +874,15 @@
         chars: (prev ? prev.length : 0) + text.length
       };
       s.view = 'preview';
-      S.stat = '초안 완성 — ' + nfmt(s.result.text.length) + '자 · ' + (s.result.model || 'AI');
+      var nSlide = deckSlides(s.result.text).slides.length;
+      S.stat = '초안 완성 — ' + nfmt(s.result.text.length) + '자 · 장표 ' + nSlide + '장 · ' + (s.result.model || 'AI');
       if (mismatch) S.stat = '초안 완성 — ' + modelOf(gotP).t + '로 생성됨(요청: ' + modelOf(wantP).t + ')';
       if (s.result.truncated) S.stat += ' · ✂️ 분량 상한으로 뒷부분 잘림 — ➕ 이어쓰기로 이어서 작성';
       S.statKind = '';
       paint();
       toast(s.result.truncated
         ? '초안을 만들었습니다 — 분량 상한에 닿아 뒷부분이 잘렸습니다. 이어쓰기로 이어서 작성하세요.'
-        : '초안을 만들었습니다.', false);
+        : '초안을 만들었습니다 — 🎞️ PPT 슬라이드로 넘겨 보십시오.', !!s.result.truncated);
     }).catch(function (e) {
       clearInterval(S.tick);
       S.busy = false;
@@ -994,6 +1036,375 @@
     w.document.open();
     w.document.write(standaloneHtml().replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.print();},250);}<\/script></body>'));
     w.document.close();
+  }
+
+  /* ═════════════════════ 🎞️ 장표(PPT) — 파싱 · 슬라이드 뷰 · PPTX ═════════════════════
+     초안 마크다운을 그대로 16:9 장표로 나눕니다.
+       '#'    → 표지 제목
+       '## '  → 슬라이드 1장(제목 = 슬라이드 헤드라인)
+       '> 결론:' → 슬라이드 아래 결론 바
+       '| … |' → 표(머리 1행 + 본문 5행까지만 장표에 올립니다)
+     문서형(preview)은 원문 그대로, 장표형(deck)은 같은 내용을 한 장씩 넘겨 봅니다. */
+
+  var DECK_C = { navy: '0B2A4A', navy2: '123A63', gold: 'B8912F', ink: '1B2735',
+    muted: '5B6B80', line: 'DBE4EF', bg: 'F7FAFD', white: 'FFFFFF', cream: 'F4EFE2' };
+
+  function cleanHead(t) {
+    /* '2.' · '2.1' · 'Ⅰ.' 같은 앞번호만 떼어냅니다. '3,800억 …' 처럼 숫자로 시작하는 제목은 건드리지 않습니다. */
+    return String(t || '')
+      .replace(/^\s*(?:\d{1,2}(?:\.\d{1,2})*|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ]+)[.)]?\s+/, '')
+      .trim();
+  }
+
+  function parseMdTable(rows) {
+    var head = null, body = [];
+    rows.forEach(function (r, i) {
+      var cells = String(r).replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|')
+        .map(function (c) { return c.trim(); });
+      var isSep = cells.length && cells.every(function (c) { return c === '' || /^:?-{2,}:?$/.test(c); });
+      if (isSep) return;
+      if (!head) head = cells; else body.push(cells);
+    });
+    var cols = Math.max((head || []).length, body.length ? body[0].length : 0);
+    if (head) while (head.length < cols) head.push('');
+    body = body.map(function (r) { var x = r.slice(0, cols); while (x.length < cols) x.push(''); return x; });
+    return { head: head || [], rows: body };
+  }
+
+  function parseSlide(sl) {
+    var b = [], buf = [], lead = '', conclusion = '';
+    var lines = sl.lines || [];
+    function flush() { if (buf.length) { b.push({ t: 'p', text: buf.join(' ').trim() }); buf = []; } }
+    for (var i = 0; i < lines.length; i++) {
+      var s = String(lines[i] || '').trim();
+      if (!s) { flush(); continue; }
+      if (/^\|/.test(s)) {
+        var rows = [];
+        while (i < lines.length && /^\s*\|/.test(String(lines[i] || ''))) { rows.push(lines[i]); i++; }
+        i--;
+        var tb = parseMdTable(rows);
+        if (tb.head.length) b.push({ t: 'table', head: tb.head, rows: tb.rows });
+        continue;
+      }
+      if (/^>\s?/.test(s)) {
+        flush();
+        var q = s.replace(/^>\s?/, '').replace(/^[*_]+|[*_]+$/g, '').trim();
+        if (/^결론\s*[:：]/.test(q)) conclusion = q.replace(/^결론\s*[:：]\s*/, '');
+        else b.push({ t: 'q', text: q });
+        continue;
+      }
+      if (/^#{3,}\s+/.test(s)) { flush(); b.push({ t: 'h', text: cleanHead(s.replace(/^#+\s+/, '')) }); continue; }
+      if (/^[-*•]\s+/.test(s) || /^\d+[.)]\s+/.test(s)) {
+        flush();
+        var bt = s.replace(/^[-*•]\s+/, '').replace(/^\d+[.)]\s+/, '');
+        if (/^결론\s*[:：]/.test(bt)) { conclusion = bt.replace(/^결론\s*[:：]\s*/, ''); continue; }
+        b.push({ t: 'b', text: bt });
+        continue;
+      }
+      buf.push(s);
+    }
+    flush();
+    for (var k = 0; k < b.length; k++) {
+      if (b[k].t === 'p') { lead = b[k].text; b.splice(k, 1); break; }
+    }
+    return { title: sl.title || '', lead: lead, blocks: b, conclusion: conclusion };
+  }
+
+  function deckSlides(md) {
+    var lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+    var title = '', pre = [], raw = [], cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (!title && /^#\s+/.test(ln)) { title = ln.replace(/^#\s+/, '').trim(); continue; }
+      if (/^##\s+/.test(ln)) { cur = { title: cleanHead(ln.replace(/^##\s+/, '')), lines: [] }; raw.push(cur); continue; }
+      if (cur) cur.lines.push(ln); else pre.push(ln);
+    }
+    var sub = pre.join(' ').replace(/\s+/g, ' ').trim();
+    return { title: title || '문서 초안', sub: sub, slides: raw.map(parseSlide) };
+  }
+
+  function inlineMd(t) {
+    return esc(t)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  }
+
+  /** 장표 한 장 HTML — idx 0 은 표지, 1~n 은 본문 장 */
+  function slideCardHtml(deck, idx, meta) {
+    var n = deck.slides.length;
+    var foot = '<div class="dsc-slide-foot"><span>딜브릿지 (DealBridge) · ' + esc(meta.typeLabel) + ' 초안</span>' +
+      '<span>' + (idx === 0 ? 'COVER' : (idx + ' / ' + n)) + '</span></div>';
+    if (idx === 0) {
+      return '<div class="dsc-slide cover" id="dscSlide">' +
+        '<div class="dsc-slide-kicker">DEALBRIDGE · DOCUMENT STUDIO</div>' +
+        '<h2>' + esc(deck.title) + '</h2>' +
+        '<div class="dsc-slide-rule"></div>' +
+        '<div class="dsc-slide-sub">' + esc(deck.sub || meta.typeLabel) + '</div>' +
+        '<div class="dsc-slide-coverfoot">' + esc(meta.date || '') + (meta.model ? ' · ' + esc(meta.model) : '') + '</div>' +
+        '</div>';
+    }
+    var sl = deck.slides[idx - 1] || { title: '', lead: '', blocks: [], conclusion: '' };
+    var body = '', open = false;
+    sl.blocks.forEach(function (bk) {
+      if (bk.t === 'b') {
+        if (!open) { body += '<ul>'; open = true; }
+        body += '<li>' + inlineMd(bk.text) + '</li>';
+        return;
+      }
+      if (open) { body += '</ul>'; open = false; }
+      if (bk.t === 'h') body += '<h4>' + inlineMd(bk.text) + '</h4>';
+      else if (bk.t === 'q') body += '<blockquote>' + inlineMd(bk.text) + '</blockquote>';
+      else if (bk.t === 'table') {
+        body += '<table><thead><tr>' + bk.head.map(function (c) { return '<th>' + inlineMd(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          bk.rows.slice(0, 6).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inlineMd(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+          '</tbody></table>';
+        if (bk.rows.length > 6) body += '<p class="dsc-slide-more">표 ' + (bk.rows.length - 6) + '행 생략 — 문서형에서 전체 확인</p>';
+      } else body += '<p>' + inlineMd(bk.text) + '</p>';
+    });
+    if (open) body += '</ul>';
+    return '<div class="dsc-slide" id="dscSlide">' +
+      '<div class="dsc-slide-top"><span class="dsc-slide-kicker">' + esc(meta.typeLabel) + ' · ' + (idx) + '</span>' +
+      '<span class="dsc-slide-brand">DEALBRIDGE</span></div>' +
+      '<h2>' + inlineMd(sl.title || '(제목 없음)') + '</h2>' +
+      (sl.lead ? '<p class="dsc-slide-lead">' + inlineMd(sl.lead) + '</p>' : '') +
+      '<div class="dsc-slide-body">' + body + '</div>' +
+      (sl.conclusion ? '<div class="dsc-slide-concl"><b>결론</b><span>' + inlineMd(sl.conclusion) + '</span></div>' : '') +
+      foot + '</div>';
+  }
+
+  function deckMetaOf(s) {
+    var t = typeOf((s.result && s.result.type) || s.type);
+    return { typeLabel: t.label, date: s.result ? fmtDT(s.result.at) : fmtDT(new Date().toISOString()), model: (s.result && s.result.model) || '' };
+  }
+
+  function deckHtml() {
+    var s = st(S.roomId);
+    if (!s.result) return '';
+    var deck = deckSlides(s.result.text);
+    var n = deck.slides.length;
+    if (!n) return '<div class="dsc-empty-result">장표로 나눌 장("## ")이 없습니다. 문서형에서 확인하십시오.</div>';
+    var total = n + 1;
+    var idx = Math.max(0, Math.min(total - 1, Number(s.slide) || 0));
+    s.slide = idx;
+    return '<div class="dsc-deck">' +
+      '<div class="dsc-deck-bar">' +
+      '<button type="button" class="dsc-btn sm" data-dsc="slide-prev" title="이전 장">◀</button>' +
+      '<span class="dsc-deck-num"><b>' + (idx === 0 ? '표지' : idx + '장') + '</b> / ' + n + '장</span>' +
+      '<button type="button" class="dsc-btn sm" data-dsc="slide-next" title="다음 장">▶</button>' +
+      '<span class="dsc-deck-hint">문서형↔장표형을 오가도 내용은 같습니다 · 📊 PPTX로 내려받아 편집할 수 있습니다</span>' +
+      '</div>' +
+      '<div class="dsc-stage">' + slideCardHtml(deck, idx, deckMetaOf(s)) + '</div>' +
+      '<div class="dsc-deck-thumbs">' + deck.slides.map(function (sl, i) {
+        var no = i + 1;
+        return '<button type="button" class="dsc-thumb' + (no === idx ? ' on' : '') + '" data-dsc="slide-go" data-i="' + no + '" title="' + esc(sl.title) + '">' + no + '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  /* ───────────────────────────── PPTX (PptxGenJS) ───────────────────────────── */
+  var pptxLibP = null;
+  function loadPptxLib() {
+    if (window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
+    if (pptxLibP) return pptxLibP;
+    pptxLibP = new Promise(function (resolve, reject) {
+      if (!document || !document.createElement) { reject({ code: 'no_dom', message: 'PPTX를 만들 수 없는 환경입니다.' }); return; }
+      var sc = document.createElement('script');
+      sc.src = PPTX_CDN; sc.async = true;
+      sc.onload = function () {
+        if (window.PptxGenJS) resolve(window.PptxGenJS);
+        else reject({ code: 'pptx_lib', message: 'PPTX 라이브러리를 불러왔지만 초기화하지 못했습니다.' });
+      };
+      sc.onerror = function () { reject({ code: 'pptx_net', message: 'PPTX 라이브러리(CDN)를 불러오지 못했습니다 — 네트워크를 확인하십시오.' }); };
+      document.head.appendChild(sc);
+    });
+    pptxLibP.catch(function () { pptxLibP = null; });
+    return pptxLibP;
+  }
+
+  /** 글자 수로 줄 수·높이(인치)를 어림합니다. 한글은 1자 ≒ 1em. */
+  function estH(text, f, w) {
+    var per = Math.max(6, Math.floor((w * 72) / (f * 1.02)));
+    var lines = 0;
+    String(text || '').split('\n').forEach(function (t) { lines += Math.max(1, Math.ceil(t.length / per)); });
+    return (lines * f * 1.46) / 72;
+  }
+  function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+  /** 마크다운 문서 → PPTX 장표. 순수 빌더(브라우저·테스트 공용). */
+  function buildDeck(PptxGenJS, deck, meta) {
+    var C = DECK_C;
+    var pptx = new PptxGenJS();
+    pptx.defineLayout({ name: 'DB_16x9', width: 13.333, height: 7.5 });
+    pptx.layout = 'DB_16x9';
+    pptx.author = 'DealBridge';
+    pptx.company = 'DealBridge';
+    pptx.title = deck.title;
+    pptx.subject = (meta && meta.typeLabel) || '';
+    var M = 0.62, W = 13.333 - M * 2;
+    var n = deck.slides.length;
+
+    /* 표지 */
+    var c = pptx.addSlide();
+    c.background = { color: C.navy };
+    c.addShape(pptx.ShapeType.rect, { x: M, y: 2.02, w: 1.35, h: 0.055, fill: { color: C.gold }, line: { color: C.gold } });
+    c.addText('DEALBRIDGE · DOCUMENT STUDIO', { x: M, y: 1.5, w: W, h: 0.35, fontSize: 10, color: 'C9A227', charSpacing: 2, bold: true });
+    c.addText(clip(deck.title, 90), { x: M, y: 2.25, w: W, h: 1.6, fontSize: 32, bold: true, color: C.white, valign: 'top', lineSpacingMultiple: 1.05 });
+    c.addText(clip(deck.sub || (meta && meta.typeLabel) || '', 220), { x: M, y: 4.05, w: W, h: 0.9, fontSize: 12, color: 'BFD0E2', valign: 'top' });
+    c.addText([{ text: '딜브릿지 (DealBridge) · ' + ((meta && meta.typeLabel) || '') + (meta && meta.date ? ' · ' + meta.date : '') }],
+      { x: M, y: 6.6, w: W, h: 0.3, fontSize: 10, color: '8FA6BF' });
+
+    deck.slides.forEach(function (sl, i) {
+      var no = i + 1;
+      var s1 = pptx.addSlide();
+      s1.background = { color: C.white };
+      /* 상단 띠 + 골드 포인트 */
+      s1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.11, fill: { color: C.navy }, line: { color: C.navy } });
+      s1.addShape(pptx.ShapeType.rect, { x: M, y: 0.34, w: 0.55, h: 0.05, fill: { color: C.gold }, line: { color: C.gold } });
+      s1.addText(((meta && meta.typeLabel) || '문서') + ' · ' + no + ' / ' + n,
+        { x: M + 0.65, y: 0.24, w: W - 0.65, h: 0.25, fontSize: 9.5, color: C.gold, bold: true });
+      s1.addText('DEALBRIDGE', { x: 13.333 - M - 1.8, y: 0.24, w: 1.8, h: 0.25, fontSize: 8.5, color: 'A9B7C8', align: 'right', bold: true, charSpacing: 1 });
+      /* 헤드라인 */
+      var tLine = clip(sl.title || '', 70);
+      var tSize = tLine.length > 46 ? 17 : (tLine.length > 30 ? 19 : 21);
+      s1.addText(tLine, { x: M, y: 0.62, w: W, h: 0.95, fontSize: tSize, bold: true, color: C.navy, valign: 'top', lineSpacingMultiple: 1.05 });
+      var y = 1.62;
+      if (sl.lead) {
+        var lh = Math.max(0.4, estH(sl.lead, 12.5, W));
+        s1.addText(clip(sl.lead, 340), { x: M, y: y, w: W, h: Math.min(1.05, lh), fontSize: 12.5, color: C.ink, valign: 'top', lineSpacingMultiple: 1.25 });
+        y += Math.min(1.05, lh) + 0.12;
+      }
+      var bottom = 6.22;                    /* 결론 바 위쪽 한계 */
+      var blocks = sl.blocks || [];
+      var bodyH = 0;
+      blocks.forEach(function (bk) {
+        if (bk.t === 'b') bodyH += estH(bk.text, 12, W - 0.35) + 0.09;
+        else if (bk.t === 'table') bodyH += 0.28 + Math.min(6, bk.rows.length) * 0.26 + 0.18;
+        else if (bk.t === 'h') bodyH += 0.26;
+        else bodyH += estH(bk.text, 12, W) + 0.12;
+      });
+      var bs = bodyH > (bottom - y) ? 10.5 : 12;   /* 넘치면 불릿 글자를 줄임 */
+      var openBullets = false;
+      blocks.forEach(function (bk) {
+        if (y > bottom - 0.1) return;
+        if (bk.t === 'b') {
+          if (!openBullets) { openBullets = true; }
+          var h1 = Math.min(bottom - y, estH(bk.text, bs, W - 0.7) + 0.09);
+          if (h1 <= 0.05) return;
+          s1.addText([{ text: '▪  ', options: { color: C.gold, bold: true } }, { text: clip(bk.text, 220) }],
+            { x: M + 0.16, y: y, w: W - 0.3, h: h1, fontSize: bs, color: C.ink, valign: 'top', lineSpacingMultiple: 1.2 });
+          y += h1 + 0.06;
+          return;
+        }
+        openBullets = false;
+        if (bk.t === 'h') {
+          s1.addText(clip(bk.text, 90), { x: M, y: y, w: W, h: 0.26, fontSize: 11, bold: true, color: C.navy2, valign: 'top' });
+          y += 0.26;
+        } else if (bk.t === 'q') {
+          var qh = Math.min(bottom - y, estH(bk.text, 11, W - 0.3) + 0.12);
+          s1.addShape(pptx.ShapeType.rect, { x: M, y: y, w: 0.04, h: Math.max(0.2, qh), fill: { color: C.gold }, line: { color: C.gold } });
+          s1.addText(clip(bk.text, 300), { x: M + 0.14, y: y, w: W - 0.2, h: Math.max(0.2, qh), fontSize: 11, italic: true, color: C.muted, valign: 'top' });
+          y += qh + 0.08;
+        } else if (bk.t === 'table') {
+          var cols = bk.head.length || 1;
+          var rowN = Math.min(6, bk.rows.length);
+          var rows = [[].concat(bk.head.slice(0, 6).map(function (x) { return { text: clip(x, 22), options: { bold: true, color: C.white, fill: { color: C.navy } } }; }))];
+          bk.rows.slice(0, rowN).forEach(function (r, ri) {
+            rows.push(r.slice(0, 6).map(function (x) {
+              return { text: clip(x, 24), options: { color: C.ink, fill: { color: ri % 2 ? C.bg : C.white } } };
+            }));
+          });
+          var tw = W, colW = [];
+          for (var ci = 0; ci < cols; ci++) colW.push(tw / cols);
+          var th = 0.28 + rowN * 0.26;
+          if (y + th > bottom) th = Math.max(0.55, bottom - y);
+          s1.addTable(rows, { x: M, y: y, w: tw, colW: colW, border: { type: 'solid', color: C.line, pt: 0.6 },
+            fontSize: 9, valign: 'middle', margin: 3, rowH: 0.26 });
+          y += th + 0.14;
+        } else {
+          var ph = Math.min(bottom - y, estH(bk.text, bs, W) + 0.1);
+          s1.addText(clip(bk.text, 400), { x: M, y: y, w: W, h: Math.max(0.22, ph), fontSize: bs, color: C.ink, valign: 'top', lineSpacingMultiple: 1.2 });
+          y += Math.max(0.22, ph) + 0.08;
+        }
+      });
+
+      /* 결론 바 */
+      if (sl.conclusion) {
+        s1.addShape(pptx.ShapeType.rect, { x: M, y: 6.32, w: W, h: 0.6, fill: { color: C.cream }, line: { color: C.cream } });
+        s1.addShape(pptx.ShapeType.rect, { x: M, y: 6.32, w: 0.07, h: 0.6, fill: { color: C.gold }, line: { color: C.gold } });
+        s1.addText([{ text: '결론  ', options: { bold: true, color: C.gold } }, { text: clip(sl.conclusion, 150), options: { color: C.navy } }],
+          { x: M + 0.16, y: 6.36, w: W - 0.26, h: 0.52, fontSize: 11, valign: 'middle' });
+      }
+      /* 꼬리 */
+      s1.addShape(pptx.ShapeType.line, { x: M, y: 7.1, w: W, h: 0, line: { color: C.line, width: 0.75 } });
+      s1.addText('딜브릿지 (DealBridge) · ' + ((meta && meta.typeLabel) || '문서') + ' 초안' + (meta && meta.date ? ' · ' + meta.date : ''),
+        { x: M, y: 7.13, w: W - 1.2, h: 0.25, fontSize: 8, color: 'A9B7C8' });
+      s1.addText(String(no) + ' / ' + String(n), { x: 13.333 - M - 1.0, y: 7.13, w: 1.0, h: 0.25, fontSize: 8, color: 'A9B7C8', align: 'right' });
+    });
+    return pptx;
+  }
+
+  function downloadPptx() {
+    var s = st(S.roomId);
+    if (!s.result || !s.result.text) { toast('먼저 초안을 생성해 주세요.', true); return; }
+    var deck = deckSlides(s.result.text);
+    if (!deck.slides.length) { toast('장표로 나눌 장("## ")이 없습니다 — 문서형으로 확인해 주세요.', true); return; }
+    toast('PPTX를 만드는 중… (처음 한 번은 라이브러리를 내려받습니다)');
+    loadPptxLib().then(function (PptxGenJS) {
+      var pptx = buildDeck(PptxGenJS, deck, deckMetaOf(s));
+      return pptx.writeFile({ fileName: slug(deck.title) + '.pptx' });
+    }).then(function () {
+      toast('PPTX(' + (deck.slides.length + 1) + '장, 16:9)를 내려받았습니다 — PowerPoint·키노트에서 편집하십시오.');
+    }).catch(function (e) {
+      toast('PPTX를 만들지 못했습니다: ' + ((e && (e.message || e.code)) || e), true);
+    });
+  }
+
+  /* ───────────────────────── 📧 피클(doc@dealbridge.co.kr)에게 요청 ───────────────────────── */
+  function mailSubject() {
+    var s = st(S.roomId), room = currentRoom();
+    var t = typeOf(s.type);
+    var sub = txt(s.subject) || (room && (room.asset_name || room.name)) || '문서 초안';
+    return '[' + t.label + '] ' + sub;
+  }
+
+  function mailBody() {
+    var s = st(S.roomId), room = currentRoom();
+    var t = typeOf(s.type);
+    var L = [];
+    L.push('[문서 유형] ' + t.label);
+    L.push('[대상·목적] ' + (txt(s.subject) || (room && (room.asset_name || room.name)) || '확인 필요'));
+    L.push('[문서 관점] ' + (PERSP.filter(function (p) { return p.k === s.persp; })[0] || PERSP[0]).t);
+    L.push('[분량] ' + lensRule(s.len));
+    L.push('[요청] 위 지시로 ' + t.label + ' 초안을 만들어 회신해 주세요. 편집 가능한 16:9 PPTX도 함께 만들어 주십시오.');
+    L.push('');
+    L.push('[작업지시]');
+    L.push(txt(s.prompt) || '자료를 근거로 ' + t.label + ' 초안을 작성하시오.');
+    L.push('');
+    var srcs = selectedSources();
+    L.push('[VDR 자료] (' + srcs.length + '건 — 파일은 직접 첨부해 주세요)');
+    srcs.forEach(function (x) {
+      L.push('- ' + x.label + ' · ' + x.text.length + '자 · ' + x.text.replace(/\s+/g, ' ').slice(0, 90) + '…');
+    });
+    (s.files || []).forEach(function (f) { if (f && f.ok) L.push('- (업로드) ' + f.name + ' · ' + (f.chars || 0) + '자 — 원본 파일 첨부 필요'); });
+    if (s.result && s.result.text) {
+      L.push('');
+      L.push('[참고] 지금 화면 초안 ' + nfmt(s.result.text.length) + '자 · 장표 ' + deckSlides(s.result.text).slides.length + '장 (수정 지시가 있으면 위에 적어 주세요)');
+    }
+    L.push('');
+    L.push('※ 참고자료 PDF·PPTX·XLSX를 이 메일에 첨부하면 접수 작업이 자료를 읽어 초안과 PPTX를 만들어 회신합니다.');
+    return L.join('\n');
+  }
+
+  function mailRequest() {
+    var body = mailBody();
+    var subj = mailSubject();
+    copyText(body).then(function (copied) {
+      var head = body.split('\n').slice(0, 22).join('\n');
+      var url = 'mailto:' + MAIL_TO + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(head + '\n…(전체 지시는 붙여넣기)');
+      try { window.location.href = url; } catch (e) { /* noop */ }
+      toast((copied ? '메일 본문 전체를 복사했습니다. ' : '') +
+        '메일 앱이 열리면 붙여넣고 참고자료를 첨부해 보내십시오 — 회신으로 초안·PPTX가 옵니다.', !copied);
+    });
   }
 
   function saveToVdr() {
@@ -1201,7 +1612,7 @@
     if (sup.ok === false) return '선택: <b>' + esc(m.t) + '</b> · 서버 모델 상태를 확인하지 못했습니다 — 생성은 그대로 시도합니다.';
     var stt = modelState(m.k);
     if (stt.cls === ' need') {
-      return '선택: <b>' + esc(m.t) + '</b> — 지금 서버(AiProxy v18)에는 ChatGPT 분기가 없습니다. ' +
+      return '선택: <b>' + esc(m.t) + '</b> — 이 서버에는 ChatGPT 분기가 아직 없습니다(구버전 AiProxy). ' +
         'Apps Script 재배포 후 동작하며, 그 전에는 Gemini로 생성하십시오.';
     }
     if (stt.cls === ' off') {
@@ -1252,8 +1663,12 @@
         '왼쪽에서 자료를 고르고, 오른쪽에 작업지시를 적은 뒤 <b>✍️ 초안 생성</b>을 누르면 이 자리에 문서가 나옵니다.</div>';
     }
     var t = typeOf(s.result.type);
+    var nSlide = deckSlides(s.result.text).slides.length;
     var tools = [
       '<button type="button" class="dsc-btn sm' + (S.demo ? ' on' : '') + '" data-dsc="demo" title="시연·검증용 표시를 켜고 끕니다">🧪 시연 표시 ' + (S.demo ? 'ON' : 'OFF') + '</button>',
+      '<button type="button" class="dsc-btn sm' + (s.view === 'deck' ? ' on' : '') + '" data-dsc="deckview" title="문서형 / PPT 슬라이드형 전환">' + (s.view === 'deck' ? '📄 문서형' : '🎞️ PPT 슬라이드') + '</button>',
+      '<button type="button" class="dsc-btn sm go2" data-dsc="dl-pptx" title="16:9 편집 가능한 .pptx로 내려받기">📊 PPTX 다운로드</button>',
+      '<button type="button" class="dsc-btn sm" data-dsc="mail-req" title="현재 유형·지시·VDR 요약을 doc@dealbridge.co.kr 로 보내 초안·PPTX를 받습니다">📧 피클에게 요청</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="view" data-v="' + (s.view === 'edit' ? 'preview' : 'edit') + '">' + (s.view === 'edit' ? '👁 미리보기' : '✏️ 편집') + '</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="save">💾 VDR 저장' + (s.result.savedId ? ' ✓' : '') + '</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="dl-md">MD</button>',
@@ -1263,10 +1678,12 @@
       '<button type="button" class="dsc-btn sm" data-dsc="copy">복사</button>',
       '<button type="button" class="dsc-btn sm" data-dsc="continue">➕ 이어쓰기</button>'
     ].join('');
-    var body = (s.view === 'edit')
-      ? '<div class="dsc-edit"><textarea id="dscEdit" spellcheck="false">' + esc(s.result.text) + '</textarea>' +
-        '<p class="dsc-note">마크다운으로 직접 고칠 수 있습니다. 고친 뒤 <b>미리보기</b>로 확인하고 저장하십시오.</p></div>'
-      : '<div class="dsc-paper-wrap">' + paperHtml() + '</div>';
+    var body = (s.view === 'deck')
+      ? deckHtml()
+      : ((s.view === 'edit')
+        ? '<div class="dsc-edit"><textarea id="dscEdit" spellcheck="false">' + esc(s.result.text) + '</textarea>' +
+          '<p class="dsc-note">마크다운으로 직접 고칠 수 있습니다. 고친 뒤 <b>미리보기</b>로 확인하고 저장하십시오.</p></div>'
+        : '<div class="dsc-paper-wrap">' + paperHtml() + '</div>');
     var audit = auditNumbers(s.result.text);
     var names = auditNames(s.result.text);
     var auditHtml = (audit.length || names.length)
@@ -1286,7 +1703,7 @@
       (S.demo ? '<span class="dsc-demo" title="시연·검증용 초안입니다 — 실제 고객 자료가 아닙니다">🧪 시연·검증용 · 실제 고객 자료 아님</span>' : '') +
       '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' +
       (s.result.provider ? esc(modelOf(s.result.provider).t) + ' · ' : '') + esc(s.result.model || 'AI') +
-      ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
+      ' · ' + nfmt(s.result.text.length) + '자 · 장표 ' + nSlide + '장' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
       '<span class="dsc-tools">' + tools + '</span></div>' +
       (s.result.warn ? '<div class="dsc-audit warn">⚠️ <b>' + esc(s.result.warn) + '</b></div>' : '') +
       (s.result.truncated ? '<div class="dsc-audit warn" id="dscTrunc">✂️ <b>분량 상한으로 뒷부분이 잘렸습니다 — \'➕ 이어쓰기\'로 이어서 작성할 수 있습니다</b>' +
@@ -1353,9 +1770,9 @@
     h += '<div class="dsc-head"><h3>✍️ 문서작성 — 자료 → 작업지시 → 제안서·검토보고서·IM 초안</h3>' +
       '<p>' + esc(room ? (room.asset_name || room.name) : '딜룸') + ' 룸의 자료와 업로드 파일을 근거로, AI가 실무 문체(헤드라인 1문장 → 근거 불릿 → 결론)의 초안을 이 창에서 바로 만듭니다. 결과물은 VDR 룸 산출물로 저장하거나 MD·HTML·Word·PDF로 내려받습니다.</p>' +
       '<div class="dsc-mail"><span class="dsc-mail-ico">📧</span><b>연동 메일</b>' +
-      '<code id="dscMail" title="복사 버튼으로 실제 주소를 가져갈 수 있습니다">' + esc(maskMail(MAIL_ADDR)) + '</code>' +
+      '<code id="dscMail" title="복사 버튼으로 실제 주소를 가져갈 수 있습니다">doc@dealbridge.co.kr</code>' +
       '<button type="button" class="dsc-btn sm" data-dsc="copy-mail">복사</button>' +
-      '<span class="dsc-mail-how">이 주소로 <em>참고자료를 첨부</em>하고 본문에 <em>작업지시(프롬프트)</em>를 보내면, 접수 감시 작업이 자료를 읽어 초안을 만들어 <em>회신</em>하고 <em>VDR 룸 산출물</em>에 등록합니다. (제목 예: <code>[제안서] OO빌딩 매각</code>)</span></div></div>';
+      '<span class="dsc-mail-how">이 주소(백업: ' + esc(maskMail(MAIL_ADDR)) + ')로 <em>참고자료를 첨부</em>하고 본문에 <em>작업지시</em>를 보내면, 접수 감시 작업이 자료를 읽어 초안과 <em>16:9 PPTX</em>를 만들어 <em>회신</em>하고 <em>VDR 룸 산출물</em>에 등록합니다. (제목 예: <code>[제안서] OO빌딩 매각</code>)</span></div></div>';
 
     h += '<div class="dsc-grid">';
     /* 1. 자료 */
@@ -1441,7 +1858,7 @@
         return;
       }
       if (act === 'copy-mail') {
-        copyText(MAIL_ADDR).then(function (ok) { toast(ok ? '연동 메일 주소를 복사했습니다.' : '복사가 차단되었습니다.', !ok); });
+        copyText(MAIL_TO).then(function (ok) { toast(ok ? '연동 메일 주소(doc@dealbridge.co.kr)를 복사했습니다.' : '복사가 차단되었습니다.', !ok); });
         return;
       }
       if (act === 'run') { runGenerate('new'); return; }
@@ -1454,6 +1871,26 @@
       if (act === 'view') {
         s.view = b.getAttribute('data-v') || 'preview'; paint(); return;
       }
+      if (act === 'deckview') {
+        s.view = (s.view === 'deck') ? 'preview' : 'deck';
+        if (s.view === 'deck') s.slide = Math.min(Number(s.slide) || 1, Math.max(1, deckSlides(s.result.text).slides.length));
+        paint();
+        var stg = $('#dscSlide'); if (stg && s.view === 'deck' && stg.scrollIntoView) { try { stg.scrollIntoView({ block: 'nearest' }); } catch (e) { /* noop */ } }
+        return;
+      }
+      if (act === 'slide-prev' || act === 'slide-next' || act === 'slide-go') {
+        var dk = deckSlides(s.result ? s.result.text : '');
+        var total = dk.slides.length + 1;
+        var cur = Math.max(0, Math.min(total - 1, Number(s.slide) || 0));
+        if (act === 'slide-go') cur = Math.max(0, Math.min(total - 1, Number(b.getAttribute('data-i')) || 0));
+        else cur = Math.max(0, Math.min(total - 1, cur + (act === 'slide-next' ? 1 : -1)));
+        s.slide = cur; s.view = 'deck';
+        var host = $('#dscOut');
+        if (host) { host.innerHTML = resultHtml(); }
+        return;
+      }
+      if (act === 'dl-pptx') { downloadPptx(); return; }
+      if (act === 'mail-req') { mailRequest(); return; }
       if (act === 'save') { saveToVdr(); return; }
       if (act === 'copy') { copyText(s.result ? s.result.text : '').then(function (ok) { toast(ok ? '초안을 복사했습니다.' : '복사가 차단되었습니다.', !ok); }); return; }
       if (act === 'dl-md') { download(slug(docTitle()) + '.md', s.result.text, 'text/markdown;charset=utf-8'); return; }
@@ -1562,13 +1999,22 @@
     state: S,
     sources: sources,
     prompt: lastPrompt,
-    mail: MAIL_ADDR,
+    mail: MAIL_TO,
+    mailBackup: MAIL_ADDR,
     _extract: extractFile,
     _audit: auditNumbers,
     _auditNames: auditNames,
     _materials: packedMaterials,
     _skeleton: skeleton,
+    _deck: deckSlides,
+    _buildPptx: buildDeck,
+    _sys: function (typeKey) { return STYLE_SYS + '\n\n' + (TYPE_SYS[typeKey] || TYPE_SYS.FREE); },
+    _loadPptx: loadPptxLib,
+    downloadPptx: downloadPptx,
+    mailRequest: mailRequest,
+    _mailBody: mailBody,
     _status: function () { return S.aiSup; },
-    _reloadStatus: function () { return loadAiStatus(true); }
+    _reloadStatus: function () { return loadAiStatus(true); },
+    _constants: { MAX_MATERIAL: MAX_MATERIAL, MAX_PROMPT: MAX_PROMPT, DOC_MAX_TOKENS: DOC_MAX_TOKENS }
   };
 })();

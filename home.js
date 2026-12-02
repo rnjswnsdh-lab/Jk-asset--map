@@ -141,6 +141,11 @@
   function apiGet(type) {
     var base = CFG.SYNC_URL;
     if (!base) return Promise.reject(new Error('no_sync'));
+    /* 🌐 비로그인(무토큰) 방문자는 공개 엔드포인트로 아티클·공지를 읽습니다 (2026-12-03, 서버 v22) */
+    if (!getToken()) {
+      if (type === 'articles') type = 'public_articles';
+      else if (type === 'notices') type = 'public_notices';
+    }
     var url = base + (base.indexOf('?') < 0 ? '?' : '&') + 'type=' + encodeURIComponent(type) + '&token=' + encodeURIComponent(getToken());
     /* 서버(Apps Script)가 콜드 스타트로 오래 걸리면 화면이 '불러오는 중…'에 멈춘 것처럼 보입니다.
        20초가 지나면 요청을 끊고 '다시 시도'를 내보냅니다 (2026-12-02). */

@@ -661,19 +661,28 @@
 
   /* ──────────────────── 권한 3단 (관리자 / 사용 제한 / 외부 방문자) ────────────────────
      표기는 '사용 제한 권한'(제한된 사용자)입니다 — '내부용'은 공개해 줄 것처럼 읽혀 쓰지 않습니다(2026-12-02 지시). */
+  /* 👥 4단계 회원 등급 — 관리자 / 지정회원(CM팀·물류TF·일반) / 멤버쉽 / 일반고객 (2026-12-03) */
+  var MEMBER = { grade: '', team: '', status: '', name: '' };
+  function gradeLabel() {
+    if (!MEMBER.grade) return '';
+    var g = MEMBER.grade;
+    if (g === '지정회원' && MEMBER.team) g += ' (' + MEMBER.team + ')';
+    if (MEMBER.status === '대기') g += ' · 승인 대기';
+    if (MEMBER.status === '반려') g += ' · 반려';
+    return g;
+  }
   function canEdit() { return curRole() === 'admin'; }
-  function isExternal() { return curRole() === 'external'; }
-  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
+  function isExternal() { return curRole() === 'external'; }  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
   function curRole() {
     if (state.previewPublic && (state.role === 'internal' || state.role === 'admin')) return 'external';
     return state.role;
   }
   function roleLabel(r) {
     if (r === 'admin') return '관리자';
-    if (r === 'internal') return '사용 제한 (CM팀)';
-    if (r === 'logi') return '사용 제한 (물류TF)';
-    if (r === 'person') return '사용 제한 (범위 지정)';
-    if (r === 'guest') return '사용 제한 (초대)'; 
+    if (r === 'internal') return '지정회원 (CM팀)';
+    if (r === 'logi') return '지정회원 (물류TF)';
+    if (r === 'person') return '지정회원 (범위 지정)';
+    if (r === 'guest') return '지정회원 (초대)'; 
     return '일반 방문자';
   }
 
@@ -856,7 +865,7 @@
     var badge = $('#roleBadge');
     if (badge) {
       badge.classList.remove('hidden');
-      badge.textContent = roleLabel(role) + (state.previewPublic ? ' · 미리보기' : '');
+      badge.textContent = ((role === 'external' && gradeLabel()) ? gradeLabel() : roleLabel(role)) + (state.previewPublic ? ' · 미리보기' : '');
       badge.className = 'role-chip' + ((role === 'internal' || role === 'logi' || role === 'person') ? ' is-internal' : ((ext || role === 'guest') ? ' is-external' : ''));
       var t2 = '관리자 — 전체 조회·수정·저장·삭제';
       if (state.previewPublic) t2 = '일반 접속자에게 보이는 화면을 미리 보는 중입니다 — 제한 자료는 표시되지 않습니다';
@@ -3559,6 +3568,13 @@
         }
         return connect(j.token, true).then(function () {
           toast((j.name || '') + ' 님 — 리멤버 명함 인증 완료. 외부 열람 모드로 입장했습니다.');
+          var cardSel = $('#extCardA');
+          memberApply({ name: name, company: company, phone: phone, card: (cardSel && cardSel.value) || 'remember', token: j.token })
+            .then(function (m) {
+              applyMemberResult(m);
+              if (m && m.ok && m.status === '대기') toast('지정회원 승인 대기로 접수했습니다 — 승인 전에는 공개 범위로 열립니다.');
+              else if (m && m.ok && m.grade) toast('회원 등급: ' + m.grade);
+            }).catch(function () { /* 등급 등록 실패는 입장을 막지 않습니다 */ });
         });
       })
       .catch(function () { gateBusy(btn, false); gateError('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
@@ -3590,6 +3606,8 @@
       }
       return connect(j.token, true).then(function () {
         toast((j.name || '') + ' 님 — 등록 완료. 외부 열람 모드로 입장했습니다.');
+        memberApply({ name: name, company: company, phone: phone, email: email, title: title, card: 'remember', token: j.token })
+          .then(applyMemberResult).catch(function () { /* noop */ });
       });
     }).catch(function () { gateBusy(btn, false); gateError('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
   }
@@ -3625,6 +3643,13 @@
     });
     $$('.gate-stab').forEach(function (b) {
       b.addEventListener('click', function () { setExtTab(b.getAttribute('data-ext-tab')); });
+    });
+    var browse = $('#gateBrowse');
+    if (browse) browse.addEventListener('click', function () {
+      gateError('');
+      gateBusy(browse, true, '여는 중…');
+      connectPublic().then(function () { gateBusy(browse, false); })
+        .catch(function () { gateBusy(browse, false); gateError('공개 화면을 열지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
     });
 
     var form = $('#gateForm');
@@ -3715,6 +3740,60 @@
       throw err;
     });
     return connectPromise;
+  }
+
+  /* 🌐 비회원 둘러보기 — 공개 범위(아티클·공지·물건 지도)만. 토큰을 저장하지 않습니다 (2026-12-03) */
+  function connectPublic() {
+    setSyncStatus('공개 화면 불러오는 중…');
+    var base = CFG.SYNC_URL;
+    if (!base) return Promise.reject(new Error('no_sync'));
+    var u = base + (base.indexOf('?') < 0 ? '?' : '&') + 'type=public_assets';
+    return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error('public_unavailable');
+      var F = ['id', 'sector', 'sub_type', 'name', 'address', 'region', 'lat', 'lng', 'coord_precision',
+        'owner_amc', 'fund_vehicle', 'scale_info', 'price_info', 'status', 'status_group', 'tenants',
+        'maturity_schedule', 'notes', 'source', 'updated_at', 'im_url', 'im_label', 'facts', 'links'];
+      var assets = (j.assets || []).map(function (a) {
+        var o = {};
+        F.forEach(function (k) { o[k] = (a[k] === undefined || a[k] === null) ? '' : a[k]; });
+        return o;
+      });
+      MEMBER.grade = '일반고객'; MEMBER.status = '비회원'; MEMBER.team = ''; MEMBER.name = '비회원';
+      state.role = 'external';
+      state.scopes = null;
+      state.roleCanEdit = false;
+      state.me = { name: '비회원', company: '공개 열람' };
+      hideGate();
+      applyRoleUI();
+      state.base = assets;
+      state.meta = computeMeta(assets);
+      state.meta.source = 'Google Sheets(비공개) · 공개 범위(연락처·메모 제외)';
+      rebuild();
+      if (window.NAI_HOME && window.NAI_HOME.autoOpen) { try { window.NAI_HOME.autoOpen(); } catch (e) { /* noop */ } }
+      if (!state.mapInitDone) { state.mapInitDone = true; initMap(); }
+      setSyncStatus('공개 열람');
+      return true;
+    }).catch(function (err) { setSyncStatus('공개 화면 실패', true); throw err; });
+  }
+
+  /* 👥 회원 등급 신청·조회 — 무토큰 공개 엔드포인트(Public.gs) */
+  function memberApply(info) {
+    var base = CFG.SYNC_URL;
+    if (!base) return Promise.reject(new Error('no_sync'));
+    var q = 'type=public_member_apply' +
+      '&name=' + encodeURIComponent(info.name || '') +
+      '&company=' + encodeURIComponent(info.company || '') +
+      '&phone=' + encodeURIComponent(info.phone || '') +
+      '&email=' + encodeURIComponent(info.email || '') +
+      '&title=' + encodeURIComponent(info.title || '') +
+      '&card=' + encodeURIComponent(info.card || 'remember') +
+      '&token=' + encodeURIComponent(info.token || '');
+    return fetch(base + (base.indexOf('?') < 0 ? '?' : '&') + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function applyMemberResult(m) {
+    if (!m || !m.ok) return;
+    MEMBER.grade = m.grade || ''; MEMBER.team = m.team || ''; MEMBER.status = m.status || '';
+    applyRoleUI();
   }
 
   function showFatal(msg) {

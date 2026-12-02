@@ -921,12 +921,18 @@
     $$('#exportMenu [data-export="im-import"], #exportMenu [data-export="reset"]').forEach(function (b) {
       b.classList.toggle('hidden', !admin);
     });
-    /* 홈 바로가기 타일 — 그 화면을 볼 수 없으면 타일도 감춥니다 (2026-12-02: 역할과 무관하게 항상 적용) */
+    /* 홈 바로가기 타일 — 그 화면을 볼 수 없으면 타일도 감춥니다 (2026-12-02: 역할과 무관하게 항상 적용)
+       ⚠️ 숨김만 하고 되살리지 않으면, 👁️ 공개 미리보기를 꺼도 타일이 사라진 채로 남습니다.
+       그래서 '보이는지'를 매번 다시 계산해 감추거나 되살립니다(물류TF의 VDR·FI 제한까지 함께 반영). */
     (function () {
       var tileView = { advise: 'advise', vdr: 'vdr', match: 'match', loan: 'fi', report: 'valuation' };
       $$('[data-home]').forEach(function (el) {
-        var v = tileView[el.getAttribute('data-home')];
-        if (v && !canView(v)) el.classList.add('hidden');
+        var act = el.getAttribute('data-home');
+        var v = tileView[act];
+        if (!v) return;
+        var ok = canView(v);
+        if (ok && role === 'logi' && (act === 'vdr' || act === 'loan')) ok = false;
+        el.classList.toggle('hidden', !ok);
       });
     })();
     var compose = $('#poolCompose');

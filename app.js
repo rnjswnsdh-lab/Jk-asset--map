@@ -777,6 +777,9 @@
     document.body.classList.toggle('role-logi', role === 'logi');
     document.body.classList.toggle('role-person', role === 'person');
     document.body.classList.toggle('role-guest', role === 'guest');
+    /* 🧱 개략 가설계(매스 스터디) — 일반 공개·게스트에게는 진입점 자체를 만들지 않습니다 (2026-12-02).
+       역할 확정·공개 미리보기 전환 때마다 mass_study 가 같은 기준(canView('valuation'))으로 다시 맞춥니다. */
+    if (window.NAI_MASS && window.NAI_MASS.sync) { try { window.NAI_MASS.sync(); } catch (eMS) { /* noop */ } }
     /* 탭 노출 — 역할과 무관하게 이 한 곳에서 정합니다(2026-12-02).
        일반 접속자는 홈·지도만 남고, 사용 제한 권한은 부여 범위·역할 규칙을 따릅니다. */
     $$('.vt-btn').forEach(function (b) {

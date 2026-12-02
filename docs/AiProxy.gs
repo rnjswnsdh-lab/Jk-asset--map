@@ -43,6 +43,7 @@
  *    OPENAI_MODEL        (선택) 기본 gpt-6.2-sol         (상위: gpt-6.2-astra)
  *    ANTHROPIC_MODEL     (선택) 기본 claude-sonnet-5-5
  *    GEMINI_IMAGE_MODEL  (선택) 기본 자동탐색(아래 설명) — 예: gemini-3.1-flash-image
+ *    GEMINI_THINKING_BUDGET (선택) 사고 모델에서 사고 토큰 상한 — 예: 0(사고 끔). 없으면 모델 기본값
  *    AI_DAILY_LIMIT      (선택) 역할별 호출 한도 덮어쓰기 "admin=300,internal=150,default=40"
  *    AI_IMAGE_LIMIT      (선택) 이미지 생성 한도 "admin=30,internal=20,default=6"
  *
@@ -84,10 +85,16 @@ var AI_MODELS = {
   anthropic: 'claude-sonnet-5-5'
 };
 
-var AI_MAX_TEXT_PROMPT = 16000;
+/* ── 분량 상한 (2026-12-02 상향) ───────────────────────────────────────────
+   문서작성 스튜디오가 1페이지 요약이 아니라 8~15장 장표 수준의 초안을 만들도록
+   프롬프트 40,000자 · 출력 16,384토큰까지 받습니다.
+   · 모델이 요청 토큰을 거부하면(400) 한 단계 낮은 값(8,192)으로 1회 재시도합니다.
+   · 출력이 잘린 응답은 성공이지만 truncated:true 로 표시해 프런트가 '이어쓰기'를 권합니다. */
+var AI_MAX_TEXT_PROMPT = 40000;
 var AI_MAX_IMAGE_PROMPT = 4000;
 var AI_MAX_IMAGE_B64 = 8000000;          /* 약 6MB 원본 — 매스 캡처 PNG */
-var AI_MAX_OUTPUT_TOKENS = 4096;
+var AI_MAX_OUTPUT_TOKENS = 16384;
+var AI_OUTPUT_FALLBACK_TOKENS = 8192;    /* 모델이 위 값을 거부할 때 1회 재시도 값 */
 
 /* ───────────────────────────── 속성·키 ───────────────────────────── */
 
@@ -291,7 +298,9 @@ function aiStatus_(who) {
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
     /* 💬 물건 Q&A(Comments.gs) 사용 가능 여부 — 프런트가 'type=ai_status' 만으로 판단합니다 */
     comment_qa: (typeof commentsGet_ === 'function'),
-    version: 'aiproxy-2026-12-02-v21' };
+    version: 'aiproxy-2026-12-02-v22',
+    /* 문서작성 분량 상한 — 프런트가 '내가 생각한 한도'와 대조할 수 있게 함께 보냅니다 */
+    limits_io: { prompt: AI_MAX_TEXT_PROMPT, output: AI_MAX_OUTPUT_TOKENS } };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -466,7 +475,7 @@ function aiAnalyze_(b, who) {
 
   if (!res.ok) { res.ms = ms; return res; }
   return { ok: true, provider: provider, model: res.model, text: aiNormalizeText_(res.text),
-    usage: res.usage || null, ms: ms };
+    truncated: !!res.truncated, usage: res.usage || null, ms: ms };
 }
 
 /** 공급자별 텍스트 호출 디스패치 — 프롬프트·시스템 문장은 셋 다 같습니다 */
@@ -538,9 +547,13 @@ function aiGeminiText_(prompt, system, b) {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
       temperature: aiClamp_(b.temperature, 0.7, 0, 1.5),
-      maxOutputTokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192)
+      maxOutputTokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, AI_MAX_OUTPUT_TOKENS)
     }
   };
+  /* 사고(thinking) 모델에서 사고 토큰이 출력을 먹어 빈 응답이 되는 것을 막습니다.
+     GEMINI_THINKING_BUDGET 속성이 있을 때만 보냅니다(기본은 모델 설정 그대로). */
+  var tb = aiProp_('GEMINI_THINKING_BUDGET');
+  if (tb !== '') { payload.generationConfig.thinkingConfig = { thinkingBudget: aiClamp_(tb, 0, 0, AI_MAX_OUTPUT_TOKENS) }; }
   var r = aiFetch_(url, {
     method: 'post',
     contentType: 'application/json',
@@ -548,6 +561,15 @@ function aiGeminiText_(prompt, system, b) {
     payload: JSON.stringify(payload),
     muteHttpExceptions: true
   }, 'gemini', model);
+  /* 이 모델의 최대 출력이 16,384보다 작으면 400 이 옵니다 — 한 단계 낮춰 1회 재시도 */
+  if (!r.ok && r.code === 'bad_request' && /maxOutputTokens|output token|token count/i.test(String(r.message || ''))) {
+    payload.generationConfig.maxOutputTokens = aiClamp_(b.maxTokens, AI_OUTPUT_FALLBACK_TOKENS, 256, AI_OUTPUT_FALLBACK_TOKENS);
+    r = aiFetch_(url, {
+      method: 'post', contentType: 'application/json',
+      headers: { 'x-goog-api-key': key },
+      payload: JSON.stringify(payload), muteHttpExceptions: true
+    }, 'gemini', model);
+  }
   if (!r.ok) return r;
 
   var j = r.json;
@@ -560,7 +582,8 @@ function aiGeminiText_(prompt, system, b) {
       message: 'AI가 빈 응답을 보냈습니다' + (fr ? ' (finishReason: ' + fr + ')' : '') + '. 프롬프트를 조금 줄여 다시 시도하세요.' };
   }
   var um = j.usageMetadata || {};
-  return { ok: true, model: model, text: text,
+  var fr2 = String((cand && cand.finishReason) || '');
+  return { ok: true, model: model, text: text, truncated: (fr2 === 'MAX_TOKENS'),
     usage: { input: um.promptTokenCount || null, output: um.candidatesTokenCount || null } };
 }
 
@@ -570,7 +593,7 @@ function aiAnthropicText_(prompt, system, b) {
   var model = String(b.model || aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic));
   var payload = {
     model: model,
-    max_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192),
+    max_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, AI_MAX_OUTPUT_TOKENS),
     temperature: aiClamp_(b.temperature, 0.7, 0, 1),
     messages: [{ role: 'user', content: prompt }]
   };
@@ -582,13 +605,23 @@ function aiAnthropicText_(prompt, system, b) {
     payload: JSON.stringify(payload),
     muteHttpExceptions: true
   }, 'anthropic', model);
+  /* max_tokens 가 이 모델의 상한을 넘으면 400 — 8,192 로 1회 재시도 */
+  if (!r.ok && r.code === 'bad_request' && /max_tokens|max output/i.test(String(r.message || ''))) {
+    payload.max_tokens = aiClamp_(b.maxTokens, AI_OUTPUT_FALLBACK_TOKENS, 256, AI_OUTPUT_FALLBACK_TOKENS);
+    r = aiFetch_('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify(payload), muteHttpExceptions: true
+    }, 'anthropic', model);
+  }
   if (!r.ok) return r;
 
   var j = r.json;
   var text = (j.content || []).map(function (c) { return (c && c.type === 'text') ? c.text : ''; }).join('').trim();
   if (!text) return { ok: false, code: 'upstream_error', model: model, message: 'AI가 빈 응답을 보냈습니다.' };
   var u = j.usage || {};
-  return { ok: true, model: model, text: text, usage: { input: u.input_tokens || null, output: u.output_tokens || null } };
+  return { ok: true, model: model, text: text, truncated: String(j.stop_reason || '') === 'max_tokens',
+    usage: { input: u.input_tokens || null, output: u.output_tokens || null } };
 }
 
 /* ── ChatGPT(OpenAI) 텍스트 — Chat Completions ──
@@ -605,7 +638,7 @@ function aiOpenAIText_(prompt, system, b) {
   var payload = {
     model: model,
     messages: messages,
-    max_completion_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192)
+    max_completion_tokens: aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, AI_MAX_OUTPUT_TOKENS)
   };
   var r = aiFetch_('https://api.openai.com/v1/chat/completions', {
     method: 'post',
@@ -618,7 +651,7 @@ function aiOpenAIText_(prompt, system, b) {
     /* 모델이 max_completion_tokens 를 모르는 경우(구형 모델)에만 max_tokens 로 1회 재시도 */
     if (r.code === 'bad_request' && /max_completion_tokens|unknown parameter|unsupported parameter/i.test(String(r.message || ''))) {
       payload.max_completion_tokens = undefined;
-      payload.max_tokens = aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, 8192);
+      payload.max_tokens = aiClamp_(b.maxTokens, AI_MAX_OUTPUT_TOKENS, 256, AI_MAX_OUTPUT_TOKENS);
       r = aiFetch_('https://api.openai.com/v1/chat/completions', {
         method: 'post', contentType: 'application/json',
         headers: { 'Authorization': 'Bearer ' + key },
@@ -645,7 +678,7 @@ function aiOpenAIText_(prompt, system, b) {
       message: 'AI가 빈 응답을 보냈습니다' + (fr ? ' (finish_reason: ' + fr + ')' : '') + '. 프롬프트를 조금 줄여 다시 시도하세요.' };
   }
   var u = j.usage || {};
-  return { ok: true, model: j.model || model, text: text,
+  return { ok: true, model: j.model || model, text: text, truncated: String((ch && ch.finish_reason) || '') === 'length',
     usage: { input: u.prompt_tokens || null, output: u.completion_tokens || null } };
 }
 

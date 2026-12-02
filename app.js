@@ -56,6 +56,7 @@
     addMode: false,
     cluster: true,
     roadview: false,
+    mapType: 'ROADMAP',     // ROADMAP(일반) | HYBRID(위성 스카이뷰 + 도로·건물명) — 2026-12-03
     map: null,
     mapReady: false,
     geocoder: null,
@@ -2170,6 +2171,11 @@
       throw e;
     }
 
+    /* 지도 종류(일반 ↔ 위성 스카이뷰) — 마지막에 고른 모드를 복원합니다. (2026-12-03) */
+    var segType = $('#mapTypeSeg');
+    if (segType) segType.classList.remove('hidden');
+    restoreMapType();
+
     /* 로드뷰는 지도와 따로 초기화합니다 — 로드뷰가 실패해도 지도는 살립니다. */
     try {
       state.rvClient = new kakao.maps.RoadviewClient();
@@ -2363,6 +2369,49 @@
     } catch (e) { /* noop */ }
   }
 
+  /* ─────────── 지도 종류: 일반(ROADMAP) ↔ 위성 스카이뷰(HYBRID) ───────────
+     HYBRID = 스카이뷰 항공사진 + 도로·건물명 라벨. setMapTypeId 만 바꾸므로
+     마커·클러스터·레이어(수요 핀·DC 등) 오버레이는 그대로 유지됩니다. (2026-12-03) */
+  var MAPTYPE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':map-type:v1';
+
+  function savedMapType() {
+    try { return localStorage.getItem(MAPTYPE_KEY) === 'HYBRID' ? 'HYBRID' : 'ROADMAP'; }
+    catch (e) { return 'ROADMAP'; }
+  }
+
+  function paintMapType(hybrid) {
+    var bRoad = $('#btnMapRoad'), bSat = $('#btnMapSat');
+    if (bRoad) { bRoad.classList.toggle('on', !hybrid); bRoad.setAttribute('aria-pressed', String(!hybrid)); }
+    if (bSat) { bSat.classList.toggle('on', hybrid); bSat.setAttribute('aria-pressed', String(hybrid)); }
+  }
+
+  /* 기억해 둔 모드를 복원합니다 — 지도 생성 직후 호출. */
+  function restoreMapType() {
+    var hybrid = savedMapType() === 'HYBRID';
+    state.mapType = hybrid ? 'HYBRID' : 'ROADMAP';
+    paintMapType(hybrid);
+    if (!hybrid || !state.mapReady || !state.map) return;
+    try { state.map.setMapTypeId(kakao.maps.MapTypeId.HYBRID); }
+    catch (e) { state.mapType = 'ROADMAP'; paintMapType(false); }
+  }
+
+  /* 사용자가 직접 전환 — 성공했을 때만 기억합니다. */
+  function setMapType(t) {
+    var hybrid = (t === 'HYBRID');
+    if (!state.mapReady || !state.map) { toast('카카오 지도를 불러온 뒤에 쓸 수 있습니다.', true); return; }
+    if (state.mapType === (hybrid ? 'HYBRID' : 'ROADMAP')) { paintMapType(hybrid); return; }
+    try {
+      state.map.setMapTypeId(hybrid ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
+    } catch (e) {
+      toast('지도 종류를 바꾸지 못했습니다.', true);
+      paintMapType(state.mapType === 'HYBRID');
+      return;
+    }
+    state.mapType = hybrid ? 'HYBRID' : 'ROADMAP';
+    paintMapType(hybrid);
+    try { localStorage.setItem(MAPTYPE_KEY, state.mapType); } catch (e0) { /* noop */ }
+  }
+
   function toggleCluster() {
     state.cluster = !state.cluster;
     var btn = $('#btnCluster');
@@ -2508,6 +2557,8 @@
     $('#previewBanner').classList.remove('hidden');
     $('#btnRoadview').disabled = true;
     $('#btnCluster').style.display = 'none';
+    var segType = $('#mapTypeSeg');
+    if (segType) segType.classList.add('hidden');
 
     if (reason === 'load-fail' || reason === 'init-fail') {
       showMapNotice(
@@ -2816,7 +2867,7 @@
         '<p><b>2. 카카오 지도 켜기</b><br>' +
         (keyOk ? '앱키가 입력되어 있습니다. 지도가 보이지 않으면 카카오 콘솔의 Web 플랫폼 도메인 등록을 확인하세요.'
           : '<code>config.js</code> → <code>KAKAO_JS_KEY</code> 에 JavaScript 키를 넣으세요. 키가 없으면 좌표 미리보기로 동작합니다.') + '</p>' +
-        '<p><b>3. 조회</b> — 섹터·진행상태 칩, 지역 선택, 통합 검색(건물명·운용사·주소·임차인·비고)으로 좁힙니다. 마커 숫자는 같은 좌표의 중첩 건수입니다.</p>' +
+        '<p><b>3. 조회</b> — 섹터·진행상태 칩, 지역 선택, 통합 검색(건물명·운용사·주소·임차인·비고)으로 좁힙니다. 마커 숫자는 같은 좌표의 중첩 건수입니다. 지도 왼쪽 아래(모바일은 오른쪽 위) <b>일반 / 🛰️ 위성</b> 버튼으로 스카이뷰 항공사진으로 전환합니다.</p>' +
         '<p><b>4. 수정·추가</b> — 상세 패널의 <b>✏️ 수정</b>, 상단 <b>＋ 신규 물건</b>. 저장 즉시 브라우저(localStorage)에 보관되어 새로고침해도 유지됩니다.</p>' +
         '<p><b>5. IM</b> — 수정/추가 폼의 <b>IM 링크</b>에 네이버웍스 드라이브 등 URL을 넣으면 상세 패널에 <b>📄 IM 열기</b> 버튼이 생깁니다.</p>' +
         '<p><b>6. 내보내기</b> — 상단 <b>내보내기</b>에서 전체/변경분을 JSON·CSV로 받습니다. <b>변경사항 초기화</b>로 원본 상태로 되돌립니다.</p>' +
@@ -3365,6 +3416,10 @@
     });
     $('#btnMapView').addEventListener('click', function () { setRoadview(false); });
     $('#btnRoadview').addEventListener('click', function () { setRoadview(!state.roadview); });
+    /* 지도 종류 — 일반 ↔ 위성(스카이뷰) */
+    var bRoad = $('#btnMapRoad'), bSat = $('#btnMapSat');
+    if (bRoad) bRoad.addEventListener('click', function () { setMapType('ROADMAP'); });
+    if (bSat) bSat.addEventListener('click', function () { setMapType('HYBRID'); });
     $('#btnHelp').addEventListener('click', showHelp);
     $('#btnPreviewHelp').addEventListener('click', showHelp);
     var btnCode = $('#btnCodeChange');

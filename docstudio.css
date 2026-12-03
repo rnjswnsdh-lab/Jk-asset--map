@@ -126,6 +126,21 @@
 .dsc-seg button.need small { color: #b26a00; }
 .dsc-model .dsc-note code { background: #eef4fb; border-radius: 4px; padding: 0 3px; font-size: 10px; color: #1d4f8f; }
 
+/* ── 🔑 외부 사용자 키 (각자 키·각자 결제, 2026-12-03) ── */
+.dsc-keymode button { flex: 1 1 46%; }
+.dsc-key { margin: 6px 0 2px; padding: 8px 9px; border: 1px solid #d7e2ef; border-radius: 8px; background: #f7fafd; }
+.dsc-key-h { font-size: 11px; color: #3c4b5f; margin-bottom: 5px; }
+.dsc-key-h small { display: block; font-weight: 500; font-size: 10px; color: #7d8da1; margin-top: 2px; }
+.dsc-key-h span.on { color: #1a7f45; font-weight: 600; }
+.dsc-key-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.dsc-key-row input {
+  flex: 1 1 200px; min-width: 160px; border: 1px solid #cfdae7; border-radius: 7px;
+  padding: 6px 8px; font-size: 12px; font-family: inherit; background: #fff; color: #16202e;
+}
+.dsc-key-note { margin: 6px 0 0; font-size: 10.2px; line-height: 1.5; color: #6b7c91; }
+.dsc-key-msg { margin: 5px 0 0; font-size: 10.5px; line-height: 1.45; color: #1a7f45; }
+.dsc-key-msg.err { color: #b3262c; }
+
 .dsc-field { margin-bottom: 8px; }
 .dsc-field > span { display: block; font-size: 11px; font-weight: 600; color: #3c4b5f; margin-bottom: 3px; }
 .dsc-field input[type="text"], .dsc-field select, .dsc-field textarea {

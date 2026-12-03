@@ -137,6 +137,7 @@
   /* ───────────────────────────── 상태 ───────────────────────────── */
   var S = { roomId: '', host: null, rooms: {}, busy: false, stat: '', statKind: '', err: null, tick: null, abort: null,
     aiSup: null, aiSupTried: false, aiSupAt: 0,   /* aiSup = 서버 ai_status 응답(키 등록 여부·모델명) */
+    keyBusy: false, keyMsg: '', keyErr: false,     /* 🔑 내 키 등록 상태 — 키 값 자체는 어디에도 담지 않습니다 */
     /* 🧪 시연·검증용 표시 — 초안이 '실제 고객 자료'가 아님을 화면에 보이게 합니다(2026-12-02). 기본 켜짐, 한 번에 끌 수 있습니다. */
     demo: true };
 
@@ -150,6 +151,7 @@
         type: 'REPORT',
         persp: 'advisor',
         provider: 'gemini',   /* 🤖 기본 Gemini — 화면에서 ChatGPT/Claude 로 바꿀 수 있습니다 */
+        keyMode: 'free',      /* 🆓 무료(공용 Gemini) | 🔑 내 키로 사용 — 서버가 열어 준 경우에만 화면에 나옵니다 */
         subject: '',
         prompt: '',
         len: 'standard',
@@ -737,6 +739,17 @@
     var prompt = buildPrompt(typeKey, tail ? { tail: tail } : null);
     var system = STYLE_SYS + '\n\n' + (TYPE_SYS[typeKey] || TYPE_SYS.FREE);
 
+    /* 🆓 무료 / 🔑 내 키 — 서버가 키 등록을 열어 둔 경우에만 모드를 실어 보냅니다 */
+    var uk = ukState();
+    var keyMode = uk ? (s.keyMode === 'own' ? 'own' : 'server') : '';
+    if (uk && keyMode === 'own' && !myKey(s.provider).set) {
+      S.err = { code: 'no_own_key',
+        message: modelOf(s.provider).t + ' 키가 등록되지 않았습니다. 모델 선택 아래에 내 키를 등록하거나, 무료(Gemini)로 바꿔 주세요.' };
+      S.stat = '생성 불가 — 내 키 등록 필요'; S.statKind = 'err';
+      paint();
+      return;
+    }
+
     /* 구서버(v18)에는 ChatGPT 분기가 없습니다 — 고른 모델과 다른 모델로 조용히 생성되지 않게 미리 막습니다. */
     if (s.provider === 'openai' && S.aiSup && S.aiSup.text && !Object.prototype.hasOwnProperty.call(S.aiSup.text, 'openai')) {
       S.err = { code: 'server_old',
@@ -760,12 +773,13 @@
     apiPost({
       action: 'ai_analyze', prompt: prompt, system: system, mode: 'general',
       provider: s.provider || 'gemini',
+      key_mode: keyMode || undefined,
       maxTokens: DOC_MAX_TOKENS, temperature: TEMP
     }).then(function (j) {
       clearInterval(S.tick);
       S.busy = false; S.statKind = '';
       if (!j || !j.ok) {
-        S.err = { code: (j && j.code) || 'error', message: (j && j.message) || 'AI가 응답하지 않았습니다.' };
+        S.err = { code: (j && j.code) || 'error', message: (j && j.message) || 'AI가 응답하지 않았습니다.', need_own_key: !!(j && j.need_own_key) };
         S.stat = '생성 실패 — ' + S.err.code; S.statKind = 'err';
         paint();
         return;
@@ -782,7 +796,7 @@
       s.result = {
         text: prev ? prev.replace(/\s+$/, '') + '\n\n' + text : text,
         type: typeKey, at: new Date().toISOString(), model: j.model || '',
-        provider: gotP,
+        provider: gotP, keySource: String(j.key_source || ''),
         warn: mismatch ? ('요청한 모델(' + modelOf(wantP).t + ') 대신 ' + modelOf(gotP).t + '로 생성되었습니다 — 서버가 아직 이 모델을 모릅니다(Apps Script 재배포 필요).') : '',
         ms: j.ms || (Date.now() - t0), savedId: '', mode: mode || 'new',
         sources: selectedSources().length, files: (s.files || []).length,
@@ -1119,25 +1133,92 @@
   /* 서버 ai_status 응답으로 고른 모델의 준비 상태를 표시합니다.
      · sup.text.{gemini|openai|anthropic} = 키 등록 여부(boolean)
      · 키 자체(openai)가 응답에 없으면 = ChatGPT 분기가 없는 구서버(v18 이전) → '재배포 필요' */
+  /* 🔑 외부 사용자 키(각자 키·각자 결제) — 서버가 AI_ALLOW_USER_KEYS='on' 으로 열었을 때만 화면에 나옵니다.
+     키 값은 이 파일의 상태·화면·브라우저 저장소에 남기지 않습니다(S.post 로만 보내고, 응답은 끝 4자리). */
+  function ukState() {
+    return (S.aiSup && S.aiSup.userkeys && S.aiSup.userkeys.open) ? S.aiSup.userkeys : null;
+  }
+  function myKey(k) {
+    var uk = ukState();
+    var m = uk && uk.mine && uk.mine[k];
+    return (m && m.set) ? m : { set: false };
+  }
+  function ownMode() {
+    return !!(ukState() && st(S.roomId).keyMode === 'own');
+  }
+  function useOf(k) {
+    var sup = S.aiSup;
+    if (sup && sup.use && sup.use[k]) return sup.use[k];
+    if (sup && sup.text && Object.prototype.hasOwnProperty.call(sup.text, k)) return { ok: !!sup.text[k], via: sup.text[k] ? 'server' : 'none' };
+    return { ok: true, via: 'unknown' };
+  }
+
   function modelState(k) {
     var sup = S.aiSup;
-    if (!sup || !sup.text) return { tag: '', cls: '' };
-    if (Object.prototype.hasOwnProperty.call(sup.text, k)) {
-      return sup.text[k] ? { tag: '', cls: '' } : { tag: '키 없음', cls: ' off' };
+    if (!sup) return { tag: '', cls: '' };
+    if (ownMode()) {
+      var mk = myKey(k);
+      return mk.set ? { tag: '내 키 ••••' + mk.last4, cls: '' } : { tag: '키 등록 필요', cls: ' off' };
     }
-    return { tag: '재배포 필요', cls: ' need' };
+    if (sup.use) {
+      var u = useOf(k);
+      return u.ok ? { tag: '', cls: '' } : { tag: '키 없음', cls: ' off' };
+    }
+    /* 구서버(2026-12-02 v21) — openai 필드가 아예 없으면 '재배포 필요' */
+    if (sup.text) {
+      if (Object.prototype.hasOwnProperty.call(sup.text, k)) {
+        return sup.text[k] ? { tag: '', cls: '' } : { tag: '키 없음', cls: ' off' };
+      }
+      return { tag: '재배포 필요', cls: ' need' };
+    }
+    return { tag: '', cls: '' };
+  }
+
+  function keyModeRow(s) {
+    var own = s.keyMode === 'own';
+    return '<div class="dsc-seg dsc-keymode">' +
+      '<button type="button" data-dsc="keymode" data-v="free"' + (!own ? ' class="on"' : '') + '>🆓 무료(Gemini)<small>키 등록 없이 · Gemini 무료 등급</small></button>' +
+      '<button type="button" data-dsc="keymode" data-v="own"' + (own ? ' class="on"' : '') + '>🔑 내 키로 사용<small>내 회사 키 · 요금은 키 소유자 부담</small></button>' +
+      '</div>';
+  }
+
+  function keyPlaceholder(k) {
+    if (k === 'openai') return 'sk-… (OpenAI Platform 키)';
+    if (k === 'anthropic') return 'sk-ant-… (Anthropic Console 키)';
+    return 'AIza… (Google AI Studio 키)';
+  }
+
+  function keyPanelHtml(s) {
+    var m = modelOf(s.provider);
+    var mk = myKey(s.provider);
+    var h = '<div class="dsc-key">';
+    h += '<div class="dsc-key-h">🔑 <b>' + esc(m.t) + ' 키</b> ' +
+      (mk.set ? '<span class="on">등록됨 · 끝 4자리 ••••' + esc(mk.last4) + '</span>' : '<span>아직 등록되지 않았습니다</span>') +
+      '<small>위에서 고른 모델의 키를 등록합니다.</small></div>';
+    h += '<div class="dsc-key-row">' +
+      '<input type="password" id="dscKeyInput" autocomplete="new-password" spellcheck="false" placeholder="' + esc(keyPlaceholder(s.provider)) + '">' +
+      '<button type="button" class="dsc-btn sm go" data-dsc="key-save"' + (S.keyBusy ? ' disabled' : '') + '>' + (S.keyBusy ? '확인 중…' : '저장·확인') + '</button>' +
+      (mk.set ? '<button type="button" class="dsc-btn sm" data-dsc="key-del">삭제</button>' : '') + '</div>';
+    h += '<p class="dsc-key-note">키는 이 화면·로그·브라우저 저장소에 남기지 않고 서버에만 저장합니다(저장 뒤 끝 4자리만 표시). ' +
+      '사용량·요금은 키를 발급한 회사에 청구되고, 다른 사람 작업에는 쓰이지 않습니다.</p>';
+    if (S.keyMsg) h += '<p class="dsc-key-msg' + (S.keyErr ? ' err' : '') + '">' + esc(S.keyMsg) + '</p>';
+    return h + '</div>';
   }
 
   function providerButtons() {
     var s = st(S.roomId);
-    return '<div class="dsc-model"><h5>🤖 AI 모델 <small>— 쓸 모델을 고르십시오(기본 Gemini)</small></h5>' +
-      '<div class="dsc-seg">' + MODELS.map(function (m) {
-        var stt = modelState(m.k);
-        var cls = (s.provider === m.k ? 'on' : '') + (stt.cls || '');
-        return '<button type="button" data-dsc="provider" data-v="' + m.k + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' +
-          esc(m.t) + '<small>' + esc(m.by + (stt.tag ? ' · ' + stt.tag : '')) + '</small></button>';
-      }).join('') + '</div>' +
-      '<p class="dsc-note" id="dscModelNote">' + modelNoteHtml() + '</p></div>';
+    var uk = ukState();
+    var h = '<div class="dsc-model"><h5>🤖 AI 모델 <small>— 쓸 모델을 고르십시오(기본 Gemini)</small></h5>';
+    if (uk) h += keyModeRow(s);
+    h += '<div class="dsc-seg">' + MODELS.map(function (m) {
+      var stt = modelState(m.k);
+      var cls = (s.provider === m.k ? 'on' : '') + (stt.cls || '');
+      return '<button type="button" data-dsc="provider" data-v="' + m.k + '"' + (cls ? ' class="' + cls.trim() + '"' : '') + '>' +
+        esc(m.t) + '<small>' + esc(m.by + (stt.tag ? ' · ' + stt.tag : '')) + '</small></button>';
+    }).join('') + '</div>' +
+      '<p class="dsc-note" id="dscModelNote">' + modelNoteHtml() + '</p>' +
+      (uk && s.keyMode === 'own' ? keyPanelHtml(s) : '') + '</div>';
+    return h;
   }
 
   function modelNoteHtml() {
@@ -1146,22 +1227,85 @@
     var sup = S.aiSup;
     if (!sup) return '선택: <b>' + esc(m.t) + '</b> · 서버에 쓸 수 있는 모델을 확인하는 중…';
     if (sup.ok === false) return '선택: <b>' + esc(m.t) + '</b> · 서버 모델 상태를 확인하지 못했습니다 — 생성은 그대로 시도합니다.';
+    if (ownMode()) {
+      var mk = myKey(m.k);
+      if (!mk.set) {
+        return '선택: <b>' + esc(m.t) + '</b> — 내 키(끝 4자리 ••••) 가 등록되지 않았습니다. 아래에 ' + esc(m.t) +
+          ' 키를 등록하면 바로 생성됩니다. 무료로 쓰려면 <b>무료(Gemini)</b> 를 고르십시오.';
+      }
+      return '선택: <b>' + esc(m.t) + '</b> · 내 키(••••' + esc(mk.last4) + ') 로 생성합니다 — 사용량·요금은 키 소유자에게 청구됩니다.';
+    }
     var stt = modelState(m.k);
     if (stt.cls === ' need') {
-      return '선택: <b>' + esc(m.t) + '</b> — 지금 서버(AiProxy v18)에는 ChatGPT 분기가 없습니다. ' +
-        'Apps Script 재배포 후 동작하며, 그 전에는 Gemini로 생성하십시오.';
+      return '선택: <b>' + esc(m.t) + '</b> — 지금 서버에는 ChatGPT 분기가 없습니다. Apps Script 재배포 후 동작하며, 그 전에는 Gemini로 생성하십시오.';
     }
     if (stt.cls === ' off') {
-      return '선택: <b>' + esc(m.t) + '</b> — 서버에 <code>' + esc(m.key) + '</code> 가 등록되지 않았습니다. ' +
-        '관리자가 스크립트 속성에 키를 넣고 재배포하면 켜지며, 지금은 Gemini로 생성하십시오.';
+      return ukState()
+        ? '선택: <b>' + esc(m.t) + '</b> — 무료로는 Gemini만 쓸 수 있습니다. ' + esc(m.t) + ' 는 <b>내 키로 사용</b> 에서 키를 등록해야 합니다.'
+        : '선택: <b>' + esc(m.t) + '</b> — 서버에 <code>' + esc(m.key) + '</code> 가 등록되지 않았습니다. ' +
+          '관리자가 스크립트 속성에 키를 넣고 재배포하면 켜지며, 지금은 Gemini로 생성하십시오.';
     }
     var used = (sup.model && sup.model[m.k]) || m.model;
+    if (m.k === 'gemini') return '선택: <b>' + esc(m.t) + '</b> · ' + esc(used) + ' — Gemini 무료 등급(서버 키)으로 생성합니다.';
     return '선택: <b>' + esc(m.t) + '</b> · ' + esc(used) + ' — 서버 스크립트 속성 ' + esc(m.key) + ' 사용(키는 서버에만 있음).';
   }
 
   function refreshModelNote() {
     var el = $('#dscModelNote');
     if (el) el.innerHTML = modelNoteHtml();
+  }
+
+  /* ── 🔑 내 키 등록·삭제 — 키 값은 상태에 담지 않고 요청 직후 버립니다 ── */
+  function saveMyKey() {
+    if (S.keyBusy) return;
+    var s = st(S.roomId);
+    var inp = $('#dscKeyInput');
+    var key = inp ? String(inp.value || '').trim() : '';
+    if (!key) { S.keyMsg = '키를 입력해 주세요.'; S.keyErr = true; paint(); return; }
+    S.keyBusy = true; S.keyErr = false; S.keyMsg = '키를 확인하는 중…';
+    paint();
+    apiPost({ action: 'ai_key_save', provider: s.provider, key: key }).then(function (j) {
+      S.keyBusy = false;
+      var box = $('#dscKeyInput');
+      if (box) box.value = '';                      /* 화면에는 남기지 않음 */
+      if (!j || !j.ok) {
+        S.keyErr = true;
+        S.keyMsg = (j && j.message) || '키를 저장하지 못했습니다.';
+        paint(); return;
+      }
+      if (S.aiSup) { S.aiSup.userkeys = { open: true, mine: j.mine }; }
+      S.keyErr = !!j.warning;
+      S.keyMsg = j.verified
+        ? ('등록·확인 완료 — 끝 4자리 ••••' + (j.last4 || '') + ' 로 생성합니다.')
+        : ('저장했습니다 — 확인 호출은 실패했습니다. ' + (j.warning || ''));
+      paint();
+      if (!j.warning) toast('내 키를 등록했습니다.');
+    }).catch(function (e) {
+      S.keyBusy = false; S.keyErr = true;
+      S.keyMsg = (e && e.message) || '서버에 닿지 못했습니다.';
+      paint();
+    });
+  }
+
+  function deleteMyKey() {
+    var s = st(S.roomId);
+    var m = modelOf(s.provider);
+    if (window.confirm && !window.confirm(m.t + ' 키를 삭제할까요? 삭제하면 바로 그 키로 호출되지 않습니다.')) return;
+    S.keyErr = false; S.keyMsg = '삭제 중…';
+    paint();
+    apiPost({ action: 'ai_key_delete', provider: s.provider }).then(function (j) {
+      if (!j || !j.ok) {
+        S.keyErr = true; S.keyMsg = (j && j.message) || '삭제하지 못했습니다.';
+        paint(); return;
+      }
+      if (S.aiSup) S.aiSup.userkeys = S.aiSup.userkeys || { open: true, mine: {} };
+      if (S.aiSup && j.mine) S.aiSup.userkeys.mine = j.mine;
+      S.keyMsg = '삭제했습니다 — 이제 이 모델은 위의 키로 호출하지 않습니다.';
+      paint();
+    }).catch(function (e) {
+      S.keyErr = true; S.keyMsg = (e && e.message) || '삭제하지 못했습니다.';
+      paint();
+    });
   }
 
   /** 서버 AI 준비 상태(키 등록 여부) — 한 번만 묻고, 모델 선택 UI 에만 씁니다. */
@@ -1233,6 +1377,7 @@
       (S.demo ? '<span class="dsc-demo" title="시연·검증용 초안입니다 — 실제 고객 자료가 아닙니다">🧪 시연·검증용 · 실제 고객 자료 아님</span>' : '') +
       '<span class="dsc-out-meta">' + esc(fmtDT(s.result.at)) + ' · ' +
       (s.result.provider ? esc(modelOf(s.result.provider).t) + ' · ' : '') + esc(s.result.model || 'AI') +
+      (s.result.keySource === 'own' ? ' · 🔑 내 키' : '') +
       ' · ' + nfmt(s.result.text.length) + '자' + (s.result.savedId ? ' · VDR 저장됨' : '') + '</span>' +
       '<span class="dsc-tools">' + tools + '</span></div>' +
       (s.result.warn ? '<div class="dsc-audit warn">⚠️ <b>' + esc(s.result.warn) + '</b></div>' : '') + auditHtml + body;
@@ -1242,14 +1387,16 @@
     if (!S.err) return '';
     var s = st(S.roomId);
     var code = S.err.code || '';
-    var guide = {
+    var guide = S.err.need_own_key
+      ? 'AI 모델에서 "내 키로 사용" 을 골라 그 모델의 키를 등록하거나, 무료(Gemini)로 바꾸세요.'
+      : ({
       no_api_key: '고른 모델의 키가 서버에 없습니다(관리자: Apps Script 스크립트 속성). Gemini로 바꾸면 바로 생성됩니다.',
       server_old: 'Apps Script 재배포 후 ChatGPT 선택이 동작합니다. 지금은 Gemini로 생성해 주세요.',
       forbidden: '이 계정에는 AI 호출 권한이 없습니다.',
       quota_exceeded: '오늘 AI 호출 한도를 다 썼습니다. 내일 다시 시도하세요.',
       readonly: '',
       network: '서버에 닿지 못했습니다. 네트워크를 확인하세요.'
-    }[code] || '';
+    }[code] || '');
     var title = (code === 'readonly')
       ? '💾 VDR 저장만 할 수 없습니다 (관리자 전용)'
       : '⚠️ 초안을 만들지 못했습니다' + (code ? ' (' + esc(code) + ')' : '');
@@ -1375,11 +1522,21 @@
       if (act === 'provider') {
         s.provider = b.getAttribute('data-v') || 'gemini';
         S.err = null;
+        S.keyMsg = ''; S.keyErr = false;
+        /* 무료 모드에서 ChatGPT·Claude를 고르면 → 내 키 모드로 바꾸고 등록란을 보여 줍니다. */
+        if (ukState() && s.keyMode !== 'own' && s.provider !== 'gemini') s.keyMode = 'own';
         var m = modelOf(s.provider);
         S.stat = 'AI 모델: ' + m.t + ' — 초안 생성 시 이 모델로 요청합니다.';
         S.statKind = '';
         paint(); return;
       }
+      if (act === 'keymode') {
+        s.keyMode = (b.getAttribute('data-v') === 'own') ? 'own' : 'free';
+        S.err = null; S.keyMsg = ''; S.keyErr = false;
+        paint(); return;
+      }
+      if (act === 'key-save') { saveMyKey(); return; }
+      if (act === 'key-del') { deleteMyKey(); return; }
       if (act === 'preset') {
         var p = (PRESETS[s.type] || [])[Number(b.getAttribute('data-i'))];
         if (p) { s.prompt = p.p; paint(); }

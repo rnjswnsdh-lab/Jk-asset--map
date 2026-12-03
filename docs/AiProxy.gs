@@ -45,6 +45,13 @@
  *    GEMINI_IMAGE_MODEL  (선택) 기본 자동탐색(아래 설명) — 예: gemini-3.1-flash-image
  *    AI_DAILY_LIMIT      (선택) 역할별 호출 한도 덮어쓰기 "admin=300,internal=150,default=40"
  *    AI_IMAGE_LIMIT      (선택) 이미지 생성 한도 "admin=30,internal=20,default=6"
+ *    AI_ALLOW_USER_KEYS  (선택) 'on' 이면 외부 사용자가 자기 회사 키를 등록해 쓰는 화면·기능이 열립니다.
+ *                        없거나 'off' 면 화면에 나오지 않고 등록 요청도 거부됩니다(2026-12-03 기본 비노출).
+ *
+ *  ■ 외부 사용자 키 (각자 키 · 각자 결제, 2026-12-03)
+ *    · 등록된 키는 스크립트 속성 AIUK_<userHash> 에만 있고 시트·로그·응답·화면에 값이 남지 않습니다.
+ *    · 그 사람 요청에만 그 키를 씁니다(다른 사용자 키를 골라 쓰는 경로 없음). 실패해도 공용 키로 폴백하지 않습니다.
+ *    · 공용 키 중 ChatGPT·Claude 는 admin·internal 에게만 열립니다 — 외부 역할은 서버 키로 Gemini 만 씁니다.
  *
  *  ■ 이미지 모델에 대한 주의 (2026-11 사실 확인)
  *    Google 은 Imagen 계열(`imagen-3.0-generate-002` 등)을 종료하고
@@ -83,6 +90,14 @@ var AI_MODELS = {
   openai:    'gpt-6.2-sol',
   anthropic: 'claude-sonnet-5-5'
 };
+
+/* ── 외부 사용자 키 저장소(각자 키·각자 결제) — 2026-12-03 ── */
+var AI_USERKEY_PROP_PREFIX = 'AIUK_';       /* AIUK_<userHash> = {v,label,role,keys:{provider:{k,last4,at,ok,model}}} */
+var AI_USERKEY_OPEN_PROP = 'AI_ALLOW_USER_KEYS';
+var AI_USERKEY_MIN = 16;
+var AI_USERKEY_MAX = 400;
+var AI_USERKEY_SAVE_LIMIT = 20;              /* 사용자당 하루 등록·확인 호출 상한 */
+var AI_USERKEY_PROVIDERS = ['gemini', 'openai', 'anthropic'];
 
 var AI_MAX_TEXT_PROMPT = 16000;
 var AI_MAX_IMAGE_PROMPT = 4000;
@@ -142,6 +157,287 @@ function aiNoKey_(provider) {
   return { ok: false, code: 'no_api_key',
     message: 'Gemini 모델은 이 서버에 키가 등록되지 않았습니다. 앱 관리자가 Apps Script 스크립트 속성 GEMINI_API_KEY 를 넣고 새 버전으로 배포하면 켜집니다.',
     hint: 'Apps Script → 프로젝트 설정 → 스크립트 속성 → GEMINI_API_KEY 추가 → 배포 관리 → 새 버전' };
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   🔑 외부 사용자 키 (각자 키 · 각자 결제) — 2026-12-03
+   --------------------------------------------------------------------------
+   준오 님 방침(2026-12-02 통화): "외부에서 많이 쓰면 각자 결제, 각자 키로 해야지."
+   · 저장: 스크립트 속성 AIUK_<userHash> 한 건(JSON). 시트·로그·응답·화면·파일에는 키 값이 없습니다.
+   · 사용: 그 사람의 요청에만. 다른 사용자의 키를 골라 쓰는 경로는 만들지 않습니다(aiUserKeyGet_ 는 who 만 봅니다).
+   · 폴백 금지: 내 키로 실패하면 공용 키·다른 모델로 조용히 대체하지 않습니다.
+   · 공용(서버) 키로 ChatGPT·Claude 는 admin·internal 만 씁니다 — 외부 역할은 서버 키로 Gemini 만
+     (준오 님 계정에 외부 작업 과금이 붙는 경로를 만들지 않음).
+   · 화면 스위치: AI_ALLOW_USER_KEYS='on' 일 때만 등록 UI·등록 요청이 열립니다(기본 off = 비노출).
+     스위치를 꺼도 '삭제'와 이미 등록된 키의 사용은 막지 않습니다(키 주인의 권리·기존 동작 보존).
+   ══════════════════════════════════════════════════════════════════════════ */
+
+function aiUserKeysOpen_() {
+  var v = String(aiProp_(AI_USERKEY_OPEN_PROP, '')).toLowerCase();
+  return v === 'on' || v === '1' || v === 'true' || v === 'yes';
+}
+function aiOwnerRole_(role) {
+  var r = String(role || '');
+  return r === 'admin' || r === 'internal';
+}
+function aiSha_(s, len) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);
+  var hex = d.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+  return len ? hex.slice(0, len) : hex;
+}
+/** 사용자 식별자 — 이메일(가장 안정) → id → 토큰 해시 순. 원문은 저장하지 않고 해시만 씁니다. */
+function aiUserKeyId_(who) {
+  if (!who) return '';
+  var email = String(who.email || '').toLowerCase().trim();
+  var seed = email || String(who.id || '').trim() || ('token:' + String(who.token || ''));
+  if (!seed || seed === 'token:') return '';
+  return aiSha_(seed, 32);
+}
+/** 관리자 목록·로그용 표기 — 이메일은 가려서 저장합니다(키와 무관한 최소 정보) */
+function aiMaskLabel_(who) {
+  var email = String((who && who.email) || '').toLowerCase().trim();   /* PII 최소화: 가린 표기만 */
+  var at = email.indexOf('@');
+  if (at > 0) return email.slice(0, Math.min(2, at)) + '***' + email.slice(at);
+  return String((who && who.name) || '');
+}
+function aiLast4_(key) {
+  var s = String(key || '');
+  return s.length >= 8 ? s.slice(-4) : '';
+}
+
+function aiUserKeyLoad_(who) {
+  var id = aiUserKeyId_(who);
+  if (!id) return null;
+  var raw = aiProp_(AI_USERKEY_PROP_PREFIX + id);
+  if (!raw) return null;
+  try {
+    var o = JSON.parse(raw);
+    return (o && o.keys) ? o : null;
+  } catch (e) { return null; }
+}
+/** 이 사용자의 이 공급자 키 — 없으면 null. 다른 사람 키는 절대 조회하지 않습니다. */
+function aiUserKeyGet_(who, provider) {
+  var rec = aiUserKeyLoad_(who);
+  if (!rec || !rec.keys) return null;
+  var e = rec.keys[provider];
+  if (!e || !e.k) return null;
+  return e;
+}
+function aiAnyOwnKey_(who) {
+  for (var i = 0; i < AI_USERKEY_PROVIDERS.length; i++) {
+    var p = AI_USERKEY_PROVIDERS[i];
+    var e = aiUserKeyGet_(who, p);
+    if (e) return { provider: p, k: e.k };
+  }
+  return null;
+}
+function aiUserKeyPut_(who, provider, key, verify) {
+  var id = aiUserKeyId_(who);
+  if (!id) return null;
+  var rec = aiUserKeyLoad_(who) || { v: 1, keys: {} };
+  rec.v = 1;
+  rec.label = aiMaskLabel_(who) || rec.label || '';
+  rec.role = String((who && who.role) || '');
+  rec.updated = new Date().toISOString();
+  rec.keys[provider] = {
+    k: String(key),
+    last4: aiLast4_(key),
+    at: rec.updated,
+    ok: !!(verify && verify.ok),
+    model: (verify && verify.model) || ''
+  };
+  PropertiesService.getScriptProperties().setProperty(AI_USERKEY_PROP_PREFIX + id, JSON.stringify(rec));
+  return rec;
+}
+function aiUserKeyRemove_(who, provider) {
+  var id = aiUserKeyId_(who);
+  if (!id) return false;
+  var rec = aiUserKeyLoad_(who);
+  if (!rec) return false;
+  if (!rec.keys || !rec.keys[provider]) return false;
+  delete rec.keys[provider];
+  rec.updated = new Date().toISOString();
+  var left = false;
+  AI_USERKEY_PROVIDERS.forEach(function (p) { if (rec.keys[p] && rec.keys[p].k) left = true; });
+  var props = PropertiesService.getScriptProperties();
+  if (!left) props.deleteProperty(AI_USERKEY_PROP_PREFIX + id);
+  else props.setProperty(AI_USERKEY_PROP_PREFIX + id, JSON.stringify(rec));
+  return true;
+}
+/** 응답·화면용 — 키 값은 절대 포함하지 않고 등록 여부·끝 4자리만 */
+function aiUserKeysPublic_(who) {
+  var rec = aiUserKeyLoad_(who);
+  var mine = {};
+  AI_USERKEY_PROVIDERS.forEach(function (p) {
+    var e = rec && rec.keys && rec.keys[p];
+    mine[p] = (e && e.k) ? { set: true, last4: e.last4 || '', at: e.at || '', ok: e.ok !== false } : { set: false };
+  });
+  return mine;
+}
+function aiUserKeysCount_() {
+  try {
+    var keys = PropertiesService.getScriptProperties().getKeys() || [];
+    var n = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i]).indexOf(AI_USERKEY_PROP_PREFIX) === 0) n++;
+    }
+    return n;
+  } catch (e) { return 0; }
+}
+/** 등록·확인 남용 방지 — 사용자당 상한(CacheService, 6시간 단위라 속성에 흔적을 남기지 않습니다) */
+function aiUserKeyRateOk_(id) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var k = 'aiuk:rl:' + id;
+    var n = Number(cache.get(k) || 0);
+    if (isFinite(n) && n >= AI_USERKEY_SAVE_LIMIT) return false;
+    cache.put(k, String((isFinite(n) ? n : 0) + 1), 21600);
+    return true;
+  } catch (e) { return true; }
+}
+
+function aiUserKeysOff_() {
+  return { ok: false, code: 'user_keys_disabled',
+    message: '지금은 내 키 등록이 열려 있지 않습니다. Gemini 무료 등급으로 생성하거나 관리자에게 문의하세요.' };
+}
+function aiNeedOwnKey_(p) {
+  return { ok: false, code: 'no_api_key', need_own_key: true,
+    message: aiProviderLabel_(p) + ' 모델은 내 키를 등록해야 쓸 수 있습니다. "내 키로 사용"에서 ' + aiKeyProp_(p) +
+      ' 키를 등록하면 바로 생성됩니다(등록한 키는 내 요청에만 쓰이고 요금은 키 소유자에게 청구됩니다).',
+    hint: '내 키는 서버에만 저장되고 화면·로그·응답에는 끝 4자리만 표시됩니다.' };
+}
+
+/** 키 1회 확인 호출 — 저장 전에 그 키가 실제로 되는지 봅니다(짧은 프롬프트, 최소 토큰) */
+function aiVerifyKey_(provider, key) {
+  try {
+    return aiTextCall_(provider, '연결 확인입니다. "ok" 라고만 답하세요.', '', { maxTokens: 16, temperature: 0 }, key);
+  } catch (e) {
+    return { ok: false, code: 'upstream_error', message: String((e && e.message) || e).slice(0, 300) };
+  }
+}
+
+/**
+ * 요청한 모델·키 모드를 실제 호출 방식으로 확정합니다.
+ *   반환: { provider, key, source:'own'|'server' } | { error:{ok:false,code,message,…} }
+ *   key_mode: 'own'(내 키) | 'server'(무료·공용) | 없음(2026-12-02 이전 클라이언트)
+ */
+function aiResolveRoute_(b, who) {
+  b = b || {};
+  var want = aiNormProvider_(b.provider);
+  var mode = String(b.key_mode || '').toLowerCase();
+  var role = String((who && who.role) || '');
+  var owner = aiOwnerRole_(role);
+
+  if (mode === 'own') {
+    var ownP = (want === 'auto') ? 'gemini' : want;
+    var e = aiUserKeyGet_(who, ownP);
+    if (!e) return { error: aiNeedOwnKey_(ownP) };
+    return { provider: ownP, key: e.k, source: 'own' };
+  }
+
+  if (mode === 'server') {
+    var sp = (want === 'auto') ? 'gemini' : want;
+    if (!owner && sp !== 'gemini') return { error: aiNeedOwnKey_(sp) };   /* 외부는 공용 유료 키 금지 */
+    var sk = aiProviderKey_(sp);
+    if (!sk) return { error: owner ? aiNoKey_(sp) : aiNeedOwnKey_(sp) };
+    return { provider: sp, key: sk, source: 'server' };
+  }
+
+  /* key_mode 없는 구버전 요청 — 기존 Gemini 경로는 그대로, 유료 공용 키는 외부에 열지 않음 */
+  if (want !== 'auto') {
+    var e2 = aiUserKeyGet_(who, want);
+    if (e2) return { provider: want, key: e2.k, source: 'own' };
+    if (want === 'gemini') {
+      if (aiGeminiKey_()) return { provider: 'gemini', key: aiGeminiKey_(), source: 'server' };
+      return { error: owner ? aiNoKey_('gemini') : aiNeedOwnKey_('gemini') };
+    }
+    if (owner) {
+      var kk = aiProviderKey_(want);
+      if (kk) return { provider: want, key: kk, source: 'server' };
+      return { error: aiNoKey_(want) };
+    }
+    return { error: aiNeedOwnKey_(want) };
+  }
+
+  /* auto */
+  if (aiGeminiKey_()) return { provider: 'gemini', key: aiGeminiKey_(), source: 'server' };
+  if (owner) {
+    var p2 = aiPickProvider_('auto');
+    if (p2) return { provider: p2, key: aiProviderKey_(p2), source: 'server' };
+  }
+  var eo = aiAnyOwnKey_(who);            /* auto 라도 '그 사람 자기 키'만 */
+  if (eo) return { provider: eo.provider, key: eo.k, source: 'own' };
+  return { error: owner ? aiNoKey_('auto') : aiNeedOwnKey_('gemini') };
+}
+
+/* ── 등록·삭제·목록 (POST action) ── */
+
+function aiKeySave_(b, who) {
+  b = b || {};
+  var p = aiNormProvider_(b.provider);
+  if (p === 'auto') return { ok: false, code: 'bad_request', message: '어느 모델의 키인지(provider)를 지정해 주세요.' };
+  if (!aiUserKeysOpen_()) return aiUserKeysOff_();
+
+  var key = String(b.key || '').trim().replace(/^["']+|["']+$/g, '');
+  if (!key) return { ok: false, code: 'bad_request', message: '키 값이 비어 있습니다.' };
+  if (/\s/.test(key)) return { ok: false, code: 'bad_request', message: '키에 공백·줄바꿈이 들어 있습니다. 키만 다시 복사해 주세요.' };
+  if (key.length < AI_USERKEY_MIN || key.length > AI_USERKEY_MAX) {
+    return { ok: false, code: 'bad_request', message: '키 길이가 맞지 않습니다(16~' + AI_USERKEY_MAX + '자). 발급처에서 키를 다시 복사해 주세요.' };
+  }
+
+  var id = aiUserKeyId_(who);
+  if (!id) return { ok: false, code: 'forbidden', message: '이 세션에서는 사용자를 식별할 수 없어 키를 저장할 수 없습니다. 접속코드로 다시 로그인해 주세요.' };
+  if (!aiUserKeyRateOk_(id)) {
+    return { ok: false, code: 'quota_exceeded', message: '키 등록·확인은 하루 ' + AI_USERKEY_SAVE_LIMIT + '회까지 가능합니다. 내일 다시 시도해 주세요.' };
+  }
+
+  var verify = (b.verify === false) ? null : aiVerifyKey_(p, key);
+  if (verify && !verify.ok && verify.code === 'no_api_key') {
+    return { ok: false, code: 'key_rejected',
+      message: '키가 거부되었습니다 — ' + (verify.message || '키를 다시 확인해 주세요.'),
+      hint: '키를 새로 발급받아 다시 등록하거나, 결제·권한 상태를 확인해 주세요.' };
+  }
+
+  aiUserKeyPut_(who, p, key, verify);
+  return { ok: true, type: 'ai_key', provider: p, last4: aiLast4_(key),
+    verified: !!(verify && verify.ok),
+    warning: (verify && !verify.ok)
+      ? ('키는 저장했지만 확인 호출이 실패했습니다(' + (verify.code || 'error') + '). ' + String(verify.message || '').slice(0, 200))
+      : '',
+    mine: aiUserKeysPublic_(who) };
+}
+
+function aiKeyDelete_(b, who) {
+  b = b || {};
+  var p = aiNormProvider_(b.provider);
+  if (p === 'auto') return { ok: false, code: 'bad_request', message: '어느 모델의 키인지(provider)를 지정해 주세요.' };
+  /* 삭제는 스위치와 무관하게 항상 허용 — 키 주인의 권리이고, 지우면 다음 호출부터 즉시 안 쓰입니다. */
+  var deleted = aiUserKeyRemove_(who, p);
+  return { ok: true, type: 'ai_key', provider: p, deleted: !!deleted, mine: aiUserKeysPublic_(who) };
+}
+
+/** 관리자 전용 — 누가 어떤 모델 키를 등록했는지(끝 4자리만). 키 값은 없습니다. */
+function aiKeysList_() {
+  var out = [];
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var keys = props.getKeys() || [];
+    for (var i = 0; i < keys.length && out.length < 300; i++) {
+      var name = String(keys[i]);
+      if (name.indexOf(AI_USERKEY_PROP_PREFIX) !== 0) continue;
+      var rec = null;
+      try { rec = JSON.parse(props.getProperty(name) || 'null'); } catch (e) { rec = null; }
+      if (!rec || !rec.keys) continue;
+      var provs = {};
+      AI_USERKEY_PROVIDERS.forEach(function (p) {
+        var e = rec.keys[p];
+        if (e && e.k) provs[p] = { last4: e.last4 || '', at: e.at || '', ok: e.ok !== false, model: e.model || '' };
+      });
+      out.push({ id: name.slice(AI_USERKEY_PROP_PREFIX.length), label: String(rec.label || ''),
+        role: String(rec.role || ''), updated: String(rec.updated || ''), providers: provs });
+    }
+  } catch (e) { /* noop */ }
+  return { ok: true, type: 'ai_keys', open: aiUserKeysOpen_(), count: out.length, list: out };
 }
 
 /* ───────────────────────────── 사용량 시트 ───────────────────────────── */
@@ -239,6 +535,21 @@ function aiTrim_(sh) {
  */
 function aiPost_(act, b, who) {
   if (!act) return null;
+  /* 🔑 외부 사용자 키 등록·삭제·목록 (2026-12-03) */
+  if (act === 'ai_key_save' || act === 'ai_key_delete' || act === 'ai_keys_list') {
+    try {
+      if (!aiAllowed_(who)) return out_(aiForbidden_());
+      if (act === 'ai_key_save') return out_(aiKeySave_(b, who));
+      if (act === 'ai_key_delete') return out_(aiKeyDelete_(b, who));
+      if (!aiOwnerRole_(String((who && who.role) || ''))) {
+        return out_({ ok: false, code: 'forbidden', message: '키 등록 현황은 관리자만 볼 수 있습니다.' });
+      }
+      return out_(aiKeysList_());
+    } catch (err) {
+      return out_({ ok: false, code: 'upstream_error',
+        message: '키 처리 중 서버 오류: ' + String((err && err.message) || err).slice(0, 300) });
+    }
+  }
   if (act !== 'ai_analyze' && act !== 'ai_render_mass' && act !== 'ai_status') return null;
   try {
     if (act === 'ai_status') return out_(aiStatus_(who));
@@ -279,19 +590,36 @@ function aiForbidden_() {
 
 function aiStatus_(who) {
   var ok = aiAllowed_(who);
+  var role = String((who && who.role) || '');
+  var owner = aiOwnerRole_(role);
+  var open = aiUserKeysOpen_();
+  var mine = aiUserKeysPublic_(who);
+  /* use = 이 사람이 지금 실제로 쓸 수 있는지(내 키 또는 허용된 공용 키). 구버전 프런트는 text 를 씁니다. */
+  var use = {};
+  AI_USERKEY_PROVIDERS.forEach(function (p) {
+    var own = !!(mine[p] && mine[p].set);
+    var srv = !!aiProviderKey_(p) && (owner || p === 'gemini');
+    use[p] = own ? { ok: true, via: 'own' } : (srv ? { ok: true, via: 'server' } : { ok: false, via: 'none' });
+  });
+  /* text = 공용(서버) 키 보유 여부. 외부 역할에는 유료 공용 키 존재를 드러내지 않고 '쓸 수 있음'만 알립니다. */
+  var text = owner
+    ? { gemini: !!aiGeminiKey_(), openai: !!aiOpenAIKey_(), anthropic: !!aiAnthropicKey_() }
+    : { gemini: !!aiGeminiKey_(), openai: !!(mine.openai && mine.openai.set), anthropic: !!(mine.anthropic && mine.anthropic.set) };
   return { ok: true, type: 'ai_status', allowed: ok,
-    text: { gemini: !!aiGeminiKey_(), openai: !!aiOpenAIKey_(), anthropic: !!aiAnthropicKey_() },
+    text: text,
+    use: use,
+    userkeys: { open: open, mine: mine, save_limit: AI_USERKEY_SAVE_LIMIT },
     image: !!aiGeminiKey_(),
-    provider: aiPickProvider_('auto'),
-    limits: ok ? { text: aiLimitFor_('text', String(who.role || '')) ,
-                  image: aiLimitFor_('image', String(who.role || '')) } : null,
+    provider: owner ? aiPickProvider_('auto') : (aiGeminiKey_() ? 'gemini' : ''),
+    limits: ok ? { text: aiLimitFor_('text', role),
+                  image: aiLimitFor_('image', role) } : null,
     model: { gemini: aiProp_('GEMINI_MODEL', AI_MODELS.gemini),
              openai: aiProp_('OPENAI_MODEL', AI_MODELS.openai),
              anthropic: aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic),
              image: aiProp_('GEMINI_IMAGE_MODEL', 'auto') },
     /* 💬 물건 Q&A(Comments.gs) 사용 가능 여부 — 프런트가 'type=ai_status' 만으로 판단합니다 */
     comment_qa: (typeof commentsGet_ === 'function'),
-    version: 'aiproxy-2026-12-02-v21' };
+    version: 'aiproxy-2026-12-03-v22' };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -447,8 +775,9 @@ function aiAnalyze_(b, who) {
     return { ok: false, code: 'bad_request',
       message: '프롬프트가 너무 깁니다(현재 ' + prompt.length + '자, 한도 ' + AI_MAX_TEXT_PROMPT + '자). 물건 스펙을 줄이거나 항목을 나눠 보내세요.' };
   }
-  var provider = aiPickProvider_(b.provider);
-  if (!provider) return aiNoKey_(b.provider);
+  var route = aiResolveRoute_(b, who);
+  if (route.error) return route.error;
+  var provider = route.provider;
 
   var frozen = aiQuotaGuard_('text', who);
   if (frozen) return frozen;
@@ -457,23 +786,24 @@ function aiAnalyze_(b, who) {
   var t0 = new Date().getTime();
   var res;
   try {
-    res = aiTextCall_(provider, prompt, sys, b);
+    res = aiTextCall_(provider, prompt, sys, b, route.key);
   } catch (e) {
     res = { ok: false, code: 'upstream_error', message: String((e && e.message) || e).slice(0, 400) };
   }
   var ms = new Date().getTime() - t0;
   aiLog_(who, 'text', provider, res.model || '', prompt.length, !!res.ok, res.code || '', ms, prompt);
 
-  if (!res.ok) { res.ms = ms; return res; }
-  return { ok: true, provider: provider, model: res.model, text: aiNormalizeText_(res.text),
+  if (!res.ok) { res.ms = ms; res.key_source = route.source; return res; }
+  return { ok: true, provider: provider, key_source: route.source, model: res.model, text: aiNormalizeText_(res.text),
     usage: res.usage || null, ms: ms };
 }
 
-/** 공급자별 텍스트 호출 디스패치 — 프롬프트·시스템 문장은 셋 다 같습니다 */
-function aiTextCall_(provider, prompt, system, b) {
-  if (provider === 'openai') return aiOpenAIText_(prompt, system, b || {});
-  if (provider === 'anthropic') return aiAnthropicText_(prompt, system, b || {});
-  return aiGeminiText_(prompt, system, b || {});
+/** 공급자별 텍스트 호출 디스패치 — 프롬프트·시스템 문장은 셋 다 같습니다.
+    useKey: 사용자 키(라우팅이 고른 키). 없으면 서버 키. */
+function aiTextCall_(provider, prompt, system, b, useKey) {
+  if (provider === 'openai') return aiOpenAIText_(prompt, system, b || {}, useKey);
+  if (provider === 'anthropic') return aiAnthropicText_(prompt, system, b || {}, useKey);
+  return aiGeminiText_(prompt, system, b || {}, useKey);
 }
 
 /** 출력 정규화 — 공급자마다 다른 코드펜스·줄바꿈을 문서 마크다운 한 형태로 맞춥니다.
@@ -529,8 +859,8 @@ function aiSystemPrompt_(mode) {
 }
 
 /* ── Gemini 텍스트 ── */
-function aiGeminiText_(prompt, system, b) {
-  var key = aiGeminiKey_();
+function aiGeminiText_(prompt, system, b, useKey) {
+  var key = String(useKey || aiGeminiKey_());
   var model = String(b.model || aiProp_('GEMINI_MODEL', AI_MODELS.gemini));
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   var payload = {
@@ -565,8 +895,8 @@ function aiGeminiText_(prompt, system, b) {
 }
 
 /* ── Claude 텍스트 ── */
-function aiAnthropicText_(prompt, system, b) {
-  var key = aiAnthropicKey_();
+function aiAnthropicText_(prompt, system, b, useKey) {
+  var key = String(useKey || aiAnthropicKey_());
   var model = String(b.model || aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic));
   var payload = {
     model: model,
@@ -595,8 +925,8 @@ function aiAnthropicText_(prompt, system, b) {
    · 추론형 모델(gpt-6.x)은 temperature 를 거부할 수 있어 보내지 않습니다(문서 톤은 시스템 프롬프트로 잡습니다).
    · max_tokens 는 폐기되어 max_completion_tokens 를 씁니다.
    · 키는 Authorization 헤더로만 보내고 URL·로그·응답에 남기지 않습니다. */
-function aiOpenAIText_(prompt, system, b) {
-  var key = aiOpenAIKey_();
+function aiOpenAIText_(prompt, system, b, useKey) {
+  var key = String(useKey || aiOpenAIKey_());
   if (!key) return aiNoKey_('openai');
   var model = String(b.model || aiProp_('OPENAI_MODEL', AI_MODELS.openai));
   var messages = [];
@@ -883,6 +1213,8 @@ function aiSelfTest(kind) {
   out.push('모델: gemini=' + aiProp_('GEMINI_MODEL', AI_MODELS.gemini) +
     ' · openai=' + aiProp_('OPENAI_MODEL', AI_MODELS.openai) +
     ' · anthropic=' + aiProp_('ANTHROPIC_MODEL', AI_MODELS.anthropic));
+  out.push('외부 사용자 키(AI_ALLOW_USER_KEYS): ' + (aiUserKeysOpen_() ? '열림' : '닫힘') +
+    ' · 등록 ' + aiUserKeysCount_() + '명');
   if (kind === 'image') {
     var models = aiImageCandidates_(aiGeminiKey_());
     out.push('이미지 후보 모델: ' + models.slice(0, 5).join(', '));

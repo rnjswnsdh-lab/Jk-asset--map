@@ -335,6 +335,11 @@ button { font-family: inherit; }
 }
 .map-btn:hover { background: var(--panel-2); }
 
+/* 지도 종류 전환 (일반 ↔ 🛰️ 위성 스카이뷰) — .map-tools 안에 붙습니다. 2026-12-03 */
+.map-tools .map-type-seg { background: #fff; border-color: var(--line); box-shadow: var(--shadow-sm); justify-content: center; }
+.map-tools .map-type-seg button { padding: 6px 9px; font-size: 11.5px; font-weight: 600; }
+.map-tools .map-type-seg button.on { background: var(--navy); color: #fff; }
+
 .legend {
   position: absolute; left: 12px; bottom: 16px; z-index: 5;
   display: flex; flex-wrap: wrap; gap: 4px 10px;

@@ -13,7 +13,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var BOOT = { homeOpened: false, articles: [], notices: [], loaded: false, subs: {}, artShown: 0, artQ: '', homeSector: 'ALL' };
+  var BOOT = { homeOpened: false, articles: [], notices: [], loaded: false, loading: false, started: false, slow: false, artErr: '', noticeErr: '', pending: null, subs: {}, artShown: 0, artQ: '', homeSector: 'ALL' };
   var ART_INIT = 20, ART_STEP = 30;   /* 아티클: 첫 표시 20건 · 더 보기 +30건 */
 
   /* ─── 거래 상태 · 표기 정리 (2026-11-27) ─── */
@@ -141,8 +141,20 @@
   function apiGet(type) {
     var base = CFG.SYNC_URL;
     if (!base) return Promise.reject(new Error('no_sync'));
+    /* 🌐 비로그인(무토큰) 방문자는 공개 엔드포인트로 아티클·공지를 읽습니다 (2026-12-03, 서버 v22) */
+    if (!getToken()) {
+      if (type === 'articles') type = 'public_articles';
+      else if (type === 'notices') type = 'public_notices';
+    }
     var url = base + (base.indexOf('?') < 0 ? '?' : '&') + 'type=' + encodeURIComponent(type) + '&token=' + encodeURIComponent(getToken());
-    return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    /* 서버(Apps Script)가 콜드 스타트로 오래 걸리면 화면이 '불러오는 중…'에 멈춘 것처럼 보입니다.
+       20초가 지나면 요청을 끊고 '다시 시도'를 내보냅니다 (2026-12-02). */
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) { /* noop */ } } }, 30000);
+    return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(timer); return j; })
+      .catch(function (e) { clearTimeout(timer); throw e; });
   }
   function apiPost(payload) {
     var base = CFG.SYNC_URL;
@@ -899,10 +911,10 @@
   function renderArticles(keepScroll) {
     var host = $('#artList');
     if (!host) return;
-    if (!BOOT.loaded) { host.innerHTML = '<p class="hs-empty">불러오는 중…</p>'; renderArtFoot(); return; }
+    if (!BOOT.loaded) { host.innerHTML = '<p class="hs-empty">' + ((BOOT.started && BOOT.artErr) ? artErrHTML() : '불러오는 중…') + '</p>'; renderArtFoot(); return; }
     var all = BOOT.articles;
     if (!all.length) {
-      host.innerHTML = '<p class="hs-empty">아직 등록된 아티클이 없습니다.<br>매일 오전 8시에 전일 부동산 딜 아티클이 올라옵니다.</p>';
+      host.innerHTML = '<p class="hs-empty">' + (BOOT.artErr ? artErrHTML() : '아직 등록된 아티클이 없습니다.<br>매일 오전 8시에 전일 부동산 딜 아티클이 올라옵니다.') + '</p>';
       renderArtFoot();
       return;
     }
@@ -923,9 +935,10 @@
     foot.innerHTML = h + '</span>';
   }
 
-  /* 전체 아티클 — 검색 + 스크롤 (열기는 정렬된 BOOT.articles 인덱스 그대로) */
+  /* 전체 아티클 — 검색 + 스크롤 (열기는 정렬된 BOOT.articles 인덱스 그대로)
+     아직 못 받았으면 [다시 시도]로 요청을 걸고, 기다리지 않고 창을 먼저 엽니다 (2026-12-02). */
   function openArticleList() {
-    if (!BOOT.loaded) { toast('아티클을 불러오는 중입니다. 잠시 후 다시 눌러주세요.'); return; }
+    if (!BOOT.loaded && !BOOT.loading) reloadContent();
     var body = '<div class="art-search"><input id="artQ" type="search" autocomplete="off" data-enter="search" ' +
       'placeholder="제목 · 요약 · 날짜 · 태그 검색 (예: 물류, 11/26)" value="' + esc(BOOT.artQ || '') + '">' +
       '<span class="art-qcount" id="artQCount"></span></div>' +
@@ -949,6 +962,10 @@
   function renderArtAll() {
     var host = $('#artAllList');
     if (!host) return;
+    if (!BOOT.loaded) {
+      host.innerHTML = '<p class="hs-empty">' + (BOOT.artErr ? artErrHTML() + '<br><br>서버가 한 번에 많은 아티클을 내려주느라 첫 응답이 늦을 수 있습니다. 잠시 뒤 [다시 시도]를 눌러 주세요.' : '불러오는 중…') + '</p>';
+      return;
+    }
     var q = String(BOOT.artQ || '').trim().toLowerCase();
     var rows = [];
     BOOT.articles.forEach(function (a, i) {
@@ -969,7 +986,7 @@
   function renderNotices() {
     var host = $('#notiList');
     if (!host) return;
-    if (!BOOT.loaded) { host.innerHTML = '<p class="hs-empty">불러오는 중…</p>'; return; }
+    if (!BOOT.loaded) { host.innerHTML = '<p class="hs-empty">' + ((BOOT.started && BOOT.noticeErr) ? '공지를 불러오지 못했습니다.' : '불러오는 중…') + '</p>'; return; }
     var list = BOOT.notices.slice(0, 6);
     if (!list.length) { host.innerHTML = '<p class="hs-empty">등록된 공지가 없습니다.</p>'; return; }
     host.innerHTML = list.map(function (n, i) {
@@ -985,18 +1002,28 @@
     renderTodayArticles();
     renderTodayNotices();
   }
+  function artErrText(kind) {
+    if (kind === 'auth') return '아티클을 불러오지 못했습니다 (이 화면에서 열람 권한이 없습니다)';
+    if (kind === 'net') return '아티클을 불러오지 못했습니다 (서버 응답 지연·네트워크)';
+    return '아티클을 불러오지 못했습니다 (서버 오류)';
+  }
+  function artErrHTML() {
+    return '<span class="tr-empty">' + esc(artErrText(BOOT.artErr)) + '</span> ' +
+      '<button type="button" class="mini-btn" data-home="art-reload">다시 시도</button>';
+  }
   function renderTodayArticles() {
     var host = $('#hrArt');
     if (!host) return;
     var v = host.querySelector('.tr-v');
     if (!v) return;
-    if (!BOOT.loaded) { v.innerHTML = '<span class="tr-empty">불러오는 중…</span>'; return; }
+    if (BOOT.loading || !BOOT.started) { v.innerHTML = '<span class="tr-empty">' + (BOOT.slow ? '불러오는 중… (서버 응답이 늦습니다)' : '불러오는 중…') + '</span>'; return; }
+    if (!BOOT.loaded) { v.innerHTML = artErrHTML(); return; }
     var today = todayStr();
     var todayList = BOOT.articles.filter(function (a) { return String(a.date || '').slice(0, 10) === today; });
     var fallback = false;
     var list = todayList;
     if (!list.length) { list = BOOT.articles.slice(0, 1); fallback = true; }
-    if (!list.length) { v.innerHTML = '<span class="tr-empty">오늘 올라온 아티클이 없습니다.</span>'; return; }
+    if (!list.length) { v.innerHTML = BOOT.artErr ? artErrHTML() : '<span class="tr-empty">오늘 올라온 아티클이 없습니다.</span>'; return; }
     v.innerHTML = list.slice(0, 4).map(function (a) {
       var idx = BOOT.articles.indexOf(a);
       return '<button type="button" class="tr-art" data-home="open-article" data-idx="' + idx + '" title="' + esc(noNai(a.title || '')) + '">' +
@@ -1010,9 +1037,13 @@
     if (!host) return;
     var v = host.querySelector('.tr-v');
     if (!v) return;
-    if (!BOOT.loaded) { v.innerHTML = '<span class="tr-empty">불러오는 중…</span>'; return; }
+    if (BOOT.loading || !BOOT.started) { v.innerHTML = '<span class="tr-empty">불러오는 중…</span>'; return; }
+    if (!BOOT.loaded) { v.innerHTML = '<span class="tr-empty">불러오지 못했습니다.</span>'; return; }
     var list = BOOT.notices.slice(0, 3);
-    if (!list.length) { v.innerHTML = '<span class="tr-empty">등록된 공지가 없습니다.</span>'; return; }
+    if (!list.length) {
+      v.innerHTML = '<span class="tr-empty">' + (BOOT.noticeErr ? '공지를 불러오지 못했습니다.' : '등록된 공지가 없습니다.') + '</span>';
+      return;
+    }
     v.innerHTML = list.map(function (n, i) {
       return '<button type="button" class="tr-noti" data-home="open-notice" data-idx="' + i + '">' +
         (String(n.pinned || '').toUpperCase() === 'Y' ? '📌 ' : '') + esc(noNai(n.title || '(제목 없음)')) + '</button>';
@@ -1168,27 +1199,74 @@
     });
   }
 
+  /* 아티클·공지 불러오기 — 일반 공개(외부 방문자)도 같은 경로로 읽습니다(권한은 서버가 판정).
+     '불러오는 중…'에 영원히 멈추지 않도록 진행 상태(BOOT.loading)·실패(BOOT.artErr)를 남기고,
+     실패하면 화면에 [다시 시도]를 냅니다 (2026-12-02). */
   function loadContent(force) {
     if (BOOT.loaded && !force) return Promise.resolve();
-    return Promise.all([
-      apiGet('articles').catch(function () { return null; }),
-      apiGet('notices').catch(function () { return null; })
+    if (BOOT.loading) return BOOT.pending || Promise.resolve();
+    BOOT.loading = true;
+    BOOT.started = true;
+    BOOT.slow = false;
+    BOOT.artErr = ''; BOOT.noticeErr = '';
+    renderToday();
+    renderArtFoot();
+    if (document.getElementById('artAllList')) renderArtAll();
+    /* 8초가 지나도 응답이 없으면 '지연'을 알려 줍니다(앱스 스크립트 콜드 스타트). */
+    var slowT = setTimeout(function () {
+      BOOT.slow = true;
+      renderToday();
+      if (document.getElementById('artAllList')) renderArtAll();
+    }, 8000);
+    BOOT.pending = Promise.all([
+      apiGet('articles').catch(function () { BOOT.artErr = 'net'; return null; }),
+      apiGet('notices').catch(function () { BOOT.noticeErr = 'net'; return null; })
     ]).then(function (res) {
-      BOOT.articles = ((res[0] && res[0].items) || []).filter(function (a) {
-        /* 🔒 팀장회의·월요회의 자료는 NAI 탭에서만 본다 (관리자에게만 내려오는 비공개 글) */
-        var t = String(a.tags || '');
-        if (t.indexOf('팀장회의') >= 0 || t.indexOf('월요회의') >= 0) return false;
-        if (String(a.status || '') === '비공개') return false;
-        return true;
-      });
-      BOOT.articles = sortArticles(BOOT.articles);   /* 시트 행 순서와 무관하게 최신순 */
+      var artRes = res[0], notiRes = res[1];
+      if (artRes && artRes.ok !== false) {
+        BOOT.articles = sortArticles(((artRes.items) || []).filter(function (a) {
+          /* 🔒 팀장회의·월요회의 자료는 NAI 탭에서만 본다 (관리자에게만 내려오는 비공개 글) */
+          var t = String(a.tags || '');
+          if (t.indexOf('팀장회의') >= 0 || t.indexOf('월요회의') >= 0) return false;
+          if (String(a.status || '') === '비공개') return false;
+          return true;
+        }));
+        BOOT.artErr = '';
+      } else if (!BOOT.articles.length) {
+        BOOT.artErr = (artRes && artRes.error === 'unauthorized') ? 'auth' : (artRes ? 'server' : (BOOT.artErr || 'net'));
+      }
+      if (notiRes && notiRes.ok !== false) {
+        BOOT.notices = notiRes.items || [];
+        BOOT.noticeErr = '';
+      } else if (!BOOT.notices.length) {
+        BOOT.noticeErr = (notiRes && notiRes.error === 'unauthorized') ? 'auth' : (notiRes ? 'server' : (BOOT.noticeErr || 'net'));
+      }
       if (!BOOT.artShown) BOOT.artShown = ART_INIT;
-      BOOT.notices = (res[1] && res[1].items) || [];
+      clearTimeout(slowT);
       BOOT.loaded = true;
+      BOOT.loading = false;
+      BOOT.slow = false;
+      BOOT.pending = null;
       renderToday();
       renderArticles();
       renderNotices();
+      if (document.getElementById('artAllList')) renderArtAll();
+    }).catch(function () {
+      /* 예상 못 한 오류도 멈춘 채로 두지 않습니다 */
+      clearTimeout(slowT);
+      BOOT.loaded = true; BOOT.loading = false; BOOT.slow = false; BOOT.pending = null;
+      if (!BOOT.articles.length) BOOT.artErr = BOOT.artErr || 'server';
+      if (!BOOT.notices.length) BOOT.noticeErr = BOOT.noticeErr || 'server';
+      renderToday(); renderArticles(); renderNotices();
+      if (document.getElementById('artAllList')) renderArtAll();
     });
+    return BOOT.pending;
+  }
+
+  /* 홈·모달에서 [다시 시도] — 권한·네트워크 실패를 사용자가 스스로 풀 수 있게 */
+  function reloadContent() {
+    BOOT.loaded = false;
+    loadContent(true);
   }
 
   /* ─────────────────── 모달 ─────────────────── */
@@ -2111,6 +2189,7 @@
       if (act === 'art-open-list') { openArticle(Number(btn.getAttribute('data-idx')), true); return; }
       if (act === 'art-list') { openArticleList(); return; }
       if (act === 'art-all') { openArticleList(); return; }
+      if (act === 'art-reload') { reloadContent(); return; }
       if (act === 'art-more') {
         BOOT.artShown = artShownCount() + ART_STEP;
         renderArticles(true);

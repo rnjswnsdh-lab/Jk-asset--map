@@ -27,7 +27,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var S = {
-    tab: 'people', people: null, guests: null, audit: null, flags: null,
+    tab: 'people', people: null, guests: null, audit: null, flags: null, members: null,
     scopes: [], labels: {}, dir: null, dirErr: '', busy: false,
     editing: null, lastCode: null, q: ''
   };
@@ -164,7 +164,7 @@
   }
 
   function tabBar() {
-    var tabs = [['people', '👤 사람별 권한'], ['guests', '🔗 게스트 초대'], ['audit', '🕘 부여 이력'], ['legacy', '⚙️ 공용 계정']];
+    var tabs = [['people', '👤 사람별 권한'], ['members', '👥 회원 등급'], ['guests', '🔗 게스트 초대'], ['audit', '🕘 부여 이력'], ['legacy', '⚙️ 공용 계정']];
     return '<div class="ad-subs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + tabs.map(function (t) {
       return '<button type="button" class="ad-sub' + (S.tab === t[0] ? ' is-active' : '') + '" data-acl-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -574,6 +574,87 @@
     });
   }
 
+  /* ───────────────── 👥 회원 등급 (4단계, 2026-12-03) ─────────────────
+     지정회원 = NAI 주소록 매칭 + 관리자 승인 → 사람별 권한에서 개인코드·범위 발급.
+     서버: Public.gs  ?type=public_member_list / public_member_decide (관리자 토큰) */
+
+  function loadMembers() {
+    return apiGet('type=public_member_list').then(function (j) {
+      S.members = (j && j.ok && j.items) ? j.items : [];
+      return S.members;
+    }).catch(function () { S.members = []; return S.members; });
+  }
+
+  function cardLabel(c) {
+    if (c === 'nai') return 'NAI 명함';
+    if (c === 'jk') return 'JK 명함';
+    return '리멤버 명함';
+  }
+  function memStatusChip(st) {
+    st = String(st || '대기');
+    if (st === '승인') return '<span class="nt-tag">승인</span>';
+    if (st === '반려') return '<span class="nt-tag" style="opacity:.6">반려</span>';
+    return '<span class="nt-tag due">대기</span>';
+  }
+
+  function membersHTML() {
+    var head = '<div class="ad-filters" style="margin-bottom:8px">' +
+      '<button type="button" class="btn btn-ghost" id="memRefresh">↻ 새로고침</button>' +
+      '<span class="hq-meta">리멤버 명함 등록 → <b>지정회원(CM팀·물류TF·일반)</b>은 NAI 주소록 매칭 후 <b>관리자 승인</b>, 그 외는 <b>멤버쉽</b>, 제이케이딜브릿지 명함은 <b>일반고객</b></span></div>';
+    var rows = S.members;
+    if (!rows) return head + '<p class="hs-empty">불러오는 중…</p>';
+    if (!rows.length) return head + '<p class="hs-empty">아직 명함 등록 회원이 없습니다. 접속 화면에서 리멤버 명함 인증을 하면 여기에 쌓입니다.</p>';
+    var teams = ['', 'CM팀', '물류TFT', '일반'];
+    var grades = ['지정회원', '멤버쉽', '일반고객'];
+    return head + '<div class="ad-tablewrap"><table class="ad-table"><thead><tr>' +
+      '<th>이름</th><th>회사</th><th>연락처</th><th>등록 명함</th><th>등급</th><th>팀</th><th>상태</th><th>승인·반려</th>' +
+      '</tr></thead><tbody>' + rows.map(function (r) {
+        var id = esc(r.id || '');
+        var sel = function (attr, vals, cur) {
+          return '<select ' + attr + '="' + id + '" style="padding:4px 6px;border:1px solid rgba(11,43,74,.18);border-radius:6px;font-size:12px">' +
+            vals.map(function (v) { return '<option value="' + esc(v) + '"' + (String(cur || '') === v ? ' selected' : '') + '>' + (v || '—') + '</option>'; }).join('') + '</select>';
+        };
+        return '<tr><td><b>' + esc(r.name || '') + '</b>' + (r.title ? '<br><span style="font-size:11px;opacity:.7">' + esc(r.title) + '</span>' : '') + '</td>' +
+          '<td>' + esc(r.company || '') + '</td>' +
+          '<td style="white-space:nowrap">' + esc(r.phone || '') + (r.email ? '<br><span style="font-size:11px;opacity:.7">' + esc(r.email) + '</span>' : '') + '</td>' +
+          '<td>' + esc(cardLabel(r.card)) + '</td>' +
+          '<td>' + sel('data-mem-grade', grades, r.grade) + '</td>' +
+          '<td>' + sel('data-mem-team', teams, r.team) + '</td>' +
+          '<td>' + memStatusChip(r.status) + (r.applied_at ? '<br><span style="font-size:11px;opacity:.6">' + esc(String(r.applied_at).slice(0, 10)) + '</span>' : '') + '</td>' +
+          '<td class="nowrap"><button type="button" class="mini-btn" data-mem-ok="' + id + '">승인</button> ' +
+          '<button type="button" class="mini-btn danger" data-mem-no="' + id + '">반려</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function decideMember(id, status) {
+    var g = document.querySelector('[data-mem-grade="' + id + '"]');
+    var t = document.querySelector('[data-mem-team="' + id + '"]');
+    var grade = g ? g.value : '지정회원';
+    var team = t ? t.value : '';
+    var qs = 'type=public_member_decide&id=' + encodeURIComponent(id) + '&status=' + encodeURIComponent(status) +
+      '&grade=' + encodeURIComponent(grade) + '&team=' + encodeURIComponent(team);
+    apiGet(qs).then(function (j) {
+      if (j && j.ok) {
+        toast(status === '승인' ? '승인 — ' + grade + (team ? ' · ' + team : '') : '반려했습니다.');
+        S.members = null;
+        loadMembers().then(render);
+      } else {
+        toast('처리하지 못했습니다' + (j && j.error ? ' (' + j.error + ')' : ''), true);
+      }
+    }).catch(function () { toast('서버에 연결하지 못했습니다.', true); });
+  }
+
+  function bindMembers() {
+    var rf = $('#memRefresh');
+    if (rf) rf.addEventListener('click', function () { S.members = null; render(); loadMembers().then(render); });
+    $$('[data-mem-ok]').forEach(function (b) {
+      b.addEventListener('click', function () { decideMember(b.getAttribute('data-mem-ok'), '승인'); });
+    });
+    $$('[data-mem-no]').forEach(function (b) {
+      b.addEventListener('click', function () { decideMember(b.getAttribute('data-mem-no'), '반려'); });
+    });
+  }
+
   /* ───────────────── 렌더 ───────────────── */
 
   function render() {
@@ -585,12 +666,14 @@
         '<p>권한 저장·코드 발급은 서버 <code>Acl.gs</code> 배포(v15) 후에 동작합니다. 그때까지는 시트 <code>admin_access</code>를 직접 고쳐 주세요.</p></div>';
     }
     if (S.tab === 'people') body += peopleHTML();
+    else if (S.tab === 'members') body += membersHTML();
     else if (S.tab === 'guests') body += guestsHTML();
     else if (S.tab === 'audit') body += auditHTML();
     else body += legacyHTML();
     host.innerHTML = body;
     bindCommon();
     if (S.tab === 'people') bindPeople();
+    if (S.tab === 'members') bindMembers();
     if (S.tab === 'guests') bindGuests();
     if (S.tab === 'legacy') bindLegacy();
     if (S.lastCode) showCodeBox();
@@ -601,6 +684,9 @@
       b.addEventListener('click', function () {
         S.tab = b.getAttribute('data-acl-tab'); S.lastCode = null;
         render();                       /* 탭은 즉시 — 데이터는 뒤에서 채웁니다 */
+        if (S.tab === 'members' && !S.members) {
+          loadMembers().then(function () { if (S.tab === 'members') render(); });
+        }
         if (S.tab === 'guests' && !S.guests) {
           apiGet('type=acl_guests').then(function (j) {
             S.guests = (j && j.ok && j.items) ? j.items : [];

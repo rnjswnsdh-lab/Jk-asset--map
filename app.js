@@ -56,6 +56,7 @@
     addMode: false,
     cluster: true,
     roadview: false,
+    mapType: 'ROADMAP',     // ROADMAP(일반) | HYBRID(위성 스카이뷰 + 도로·건물명) — 2026-12-03
     map: null,
     mapReady: false,
     geocoder: null,
@@ -661,19 +662,28 @@
 
   /* ──────────────────── 권한 3단 (관리자 / 사용 제한 / 외부 방문자) ────────────────────
      표기는 '사용 제한 권한'(제한된 사용자)입니다 — '내부용'은 공개해 줄 것처럼 읽혀 쓰지 않습니다(2026-12-02 지시). */
+  /* 👥 4단계 회원 등급 — 관리자 / 지정회원(CM팀·물류TF·일반) / 멤버쉽 / 일반고객 (2026-12-03) */
+  var MEMBER = { grade: '', team: '', status: '', name: '' };
+  function gradeLabel() {
+    if (!MEMBER.grade) return '';
+    var g = MEMBER.grade;
+    if (g === '지정회원' && MEMBER.team) g += ' (' + MEMBER.team + ')';
+    if (MEMBER.status === '대기') g += ' · 승인 대기';
+    if (MEMBER.status === '반려') g += ' · 반려';
+    return g;
+  }
   function canEdit() { return curRole() === 'admin'; }
-  function isExternal() { return curRole() === 'external'; }
-  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
+  function isExternal() { return curRole() === 'external'; }  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
   function curRole() {
     if (state.previewPublic && (state.role === 'internal' || state.role === 'admin')) return 'external';
     return state.role;
   }
   function roleLabel(r) {
     if (r === 'admin') return '관리자';
-    if (r === 'internal') return '사용 제한 (CM팀)';
-    if (r === 'logi') return '사용 제한 (물류TF)';
-    if (r === 'person') return '사용 제한 (범위 지정)';
-    if (r === 'guest') return '사용 제한 (초대)'; 
+    if (r === 'internal') return '지정회원 (CM팀)';
+    if (r === 'logi') return '지정회원 (물류TF)';
+    if (r === 'person') return '지정회원 (범위 지정)';
+    if (r === 'guest') return '지정회원 (초대)'; 
     return '일반 방문자';
   }
 
@@ -777,6 +787,9 @@
     document.body.classList.toggle('role-logi', role === 'logi');
     document.body.classList.toggle('role-person', role === 'person');
     document.body.classList.toggle('role-guest', role === 'guest');
+    /* 🧱 개략 가설계(매스 스터디) — 일반 공개·게스트에게는 진입점 자체를 만들지 않습니다 (2026-12-02).
+       역할 확정·공개 미리보기 전환 때마다 mass_study 가 같은 기준(canView('valuation'))으로 다시 맞춥니다. */
+    if (window.NAI_MASS && window.NAI_MASS.sync) { try { window.NAI_MASS.sync(); } catch (eMS) { /* noop */ } }
     /* 탭 노출 — 역할과 무관하게 이 한 곳에서 정합니다(2026-12-02).
        일반 접속자는 홈·지도만 남고, 사용 제한 권한은 부여 범위·역할 규칙을 따릅니다. */
     $$('.vt-btn').forEach(function (b) {
@@ -853,7 +866,7 @@
     var badge = $('#roleBadge');
     if (badge) {
       badge.classList.remove('hidden');
-      badge.textContent = roleLabel(role) + (state.previewPublic ? ' · 미리보기' : '');
+      badge.textContent = ((role === 'external' && gradeLabel()) ? gradeLabel() : roleLabel(role)) + (state.previewPublic ? ' · 미리보기' : '');
       badge.className = 'role-chip' + ((role === 'internal' || role === 'logi' || role === 'person') ? ' is-internal' : ((ext || role === 'guest') ? ' is-external' : ''));
       var t2 = '관리자 — 전체 조회·수정·저장·삭제';
       if (state.previewPublic) t2 = '일반 접속자에게 보이는 화면을 미리 보는 중입니다 — 제한 자료는 표시되지 않습니다';
@@ -918,12 +931,18 @@
     $$('#exportMenu [data-export="im-import"], #exportMenu [data-export="reset"]').forEach(function (b) {
       b.classList.toggle('hidden', !admin);
     });
-    /* 홈 바로가기 타일 — 그 화면을 볼 수 없으면 타일도 감춥니다 (2026-12-02: 역할과 무관하게 항상 적용) */
+    /* 홈 바로가기 타일 — 그 화면을 볼 수 없으면 타일도 감춥니다 (2026-12-02: 역할과 무관하게 항상 적용)
+       ⚠️ 숨김만 하고 되살리지 않으면, 👁️ 공개 미리보기를 꺼도 타일이 사라진 채로 남습니다.
+       그래서 '보이는지'를 매번 다시 계산해 감추거나 되살립니다(물류TF의 VDR·FI 제한까지 함께 반영). */
     (function () {
       var tileView = { advise: 'advise', vdr: 'vdr', match: 'match', loan: 'fi', report: 'valuation' };
       $$('[data-home]').forEach(function (el) {
-        var v = tileView[el.getAttribute('data-home')];
-        if (v && !canView(v)) el.classList.add('hidden');
+        var act = el.getAttribute('data-home');
+        var v = tileView[act];
+        if (!v) return;
+        var ok = canView(v);
+        if (ok && role === 'logi' && (act === 'vdr' || act === 'loan')) ok = false;
+        el.classList.toggle('hidden', !ok);
       });
     })();
     var compose = $('#poolCompose');
@@ -2152,6 +2171,11 @@
       throw e;
     }
 
+    /* 지도 종류(일반 ↔ 위성 스카이뷰) — 마지막에 고른 모드를 복원합니다. (2026-12-03) */
+    var segType = $('#mapTypeSeg');
+    if (segType) segType.classList.remove('hidden');
+    restoreMapType();
+
     /* 로드뷰는 지도와 따로 초기화합니다 — 로드뷰가 실패해도 지도는 살립니다. */
     try {
       state.rvClient = new kakao.maps.RoadviewClient();
@@ -2345,6 +2369,49 @@
     } catch (e) { /* noop */ }
   }
 
+  /* ─────────── 지도 종류: 일반(ROADMAP) ↔ 위성 스카이뷰(HYBRID) ───────────
+     HYBRID = 스카이뷰 항공사진 + 도로·건물명 라벨. setMapTypeId 만 바꾸므로
+     마커·클러스터·레이어(수요 핀·DC 등) 오버레이는 그대로 유지됩니다. (2026-12-03) */
+  var MAPTYPE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':map-type:v1';
+
+  function savedMapType() {
+    try { return localStorage.getItem(MAPTYPE_KEY) === 'HYBRID' ? 'HYBRID' : 'ROADMAP'; }
+    catch (e) { return 'ROADMAP'; }
+  }
+
+  function paintMapType(hybrid) {
+    var bRoad = $('#btnMapRoad'), bSat = $('#btnMapSat');
+    if (bRoad) { bRoad.classList.toggle('on', !hybrid); bRoad.setAttribute('aria-pressed', String(!hybrid)); }
+    if (bSat) { bSat.classList.toggle('on', hybrid); bSat.setAttribute('aria-pressed', String(hybrid)); }
+  }
+
+  /* 기억해 둔 모드를 복원합니다 — 지도 생성 직후 호출. */
+  function restoreMapType() {
+    var hybrid = savedMapType() === 'HYBRID';
+    state.mapType = hybrid ? 'HYBRID' : 'ROADMAP';
+    paintMapType(hybrid);
+    if (!hybrid || !state.mapReady || !state.map) return;
+    try { state.map.setMapTypeId(kakao.maps.MapTypeId.HYBRID); }
+    catch (e) { state.mapType = 'ROADMAP'; paintMapType(false); }
+  }
+
+  /* 사용자가 직접 전환 — 성공했을 때만 기억합니다. */
+  function setMapType(t) {
+    var hybrid = (t === 'HYBRID');
+    if (!state.mapReady || !state.map) { toast('카카오 지도를 불러온 뒤에 쓸 수 있습니다.', true); return; }
+    if (state.mapType === (hybrid ? 'HYBRID' : 'ROADMAP')) { paintMapType(hybrid); return; }
+    try {
+      state.map.setMapTypeId(hybrid ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
+    } catch (e) {
+      toast('지도 종류를 바꾸지 못했습니다.', true);
+      paintMapType(state.mapType === 'HYBRID');
+      return;
+    }
+    state.mapType = hybrid ? 'HYBRID' : 'ROADMAP';
+    paintMapType(hybrid);
+    try { localStorage.setItem(MAPTYPE_KEY, state.mapType); } catch (e0) { /* noop */ }
+  }
+
   function toggleCluster() {
     state.cluster = !state.cluster;
     var btn = $('#btnCluster');
@@ -2490,6 +2557,8 @@
     $('#previewBanner').classList.remove('hidden');
     $('#btnRoadview').disabled = true;
     $('#btnCluster').style.display = 'none';
+    var segType = $('#mapTypeSeg');
+    if (segType) segType.classList.add('hidden');
 
     if (reason === 'load-fail' || reason === 'init-fail') {
       showMapNotice(
@@ -2798,7 +2867,7 @@
         '<p><b>2. 카카오 지도 켜기</b><br>' +
         (keyOk ? '앱키가 입력되어 있습니다. 지도가 보이지 않으면 카카오 콘솔의 Web 플랫폼 도메인 등록을 확인하세요.'
           : '<code>config.js</code> → <code>KAKAO_JS_KEY</code> 에 JavaScript 키를 넣으세요. 키가 없으면 좌표 미리보기로 동작합니다.') + '</p>' +
-        '<p><b>3. 조회</b> — 섹터·진행상태 칩, 지역 선택, 통합 검색(건물명·운용사·주소·임차인·비고)으로 좁힙니다. 마커 숫자는 같은 좌표의 중첩 건수입니다.</p>' +
+        '<p><b>3. 조회</b> — 섹터·진행상태 칩, 지역 선택, 통합 검색(건물명·운용사·주소·임차인·비고)으로 좁힙니다. 마커 숫자는 같은 좌표의 중첩 건수입니다. 지도 왼쪽 아래(모바일은 오른쪽 위) <b>일반 / 🛰️ 위성</b> 버튼으로 스카이뷰 항공사진으로 전환합니다.</p>' +
         '<p><b>4. 수정·추가</b> — 상세 패널의 <b>✏️ 수정</b>, 상단 <b>＋ 신규 물건</b>. 저장 즉시 브라우저(localStorage)에 보관되어 새로고침해도 유지됩니다.</p>' +
         '<p><b>5. IM</b> — 수정/추가 폼의 <b>IM 링크</b>에 네이버웍스 드라이브 등 URL을 넣으면 상세 패널에 <b>📄 IM 열기</b> 버튼이 생깁니다.</p>' +
         '<p><b>6. 내보내기</b> — 상단 <b>내보내기</b>에서 전체/변경분을 JSON·CSV로 받습니다. <b>변경사항 초기화</b>로 원본 상태로 되돌립니다.</p>' +
@@ -3347,6 +3416,10 @@
     });
     $('#btnMapView').addEventListener('click', function () { setRoadview(false); });
     $('#btnRoadview').addEventListener('click', function () { setRoadview(!state.roadview); });
+    /* 지도 종류 — 일반 ↔ 위성(스카이뷰) */
+    var bRoad = $('#btnMapRoad'), bSat = $('#btnMapSat');
+    if (bRoad) bRoad.addEventListener('click', function () { setMapType('ROADMAP'); });
+    if (bSat) bSat.addEventListener('click', function () { setMapType('HYBRID'); });
     $('#btnHelp').addEventListener('click', showHelp);
     $('#btnPreviewHelp').addEventListener('click', showHelp);
     var btnCode = $('#btnCodeChange');
@@ -3550,6 +3623,13 @@
         }
         return connect(j.token, true).then(function () {
           toast((j.name || '') + ' 님 — 리멤버 명함 인증 완료. 외부 열람 모드로 입장했습니다.');
+          var cardSel = $('#extCardA');
+          memberApply({ name: name, company: company, phone: phone, card: (cardSel && cardSel.value) || 'remember', token: j.token })
+            .then(function (m) {
+              applyMemberResult(m);
+              if (m && m.ok && m.status === '대기') toast('지정회원 승인 대기로 접수했습니다 — 승인 전에는 공개 범위로 열립니다.');
+              else if (m && m.ok && m.grade) toast('회원 등급: ' + m.grade);
+            }).catch(function () { /* 등급 등록 실패는 입장을 막지 않습니다 */ });
         });
       })
       .catch(function () { gateBusy(btn, false); gateError('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
@@ -3581,6 +3661,8 @@
       }
       return connect(j.token, true).then(function () {
         toast((j.name || '') + ' 님 — 등록 완료. 외부 열람 모드로 입장했습니다.');
+        memberApply({ name: name, company: company, phone: phone, email: email, title: title, card: 'remember', token: j.token })
+          .then(applyMemberResult).catch(function () { /* noop */ });
       });
     }).catch(function () { gateBusy(btn, false); gateError('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
   }
@@ -3616,6 +3698,13 @@
     });
     $$('.gate-stab').forEach(function (b) {
       b.addEventListener('click', function () { setExtTab(b.getAttribute('data-ext-tab')); });
+    });
+    var browse = $('#gateBrowse');
+    if (browse) browse.addEventListener('click', function () {
+      gateError('');
+      gateBusy(browse, true, '여는 중…');
+      connectPublic().then(function () { gateBusy(browse, false); })
+        .catch(function () { gateBusy(browse, false); gateError('공개 화면을 열지 못했습니다. 잠시 후 다시 시도해 주세요.'); });
     });
 
     var form = $('#gateForm');
@@ -3706,6 +3795,60 @@
       throw err;
     });
     return connectPromise;
+  }
+
+  /* 🌐 비회원 둘러보기 — 공개 범위(아티클·공지·물건 지도)만. 토큰을 저장하지 않습니다 (2026-12-03) */
+  function connectPublic() {
+    setSyncStatus('공개 화면 불러오는 중…');
+    var base = CFG.SYNC_URL;
+    if (!base) return Promise.reject(new Error('no_sync'));
+    var u = base + (base.indexOf('?') < 0 ? '?' : '&') + 'type=public_assets';
+    return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error('public_unavailable');
+      var F = ['id', 'sector', 'sub_type', 'name', 'address', 'region', 'lat', 'lng', 'coord_precision',
+        'owner_amc', 'fund_vehicle', 'scale_info', 'price_info', 'status', 'status_group', 'tenants',
+        'maturity_schedule', 'notes', 'source', 'updated_at', 'im_url', 'im_label', 'facts', 'links'];
+      var assets = (j.assets || []).map(function (a) {
+        var o = {};
+        F.forEach(function (k) { o[k] = (a[k] === undefined || a[k] === null) ? '' : a[k]; });
+        return o;
+      });
+      MEMBER.grade = '일반고객'; MEMBER.status = '비회원'; MEMBER.team = ''; MEMBER.name = '비회원';
+      state.role = 'external';
+      state.scopes = null;
+      state.roleCanEdit = false;
+      state.me = { name: '비회원', company: '공개 열람' };
+      hideGate();
+      applyRoleUI();
+      state.base = assets;
+      state.meta = computeMeta(assets);
+      state.meta.source = 'Google Sheets(비공개) · 공개 범위(연락처·메모 제외)';
+      rebuild();
+      if (window.NAI_HOME && window.NAI_HOME.autoOpen) { try { window.NAI_HOME.autoOpen(); } catch (e) { /* noop */ } }
+      if (!state.mapInitDone) { state.mapInitDone = true; initMap(); }
+      setSyncStatus('공개 열람');
+      return true;
+    }).catch(function (err) { setSyncStatus('공개 화면 실패', true); throw err; });
+  }
+
+  /* 👥 회원 등급 신청·조회 — 무토큰 공개 엔드포인트(Public.gs) */
+  function memberApply(info) {
+    var base = CFG.SYNC_URL;
+    if (!base) return Promise.reject(new Error('no_sync'));
+    var q = 'type=public_member_apply' +
+      '&name=' + encodeURIComponent(info.name || '') +
+      '&company=' + encodeURIComponent(info.company || '') +
+      '&phone=' + encodeURIComponent(info.phone || '') +
+      '&email=' + encodeURIComponent(info.email || '') +
+      '&title=' + encodeURIComponent(info.title || '') +
+      '&card=' + encodeURIComponent(info.card || 'remember') +
+      '&token=' + encodeURIComponent(info.token || '');
+    return fetch(base + (base.indexOf('?') < 0 ? '?' : '&') + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function applyMemberResult(m) {
+    if (!m || !m.ok) return;
+    MEMBER.grade = m.grade || ''; MEMBER.team = m.team || ''; MEMBER.status = m.status || '';
+    applyRoleUI();
   }
 
   function showFatal(msg) {

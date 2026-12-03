@@ -287,3 +287,99 @@
 }
 .dsc-pv-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .dsc-audit-chips i.nm { color: #6b3a86; border-color: #dcc7ea; background: #fdf9ff; }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   🎞️ PPT 슬라이드형 뷰 · 📊 PPTX 다운로드 (2026-12-02)
+   -------------------------------------------------------------------------
+   초안 마크다운을 16:9 장표 한 장씩 넘겨 봅니다(NAI 네이비·골드·화이트).
+   글자 크기는 카드 너비 기준(cqw)이라 창을 줄여도 장표 비율이 유지됩니다.
+   ========================================================================= */
+.dsc-btn.go2 { border-color: #d8b96a; background: #fff9ec; color: #7a5a10; }
+.dsc-btn.go2:hover { background: #fdf0d2; }
+
+.dsc-deck { padding: 12px; background: #eef2f7; }
+.dsc-deck-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.dsc-deck-num { font-size: 11.5px; color: #3c4b5f; }
+.dsc-deck-num b { color: var(--navy, #0b2a4a); }
+.dsc-deck-hint { margin-left: auto; font-size: 10.5px; color: #7d8da1; line-height: 1.5; }
+
+.dsc-slide {
+  position: relative; container-type: inline-size;
+  width: 100%; max-width: 1040px; margin: 0 auto; aspect-ratio: 16 / 9;
+  background: #fff; color: #1b2735; border: 1px solid #d8e2ee; border-radius: 4px;
+  box-shadow: 0 6px 22px rgba(11, 42, 74, .12); overflow: hidden;
+  padding: 4.4% 5.2% 3.2%; display: flex; flex-direction: column;
+}
+.dsc-slide::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 1.1%;
+  background: #0b2a4a;
+}
+.dsc-slide-kicker { font-size: 1.12cqw; font-weight: 800; letter-spacing: .16em; color: #b8912f; }
+.dsc-slide-brand { font-size: 1.02cqw; font-weight: 800; letter-spacing: .14em; color: #a9b7c8; }
+.dsc-slide-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.4cqw; }
+.dsc-slide h2 {
+  margin: 0 0 1.2cqw; font-size: 2.55cqw; line-height: 1.22; color: #0b2a4a;
+  letter-spacing: -.03em; font-weight: 800;
+}
+.dsc-slide-lead { margin: 0 0 1.3cqw; font-size: 1.42cqw; line-height: 1.62; color: #16202e; }
+.dsc-slide-body { flex: 1 1 auto; min-height: 0; overflow: hidden; font-size: 1.26cqw; line-height: 1.6; color: #1b2735; }
+.dsc-slide-body p { margin: .5cqw 0; font-size: 1.26cqw; }
+.dsc-slide-body h4 { margin: 1cqw 0 .5cqw; font-size: 1.3cqw; color: #123a63; font-weight: 800; }
+.dsc-slide-body ul { margin: .3cqw 0; padding-left: 2.1cqw; }
+.dsc-slide-body li { margin: .42cqw 0; font-size: 1.26cqw; line-height: 1.5; }
+.dsc-slide-body li::marker { color: #b8912f; }
+.dsc-slide-body blockquote {
+  margin: .8cqw 0; padding: .5cqw 1.2cqw; border-left: .32cqw solid #b8912f;
+  background: #f7fafd; color: #3c4b5f; font-size: 1.2cqw;
+}
+.dsc-slide-body table { width: 100%; border-collapse: collapse; margin: .9cqw 0; font-size: 1.12cqw; }
+.dsc-slide-body th { background: #0b2a4a; color: #fff; padding: .5cqw .7cqw; text-align: left; font-weight: 600; }
+.dsc-slide-body td { border-bottom: 1px solid #e6ecf4; padding: .45cqw .7cqw; vertical-align: top; }
+.dsc-slide-body tbody tr:nth-child(even) td { background: #f7fafd; }
+.dsc-slide-more { margin: .4cqw 0 0; font-size: 1.02cqw; color: #7d8da1; }
+.dsc-slide-concl {
+  display: flex; align-items: center; gap: 1.2cqw; flex: 0 0 auto;
+  margin-top: 1.2cqw; padding: 1cqw 1.4cqw; background: #f4efe2;
+  border-left: .55cqw solid #b8912f; font-size: 1.24cqw; color: #0b2a4a;
+}
+.dsc-slide-concl b { color: #b8912f; letter-spacing: .04em; white-space: nowrap; }
+.dsc-slide-concl span { line-height: 1.45; }
+.dsc-slide-foot {
+  display: flex; justify-content: space-between; gap: 1cqw; flex: 0 0 auto;
+  margin-top: 1.1cqw; padding-top: .8cqw; border-top: 1px solid #dbe4ef;
+  font-size: .98cqw; color: #a9b7c8;
+}
+
+/* 표지 */
+.dsc-slide.cover {
+  background: #0b2a4a; color: #fff; justify-content: center;
+  padding: 8% 8.5%;
+}
+.dsc-slide.cover::before { display: none; }
+.dsc-slide.cover .dsc-slide-kicker { color: #c9a227; font-size: 1.15cqw; margin-bottom: 2.2cqw; }
+.dsc-slide.cover h2 {
+  color: #fff; font-size: 3.55cqw; line-height: 1.22; margin: 0; max-width: 92%;
+}
+.dsc-slide.cover .dsc-slide-rule {
+  width: 7%; height: .45cqw; background: #c9a227; margin: 2.6cqw 0 2.2cqw; border-radius: 1px;
+}
+.dsc-slide.cover .dsc-slide-sub { font-size: 1.34cqw; color: #bfd0e2; line-height: 1.6; max-width: 82%; }
+.dsc-slide.cover .dsc-slide-coverfoot {
+  position: absolute; left: 8.5%; bottom: 8%; font-size: 1cqw; color: #8fa6bf;
+}
+
+/* 장 넘김 번호 */
+.dsc-deck-thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; justify-content: center; }
+.dsc-thumb {
+  min-width: 26px; height: 24px; border: 1px solid #c9d7e8; background: #fff;
+  color: #3c4b5f; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.dsc-thumb.on { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+
+@media (max-width: 700px) {
+  .dsc-deck { padding: 6px; }
+  .dsc-deck-hint { display: none; }
+  .dsc-slide h2 { font-size: 3.4cqw; }
+  .dsc-slide-lead, .dsc-slide-body, .dsc-slide-body li { font-size: 1.9cqw; }
+  .dsc-slide-body table { font-size: 1.6cqw; }
+}

@@ -27,13 +27,13 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261202e">
+<link rel="stylesheet" href="style.css?v=20261203a">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261129y">
 <link rel="stylesheet" href="mass_study.css?v=20261129y">
 <link rel="stylesheet" href="auction_rights.css?v=20261129a">
 <link rel="stylesheet" href="comments.css?v=20261130b">
-<link rel="stylesheet" href="docstudio.css?v=20261203a">
+<link rel="stylesheet" href="docstudio.css?v=20261203b">
 <link rel="stylesheet" href="dc.css?v=20261202c">
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
@@ -200,6 +200,11 @@
     <div id="mapNotice" class="map-notice hidden"></div>
 
     <div class="map-tools">
+      <!-- 지도 종류 — 일반지도 ↔ 위성(스카이뷰·HYBRID). 2026-12-03 -->
+      <div class="seg-mini map-type-seg" id="mapTypeSeg" role="group" aria-label="지도 종류 전환">
+        <button id="btnMapRoad" type="button" class="on" aria-pressed="true" title="일반 지도">일반</button>
+        <button id="btnMapSat" type="button" aria-pressed="false" title="위성지도(스카이뷰) — 항공사진에 도로·건물명 표시">🛰️ 위성</button>
+      </div>
       <button id="btnFit" class="map-btn" type="button" title="현재 필터 결과가 모두 보이도록 지도 이동">전체 보기</button>
       <button id="btnLocate" class="map-btn" type="button" title="서울 시청으로 이동">서울</button>
     </div>
@@ -332,12 +337,16 @@
   <div id="gateCard" class="gate-card">
     <span class="brand-mark gate-mark">DEAL<span>BRIDGE</span></span>
     <h1 id="gateTitle" class="gate-title">딜브릿지<span class="brand-pseudo">(DealBridge)</span></h1>
-    <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br>사용 제한 접속코드 또는 <b>리멤버 명함 인증</b>으로 입장하세요.</p>
+    <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br><b>리멤버 명함 인증</b> 또는 <b>사용 제한 접속코드</b>로 입장하세요.</p>
 
     <div class="gate-tabs" role="tablist" aria-label="접속 방식">
       <button type="button" class="gate-tab is-active" data-gate-tab="code" role="tab" aria-selected="true">🔑 사용 제한 접속</button>
-      <button type="button" class="gate-tab" data-gate-tab="ext" role="tab" aria-selected="false">🤝 외부 방문자</button>
+      <button type="button" class="gate-tab" data-gate-tab="ext" role="tab" aria-selected="false">🤝 회원 · 명함 인증</button>
     </div>
+
+    <!-- 👀 비회원 둘러보기 — 공개 범위(아티클·공지·물건 지도)만, 2026-12-03 -->
+    <button type="button" id="gateBrowse" class="btn gate-browse-btn" style="width:100%;margin:2px 0 10px">👀 회원 아니어도 둘러보기 — 아티클 · 공지 · 물건 지도</button>
+    <p class="gate-hint" style="margin:-4px 0 10px">비회원은 <b>홈 아티클·공지·물건 지도</b>만 볼 수 있습니다. <b>개략 가설계·연락처·밸류에이션·딜 매칭</b>은 회원 전용입니다.</p>
 
     <!-- ── 1) 관리자 / 사용 제한 코드 ── -->
     <div id="gatePanelCode" class="gate-panel">
@@ -363,6 +372,13 @@
             <label class="ext-field"><span>이름 *</span><input id="extNameA" type="text" autocomplete="off" placeholder="예) 김광연"></label>
             <label class="ext-field"><span>회사 *</span><input id="extCompanyA" type="text" autocomplete="off" placeholder="예) ○○자산운용"></label>
             <label class="ext-field wide"><span>전화번호 *</span><input id="extPhoneA" type="tel" autocomplete="off" placeholder="예) 010-9171-1723 (휴대폰 또는 회사)"></label>
+            <label class="ext-field wide"><span>교환한 명함 *</span>
+              <select id="extCardA">
+                <option value="nai">NAI Korea 명함 — 지정회원 신청 (관리자 승인 후 사용)</option>
+                <option value="jk">제이케이딜브릿지 명함 — 일반고객</option>
+                <option value="remember" selected>기타 리멤버 명함 — 멤버쉽</option>
+              </select>
+            </label>
           </div>
           <button id="extSubmitA" class="btn btn-primary gate-submit" type="submit">명함 인증하고 입장</button>
         </form>
@@ -477,14 +493,14 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261129g"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261202f"></script>
+<script src="app.js?v=20261203b"></script>
 <script src="investors_fin.js?v=20261129f"></script>
 <script src="investors.js?v=20261202e"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261129r3"></script>
 <script src="modalgrow.js?v=20261129f"></script>
-<script src="home.js?v=20261202e"></script>
-<script src="advisordata.js?v=20261129g"></script>
+<script src="home.js?v=20261203a"></script>
+<script src="advisordata.js?v=20261202i"></script>
 <script src="advisor.js?v=20261129g"></script>
 <script src="nai.js?v=20261129f"></script>
 <script src="market_review_2026q3.js?v=20261127z"></script>
@@ -495,8 +511,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="tft.js?v=20261129f"></script>
 <script src="sharelist.js?v=20261129f"></script>
 <script src="share.js?v=20261129f"></script>
-<script src="vdr.js?v=20261201a"></script>
-<script src="docstudio.js?v=20261203a"></script>
+<script src="vdr.js?v=20261202f"></script>
+<script src="docstudio.js?v=20261203b"></script>
 <script src="trmap.js?v=20261202a"></script>
 <script src="crm.js?v=20261202a"></script>
 <script src="rfp_template.js?v=20261129f"></script>
@@ -513,9 +529,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="adminlogs.js?v=20261202a"></script>
 <script src="adminhq.js?v=20261201b"></script>
 <script src="broadcast.js?v=20261129f"></script>
-<script src="acl.js?v=20261202a"></script>
+<script src="acl.js?v=20261203a"></script>
 <script src="ai_inline.js?v=20261202a"></script>
-<script src="mass_study.js?v=20261129r2"></script>
+<script src="mass_study.js?v=20261202a"></script>
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261129c"></script>
 <script src="comments.js?v=20261130b"></script>

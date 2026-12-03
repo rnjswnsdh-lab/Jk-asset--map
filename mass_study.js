@@ -2363,7 +2363,31 @@
     }
   };
 
+  /* ─────────────────── 접근 범위 — 일반 공개 잠금 (2026-12-02) ───────────────────
+     개략 가설계(매스 스터디)는 사용 제한 권한, 그중에서도 밸류에이션 화면이 열리는
+     계정만 씁니다. 일반 공개(비로그인·외부 방문자·초대 게스트)에게는 버튼·모달·
+     지도 상세 진입점을 모두 만들지 않고, 열려 있으면 즉시 닫습니다.
+     판정은 앱의 단일 기준(app.js canView)을 그대로 따릅니다. */
+  function canUse() {
+    var nm = window.naiMap;
+    if (nm && typeof nm.canView === 'function') {
+      try { return !!nm.canView('valuation'); } catch (e) { return false; }
+    }
+    if (nm && typeof nm.role === 'function') {
+      try { var r = nm.role(); return !(r === 'external' || r === 'guest'); } catch (e2) { return false; }
+    }
+    return false;   /* 앱 컨텍스트를 확인할 수 없으면 열지 않습니다 */
+  }
+  function removeButtons() {
+    var list = document.querySelectorAll('[data-mass-study]');
+    Array.prototype.forEach.call(list, function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
+  }
+
   function open(asset) {
+    if (!canUse()) {
+      toast('개략 가설계는 사용 제한 권한에서 열립니다.', true);
+      return;
+    }
     overlay();
     loadStore();
     S.asset = asset || null;
@@ -2450,6 +2474,8 @@
 
   /* ─────────────────────────── 16. 버튼 주입 ─────────────────────────── */
   function injectButtons() {
+    /* 일반 공개에게는 진입점을 만들지 않습니다 — 이미 붙어 있던 버튼도 지웁니다 */
+    if (!canUse()) { removeButtons(); return; }
     /* 물건 상세 패널 액션 */
     var acts = $('.detail-actions');
     if (acts && !$('[data-mass-study]', acts)) {
@@ -2470,6 +2496,16 @@
         '<button type="button" class="mini-btn" data-mass-study="1">개략 가설계 열기</button></div>';
       fav.appendChild(blk);
     }
+  }
+
+  /* 역할·미리보기 전환이 생기면 즉시 맞춥니다(app.js applyRoleUI 가 호출) */
+  function syncVisibility() {
+    if (!canUse()) {
+      removeButtons();
+      if (S.open) { try { close(); } catch (e) { /* noop */ } }
+      return;
+    }
+    injectButtons();
   }
 
   function mount() {
@@ -2514,6 +2550,8 @@
     aiPrompt: aiPrompt,
     imagePrompt: imagePromptFull,
     mount: mount,
+    canUse: canUse,
+    sync: syncVisibility,
     state: S,
     zones: ZONES,
     uses: USES,

@@ -331,6 +331,128 @@
     }
   }
 
+  /* ═════════════════ 📅 일정 (2026-12-01) ═════════════════
+     같은 admin 탭의 kind='일정' 행을 달력형 목록으로 보여 줍니다.
+     본문은 body JSON의 start/end/all_day/location/note만 읽고,
+     시트의 date가 그 일정의 날짜입니다. */
+
+  function fmtTime(t) { return t ? String(t).slice(0, 5) : ''; }
+  function weekdayOf(d) {
+    var x = new Date(String(d) + 'T00:00:00');
+    return isNaN(x.getTime()) ? '' : '일월화수목금토'.charAt(x.getDay());
+  }
+  function isoOf(d) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function calKey(t) { return t.date + ' ' + (t.allDay ? '00:00' : (t.start || '99:99')); }
+
+  function renderMode() {
+    var host = $('#hqModeChips');
+    if (!host) return;
+    host.innerHTML = [['meet', '🗂️ 회의록', S.items.length], ['cal', '📅 일정', S.cal.length]].map(function (o) {
+      return '<button type="button" class="ad-sub' + (S.mode === o[0] ? ' is-active' : '') + '" data-hq-mode="' + o[0] + '">' +
+        o[1] + ' <em style="font-style:normal;opacity:.72">' + o[2] + '</em></button>';
+    }).join('');
+    syncBar();
+  }
+
+  /** 모드에 따라 검색 문구·정렬 감추기를 맞춤 */
+  function syncBar() {
+    var q = $('#hqQ');
+    if (q) q.placeholder = S.mode === 'cal' ? '검색 — 일정 · 장소 · 비고' : '검색 — 제목 · 본문 · 담당 · 물건';
+    var so = $('#hqSort');
+    if (so) so.style.display = S.mode === 'cal' ? 'none' : '';
+  }
+
+  function renderKpiCal(host) {
+    var today = todayStr();
+    var up = S.cal.filter(function (t) { return t.date >= today; });
+    var d = new Date(today + 'T00:00:00');
+    var dow = (d.getDay() + 6) % 7;                     /* 월=0 */
+    var mon = new Date(d); mon.setDate(d.getDate() - dow);
+    var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    var week = up.filter(function (t) { return t.date >= isoOf(mon) && t.date <= isoOf(sun); });
+    var tod = up.filter(function (t) { return t.date === today; });
+    var next = up.slice().sort(function (a, b) { return calKey(a).localeCompare(calKey(b)); })[0];
+    var adm = S.cal.filter(function (t) { return String(t.shareScope || '').toLowerCase() === 'admin'; }).length;
+    var k = [
+      ['예정 일정', up.length + '건', '오늘 이후'],
+      ['오늘', tod.length + '건', today],
+      ['이번 주', week.length + '건', isoOf(mon).slice(5) + '~' + isoOf(sun).slice(5)],
+      ['다음 일정', next ? next.date.slice(5) + ' ' + (next.allDay ? '종일' : fmtTime(next.start)) : '—',
+        next ? String(next.title).slice(0, 16) : '없음'],
+      ['관리자 전용', adm + '건', 'share_scope=admin']
+    ];
+    host.innerHTML = k.map(function (x) {
+      return '<div class="ad-k"><span>' + esc(x[0]) + '</span><strong>' + esc(x[1]) + '</strong><em>' + esc(x[2]) + '</em></div>';
+    }).join('');
+  }
+
+  function calRows() {
+    var q = S.q.trim().toLowerCase();
+    var today = todayStr();
+    return S.cal.filter(function (t) {
+      if (!S.calPast && t.date < today) return false;
+      if (!q) return true;
+      return [t.title, t.location, t.note, t.start, t.summary].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return calKey(a).localeCompare(calKey(b)); });
+  }
+
+  /* 점심·저녁 구분 색 — 🟦 점심, 🟥 저녁 */
+  var SLOTC = { lunch: '#1a56c4', dinner: '#c62828' };
+  var SLOTN = { lunch: '점심', dinner: '저녁' };
+  var SLOTB = { lunch: '#e8f0fe', dinner: '#fdeaea' };
+
+  function calRowHTML(t) {
+    var today = t.date === todayStr();
+    var when = t.allDay ? '종일' : (fmtTime(t.start) || '—');
+    var till = (!t.allDay && t.end) ? '~' + fmtTime(t.end) : '';
+    var sub = [t.location, t.note].filter(Boolean).join(' · ');
+    var sc = SLOTC[t.slot] || '';
+    return '<div class="ad-row' + (today ? ' is-focus' : '') + '"' + (sc ? ' style="border-left:3px solid ' + sc + '"' : '') + '>' +
+      '<button type="button" class="ad-row-main" data-hq-cal="' + esc(t.id) + '">' +
+      '<span class="ad-cnt"' + (sc ? ' style="color:' + sc + '"' : '') + '>' + esc(when) + '</span>' +
+      '<div class="ad-who"><strong>' + esc(t.title) + '</strong>' +
+      (sub ? '<em>' + esc(sub.slice(0, 120)) + '</em>' : '') + '</div>' +
+      (sc ? '<span class="nt-tag" style="background:' + SLOTB[t.slot] + ';color:' + sc + '">' + SLOTN[t.slot] + '</span>' : '') +
+      '<span class="ad-when">' + esc([till, today ? '오늘' : ''].filter(Boolean).join(' · ')) + '</span>' +
+      '<span class="ad-caret">›</span></button></div>';
+  }
+
+  function renderCalBody(host) {
+    var note = $('#hqNote');
+    if (note) note.textContent = S.loading ? '불러오는 중…' : (S.err || (S.src === 'articles' ? '※ 시트 admin 이관 전 원본(articles) 표시' : '관리자 전용 · 앱에서는 열람만 · 🟦 점심 / 🟥 저녁'));
+    if (S.loading && !S.cal.length) { host.innerHTML = '<p class="ad-empty">일정을 불러오는 중…</p>'; return; }
+    var list = calRows();
+    if (!list.length) {
+      host.innerHTML = '<div class="hq-empty"><b>표시할 일정이 없습니다.</b><p>' +
+        esc(S.err || (S.calPast ? '등록된 일정이 없습니다.' : '오늘 이후 예정된 일정이 없습니다. 지난 일정은 위 [지난 일정 포함]을 누르면 보입니다.')) + '</p></div>';
+      return;
+    }
+    var g = {};
+    list.forEach(function (t) { (g[t.date] = g[t.date] || []).push(t); });
+    var dates = Object.keys(g).sort();
+    host.innerHTML = '<div class="hq-count">' + list.length + '건</div>' + dates.map(function (d) {
+      return '<div class="nt-date"><span class="nt-d">' + esc(d + ' (' + weekdayOf(d) + ')') + '</span>' +
+        '<span class="nt-c">' + g[d].length + '건</span></div>' +
+        '<div class="ad-list">' + g[d].map(calRowHTML).join('') + '</div>';
+    }).join('');
+  }
+
+  function openCal(id) {
+    var t = byId(id);
+    if (!t) return;
+    var when = t.allDay ? (t.date + ' · 종일') : (t.date + ' (' + weekdayOf(t.date) + ') ' +
+      fmtTime(t.start) + (t.end ? ' ~ ' + fmtTime(t.end) : ''));
+    modalOpen('📅 일정', '<div class="read-meta">' + esc(when) + ' · 🔒 관리자 전용' +
+      (SLOTN[t.slot] ? ' · <b style="color:' + SLOTC[t.slot] + '">' + SLOTN[t.slot] + '</b>' : '') + '</div>' +
+      '<h2 class="read-title">' + esc(t.title) + '</h2>' +
+      (t.location ? '<p class="read-sum">장소: ' + esc(t.location) + '</p>' : '') +
+      (t.note ? '<div class="read-body nw-body">' + paragraphs(t.note) + '</div>' : '') +
+      '<p class="hq-meta">출처 ' + esc(t.source || '—') + ' · 최근 수정 ' + esc(t.updated_at || '—') + '</p>');
+  }
+
   function renderKpi() {
     var host = $('#hqKpi');
     if (!host) return;

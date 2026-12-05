@@ -4790,6 +4790,7 @@ html.mg-panel-lock { overflow: hidden; }
 .st-table tbody tr:last-child th, .st-table tbody tr:last-child td { border-bottom: 0; }
 .st-table th.num, .st-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .st-table tbody th { font-size: 11px; color: var(--navy, #0b2a4a); white-space: nowrap; }
+.st-table tbody th em { font-style: normal; font-size: 9.4px; font-weight: 600; color: var(--muted, #6b7c91); margin-left: 5px; }
 .st-table .st-fee { font-weight: 800; color: var(--navy, #0b2a4a); }
 .st-table tr.up td.up, .st-table tr td.up { color: #0d7a47; font-weight: 800; }
 .st-table tr td.down { color: var(--danger, #d93636); font-weight: 800; }

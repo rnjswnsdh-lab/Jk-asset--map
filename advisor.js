@@ -437,7 +437,7 @@
   }
   function expTable(list) {
     return '<div class="adx-table-wrap"><table class="adx-table adx-xtable"><thead><tr>' +
-      '<th>만기</th><th>연계</th><th>자산</th><th>섹터·권역</th><th>운용사·소유주</th><th>규모 / 금액</th><th>현황</th><th>사전 작업</th>' +
+      '<th>만기·시점</th><th>연계</th><th>자산</th><th>섹터·권역</th><th>운용사·소유주</th><th>규모 / 금액</th><th>현황</th><th>사전 작업</th>' +
       '</tr></thead><tbody>' + list.map(function (e) {
         var sec = EXP_SECTOR[e.sector] || { label: e.sector, icon: '' };
         var b = expBucket(e);

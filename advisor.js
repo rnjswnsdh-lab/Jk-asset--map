@@ -348,7 +348,7 @@
     return '<span class="adx-xpill ' + b + '">' + t + '</span>';
   }
   function expMonth(m) {
-    var x = String(m).match(/(20\d\d)[.\-](\d{1,2})/);
+    var x = String(m).match(/(20\d\d)[.\-](\d{1,2})(?!Q)/);
     return x ? Number(x[2]) : 0;
   }
   function expWhen(e) {

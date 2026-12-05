@@ -4936,3 +4936,64 @@ html.mg-panel-lock { overflow: hidden; }
 }
 
 /* SETTLE:END */
+
+/* ═════════════ ⏰ 만기 예상 딜(사전작업) — 자문사 딜 연계 (2026-12-06) ═════════════ */
+.adx-modebar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.adx-modebtn { display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: var(--text-2); border-radius: 11px;
+  padding: 8px 14px; font-size: 12.4px; font-weight: 800; box-shadow: var(--shadow-sm); }
+.adx-modebtn b { font-size: 12px; color: var(--navy); background: #eef4fb; border-radius: 999px; padding: 1px 7px; }
+.adx-modebtn:hover { background: var(--panel-2); }
+.adx-modebtn.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.adx-modebtn.is-on b { color: #0b2a4a; background: #ffd97a; }
+.adx-modehint { font-size: 10.6px; color: var(--muted); line-height: 1.5; margin-left: 4px; }
+
+.adx-matpill { font-size: 10.4px; font-weight: 800; border-radius: 999px; padding: 2px 9px;
+  color: #7c2d12; background: #fff3e0; border: 1px solid #fed7aa; white-space: nowrap; }
+.adx-matmini { display: inline-block; font-size: 9.8px; font-weight: 800; color: #b45309;
+  background: #fff7e6; border: 1px solid #fde68a; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+
+.adx-xpill { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 999px;
+  padding: 2px 9px; white-space: nowrap; border: 1px solid transparent; }
+.adx-xpill.linked { color: #065f46; background: #ecfdf5; border-color: #a7f3d0; }
+.adx-xpill.gap    { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
+.adx-xpill.prep   { color: #5b21b6; background: #f5f3ff; border-color: #ddd6fe; }
+
+.adx-xgroups { margin-top: 10px; }
+.adx-xgroups .adx-group b { color: var(--navy); }
+.adx-xgroups .adx-group.is-on b { color: #ffd97a; }
+.adx-xlinks { display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0 0; }
+.adx-xlinkchip { cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text-2);
+  border-radius: 8px; padding: 5px 11px; font-size: 11.4px; font-weight: 800; }
+.adx-xlinkchip b { color: var(--navy); }
+.adx-xlinkchip:hover { background: var(--panel-2); }
+.adx-xlinkchip.is-on { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+.adx-xlinkchip.is-on b { color: #ffd97a; }
+.adx-xlinkchip.linked.is-on { background: #065f46; border-color: #065f46; }
+.adx-xlinkchip.gap.is-on { background: #b45309; border-color: #b45309; }
+.adx-xlinkchip.prep.is-on { background: #5b21b6; border-color: #5b21b6; }
+.adx-xwhens { display: flex; gap: 6px; flex-wrap: wrap; margin: 7px 0 2px; }
+.adx-xsort { padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+  font-family: inherit; font-size: 11.6px; font-weight: 700; color: var(--text-2); }
+
+.adx-xcard { border-left-width: 4px; }
+.adx-xcard h3 { margin-top: 0; }
+.adx-xcard .adx-kv { grid-template-columns: 62px 1fr; }
+.adx-xcard .adx-kv dd { font-size: 11.1px; }
+.adx-xlink { cursor: pointer; border: 1px solid #a7f3d0; background: #ecfdf5; color: #065f46;
+  border-radius: 8px; padding: 3px 9px; font-size: 10.4px; font-weight: 800; text-align: left; }
+.adx-xlink b { color: #047857; font-weight: 800; }
+.adx-xlink:hover { background: #d1fae5; }
+.adx-xprep { font-size: 10.2px; font-weight: 800; color: #6d28d9; background: #f5f3ff;
+  border: 1px solid #ddd6fe; border-radius: 999px; padding: 1px 8px; }
+.adx-xmini { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 6px;
+  padding: 0 5px; font-size: 10.4px; line-height: 1.7; }
+.adx-xmini:hover { background: #eef4fb; }
+.adx-xtable td { vertical-align: top; }
+.adx-xtable tr.b-linked td:first-child { box-shadow: inset 3px 0 0 #10b981; }
+.adx-xtable tr.b-gap td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+.adx-xtable tr.b-prep td:first-child { box-shadow: inset 3px 0 0 #8b5cf6; }
+.adx-xprep-cell { font-size: 11px; color: var(--text-2); line-height: 1.5; min-width: 220px; }
+.adx-xnote { margin: 12px 0 4px; padding: 10px 12px; background: #f8fafc; border: 1px dashed var(--line);
+  border-radius: 10px; font-size: 10.8px; color: var(--text-2); line-height: 1.75; }
+.adx-xnote b { color: var(--navy); }

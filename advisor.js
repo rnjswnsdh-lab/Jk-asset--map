@@ -32,6 +32,7 @@
   var SECTOR = {
     office: { label: '오피스', icon: '🏢' },
     logistics: { label: '물류', icon: '📦' },
+    dc: { label: '데이터센터', icon: '🖥️' },
     hotel: { label: '호텔', icon: '🏨' },
     golf: { label: '골프', icon: '⛳' },
     retail: { label: '리테일', icon: '🛍️' },

@@ -347,18 +347,26 @@
     var t = b === 'linked' ? '자문사 딜 연결' : (b === 'gap' ? '자문사 딜 누락' : '사전작업 필요');
     return '<span class="adx-xpill ' + b + '">' + t + '</span>';
   }
+  function expMonth(m) {
+    var x = String(m).match(/(20\d\d)[.\-](\d{1,2})/);
+    return x ? Number(x[2]) : 0;
+  }
   function expWhen(e) {
     var m = String(e.mat || '');
     var y = (m.match(/(20\d\d)/) || [])[1] || '2027';
     if (y === '2028') return 'y2028';
     if (y === '2026' || /경과|도래/.test(m)) return 'now';
+    var mo = expMonth(m);
+    if (mo) return mo <= 6 ? 'h1' : 'h2';
     if (/1Q|1H|상반기/.test(m)) return 'h1';
     if (/2Q|2H|하반기|3Q|4Q|33Q/.test(m)) return 'h2';
     return 'est';
   }
   function expMatKey(e) {
     var m = String(e.mat || ''), y = (m.match(/(20\d\d)/) || [])[1] || '2027', q = 5;
+    var mo = expMonth(m);
     if (/경과|도래/.test(m)) q = 0;
+    else if (mo) q = Math.ceil(mo / 3);
     else if (/1Q|1H|상반기/.test(m)) q = 1;
     else if (/2Q|2H|하반기/.test(m)) q = 2;
     else if (/3Q/.test(m)) q = 3;

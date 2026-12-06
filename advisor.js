@@ -402,8 +402,13 @@
         return useZone ? (e.sector === 'office' && expZone(e) === k) : e.sector === k;
       });
       if (!sub.length) return '';
-      var v = 0;
-      sub.forEach(function (e) { if (typeof e.value === 'number') v += e.value; });
+      var v = 0, pkg = false;
+      sub.forEach(function (e) {
+        if (typeof e.value !== 'number') return;
+        if (e.pkg) { pkg = true; return; }
+        v += e.value;
+      });
+      if (pkg) v += 15000;
       return '<span class="adx-subchip' + (useZone && ES.zone === k ? ' is-on' : '') + '">' +
         '<b>' + lab(k) + '</b> ' + sub.length + '건' + (v ? ' · ' + fmtNum(v) + '억' : '') + '</span>';
     }).join('');

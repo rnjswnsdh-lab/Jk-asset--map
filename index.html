@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="docstudio.css?v=20261203b">
 <link rel="stylesheet" href="dc.css?v=20261202c">
 <link rel="stylesheet" href="demand.css?v=20261202a">
+<link rel="stylesheet" href="insurance.css?v=20261206a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
@@ -96,6 +97,8 @@
   <!-- ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02). 외부·물류TF·범위 계정에는 숨깁니다(default hidden). -->
   <button class="vt-btn hidden" type="button" data-view="dc" role="tab" aria-selected="false" id="btnDcTab" title="DC 스크리닝 — 전국 데이터센터 수전·후보지·변전소 (사용 제한)">⚡ DC 스크리닝</button>
   <button class="vt-btn hidden" type="button" data-view="demand" role="tab" aria-selected="false" id="btnDemandTab" title="화주 수요 — 확장계획·임차 매칭·물류 준공예정 (사용 제한)">📦 화주 수요</button>
+  <!-- 🛡️ 보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (관리자·내부 전용, 2026-12-06). 외부·물류TF에는 숨깁니다. -->
+  <button class="vt-btn hidden" type="button" data-view="insurance" role="tab" aria-selected="false" id="btnInsTab" title="보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (사용 제한)">🛡️ 보험 견적</button>
   <button class="vt-btn hidden" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭 (사용 제한)">🤖 AI 매칭</button>
   <button class="vt-btn hidden" type="button" data-view="nai" role="tab" aria-selected="false" title="NAI 매각">🏷️ NAI 매각</button>
   <button class="vt-btn hidden" type="button" data-view="lm" role="tab" aria-selected="false" title="NAI 임대(LM)">🔑 NAI 임대</button>
@@ -321,6 +324,9 @@
 <!-- 📦 화주 수요 — 확장계획 기반 임차 매칭·물류 준공예정 (별도 탭 · 2026-12-02) -->
 <section id="demandView" class="dmd-view hidden" aria-label="화주 수요"></section>
 
+<!-- 🛡️ 보험 견적 — 물류센터 화재·종합보험 견적 요청·회수·비교 (2026-12-06) -->
+<section id="insuranceView" class="ins-view hidden" aria-label="보험 견적"></section>
+
 <!-- AI 매물 매칭 (별도 탭 · 2026-11-24) -->
 <section id="matchView" class="match-view hidden" aria-label="AI 매물 매칭"></section>
 
@@ -541,5 +547,6 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="dc.js?v=20261202a"></script>
 <script src="demand_data.js?v=20261202c"></script>
 <script src="demand.js?v=20261202a"></script>
+<script src="insurance.js?v=20261206a"></script>
 </body>
 </html>

@@ -1831,7 +1831,7 @@
   }
 
   /* ─────────────── 탭 전환 (홈 / 지도 / 💼 투자자 Pool[SI·FI·물류·화주] / 밸류에이션) ─────────────── */
-  var VIEWS = ['home', 'map', 'dc', 'demand', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
+  var VIEWS = ['home', 'map', 'dc', 'demand', 'insurance', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq'];
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
     /* 🛡️ 역할별 공개 범위의 단일 판정은 app.js 의 canView 입니다 (2026-12-02).
@@ -1852,6 +1852,7 @@
     var val = view === 'valuation';
     var dcView = view === 'dc';        /* ⚡ DC 스크리닝 — 전국 DC·후보지·변전소 스크리닝 (2026-12-02) */
     var demandView = view === 'demand'; /* 📦 화주 수요 — 확장계획 기반 임차 매칭·물류 준공예정 (2026-12-02) */
+    var insView = view === 'insurance';  /* 🛡️ 보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (2026-12-06) */
     var match = view === 'match';
     var adminView = view === 'admin';    /* 관리자 탭은 관리자만 — 아니면 홈으로 되돌립니다 */
     var hqView = view === 'adminhq';     /* 🗂️ NAI 행정(회의록) — 관리자/권한 부여자만 */
@@ -1873,11 +1874,11 @@
     }
     /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
        판단은 app.js 의 canSeeInternalOps() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
-    if (dcView || demandView) {
+    if (dcView || demandView || insView) {
       var opsOk = (window.naiMap && window.naiMap.canSeeInternalOps) ? window.naiMap.canSeeInternalOps() : false;
       if (!opsOk) {
-        if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요는 사용 제한 화면입니다.', true);
-        view = 'home'; dcView = false; demandView = false; home = true;
+        if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요·보험 견적은 사용 제한 화면입니다.', true);
+        view = 'home'; dcView = false; demandView = false; insView = false; home = true;
       }
     }
     /* 💼 투자자 Pool — 외부·일반고객에게는 열지 않습니다 (2026-11-30).
@@ -1932,6 +1933,9 @@
     var dmdv = $('#demandView');
     if (dmdv) dmdv.classList.toggle('hidden', !demandView);
     document.body.classList.toggle('view-demand', demandView);
+    var insv = $('#insuranceView');
+    if (insv) insv.classList.toggle('hidden', !insView);
+    document.body.classList.toggle('view-ins', insView);
     var dv = $('#vdrView');
     if (dv) dv.classList.toggle('hidden', !vdr);
     var advv = $('#adviseView');
@@ -1958,6 +1962,7 @@
     if (val && window.NAI_VAL && window.NAI_VAL.show) window.NAI_VAL.show();
     if (dcView && window.NAI_DC && window.NAI_DC.show) window.NAI_DC.show();
     if (demandView && window.NAI_DMD && window.NAI_DMD.show) window.NAI_DMD.show();
+    if (insView && window.NAI_INSURANCE && window.NAI_INSURANCE.show) window.NAI_INSURANCE.show();
     if (match && window.NAI_MATCH && window.NAI_MATCH.show) window.NAI_MATCH.show();
     if (adminView && window.NAI_LOGS && window.NAI_LOGS.show) window.NAI_LOGS.show();
     if (hqView && window.NAI_HQ && window.NAI_HQ.show) window.NAI_HQ.show();
@@ -1969,11 +1974,11 @@
     if (portalView && window.NAI_PORTAL && window.NAI_PORTAL.show) window.NAI_PORTAL.show();
     if (view === 'finance' && window.NAI_FIN && window.NAI_FIN.show) window.NAI_FIN.show();
     if (window.naiLog) {
-      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
+      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
-      var HASHES = { home: '#home', dc: '#dc', demand: '#demand', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation' };
+      var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation' };
       /* history.state 는 보존합니다 — 뒤로가기 처리(backnav.js)가 상태 표시를 씁니다 */
       history.replaceState(history.state, '', HASHES[view] || (location.pathname + location.search));
     } catch (e) { /* noop */ }

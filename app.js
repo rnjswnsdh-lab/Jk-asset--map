@@ -738,7 +738,7 @@
   }
   /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
      외부 방문자·물류TF·범위 계정(사람·게스트)에게는 탭과 지도 레이어를 열지 않습니다. */
-  var OPS_VIEWS = ['dc', 'demand'];
+  var OPS_VIEWS = ['dc', 'demand', 'insurance'];   /* 🛡️ 보험 견적 — 관리자·내부 전용 (2026-12-06) */
   function canSeeInternalOps() {
     var r = curRole();
     return r === 'admin' || r === 'internal';
@@ -826,7 +826,7 @@
     /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
        외부 방문자·물류TF·범위 계정에는 탭 자체를 감추고, 지도 레이어도 dc.js·demand.js 가 같은 규칙으로 막습니다. */
     var opsOk = canSeeInternalOps();
-    ['btnDcTab', 'btnDemandTab'].forEach(function (id) {
+    ['btnDcTab', 'btnDemandTab', 'btnInsTab'].forEach(function (id) {
       var tab = document.getElementById(id);
       if (!tab) return;
       tab.classList.toggle('hidden', !opsOk);
@@ -841,6 +841,8 @@
       /* 열려 있던 화면·지도 레이어를 닫습니다 */
       if (window.NAI_DC && window.NAI_DC.attach) { try { window.NAI_DC.attach(); } catch (eD) { /* noop */ } }
       if (window.NAI_DMD && window.NAI_DMD.refreshLayer) { try { window.NAI_DMD.refreshLayer(); } catch (eM) { /* noop */ } }
+      /* 🛡️ 보험 견적 — 권한이 없으면 화면에 남은 명부·요청을 즉시 지웁니다 */
+      if (window.NAI_INSURANCE && window.NAI_INSURANCE.reset) { try { window.NAI_INSURANCE.reset(); } catch (eI) { /* noop */ } }
     } else {
       /* 권한이 뒤늦게 확정된 경우(관리자·내부 로그인) 지도 레이어 패널을 다시 그립니다 */
       if (window.NAI_DC && window.NAI_DC.attach) { try { window.NAI_DC.attach(); } catch (eD2) { /* noop */ } }

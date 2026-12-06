@@ -197,6 +197,15 @@
     return null;
   }
   function safeName(s) { return String(s || '물류센터').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40); }
+  function displayVal(v, unit) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    if (/^[0-9]{4,}$/.test(s) && String(unit || '').indexOf('원') >= 0) {
+      return Number(s).toLocaleString('ko-KR');
+    }
+    if (/^[0-9]{4,}$/.test(s)) return Number(s).toLocaleString('ko-KR');
+    return s;
+  }
   function maskEmail(e) {
     var s = String(e || '');
     if (!s) return '';
@@ -837,7 +846,7 @@
         lastGroup = group;
       }
       h += '<tr><td class="item">' + esc(item) + '</td><td class="track">' + esc(track) + '</td>' +
-        vals.map(function (v) { return '<td class="num' + (v ? '' : ' empty') + '">' + (v ? esc(v) : '-') + '</td>'; }).join('') + '</tr>';
+        vals.map(function (v) { return '<td class="num' + (v ? '' : ' empty') + '">' + (v ? esc(displayVal(v, unit)) : '-') + '</td>'; }).join('') + '</tr>';
     });
     h += '</tbody></table></div>';
     h += '<div class="ins-muted" style="margin-top:6px">단위 — 금액은 원, 보험료율은 ‰(1,000분율), 보상기간은 개월. 항목별 산정 기준·면책은 엑셀 v2의 03·05 시트와 같습니다.</div>';
@@ -906,7 +915,7 @@
       if (ins) {
         ins.v = ins.v || {};
         if (t.value) ins.v[item] = t.value; else delete ins.v[item];
-        if (t.value && ins.status === '미요청') ins.status = '견적 도착';
+        if (t.value && (ins.status === '미요청' || ins.status === '초안 작성')) ins.status = '견적 도착';
         saveSoon();
       }
       return;

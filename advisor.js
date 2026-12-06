@@ -1084,6 +1084,23 @@
     }, 150);
   }
 
+  /** 자문사 하나로 필터 — 아티클 본문의 자문사 링크에서 부릅니다 (entlink.js, 2026-12-06) */
+  function focusAdvisor(advId) {
+    if (!ADV[advId]) return;
+    S.group = 'all'; S.adv = advId; S.stage = 'all'; S.q = ''; S.nai = false; S.view = 'card';
+    S.highlight = ''; S.mode = 'deals';
+    try { if (window.naiShowView) window.naiShowView('advise'); } catch (e) { /* noop */ }
+    var host0 = $('#adviseView');
+    if (host0 && host0.dataset.mode !== 'deals') render();
+    var q = $('#adxQ'); if (q) q.value = '';
+    renderChips(); paintBody();
+    setTimeout(function () {
+      var host = $('#adviseView');
+      if (!host) return;
+      try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e2) { try { host.scrollIntoView(); } catch (e3) { /* noop */ } }
+    }, 150);
+  }
+
   /** 물건 상세(app.js renderDetail)에 붙는 '관련 자문사 딜' 섹션 — 연결이 없으면 빈 문자열 */
   function linkSection(a) {
     if (!a || !a.id) return '';
@@ -1153,6 +1170,7 @@
       paintBody(); paintMatrix(); paintNotes(); if (IN.loaded) loadIntake(true);
     },
     focus: focusDeal,                                /* 딜 선택·강조 */
+    focusAdvisor: focusAdvisor,                      /* 자문사 하나로 필터 */
     focusExpected: function (expId) {                /* 만기 예상 건 보기 */
       var e = expOf(expId);
       if (!e) return;

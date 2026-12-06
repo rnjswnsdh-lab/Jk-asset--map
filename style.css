@@ -5038,3 +5038,57 @@ html.mg-panel-lock { overflow: hidden; }
 .adx-capcell.a .adx-capsrc { color: #0f766e; }
 .adx-capcell.b .adx-capsrc { color: #1d4ed8; }
 .adx-capcell.c .adx-capsrc { color: #6d28d9; }
+
+/* ── 아티클 본문 엔터티 링크 (entlink.js, 2026-12-06) ──
+   본문 가독성을 해치지 않게 점선 밑줄 + 작은 점으로 종류만 구분합니다. */
+.rd-ent {
+  color: inherit; text-decoration: none; cursor: pointer;
+  border-bottom: 1px dashed rgba(11, 95, 165, .55);
+  padding-bottom: 0; white-space: normal;
+}
+.rd-ent::before {
+  content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%;
+  margin: 0 2px 2px 0; vertical-align: middle; opacity: .75; background: currentColor;
+}
+.rd-ent:hover, .rd-ent:focus-visible {
+  background: rgba(11, 95, 165, .08); outline: none;
+  border-bottom-style: solid;
+}
+.rd-ent-asset { border-bottom-color: rgba(11, 95, 165, .55); }
+.rd-ent-asset::before { background: #0b5fa5; }
+.rd-ent-advisor { border-bottom-color: rgba(180, 83, 9, .55); }
+.rd-ent-advisor::before { background: #b45309; }
+.rd-ent-investor { border-bottom-color: rgba(15, 118, 110, .55); }
+.rd-ent-investor::before { background: #0f766e; }
+
+/* 엔터티 창 — 아티클 창 위에 겹쳐 열립니다 */
+.ent-modal { z-index: 130; }
+.ent-modal .hm-card { width: min(680px, 100%); }
+.ent-lead { font-size: 12px; color: var(--text-2); margin: 0 0 10px; }
+.ent-kpis { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.ent-kpi { flex: 1 1 160px; background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 2px; }
+.ent-kpi span { font-size: 10.4px; font-weight: 700; color: var(--muted); }
+.ent-kpi b { font-size: 13px; color: var(--navy); }
+.ent-kv { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--line); }
+.ent-kv-row { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.ent-kv-row span { flex: 0 0 92px; color: var(--muted); font-weight: 700; }
+.ent-kv-row b { flex: 1 1 auto; font-weight: 500; color: var(--text); line-height: 1.55; }
+.ent-sec { margin-top: 14px; }
+.ent-sec h4 { margin: 0 0 7px; font-size: 12.4px; color: var(--navy); }
+.ent-n { font-size: 10.6px; font-weight: 800; color: #0b5fa5; background: #eaf1f9; border-radius: 999px; padding: 1px 8px; }
+.ent-list { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.6; color: var(--text); }
+.ent-list li { margin: 0 0 3px; }
+.ent-rows { display: flex; flex-direction: column; gap: 6px; }
+.ent-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 11px; cursor: pointer; }
+.ent-row:hover { border-color: #b9d3ee; background: #f7fbff; }
+.ent-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ent-row-main b { font-size: 12.4px; color: var(--navy); }
+.ent-row-main em { font-style: normal; font-size: 10.8px; color: var(--text-2); }
+.ent-row-go { margin-left: auto; color: #9db3c9; font-weight: 800; }
+.ent-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.ent-links { display: flex; flex-direction: column; gap: 4px; font-size: 11.6px; }
+.ent-links a { color: #0b5fa5; text-decoration: none; word-break: break-all; }
+.ent-links a:hover { text-decoration: underline; }
+.ent-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.55; }

@@ -1933,10 +1933,18 @@
   function articleBody(text) {
     var t = String(text || '');
     if (!t.trim()) return '<p class="hs-empty">본문이 비어 있습니다.</p>';
-    if (/^\s*</.test(t)) return t; /* HTML 본문이면 그대로 */
-    return t.split(/\n{2,}/).map(function (p) {
-      return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
-    }).join('');
+    var out;
+    if (/^\s*</.test(t)) out = t; /* HTML 본문이면 그대로 */
+    else {
+      out = t.split(/\n{2,}/).map(function (p) {
+        return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
+      }).join('');
+    }
+    /* 본문 고유명사 → 물건·자문사·운용사 링크 (entlink.js, 2026-12-06) */
+    if (window.NAI_ENTLINK && window.NAI_ENTLINK.link) {
+      try { out = window.NAI_ENTLINK.link(out); } catch (e) { /* 링크 실패는 본문 표시에 영향 없음 */ }
+    }
+    return out;
   }
   function openNotice(idx) {
     var n = BOOT.notices[idx];

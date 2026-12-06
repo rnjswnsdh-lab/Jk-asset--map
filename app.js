@@ -3960,6 +3960,9 @@
     lmStatus: lmStatusOf,
     displayStatus: displayStatus,
     displayStatusColor: displayStatusColor,
+    /* 공개 화면용 표기 — 아티클 엔터티 패널(entlink.js)이 같은 기준을 씁니다 (2026-12-06) */
+    ownerLabel: function (a) { return ownerRedact(a && a.owner_amc); },
+    pii: function (s) { return piiRedact(s); },
     teamCount: teamCount,
     log: logEvent,
     logAsset: logAsset,

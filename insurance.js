@@ -799,7 +799,7 @@
           ['미확인', '기업성 가능', '기업성 불가', '본사 협의'].map(function (o) { return '<option' + (c.scope === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
         '</select></td>' +
         '<td><input type="text" data-cn="' + esc(n) + '" data-cf="note" value="' + esc(c.note) + '" placeholder=""></td>' +
-        '<td class="c ins-muted" style="font-size:10.4px">' + esc(c.at || '') + '</td>' +
+        '<td class="c ins-muted" style="font-size:10.4px">' + esc((c.email || c.name || c.phone) ? (c.at || '') : '') + '</td>' +
       '</tr>';
     });
     h += '</tbody></table></div></div>';

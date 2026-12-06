@@ -38,6 +38,7 @@ window.naiToast = function (m) {
 };
 try { localStorage.removeItem('insqa:insurance:v1'); } catch (e) {}
 </script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="insurance.js?v=20261206b"></script>
 <script>
 (function () {
@@ -147,6 +148,18 @@ try { localStorage.removeItem('insqa:insurance:v1'); } catch (e) {}
     d = stored();
     ok('비교 완료 기록', d && !!d.requests[0].comparedAt);
     ok('이력 남음', d && d.requests[0].history.length >= 3, String(d && d.requests[0].history.length));
+
+    head('⑧ XLSX 내보내기');
+    ok('SheetJS 로드', !!(window.XLSX && window.XLSX.utils));
+    click('[data-instab="cmp"]');
+    await sleep(80);
+    try {
+      click('[data-insxlsx]');
+      ok('XLSX 내보내기 실행(다운로드)', true);
+    } catch (e) {
+      ok('XLSX 내보내기 실행(다운로드)', false, e && e.message);
+    }
+    await sleep(1500);
 
     head('결과');
     put('PASS ' + pass + ' / FAIL ' + fail, fail ? 'qa-no' : 'qa-ok');

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — 보험 견적 (임시 검증 페이지)</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="insurance.css">
+<style>
+  body { padding: 14px; background: var(--bg); }
+  #log { background: #0b2a4a; color: #fff; padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 14px; }
+  .qa-ok { color: #7ee2a8; font-weight: 700; }
+  .qa-no { color: #ff9b93; font-weight: 700; }
+  .qa-head { padding: 6px 0; font-weight: 800; color: #9fd0ff; }
+</style>
+</head>
+<body>
+
+<h3 style="margin:0 0 10px">QA — 🛡️ 보험 견적 모듈 (임시 검증 페이지 · 배포 후 남겨 두는 내부 점검용)</h3>
+<div id="log">테스트 준비…</div>
+
+<!-- 실제 앱과 같은 컨테이너에 모듈만 붙여 검증합니다 (앱 데이터·서버는 건드리지 않음) -->
+<section id="insuranceView" class="ins-view"></section>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+window.NAI_MAP_CONFIG = { STORAGE_PREFIX: 'insqa', SYNC_URL: '', PLATFORM: { name: '딜브릿지', enName: 'DealBridge' } };
+window.naiMap = {
+  role: function () { return 'admin'; },
+  canSeeInternalOps: function () { return true; },
+  canView: function () { return true; },
+  hasScope: function () { return true; }
+};
+window.naiToast = function (m) {
+  var el = document.getElementById('toast');
+  el.textContent = m; el.classList.remove('hidden');
+  clearTimeout(el._t); el._t = setTimeout(function () { el.classList.add('hidden'); }, 2200);
+};
+try { localStorage.removeItem('insqa:insurance:v1'); } catch (e) {}
+</script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="insurance.js?v=20261206b"></script>
+<script>
+(function () {
+  'use strict';
+  var LOG = document.getElementById('log');
+  var pass = 0, fail = 0, lines = [];
+  function put(t, cls) { lines.push(t); LOG.innerHTML = lines.join('\n'); }
+  function ok(name, cond, extra) {
+    if (cond) { pass++; put('PASS  ' + name, 'qa-ok'); }
+    else { fail++; put('FAIL  ' + name + (extra ? '  → ' + extra : ''), 'qa-no'); }
+  }
+  function head(t) { put('\n── ' + t + ' ──', 'qa-head'); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function q(s) { return document.querySelector(s); }
+  function qa(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(s) { var el = q(s); if (!el) throw new Error('요소 없음: ' + s); el.click(); }
+  function setv(s, v) {
+    var el = q(s); if (!el) throw new Error('요소 없음: ' + s);
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function stored() {
+    try { return JSON.parse(localStorage.getItem('insqa:insurance:v1') || 'null'); } catch (e) { return null; }
+  }
+
+  async function run() {
+    head('① 화면 구성·권한');
+    window.NAI_INSURANCE.show();
+    await sleep(80);
+    ok('탭 껍데기 렌더', !!q('[data-ins="new"]') && !!q('[data-instab="roster"]'));
+
+    head('② 요청 접수');
+    click('[data-ins="new"]');
+    await sleep(60);
+    ok('새 요청 생성', !!q('[data-b="asset.name"]'));
+    setv('[data-b="asset.name"]', 'QA 용인 물류센터');
+    setv('[data-b="asset.address"]', '경기 용인시 처인구 ○○로 1');
+    setv('[data-b="asset.area"]', '20000');
+    setv('[data-b="values.building"]', '30000000000');
+    setv('[data-b="values.machine"]', '1200000000');
+    await sleep(900);
+    var d = stored();
+    ok('자동 저장', !!(d && d.requests && d.requests.length === 1), JSON.stringify(d && d.requests && d.requests.length));
+    ok('물건명 저장', d && d.requests[0].asset.name === 'QA 용인 물류센터');
+    ok('금액 저장', d && d.requests[0].values.building === '30000000000');
+    ok('보험가액 합계 표시', /312억|312,000,000,000|31,200,000,000/.test(document.body.textContent), q('[data-b="values.building"]').closest('.ins-f').textContent);
+
+    head('③ 담당자 매칭');
+    var cb = q('[data-instarget="0"]');
+    ok('보험사 12개사 기본 목록', qa('[data-instarget]').length === 12, String(qa('[data-instarget]').length));
+    cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(70);
+    ok('대상 선택 시 초안 버튼', !!q('[data-insdraft="0"]'));
+    ok('주소 없음 경고', /주소 없음|메일 없음/.test(document.body.textContent));
+
+    head('④ 초안 생성');
+    click('[data-insdraft="0"]');
+    await sleep(70);
+    var dr = q('.ins-draft');
+    ok('초안 표시', !!dr);
+    var txt = dr ? dr.textContent : '';
+    ok('초안에 물건명', txt.indexOf('QA 용인 물류센터') >= 0);
+    ok('초안에 재조달가액', txt.indexOf('30,000,000,000') >= 0);
+    ok('초안에 첨부 체크리스트', txt.indexOf('건축물대장') >= 0);
+    ok('초안에 회신 요청 항목', txt.indexOf('보험료율') >= 0);
+
+    head('⑤ 회수·비교');
+    click('[data-insq="0"]');
+    await sleep(70);
+    setv('[data-q="0|총 보험료"]', '205000000');
+    setv('[data-q="0|보험료율"]', '4.14');
+    setv('[data-q="0|화재(직접손해)"]', '가입 345억');
+    await sleep(900);
+    d = stored();
+    ok('견적 입력 저장', d && d.requests[0].insurers[0].v['총 보험료'] === '205000000');
+    ok('견적 입력 시 상태 견적 도착', d && d.requests[0].insurers[0].status === '견적 도착');
+
+    click('[data-instab="cmp"]');
+    await sleep(90);
+    var cmp = q('.ins-cmp');
+    ok('비교표 렌더', !!cmp);
+    ok('비교표에 보험료', cmp && cmp.textContent.indexOf('205,000,000') >= 0);
+    ok('비교표에 담보 행', cmp && cmp.textContent.indexOf('화재(직접손해)') >= 0);
+    ok('비교표에 요청 정보(자동)', cmp && cmp.textContent.indexOf('QA 용인 물류센터') >= 0);
+
+    head('⑥ 명부');
+    click('[data-instab="roster"]');
+    await sleep(80);
+    ok('명부 12행', qa('.ins-rost tbody tr').length === 12, String(qa('.ins-rost tbody tr').length));
+    var em = q('[data-cn="삼성화재"][data-cf="email"]');
+    ok('명부 이메일 기본 빈칸', em && em.value === '');
+    setv('[data-cn="삼성화재"][data-cf="email"]', 'qa@example.com');
+    await sleep(900);
+    d = stored();
+    ok('명부 입력 저장', d && d.contacts['삼성화재'] && d.contacts['삼성화재'].email === 'qa@example.com');
+
+    head('⑦ 상태 관리');
+    click('[data-instab="req"]');
+    await sleep(80);
+    click('[data-ins="sentall"]');
+    await sleep(80);
+    d = stored();
+    ok('발송 기록 → 회신 대기', d && d.requests[0].insurers[0].status === '회신 대기');
+    click('[data-ins="done"]');
+    await sleep(80);
+    d = stored();
+    ok('비교 완료 기록', d && !!d.requests[0].comparedAt);
+    ok('이력 남음', d && d.requests[0].history.length >= 3, String(d && d.requests[0].history.length));
+
+    head('⑧ XLSX 내보내기');
+    ok('SheetJS 로드', !!(window.XLSX && window.XLSX.utils));
+    click('[data-instab="cmp"]');
+    await sleep(80);
+    try {
+      click('[data-insxlsx]');
+      ok('XLSX 내보내기 실행(다운로드)', true);
+    } catch (e) {
+      ok('XLSX 내보내기 실행(다운로드)', false, e && e.message);
+    }
+    await sleep(1500);
+
+    head('결과');
+    put('PASS ' + pass + ' / FAIL ' + fail, fail ? 'qa-no' : 'qa-ok');
+    document.title = (fail ? 'QA FAIL ' : 'QA PASS ') + pass + '/' + (pass + fail);
+  }
+
+  run().catch(function (e) {
+    put('EXCEPTION ' + (e && e.message), 'qa-no');
+    document.title = 'QA ERROR';
+  });
+})();
+</script>
+</body>
+</html>

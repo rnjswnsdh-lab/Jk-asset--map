@@ -500,7 +500,8 @@
     put('label', esc(m.label));
     put('val', esc(m.value) + (m.unit ? '<small> ' + esc(m.unit) + '</small>' : ''));
     put('delta', esc(m.delta || ''));
-    put('src', esc([m.src, m.as_of].filter(Boolean).join(' · ')));
+    var srcTxt = canSeeSource() ? [m.src, m.as_of].filter(Boolean).join(' · ') : (m.as_of || '');
+    put('src', esc(srcTxt));
     var dots = tile.querySelectorAll('.mkt-dot');
     for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === i);
     if (anim && !mktReduced()) {
@@ -538,7 +539,7 @@
         '<span class="mkt-mlabel" data-role="label">' + esc(m.label) + '</span>' +
         '<span class="mkt-body"><b data-role="val">' + esc(m.value) + (m.unit ? '<small> ' + esc(m.unit) + '</small>' : '') + '</b>' +
         '<span class="mkt-d" data-role="delta">' + esc(m.delta || '') + '</span></span>' +
-        '<span class="mkt-src" data-role="src">' + esc([m.src, m.as_of].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="mkt-src" data-role="src">' + esc(canSeeSource() ? [m.src, m.as_of].filter(Boolean).join(' · ') : (m.as_of || '')) + '</span>' +
         dots + '</button>';
     });
     h += '</div></section>';

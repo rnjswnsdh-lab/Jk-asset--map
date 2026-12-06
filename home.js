@@ -1923,7 +1923,7 @@
     var a = BOOT.articles[idx];
     if (!a) return;
     var body = (fromList ? '<div class="read-top"><button type="button" class="mini-btn" data-home="art-list">← 아티클 목록</button></div>' : '') +
-      '<div class="read-meta">' + esc(a.date || '') + (canSeeSource() && a.source ? ' · ' + esc(noNai(a.source)) : '') + '</div>' +
+      '<div class="read-meta">' + esc(a.date || '') + (a.source ? ' · ' + esc(noNai(a.source)) : '') + '</div>' +
       '<h2 class="read-title">' + esc(noNai(a.title || '')) + '</h2>' +
       (a.summary ? '<p class="read-sum">' + esc(noNai(a.summary)) + '</p>' : '') +
       '<div class="read-body">' + articleBody(noNai(a.body || '')) + '</div>' +
@@ -1946,8 +1946,7 @@
         return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
       }).join('');
     }
-    /* 출처 문단은 관리자에게만 (2026-12-06) */
-    if (!canSeeSource()) out = stripSourceBlocks(out);
+    /* 기사 출처 문단은 외부 공개용 — 인용 출처 표시는 그대로 둡니다 (2026-12-06 수정) */
     /* 본문 고유명사 → 물건·자문사·운용사 링크 (entlink.js, 2026-12-06) */
     if (window.NAI_ENTLINK && window.NAI_ENTLINK.link) {
       try { out = window.NAI_ENTLINK.link(out); } catch (e) { /* 링크 실패는 본문 표시에 영향 없음 */ }

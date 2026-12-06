@@ -111,10 +111,12 @@
      ② facts 의 '경매구분' ③ status_group '경·공매' 셋 중 하나로 판별합니다. */
   /* ─────────── 🏢 NAI 매각·LM 물건 판별 (2026-11-24 신설) ───────────
      assets 시트의 source 가 'NAI 매각·LM' 으로 시작하면 NAI 주관 물건으로 봅니다.
-     (source 컬럼을 쓰므로 시트 스키마·서버 코드를 바꾸지 않습니다) */
+     (source 컬럼을 쓰므로 시트 스키마·서버 코드를 바꾸지 않습니다)
+     🔐 2026-12-06 — 출처 표기가 관리자 전용이 되면서, 서버가 비관리자 응답에서 source 키를 지우고
+     NAI 자체 딜 여부만 불리언 a.nai 로 내려 줍니다. 그래서 판별은 nai 우선, 없으면 종전처럼 source. */
   var NAI_TAG = 'NAI 매각·LM';
   function isNaiDeal(a) {
-    return !!(a && String(a.source || '').indexOf(NAI_TAG) === 0);
+    return !!(a && (a.nai === true || String(a.source || '').indexOf(NAI_TAG) === 0));
   }
   /** NAI 구분(사실값) — 매각 / LM / 매각·LM / 개발 / 참고. (2026-11-24 매각·임대 분리) */
   function naiKindOf(a) {

@@ -52,7 +52,8 @@
     el._t = setTimeout(function () { el.classList.add('hidden'); el.style.background = ''; }, 3000);
   }
 
-  function isNai(a) { return !!a && String(a.source || '').indexOf(TAG) === 0; }
+  /* 🔐 2026-12-06 — 출처는 관리자 전용. 비관리자 응답에는 source 가 없고 서버가 a.nai(불리언)만 내려 줍니다. */
+  function isNai(a) { return !!a && (a.nai === true || String(a.source || '').indexOf(TAG) === 0); }
   function fact(a, label) {
     var fs = (a && a.facts) || [];
     for (var i = 0; i < fs.length; i++) if (String(fs[i].label) === label) return String(fs[i].value || '');

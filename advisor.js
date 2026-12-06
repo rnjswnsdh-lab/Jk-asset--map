@@ -330,13 +330,28 @@
   }
 
   /* ═════════════ ⏰ 만기 예상 딜(사전작업) 화면 ═════════════ */
-  var ES = { sector: 'all', link: 'all', when: 'all', sort: 'mat', q: '', view: 'card' };
+  var ES = { sector: 'all', zone: 'all', link: 'all', when: 'all', sort: 'mat', q: '', view: 'card' };
   var EXP_SECTOR = {
     office: { label: '오피스', icon: '🏢' }, logistics: { label: '물류', icon: '📦' },
     hotel: { label: '호텔', icon: '🏨' }, dc: { label: '데이터센터', icon: '🖥️' },
     golf: { label: '골프장', icon: '⛳' }
   };
   var EXP_SECTOR_ORDER = ['office', 'logistics', 'hotel', 'dc', 'golf'];
+  /* 오피스 세부 권역 — CBD / GBD / YBD / 판교·분당(BBD) / 기타 */
+  var EXP_ZONE_LABEL = { CBD: 'CBD', GBD: 'GBD', YBD: 'YBD', BBD: '판교·분당', ETC: '기타' };
+  var EXP_ZONE_ORDER = ['CBD', 'GBD', 'YBD', 'BBD', 'ETC'];
+  function expZone(e) {
+    if (e.sector !== 'office') return '';
+    var r = String(e.region || '');
+    if (r === 'BBD' || r === '분당' || r === '판교') return 'BBD';
+    if (r === 'CBD' || r === 'GBD' || r === 'YBD') return r;
+    return 'ETC';
+  }
+  /* 자본구조·차입현황 표기 등급 */
+  var CAP_ST = {
+    A: ['공시 확인', 'a'], B: ['보도 확인', 'b'], C: ['당사 청취', 'c'], X: ['미확인', 'x']
+  };
+  function capSt(c) { return CAP_ST[(c || {}).s] || CAP_ST.X; }
   var EXP_WHEN = [
     { id: 'now', label: '2026·경과' }, { id: 'h1', label: '2027 상반기' },
     { id: 'h2', label: '2027 하반기' }, { id: 'est', label: '2027중·연장' }, { id: 'y2028', label: '2028 이후' }
@@ -373,6 +388,29 @@
     else if (/4Q/.test(m)) q = 4;
     return Number(y) * 10 + q;
   }
+  /* 섹터·권역 소계 (현재 필터 결과 기준) */
+  function expBreak(list) {
+    var useZone = (ES.sector === 'office');
+    var keys = useZone ? EXP_ZONE_ORDER : EXP_SECTOR_ORDER;
+    var lab = function (k) {
+      if (useZone) return EXP_ZONE_LABEL[k];
+      var s = EXP_SECTOR[k] || { label: k, icon: '' };
+      return (s.icon ? s.icon + ' ' : '') + s.label;
+    };
+    var rows = keys.map(function (k) {
+      var sub = list.filter(function (e) {
+        return useZone ? (e.sector === 'office' && expZone(e) === k) : e.sector === k;
+      });
+      if (!sub.length) return '';
+      var v = 0;
+      sub.forEach(function (e) { if (typeof e.value === 'number') v += e.value; });
+      return '<span class="adx-subchip' + (useZone && ES.zone === k ? ' is-on' : '') + '">' +
+        '<b>' + lab(k) + '</b> ' + sub.length + '건' + (v ? ' · ' + fmtNum(v) + '억' : '') + '</span>';
+    }).join('');
+    if (!rows) return '';
+    return '<div class="adx-sub"><span class="adx-sub-h">' + (useZone ? '오피스 권역 소계' : '섹터 소계') +
+      '</span>' + rows + '</div>';
+  }
   function expSum() {
     var s = 0, n = 0, pkg = false;
     EXP.forEach(function (e) {
@@ -387,11 +425,13 @@
     var q = ES.q.trim().toLowerCase();
     return EXP.filter(function (e) {
       if (ES.sector !== 'all' && e.sector !== ES.sector) return false;
+      if (ES.sector === 'office' && ES.zone !== 'all' && expZone(e) !== ES.zone) return false;
       if (ES.link !== 'all' && expBucket(e) !== ES.link) return false;
       if (ES.when !== 'all' && expWhen(e) !== ES.when) return false;
       if (!q) return true;
       var blob = [e.name, e.owner, e.where, e.region, e.status, e.mat, e.matType, e.prep, e.src,
-        (EXP_SECTOR[e.sector] || {}).label].join(' ').toLowerCase();
+        (EXP_SECTOR[e.sector] || {}).label, expZone(e) ? EXP_ZONE_LABEL[expZone(e)] : '',
+        e.cap ? [e.cap.d, e.cap.e, e.cap.l, e.cap.r, e.cap.m, e.cap.g, e.cap.n].join(' ') : ''].join(' ').toLowerCase();
       return blob.indexOf(q) >= 0;
     }).slice().sort(function (a, b) {
       if (ES.sort === 'value') return (b.value || -1) - (a.value || -1);
@@ -414,6 +454,41 @@
     else if (e.est) t += ' 추산·거론';
     return t + (e.basis ? ' <em>' + esc(e.basis) + '</em>' : '');
   }
+  /* 자본구조·차입현황 — 공시·보도·청취로 확인된 값만 표기, 확인 불가 항목은 '미확인' */
+  function expCapBlock(e) {
+    var c = e.cap || {};
+    var st = capSt(c);
+    var h = '<div class="adx-cap s-' + st[1] + '">' +
+      '<div class="adx-cap-h"><span>자본구조·차입현황</span><b>' + st[0] + '</b></div>';
+    if (st[1] === 'x') {
+      h += '<p class="adx-cap-x">' + esc(c.n || '차입액·금리·LTV 확인 안 됨') + '</p>';
+      h += '</div>';
+      return h;
+    }
+    var g = [];
+    function cell(k, v) { if (v) g.push('<span><em>' + k + '</em>' + esc(v) + '</span>'); }
+    cell('대출', c.d); cell('에쿼티', c.e); cell('LTV', c.l); cell('금리', c.r);
+    cell('대출만기', c.m); cell('대주', c.g);
+    h += '<div class="adx-cap-g">' + (g.length ? g.join('') : '<span><em>구조</em>금액 비공개</span>') + '</div>';
+    if (c.n) h += '<p class="adx-cap-n">' + esc(c.n) + '</p>';
+    if (c.src) h += '<p class="adx-cap-s">출처 ' + esc(c.src) + '</p>';
+    h += '</div>';
+    return h;
+  }
+  function expCapCell(e) {
+    var c = e.cap || {}, st = capSt(c);
+    if (st[1] === 'x') return '<td class="adx-capcell x"><span class="muted">미확인</span>' +
+      (c.n ? '<br><span class="muted">' + esc(c.n) + '</span>' : '') + '</td>';
+    var parts = [];
+    if (c.d) parts.push('<b>' + esc(c.d) + '</b>');
+    var sub = [];
+    if (c.l) sub.push('LTV ' + esc(c.l));
+    if (c.r) sub.push('금리 ' + esc(c.r));
+    if (c.m) sub.push('만기 ' + esc(c.m));
+    return '<td class="adx-capcell ' + st[1] + '">' + (parts.join('') || '<b>금액 비공개</b>') +
+      (sub.length ? '<br><span class="muted">' + sub.join(' · ') + '</span>' : '') +
+      '<br><span class="adx-capsrc">' + st[0] + '</span></td>';
+  }
   function expCard(e) {
     var sec = EXP_SECTOR[e.sector] || { label: e.sector, icon: '' };
     var b = expBucket(e);
@@ -422,7 +497,7 @@
       (b === 'linked' ? '#10b981' : (b === 'gap' ? '#f59e0b' : '#8b5cf6')) + '">';
     h += '<div class="adx-card-top">' +
       '<div class="adx-sec">' + (sec.icon ? sec.icon + ' ' : '') + esc(sec.label) + '</div>' +
-      '<div class="adx-region">' + esc(e.region || '') + '</div>' +
+      '<div class="adx-region">' + esc(e.sector === 'office' ? EXP_ZONE_LABEL[expZone(e)] : (e.region || '')) + '</div>' +
       '<span class="adx-matpill">⏰ ' + esc(e.mat || '') + (e.matType ? ' · ' + esc(e.matType) : '') + '</span>' +
       '</div>';
     h += '<h3>' + esc(e.name) + '</h3>';
@@ -434,6 +509,7 @@
       '<dt>현황</dt><dd>' + esc(e.status || '—') + ' · 확실성 ' + esc(e.conf || '—') + '</dd>' +
       '<dt>사전 작업</dt><dd>' + esc(e.prep || '') + '</dd>' +
       '</dl>';
+    h += expCapBlock(e);
     h += '<div class="adx-foot">';
     if (d) h += '<button type="button" class="adx-xlink" data-exp-deal="' + esc(d.id) + '">🧾 자문사 딜 · ' + esc(d.name) +
       ' <b>' + esc((STAGE[d.stage] || {}).label || '') + '</b> →</button>';
@@ -445,7 +521,7 @@
   }
   function expTable(list) {
     return '<div class="adx-table-wrap"><table class="adx-table adx-xtable"><thead><tr>' +
-      '<th>만기·시점</th><th>연계</th><th>자산</th><th>섹터·권역</th><th>운용사·소유주</th><th>규모 / 금액</th><th>현황</th><th>사전 작업</th>' +
+      '<th>만기·시점</th><th>연계</th><th>자산</th><th>섹터·권역</th><th>운용사·소유주</th><th>규모 / 금액</th><th>자본구조·차입현황</th><th>현황</th><th>사전 작업</th>' +
       '</tr></thead><tbody>' + list.map(function (e) {
         var sec = EXP_SECTOR[e.sector] || { label: e.sector, icon: '' };
         var b = expBucket(e);
@@ -456,9 +532,11 @@
             (e.deal ? ' <button type="button" class="adx-xmini" data-exp-deal="' + esc(e.deal) + '">🧾</button>' : '') +
             (e.asset_id ? ' <button type="button" class="adx-xmini" data-exp-asset="' + esc(e.asset_id) + '">📍</button>' : '') +
             '<span>' + esc(e.where || '') + '</span></td>' +
-          '<td class="nowrap">' + (sec.icon ? sec.icon + ' ' : '') + esc(sec.label) + ' · ' + esc(e.region || '') + '</td>' +
+          '<td class="nowrap">' + (sec.icon ? sec.icon + ' ' : '') + esc(sec.label) + ' · ' +
+            esc(e.sector === 'office' ? EXP_ZONE_LABEL[expZone(e)] : (e.region || '')) + '</td>' +
           '<td>' + esc(e.owner || '—') + '</td>' +
           '<td>' + (e.size ? esc(e.size) + '<br>' : '') + '<b>' + (e.value != null ? expValue(e) : '미공개') + '</b></td>' +
+          expCapCell(e) +
           '<td class="nowrap">' + esc(e.status || '') + '<br><span class="muted">확실성 ' + esc(e.conf || '—') + '</span></td>' +
           '<td class="adx-xprep-cell">' + esc(e.prep || '') + '</td>' +
           '</tr>';
@@ -485,6 +563,7 @@
       statTile('자문사 딜 누락', c.gap, '건', '매각·자문 착수 · 편입 검토') +
       statTile('사전작업 필요', c.prep, '건', '자문사 미정 · 접촉 대상') +
       statTile('2027 상반기 이내', soon, '건', '2026·경과 포함') +
+      statTile('차입구조 확인', EXP.filter(function (e) { return e.cap && e.cap.s !== 'X'; }).length, '건', '공시·보도·청취로 확인') +
       '</div>';
     h += '<div class="adx-groups adx-xgroups">' +
       '<button type="button" class="adx-group' + (ES.sector === 'all' ? ' is-on' : '') + '" data-exp-sector="all">전체 섹터 <b>' + EXP.length + '</b></button>' +
@@ -493,6 +572,16 @@
         if (!n) return '';
         return '<button type="button" class="adx-group' + (ES.sector === id ? ' is-on' : '') + '" data-exp-sector="' + id + '">' +
           EXP_SECTOR[id].icon + ' ' + EXP_SECTOR[id].label + ' <b>' + n + '</b></button>';
+      }).join('') + '</div>';
+    h += '<div class="adx-groups adx-xzones" id="adxXZones"' + (ES.sector === 'office' ? '' : ' style="display:none"') + '>' +
+      '<span class="adx-xzlabel">오피스 권역</span>' +
+      '<button type="button" class="adx-zchip' + (ES.zone === 'all' ? ' is-on' : '') + '" data-exp-zone="all">전체 <b>' +
+        EXP.filter(function (e) { return e.sector === 'office'; }).length + '</b></button>' +
+      EXP_ZONE_ORDER.map(function (z) {
+        var n = EXP.filter(function (e) { return e.sector === 'office' && expZone(e) === z; }).length;
+        if (!n) return '';
+        return '<button type="button" class="adx-zchip' + (ES.zone === z ? ' is-on' : '') + '" data-exp-zone="' + z + '">' +
+          EXP_ZONE_LABEL[z] + ' <b>' + n + '</b></button>';
       }).join('') + '</div>';
     h += '<div class="adx-xlinks">' +
       [['all', '전체 연계', EXP.length], ['linked', '자문사 딜 연결', c.linked], ['gap', '자문사 딜 누락', c.gap], ['prep', '사전작업 필요', c.prep]]
@@ -538,21 +627,26 @@
       body.innerHTML = '<p class="adx-empty">조건에 맞는 만기 예상 딜이 없습니다. 필터를 초기화하거나 검색어를 지워 보세요.</p>';
       return;
     }
-    body.innerHTML = (ES.view === 'table') ? expTable(list)
-      : '<div class="adx-grid">' + list.map(expCard).join('') + '</div>';
+    body.innerHTML = expBreak(list) + ((ES.view === 'table') ? expTable(list)
+      : '<div class="adx-grid">' + list.map(expCard).join('') + '</div>');
   }
   function expCsv() {
     var list = expRows();
     if (!list.length) { toast('내보낼 만기 예상 딜이 없습니다.', true); return; }
     var head = ['만기', '만기유형', '연계상태', '자산', '섹터', '권역', '소재지', '규모', '금액(억)', '금액기준',
-      '운용사·소유주', '현황', '확실성', '연결 자문사 딜', '사전 작업', '물건DB ID', '출처'];
+      '운용사·소유주', '현황', '확실성', '대출', '에쿼티', 'LTV', '금리', '대출만기', '대주', '자본구조 확인',
+      '연결 자문사 딜', '사전 작업', '물건DB ID', '출처'];
     var q = function (v) { var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var csv = '\ufeff' + head.join(',') + '\n' + list.map(function (e) {
       var d = e.deal ? dealOf(e.deal) : null;
       var b = expBucket(e);
       return [e.mat, e.matType, b === 'linked' ? '자문사 딜 연결' : (b === 'gap' ? '자문사 딜 누락' : '사전작업 필요'),
-        e.name, (EXP_SECTOR[e.sector] || {}).label || e.sector, e.region, e.where, e.size,
+        e.name, (EXP_SECTOR[e.sector] || {}).label || e.sector,
+        e.sector === 'office' ? EXP_ZONE_LABEL[expZone(e)] : e.region,
+        e.where, e.size,
         typeof e.value === 'number' ? e.value : '', e.basis, e.owner, e.status, e.conf,
+        (e.cap || {}).d || '', (e.cap || {}).e || '', (e.cap || {}).l || '', (e.cap || {}).r || '',
+        (e.cap || {}).m || '', (e.cap || {}).g || '', capSt(e.cap)[0],
         d ? d.name + ' (' + ((STAGE[d.stage] || {}).label || '') + ')' : '', e.prep, e.asset_id || '', e.src].map(q).join(',');
     }).join('\n');
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -812,7 +906,17 @@
       var xa = e.target.closest('[data-exp-asset]');
       if (xa) { openAssetId(xa.getAttribute('data-exp-asset')); return; }
       var xs = e.target.closest('[data-exp-sector]');
-      if (xs) { ES.sector = xs.getAttribute('data-exp-sector') || 'all'; paintExpFilters(); paintExpBody(); return; }
+      if (xs) {
+        ES.sector = xs.getAttribute('data-exp-sector') || 'all';
+        ES.zone = 'all';
+        paintExpFilters(); paintExpBody(); return;
+      }
+      var xz = e.target.closest('[data-exp-zone]');
+      if (xz) {
+        var z = xz.getAttribute('data-exp-zone') || 'all';
+        ES.zone = (z === 'all' || ES.zone === z) ? 'all' : z;
+        paintExpFilters(); paintExpBody(); return;
+      }
       var xl = e.target.closest('[data-exp-link]');
       if (xl) { ES.link = xl.getAttribute('data-exp-link') || 'all'; paintExpFilters(); paintExpBody(); return; }
       var xw = e.target.closest('[data-exp-when]');
@@ -1025,6 +1129,9 @@
     $$('[data-exp-sector]', host).forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-exp-sector') === ES.sector); });
     $$('[data-exp-link]', host).forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-exp-link') === ES.link); });
     $$('[data-exp-when]', host).forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-exp-when') === ES.when); });
+    $$('[data-exp-zone]', host).forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-exp-zone') === ES.zone); });
+    var zr = $('#adxXZones');
+    if (zr) zr.style.display = (ES.sector === 'office') ? '' : 'none';
   }
   function show() {
     var host = $('#adviseView');

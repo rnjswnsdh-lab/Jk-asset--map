@@ -4997,3 +4997,44 @@ html.mg-panel-lock { overflow: hidden; }
 .adx-xnote { margin: 12px 0 4px; padding: 10px 12px; background: #f8fafc; border: 1px dashed var(--line);
   border-radius: 10px; font-size: 10.8px; color: var(--text-2); line-height: 1.75; }
 .adx-xnote b { color: var(--navy); }
+
+/* ⏰ 만기 예상 — 오피스 권역 필터 · 자본구조·차입현황 (2026-12-06) */
+.adx-xzones { margin-top: 2px; align-items: center; }
+.adx-xzlabel { font-size: 10.4px; font-weight: 800; color: var(--text-2); padding: 0 2px 0 4px; }
+.adx-zchip { border: 1px solid var(--line); background: #fff; color: var(--text-2); border-radius: 999px;
+  padding: 3px 10px; font-size: 10.6px; font-weight: 800; cursor: pointer; }
+.adx-zchip b { color: var(--navy); margin-left: 2px; }
+.adx-zchip:hover { background: #eef4fb; }
+.adx-zchip.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.adx-zchip.is-on b { color: #ffd97a; }
+.adx-sub { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 10px 0 2px;
+  padding: 7px 10px; background: #f6f9fc; border: 1px solid var(--line); border-radius: 10px; }
+.adx-sub-h { font-size: 10.4px; font-weight: 800; color: var(--navy); margin-right: 2px; }
+.adx-subchip { font-size: 10.6px; color: var(--text-2); background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; padding: 2px 9px; }
+.adx-subchip b { color: var(--navy); }
+.adx-subchip.is-on { border-color: var(--navy); background: #eaf1f9; }
+.adx-cap { margin: 7px 0 6px; padding: 8px 10px; border: 1px solid #dfe8f3; border-left: 3px solid #94a3b8;
+  border-radius: 9px; background: #fbfdff; }
+.adx-cap.s-a { border-left-color: #0f766e; background: #f4fbfa; }
+.adx-cap.s-b { border-left-color: #1d4ed8; background: #f5f8ff; }
+.adx-cap.s-c { border-left-color: #7c3aed; background: #faf7ff; }
+.adx-cap.s-x { border-left-color: #cbd5e1; background: #fafafa; }
+.adx-cap-h { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 10.4px; font-weight: 800; color: var(--text-2); }
+.adx-cap-h b { font-size: 9.8px; border-radius: 999px; padding: 1px 7px; background: #e2e8f0; color: #334155; }
+.adx-cap.s-a .adx-cap-h b { background: #ccfbf1; color: #0f766e; }
+.adx-cap.s-b .adx-cap-h b { background: #dbeafe; color: #1d4ed8; }
+.adx-cap.s-c .adx-cap-h b { background: #ede9fe; color: #6d28d9; }
+.adx-cap-g { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 5px; }
+.adx-cap-g span { font-size: 10.6px; color: var(--navy); line-height: 1.5; }
+.adx-cap-g em { font-style: normal; font-size: 9.8px; font-weight: 800; color: var(--text-2); margin-right: 3px; }
+.adx-cap-n { margin: 5px 0 0; font-size: 10.2px; color: var(--text-2); line-height: 1.55; }
+.adx-cap-s { margin: 3px 0 0; font-size: 9.2px; color: #8a97a8; line-height: 1.5; }
+.adx-cap-x { margin: 4px 0 0; font-size: 10.4px; color: #64748b; line-height: 1.55; }
+.adx-capcell { font-size: 10.6px; line-height: 1.5; min-width: 150px; }
+.adx-capcell.x { color: #94a3b8; }
+.adx-capsrc { font-size: 9.2px; font-weight: 800; color: #64748b; }
+.adx-capcell.a .adx-capsrc { color: #0f766e; }
+.adx-capcell.b .adx-capsrc { color: #1d4ed8; }
+.adx-capcell.c .adx-capsrc { color: #6d28d9; }

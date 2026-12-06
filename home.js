@@ -75,6 +75,8 @@
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function me() { return (window.naiMap && window.naiMap.me) ? window.naiMap.me() : null; }
   function isAdmin() { return role() === 'admin'; }
+  /* 출처·근거 표기는 관리자 세션에만 (2026-12-06) */
+  function canSeeSource() { return role() === 'admin'; }
   function isLogi() { return role() === 'logi'; }
 
   function toast(msg, err) {
@@ -634,7 +636,7 @@
       '<span class="hr-i">📊</span>' +
       '<span class="hr-t"><b>2026 3Q 통합 마켓 리포트<span class="hr-new">NEW</span></b><em>오피스 · 리테일 · 물류 · 호텔 · DC 섹터별 · 2026-11-28 갱신</em></span>' +
       '<span class="hr-go">바로 보기 →</span></button>';
-    html += '<p class="hh-meta">' + (st && st.meta && st.meta.source ? esc(st.meta.source) : '비공개 시트 연동') +
+    html += '<p class="hh-meta">' + (canSeeSource() && st && st.meta && st.meta.source ? esc(st.meta.source) : '딜브릿지 물건 DB') +
       ' · 기준 ' + esc(todayStr()) + ' · ' + esc(roleTag()) + '</p>';
     html += '</div>';
     /* KPI — 누르면 조건에 해당하는 물건 리스트가 모달로 열립니다 (2026-11-27) */
@@ -1150,14 +1152,17 @@
     var base = 'DealBridge_' + kindLabel + '_' + secLabel + '_' + stamp;
     var rows = list.map(function (a) {
       var tss = tradeStatesOf(a);
-      return {
+      var row = {
         'ID': a.id || '', '물건명': a.name || '', '섹터': sectorLabel(a.sector), '구분': a.sub_type || '',
         '지역': a.region || '', '주소': a.address || '', '규모': a.scale_info || '', '가격·규모(억)': a.price_info || '',
         '진행상태': displayStatusOf(a), '상태그룹': a.status_group || '',
         '거래상태': tss.map(function (k) { return k === 'sale' ? '매각중' : '임대중'; }).join('·'),
-        '운용사/소유주': a.owner_amc || '', '임차인': a.tenants || '', '만기·일정': a.maturity_schedule || '',
-        '출처': a.source || '', '기준일': a.updated_at || ''
+        '운용사/소유주': a.owner_amc || '', '임차인': a.tenants || '', '만기·일정': a.maturity_schedule || ''
       };
+      /* 출처는 관리자 세션에서만 내보냅니다 (2026-12-06) */
+      if (canSeeSource()) row['출처'] = a.source || '';
+      row['기준일'] = a.updated_at || '';
+      return row;
     });
     var fname = base;
     try {
@@ -1917,7 +1922,7 @@
     var a = BOOT.articles[idx];
     if (!a) return;
     var body = (fromList ? '<div class="read-top"><button type="button" class="mini-btn" data-home="art-list">← 아티클 목록</button></div>' : '') +
-      '<div class="read-meta">' + esc(a.date || '') + (a.source ? ' · ' + esc(noNai(a.source)) : '') + '</div>' +
+      '<div class="read-meta">' + esc(a.date || '') + (canSeeSource() && a.source ? ' · ' + esc(noNai(a.source)) : '') + '</div>' +
       '<h2 class="read-title">' + esc(noNai(a.title || '')) + '</h2>' +
       (a.summary ? '<p class="read-sum">' + esc(noNai(a.summary)) + '</p>' : '') +
       '<div class="read-body">' + articleBody(noNai(a.body || '')) + '</div>' +
@@ -1940,11 +1945,28 @@
         return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
       }).join('');
     }
+    /* 출처 문단은 관리자에게만 (2026-12-06) */
+    if (!canSeeSource()) out = stripSourceBlocks(out);
     /* 본문 고유명사 → 물건·자문사·운용사 링크 (entlink.js, 2026-12-06) */
     if (window.NAI_ENTLINK && window.NAI_ENTLINK.link) {
       try { out = window.NAI_ENTLINK.link(out); } catch (e) { /* 링크 실패는 본문 표시에 영향 없음 */ }
     }
     return out;
+  }
+  /* '출처'로 시작하는 문단·목록 항목을 본문에서 덜어냅니다 */
+  function stripSourceBlocks(html) {
+    try {
+      var box = document.createElement('div');
+      box.innerHTML = html;
+      var nodes = box.querySelectorAll('p,li');
+      var drop = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var txt = String(nodes[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^출처\s*[:：]/.test(txt)) drop.push(nodes[i]);
+      }
+      drop.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      return box.innerHTML;
+    } catch (e) { return html; }
   }
   function openNotice(idx) {
     var n = BOOT.notices[idx];

@@ -673,6 +673,9 @@
     return g;
   }
   function canEdit() { return curRole() === 'admin'; }
+  /* 출처·근거 표기는 관리자(준오 님) 세션에만 보입니다 (2026-12-06) */
+  function canSeeSource() { return curRole() === 'admin'; }
+
   function isExternal() { return curRole() === 'external'; }  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
   function curRole() {
     if (state.previewPublic && (state.role === 'internal' || state.role === 'admin')) return 'external';
@@ -1684,7 +1687,7 @@
       });
       html += '</div></section>';
     }
-    if (a.source) {
+    if (a.source && canSeeSource()) {
       html += '<section class="detail-section"><h4>출처</h4><div class="detail-source">' + esc(a.source) + '</div></section>';
     }
     /* 🧾 관련 자문사 딜 역링크 — advisordata.js 의 asset_id 기준(2026-11-29). 없으면 그리지 않습니다. */
@@ -2944,7 +2947,11 @@
   /* ────────────────────────────── 내보내기 ────────────────────────────── */
   var CSV_FIELDS = ['id', 'sector', 'sub_type', 'name', 'status', 'status_group', 'region', 'address',
     'lat', 'lng', 'coord_precision', 'owner_amc', 'fund_vehicle', 'scale_info', 'price_info',
-    'tenants', 'maturity_schedule', 'im_url', 'im_label', 'notes', 'source', 'updated_at'];
+    'tenants', 'maturity_schedule', 'im_url', 'im_label', 'notes', 'updated_at'];
+  /* 출처 컬럼은 관리자만 — 일반회원·비회원 다운로드에서는 빠집니다 (2026-12-06) */
+  function csvFields() {
+    return canSeeSource() ? CSV_FIELDS.concat(['source']) : CSV_FIELDS.slice();
+  }
 
   function csvCell(v) {
     if (v === null || v === undefined) return '';
@@ -2972,7 +2979,7 @@
         })
       }, null, 1), 'application/json;charset=utf-8');
     } else {
-      download('NAI_통합지도_' + stamp + '.csv', toCsv(state.assets, CSV_FIELDS), 'text/csv;charset=utf-8');
+      download('NAI_통합지도_' + stamp + '.csv', toCsv(state.assets, csvFields()), 'text/csv;charset=utf-8');
     }
     toast('내보냈습니다.');
   }
@@ -2993,7 +3000,7 @@
           ? Object.assign({ _change: '삭제' }, (state.index[op.target] || { id: op.target }))
           : Object.assign({ _change: '저장' }, op.asset || {});
         });
-      var fields = ['_change'].concat(CSV_FIELDS);
+      var fields = ['_change'].concat(csvFields());
       download('NAI_변경사항_' + stamp + '.csv', toCsv(rows, fields), 'text/csv;charset=utf-8');
     }
     toast('변경사항을 내보냈습니다.');
@@ -3963,6 +3970,7 @@
     /* 공개 화면용 표기 — 아티클 엔터티 패널(entlink.js)이 같은 기준을 씁니다 (2026-12-06) */
     ownerLabel: function (a) { return ownerRedact(a && a.owner_amc); },
     pii: function (s) { return piiRedact(s); },
+    canSeeSource: canSeeSource,
     teamCount: teamCount,
     log: logEvent,
     logAsset: logAsset,

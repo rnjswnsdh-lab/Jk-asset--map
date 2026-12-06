@@ -244,6 +244,16 @@ window.NAI_ADVISOR_DATA = {
       src: [ { label: '조선비즈 2026-11-30', url: 'https://biz.chosun.com/stock/market_trend/2026/11/30/A7LNGORBSVBPDAAMMDAB5Q3TPA/' },
              { label: '딜북뉴스 2026-11-25', url: 'https://www.dealbook.co.kr/pan-kiun-aegtiseu-anyang-yeongdeungpo-deiteosenteo-2gae-paekiji-maegag/' } ] },
 
+    { id: 'gasan-iwill', asset_id: 'dc-040', name: '가산아이윌 데이터센터', sector: 'dc', region: '서울',
+      where: '서울 금천구 가산동 345-48', size: '연면적 36,501㎡ · 수전 40MW · IT 26MW (2025-05 준공)',
+      price: '미공개(입찰가·우협 제시가 비공개)', val: null,
+      advisors: ['kpmg'], stage: 'ex', seller: '퍼시픽자산운용(개발)',
+      point: '2026-11-24 입찰 → 11-30 캡스톤자산운용 우협 선정. 차협은 퍼시픽투자운용-KT클라우드 컨소시엄 — 전 용량을 KT클라우드가 운영해 임차·운영계약 승계가 인수전의 핵심 변수였고, KT클라우드와 손잡은 퍼시픽이 유리했으나 캡스톤이 더 높은 가격을 써냈습니다. 국내 상업용 DC 최초 액체냉각 상용화. 매각주관 삼정KPMG, 클로징 일정 미공개.',
+      asOf: '2026-11-30',
+      src: [ { label: 'SPI 2026-11-30', url: 'https://seoulpi.io/article/00624166563672010752' },
+             { label: 'Corebeat 2026-11-30', url: 'https://www.corebeat.co.kr/article/4328' },
+             { label: 'SPI 2026-11-24(입찰)', url: 'https://seoulpi.io/article/00622058460658839552' } ] },
+
     /* ───────── 물류 ───────── */
     { id: 'lotte-deokpyeong', asset_id: 'log-fnd-115', name: '롯데 덕평 물류센터', sector: 'logistics', region: '수도권',
       where: '경기 이천시 마장면 덕평로 831-59(덕평리 619)', size: '연면적 12만9,390㎡(3만9,000평) / 지하3~지상4층 / 2016 준공',
@@ -453,6 +463,16 @@ window.NAI_ADVISOR_DATA = {
       point: '2025년 매출 220억·EBITDA 100억, 부채 2,282억 중 회원 입회보증금 2,191억. 웅진 66.7%·극동건설 2대주주.',
       asOf: '2026-11-11',
       src: [ { label: '논객닷컴 2026-11-11', url: 'https://www.nongaek.com/' } ] },
+    { id: 'clubd-players', asset_id: 'golf-179', name: '클럽디 더플레이어스CC (춘천)', sector: 'golf', region: '강원 춘천',
+      where: '강원특별자치도 춘천시 동산면 새술막길 438', size: '27홀 · 502,493평(대중제, 2013 개장)',
+      price: '인수 추진 2,000억원(홀당 약 74억원)', val: 2000, est: true,
+      advisors: ['pwc'], stage: 'spa', seller: '팩텀PE(캡스톤자산운용 펀드)',
+      point: '2026-07 삼일PwC를 매각주관사로 선정하고 티저 배포(당시 홀당 80억원 이상 거론) → 11월 협진커넥터(인수주체 조와텍)가 약 2,000억원에 인수 추진, 계약금 납입. 인수대금 절반은 자기자금, 하나은행 인수금융 1,000억원 연 6% 안팎 협상 중. 2020년 캡스톤자산운용 펀드가 약 1,700억원(홀당 63억원)에 인수. 소유·운영 분리 구조로 운영은 이도 클럽디가 담당.',
+      asOf: '2026-11-27',
+      src: [ { label: '더벨 2026-11-20(협진커넥터 2,000억)', url: 'https://www.thebell.co.kr/front/newsview.asp?key=202611200914330980108978' },
+             { label: '더벨 2026-11-27(하나은행 인수금융)', url: 'https://www.thebell.co.kr/front/newsview.asp?key=202611262307575440106988' },
+             { label: '딜사이트 2026-11-26', url: 'https://dealsite.co.kr/articles/173521' },
+             { label: '더벨 2026-07-03(주관 선정)', url: 'https://www.thebell.co.kr/front/newsview.asp?code=0103&key=202607020750486540108977' } ] },
 
     /* ───────── 최근 완료(참고) ───────── */
     { id: 'seoul-square', asset_id: 'off-fnd-031', name: '서울스퀘어', sector: 'office', region: 'CBD',
@@ -503,6 +523,7 @@ window.NAI_ADVISOR_DATA = {
   ],
 
 
+
   /* ═════════ ⏰ 만기 예상 딜 (사전작업 대상) — 2026.4Q~2027 ═════════
      자문사 딜과 같은 자산은 deal(deals.id)로 연결했습니다. 연결되지 않은 건은
        gap:true  = 매각·자문 착수 보도는 있으나 자문사 딜에 없는 건(편입 검토)
@@ -515,7 +536,7 @@ window.NAI_ADVISOR_DATA = {
   expectedMeta: {
     asOf: '2026-12-06',
     note: '펀드·리츠·대출·임차 만기가 2026년 4분기~2027년에 걸린 오피스·물류·호텔·DC·골프 자산과, 2026~27년 매각이 진행 중인 물류·호텔 자산을 통합했습니다. 금액은 매입가·감정가·거론가이며 현재 가치가 아닙니다.',
-    total: 74, linked: 11, gap: 10, prep: 53,
+    total: 74, linked: 13, gap: 8, prep: 53,
     src: '사내 2027 만기 예상 리스트(2026-12-02) + 자산 DB(2026-12-06)'
   },
   expectedDeals: [
@@ -576,7 +597,7 @@ window.NAI_ADVISOR_DATA = {
     { "id": "exp-55", "asset_id": "golf-485", "name": "남한강에스파크 컨트리클럽 (Project S'PARK)", "sector": "golf", "region": "강원", "where": "강원특별자치도 원주시 부론면 장뜰길 135 (법천리 산32 일원)", "size": "27홀(108Par·9,497m) · 부지 1,572,475㎡(475,674평) · 연면적 7,594㎡", "owner": "남한강에스파크컨트리클럽㈜ (에스파크리조트㈜ 지분 100%)", "value": 2488.7, "basis": "준공후 감정가(2026.7)", "mat": "2027", "matType": "매각", "status": "매각 추진(티저·IM)", "conf": "중간", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
     { "id": "exp-56", "asset_id": "off-017", "name": "iM금융센터", "sector": "office", "region": "CBD", "where": "서울특별시 중구 다동 85", "size": "7,585평", "owner": "캡스톤자산운용", "value": 2053.77, "basis": "매입가", "mat": "2027(E)", "matType": "펀드", "status": "출현 예상", "conf": "중간", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
     { "id": "exp-57", "name": "코람코 로지스포인트 여주", "sector": "logistics", "region": "수도권", "where": "경기 여주 삼교동 460-8", "size": "39,615평", "owner": "코람코자산운용", "value": 1900, "basis": "매입가", "mat": "2027년 이후", "matType": "펀드", "status": "밸류애드 후 매각", "conf": "낮음", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
-    { "id": "exp-58", "asset_id": "golf-179", "name": "클럽디 더플레이어스", "sector": "golf", "region": "강원", "where": "강원특별자치도 춘천시 동산면 새술막길 438", "size": "27홀 · 502,493평", "owner": "㈜플레이어스골프클럽", "value": 1700, "basis": "2020 인수價(홀당 63억)", "mat": "2027", "matType": "펀드", "status": "펀드 만기 엑시트", "conf": "높음", "gap": true, "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "매각·자문 착수 — 자문사 선정 여부 확인 후 편입 검토" },
+    { "id": "exp-58", "asset_id": "golf-179", "name": "클럽디 더플레이어스", "sector": "golf", "region": "강원", "where": "강원특별자치도 춘천시 동산면 새술막길 438", "size": "27홀 · 502,493평", "owner": "㈜플레이어스골프클럽", "value": 1700, "basis": "2020 인수價(홀당 63억)", "mat": "2027", "matType": "펀드", "status": "펀드 만기 엑시트", "conf": "높음", "deal": "clubd-players", "src": "더벨 2026-11-20 · 2026-11-27 · 딜사이트 2026-11-26 · 자산DB golf-179", "prep": "삼일PwC 주관 매각 — 협진커넥터 2,000억 인수 추진, 인수금융 협상 중" },
     { "id": "exp-59", "asset_id": "golf-218", "name": "킹즈락CC", "sector": "golf", "region": "충북", "where": "충북 제천시 내토로7길 136", "size": "27홀 · 379,137평", "owner": "킹즈락CC(소유자 미공개)", "value": 1600, "basis": "2021 거래가", "mat": "2027", "matType": "펀드", "status": "펀드 만기·매각 추진", "conf": "중간", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
     { "id": "exp-60", "asset_id": "off-052", "name": "재화스퀘어빌딩", "sector": "office", "region": "기타", "where": "서울특별시 마포구 염리동 168-9", "size": "10,203평", "owner": "키움투자자산운용", "value": 1189, "basis": "매입가", "mat": "2027(E)", "matType": "펀드", "status": "출현 예상", "conf": "중간", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
     { "id": "exp-61", "asset_id": "off-051", "name": "서울숲 GC스퀘어(구. 서울숲 엔터식스)", "sector": "office", "region": "기타", "where": "서울특별시 성동구 행당동 377 (왕십리로 241, 서울숲 더샵·GC스퀘어)", "size": "10,909평", "owner": "GRE파트너스자산운용", "value": 1160, "basis": "매입가", "mat": "2027(E)", "matType": "펀드", "status": "출현 예상", "conf": "중간", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "만기 전 접촉 — 연장/매각 방향 확인" },
@@ -591,7 +612,7 @@ window.NAI_ADVISOR_DATA = {
     { "id": "exp-70", "asset_id": "log-rst-007", "name": "이천 단천리 물류센터(태은물류)", "sector": "logistics", "region": "경기", "where": "경기도 이천시 호법면 단천리 234-2", "size": "연면적 33,460㎡", "owner": "신한리츠운용", "basis": "미공개", "est": true, "mat": "2027", "matType": "리츠", "status": "사모리츠 매각", "conf": "중간", "deal": "icheon-dancheon", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "자문사 딜 반영 — 종결·가격 변수 추적" },
     { "id": "exp-71", "name": "페블스톤 이천 물류센터 2곳(UBS LP)", "sector": "logistics", "region": "수도권", "where": "경기 이천 마장면", "size": "미공개", "owner": "페블스톤자산운용(UBS LP)", "basis": "미공개", "est": true, "mat": "2027", "matType": "펀드", "status": "펀드 엑시트", "conf": "중간", "deal": "pebblestone-icheon-ubs", "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "자문사 딜 반영 — 종결·가격 변수 추적" },
     { "id": "exp-72", "asset_id": "golf-208", "name": "클럽디 보은CC", "sector": "golf", "region": "충북", "where": "충북 보은군 보은읍 중초리 산 8", "size": "18홀 · 281,267평", "owner": "클럽디 보은CC(소유자 미공개)", "basis": "미공개", "est": true, "mat": "2027", "matType": "펀드", "status": "펀드 만기·매각자문 착수", "conf": "중간", "gap": true, "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "매각·자문 착수 — 자문사 선정 여부 확인 후 편입 검토" },
-    { "id": "exp-73", "asset_id": "dc-040", "name": "가산아이윌 데이터센터", "sector": "dc", "region": "서울", "where": "서울특별시 금천구 가산동 345-48", "size": "연면적 36,501㎡ · 수전 40MW · IT 26MW", "owner": "퍼시픽자산운용(개발, KFCC 등 출자 블라인드펀드)", "basis": "미공개", "est": true, "mat": "2027", "matType": "매각(우협)", "status": "매각(우협 선정)", "conf": "중간", "gap": true, "src": "CM 예상매물대장 v3-1 · 2027 만기 리스트", "prep": "매각·자문 착수 — 자문사 선정 여부 확인 후 편입 검토" },
+    { "id": "exp-73", "asset_id": "dc-040", "name": "가산아이윌 데이터센터", "sector": "dc", "region": "서울", "where": "서울특별시 금천구 가산동 345-48", "size": "연면적 36,501㎡ · 수전 40MW · IT 26MW", "owner": "퍼시픽자산운용(개발, KFCC 등 출자 블라인드펀드)", "basis": "미공개", "est": true, "mat": "2027", "matType": "매각(우협)", "status": "매각(우협·차협 선정)", "conf": "중간", "deal": "gasan-iwill", "src": "SPI 2026-11-30 · Corebeat 2026-11-30 · 자산DB dc-040", "prep": "캡스톤자산운용 우협(2026-11-30) · 차협 퍼시픽투자운용-KT클라우드 — 매각주관 삼정KPMG" },
     { "id": "exp-74", "asset_id": "log-047", "name": "로지스포인트 평택 (컬리 평택물류센터)", "sector": "logistics", "region": "경기", "where": "경기 평택시 고렴리 1137", "size": "연면적 60,428평", "owner": "KB자산운용", "value": 5789, "basis": "매입가", "mat": "2028-12(펀드)", "matType": "펀드", "status": "매각 추진", "conf": "중간", "deal": "logiport-pyeongtaek", "src": "더벨 2026-02-11 · 자산DB log-047", "prep": "자문사 딜 반영 — 종결·가격 변수 추적" }
   ],
 

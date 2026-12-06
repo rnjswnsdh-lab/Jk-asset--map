@@ -181,7 +181,9 @@
 .ins-cmp thead th {
   position: sticky; top: 0; background: #eef2f7; color: var(--navy); font-size: 11px; font-weight: 800; text-align: center; z-index: 2;
 }
-.ins-cmp td.item { font-weight: 700; color: var(--text); white-space: nowrap; }
+.ins-cmp thead th:first-child { width: 42%; text-align: left; }
+.ins-cmp thead th:nth-child(2) { width: 84px; }
+.ins-cmp td.item { font-weight: 700; color: var(--text); white-space: nowrap; width: 42%; }
 .ins-cmp td.grp { background: #f6f8fb; font-weight: 800; color: var(--navy); }
 .ins-cmp td.track { font-size: 10.4px; color: var(--muted); white-space: nowrap; }
 .ins-cmp td.num { font-variant-numeric: tabular-nums; }

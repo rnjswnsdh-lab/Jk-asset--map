@@ -722,7 +722,7 @@
   /* ── 화면(탭) ↔ 범위 키 — 서버 Acl.gs 의 ACL_SCOPES 와 같습니다 ── */
   var VIEW_SCOPE = {
     map: 'map', nai: 'nai_sale', lm: 'nai_lease', match: 'match', rfp: 'rfp', vdr: 'vdr',
-    advise: 'advise', portal: 'portal', pool: 'pool', ship: 'ship', fi: 'fi',
+    advise: 'advise', portal: 'portal', pool: 'pool', ship: 'ship', fi: 'fi', partner: 'pool',
     valuation: 'valuation', adminhq: 'adminhq', finance: 'finance', admin: 'admin',
     /* 🧭 2모드·8탭의 새 화면 — 기존 범위 키에 그대로 묶어 권한 경계를 유지합니다 (2026-12-08) */
     sector: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
@@ -735,10 +735,10 @@
     if (!state.scopes) return true;               /* 종전 역할(내부·외부·물류TF)은 서버 규칙 그대로 */
     return state.scopes.indexOf(k) >= 0;
   }
-  /* 💼 투자자 Pool — SI · FI · 물류·화주 (2026-11-30 하나로 묶음)
+  /* 💼 투자자 Pool — SI · FI · 물류·화주 · 전문·파트너 (2026-12-08 네 번째 서브탭 추가)
      일반 접속자(비로그인·리멤버 외부 세션)에게는 탭 자체를 열지 않습니다(2026-12-02).
      사용 제한 권한(내부 CM·물류TF)과 pool/ship/fi 범위를 받은 개인·게스트만 볼 수 있습니다. */
-  var POOL_VIEWS = ['pool', 'ship', 'fi'];
+  var POOL_VIEWS = ['pool', 'ship', 'fi', 'partner'];
   function canSeePool() {
     var r = curRole();
     if (r === 'admin' || r === 'internal' || r === 'logi' || r === 'logistics_tft') return true;

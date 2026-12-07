@@ -6,3 +6,7 @@ payload.json
 *.bak*
 __pycache__/
 *.json
+
+# 경·공매 모드 아티클·지표 보드 — 공개 통계·기사 초안(비공개 DB 아님). 아래 두 파일만 예외로 커밋합니다.
+!auction_housing_stats.json
+!auction_articles_draft.json

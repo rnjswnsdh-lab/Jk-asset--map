@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="dc.css?v=20261202c">
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="stylesheet" href="insurance.css?v=20261206c">
+<link rel="stylesheet" href="shell.css?v=20261208a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
@@ -56,6 +57,11 @@
   </div>
 
   <div class="header-actions">
+    <!-- 🏢 상업용 부동산 ↔ 🔨 경·공매 — 최상위 2모드 (2026-12-08). shell.js 가 상태를 관리합니다. -->
+    <div class="mode-seg" id="modeSeg" role="group" aria-label="모드 전환">
+      <button type="button" data-mode="commercial" class="is-active" title="상업용 부동산 모드 — 일반 자산·NAI 매각·임대 (경·공매 제외)">🏢<span> 상업용</span></button>
+      <button type="button" data-mode="auction" title="경·공매 모드 — 법원경매·온비드 공매 중심">🔨<span> 경·공매</span></button>
+    </div>
     <button id="btnReport" class="icon-btn report-btn" type="button" aria-label="2026 3Q 통합 마켓 리포트" title="📊 2026 3Q 통합 마켓 리포트 (공실률 2계열 · 거래 35건 · 4Q 전망)">📊</button>
     <button id="btnCodeChange" class="icon-btn" type="button" aria-label="접속코드 변경" title="접속코드 변경 (관리자 / 읽기 전용)">🔑</button>
     <span id="roleBadge" class="role-chip hidden">관리자</span>
@@ -114,6 +120,12 @@
   <button class="vt-btn hidden" type="button" data-view="admin" role="tab" aria-selected="false" id="btnAdminTab" title="관리자">🛰️ 관리자</button>
   <span id="poolRole" class="role-chip hidden pool-role"></span>
 </div>
+
+<!-- ───────────── 🧭 2모드 · 8개 대분류 탭 골격 (2026-12-08 · shell.js) ───────────── -->
+<nav id="dbNav" class="db-nav hidden" aria-label="대분류 탭">
+  <div class="dbn-row dbn-main" id="dbTabs" role="tablist" aria-label="대분류"></div>
+  <div class="dbn-row dbn-subs" id="dbSubs" role="tablist" aria-label="하위 탭"></div>
+</nav>
 
 <div class="app-body hidden">
   <!-- ─────────────────────────── 좌측: 필터 + 목록 ─────────────────────────── -->
@@ -226,6 +238,9 @@
 
 <!-- ───────────── 🏠 홈 (딜 브릿지 대시보드 · 로그인 후 첫 화면) ───────────── -->
 <section id="homeView" class="home-view" aria-label="딜 브릿지 홈"></section>
+
+<!-- ───────────── 🧭 8개 대분류 공통 화면 호스트 (shell.js 가 그립니다) ───────────── -->
+<section id="shellView" class="shell-view hidden" aria-label="딜브릿지 대분류 화면"></section>
 
 <!-- ───────────── 💼 투자자 Pool (SI · FI · 물류·화주 — 같은 investors 시트, 서브탭으로 분류 전환) ───────────── -->
 <section id="poolView" class="pool-view hidden" aria-label="투자자 Pool">
@@ -454,6 +469,41 @@
   </section>
 </div>
 
+<!-- ───────────── 🤖 AI 채팅 · 💬 문의 — 상세 패널에서 분리한 모달 (2026-12-08) ───────────── -->
+<div id="qaModal" class="modal-backdrop qa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qaModalTitle">
+  <div class="modal-card wide qa-modal-card">
+    <div class="modal-head">
+      <h3 id="qaModalTitle">💬 질문·문의</h3>
+      <button type="button" class="icon-btn" data-qa-close="1" aria-label="닫기">×</button>
+    </div>
+    <div class="modal-body qa-modal-body" id="qaModalBody"></div>
+  </div>
+</div>
+
+<!-- ───────────── 첫 진입 모드 선택 (게이트 통과 후 · shell.js) ───────────── -->
+<div id="modePick" class="mode-pick hidden" role="dialog" aria-modal="true" aria-labelledby="modePickTitle">
+  <div class="mp-card">
+    <span class="mp-mark">DEAL<span>BRIDGE</span></span>
+    <h2 id="modePickTitle">어떤 모드로 시작할까요?</h2>
+    <p class="mp-sub">모드는 언제든 상단에서 바꿀 수 있습니다. 데이터·권한 범위는 모드와 관계없이 그대로 유지됩니다.</p>
+    <div class="mp-grid">
+      <button type="button" class="mp-opt" data-mode="commercial">
+        <span class="mp-ico">🏢</span>
+        <strong>상업용 부동산</strong>
+        <span class="mp-desc">오피스·물류·DC·호텔·리테일·토지 등 일반 자산과 NAI 매각·임대 딜</span>
+        <span class="mp-num" data-mp-count="commercial">—</span>
+      </button>
+      <button type="button" class="mp-opt" data-mode="auction">
+        <span class="mp-ico">🔨</span>
+        <strong>경·공매</strong>
+        <span class="mp-desc">법원경매·온비드 공매 — 상업·개발 / 주거·소액, 권리분석·낙찰가율 지표</span>
+        <span class="mp-num" data-mp-count="auction">—</span>
+      </button>
+    </div>
+    <p class="mp-foot">나중에 고르려면 <button type="button" class="mp-skip" data-mode="skip">닫기</button> — 기본값은 <b>상업용 부동산</b>입니다.</p>
+  </div>
+</div>
+
 <div id="modalRoot"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 
@@ -499,9 +549,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261208a"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261208a"></script>
+<script src="app.js?v=20261208b"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261202e"></script>
+<script src="investors.js?v=20261208b"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261129r3"></script>
 <script src="modalgrow.js?v=20261129f"></script>
@@ -520,7 +570,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="share.js?v=20261129f"></script>
 <script src="vdr.js?v=20261202f"></script>
 <script src="docstudio.js?v=20261203b"></script>
-<script src="trmap.js?v=20261202a"></script>
+<script src="trmap.js?v=20261208b"></script>
 <script src="crm.js?v=20261202a"></script>
 <script src="rfp_template.js?v=20261129f"></script>
 <script src="rfpcore.js?v=20261129f"></script>
@@ -542,11 +592,12 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="mass_study.js?v=20261202a"></script>
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261129c"></script>
-<script src="comments.js?v=20261130b"></script>
+<script src="comments.js?v=20261208b"></script>
 <script src="dc_data.js?v=20261202b"></script>
 <script src="dc.js?v=20261202a"></script>
 <script src="demand_data.js?v=20261202c"></script>
 <script src="demand.js?v=20261202a"></script>
 <script src="insurance.js?v=20261206c"></script>
+<script src="shell.js?v=20261208a"></script>
 </body>
 </html>

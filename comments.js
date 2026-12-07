@@ -714,6 +714,13 @@
     return true;
   }
 
+  /** 🤖 AI 채팅 · 💬 문의는 우측 패널이 아니라 모달(#qaModal)에 붙입니다 (2026-12-08 지시). */
+  function modalHost() {
+    var m = $('#qaModal');
+    if (!m || m.classList.contains('hidden')) return null;
+    return $('#qaModalBody');
+  }
+
   function detach() {
     var el = section();
     if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -722,30 +729,34 @@
 
   function mount() {
     if (internalContext()) { detach(); return; }
-    var panel = $('#detailPanel');
-    if (!panel || panel.classList.contains('hidden')) return;
+    /* 모달이 열려 있을 때만 그립니다 — 패널에는 입력창을 두지 않습니다 */
+    var host = modalHost();
+    if (!host) { detach(); return; }
     /* 보기 모드에서만 — '신규 물건 추가'·'수정' 폼에는 붙이지 않습니다 */
     var st = window.naiMap && window.naiMap.state;
     if (st && st.panelMode && st.panelMode !== 'view') { detach(); return; }
     var a = selectedAsset();
-    if (!publicAsset(a)) return;
-    var scroller = $('.detail-scroll', panel);
-    if (!scroller) return;
+    if (!publicAsset(a)) { detach(); return; }
 
     var cur = section();
-    if (cur && cur.getAttribute('data-qa-asset') === String(a.id) && scroller.contains(cur)) return;
+    if (cur && cur.getAttribute('data-qa-asset') === String(a.id) && host.contains(cur)) return;
     if (cur && cur.parentNode) cur.parentNode.removeChild(cur);
 
     S.assetId = String(a.id);
     S.asset = a;
     S.data = null; S.error = ''; S.replyTo = ''; S.notice = ''; S.noticeKind = ''; S.noticePrompt = '';
-    scroller.insertAdjacentHTML('beforeend', buildShell(a));
+    host.insertAdjacentHTML('beforeend', buildShell(a));
     var root = section();
     if (!root) return;
     bind(root);
     paintNotice();
     if (S.supported === true) load(true);
     else ensureSupport();
+    /* 열자마자 바로 쓸 수 있게 입력칸으로 초점 */
+    setTimeout(function () {
+      var ta = root.querySelector('textarea[name="body"]');
+      if (ta && !root.querySelector('.qa-list .qa-item')) { try { ta.focus(); } catch (e) { /* noop */ } }
+    }, 80);
   }
 
   function start() {
@@ -766,6 +777,8 @@
   /* ───────────────────────────── 공개 API ───────────────────────────── */
   window.NAI_QA = {
     mount: mount,
+    open: function () { try { mount(); } catch (e) { /* noop */ } },
+    detach: detach,
     reload: function () { return load(true); },
     state: S,
     disclaimer: DISCLAIMER,

@@ -688,6 +688,7 @@
     if (r === 'admin') return '관리자';
     if (r === 'internal') return '지정회원 (CM팀)';
     if (r === 'logi') return '지정회원 (물류TF)';
+    if (r === 'logistics_tft' || isLogiTft()) return '지정회원 (물류TFT)';
     if (r === 'person') return '지정회원 (범위 지정)';
     if (r === 'guest') return '지정회원 (초대)'; 
     return '일반 방문자';
@@ -705,6 +706,10 @@
       .replace(RE_PII_EMAIL, '(이메일 비공개)')
       .replace(RE_PII_PHONE, '연락처는 담당자에게 문의')
       .replace(RE_PII_PERSON, '담당자');
+  }
+  /* 🏭 물류TFT — 담당자·연락처 성격의 스펙 라벨인지 (해당 행은 아예 숨김) */
+  function tftContactLabel(label) {
+    return /(담당|연락|전화|휴대|이메일|메일|문의|컨택|contact|phone|e-?mail|카톡|메신저|명함)/i.test(String(label || ''));
   }
   function ownerRedact(v) {
     var s0 = String(v == null ? '' : v).trim();
@@ -736,9 +741,9 @@
   var POOL_VIEWS = ['pool', 'ship', 'fi'];
   function canSeePool() {
     var r = curRole();
-    if (r === 'admin' || r === 'internal' || r === 'logi') return true;
+    if (r === 'admin' || r === 'internal' || r === 'logi' || r === 'logistics_tft') return true;
     if (r === 'person' || r === 'guest') {
-      return POOL_VIEWS.some(function (v) { return hasScope(VIEW_SCOPE[v]); });
+      return isLogiTft() || POOL_VIEWS.some(function (v) { return hasScope(VIEW_SCOPE[v]); });
     }
     return false;                                  /* external · 비로그인 */
   }
@@ -748,6 +753,35 @@
   function canSeeInternalOps() {
     var r = curRole();
     return r === 'admin' || r === 'internal';
+  }
+  /* 📦 화주 수요만 따로 — 관리자·내부(CM) + 🏭 물류TFT. DC 스크리닝·보험은 TFT에도 열지 않습니다. */
+  function canSeeDemand() {
+    var r = curRole();
+    if (r === 'admin' || r === 'internal') return true;
+    return isLogiTft() && r !== 'external';
+  }
+
+  /* ═══════════ 🏭 물류센터 TFT (2026-12-08) ═══════════
+     대상: 박태현 이사 · 최병록 이사 · 서호섭 이사 (+ 준오님 관리자) 4인.
+     범위: 일반 열람(홈·지도·아티클) + 물류센터 관련 전체(매각·임대(LM)·개발·DC 자산),
+           화주사(투자자 Pool 화주 탭)·화주 수요·TR 리스트 열람.
+     제외: 컨택 포인트(담당자 이름·직함·전화·이메일·출처)는 화면·응답에서 제거,
+           내부 메모(notes)·출처(source)·변전소/후보지(DC 스크리닝)·VDR·RFP·자문사·관리자.
+     판정: 서버가 role=logistics_tft 로 주거나, 부여 범위(scopes)에 'logi_tft' 가 있으면 켜집니다. */
+  var LOGI_TFT_SCOPE = 'logi_tft';
+  var LOGI_TFT_SECTORS = ['logistics', 'datacenter', 'shipper'];   /* 물류센터 + 데이터센터(개발·DC) + 화주 입주 현황 */
+  var LOGI_TFT_VIEWS = [
+    'home', 'map', 'sector', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
+    'nai', 'lm',                                  /* NAI 매각 · 임대(LM) */
+    'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
+    'demand',                                     /* 화주 수요 */
+    'requests',                                   /* TR 접수 리스트(요청자·연락처는 서버가 가림) */
+    'auc-home', 'auc-rights', 'auc-board'         /* 일반 공개 범위(경·공매 홈·지수) */
+  ];
+  function isLogiTft() {
+    if (state.previewPublic) return false;
+    if (state.role === 'logistics_tft') return true;
+    return !!(state.scopes && state.scopes.indexOf(LOGI_TFT_SCOPE) >= 0);
   }
   /* 🌐 일반 접속자(비로그인·외부 방문자) 공개 범위 (2026-12-02 확정)
      홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
@@ -763,6 +797,11 @@
       return !!(window.NAI_HQ && window.NAI_HQ.canAccess && window.NAI_HQ.canAccess());
     }
     if (curRole() === 'external') return PUBLIC_VIEWS.indexOf(view) >= 0;
+    /* 🏭 물류TFT — 정해진 범위만. 화주 수요는 열고, DC 스크리닝·보험·VDR·RFP·관리자는 닫습니다. */
+    if (isLogiTft()) {
+      if (OPS_VIEWS.indexOf(view) >= 0) return view === 'demand';
+      return LOGI_TFT_VIEWS.indexOf(view) >= 0;
+    }
     if (POOL_VIEWS.indexOf(view) >= 0) return canSeePool();
     if (OPS_VIEWS.indexOf(view) >= 0) return canSeeInternalOps();
     var k = VIEW_SCOPE[view];
@@ -796,6 +835,7 @@
     document.body.classList.toggle('role-external', ext);
     document.body.classList.toggle('role-internal', role === 'internal');
     document.body.classList.toggle('role-logi', role === 'logi');
+    document.body.classList.toggle('role-logi-tft', isLogiTft());
     document.body.classList.toggle('role-person', role === 'person');
     document.body.classList.toggle('role-guest', role === 'guest');
     /* 🧱 개략 가설계(매스 스터디) — 일반 공개·게스트에게는 진입점 자체를 만들지 않습니다 (2026-12-02).
@@ -831,12 +871,16 @@
     }
     /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
        외부 방문자·물류TF·범위 계정에는 탭 자체를 감추고, 지도 레이어도 dc.js·demand.js 가 같은 규칙으로 막습니다. */
-    var opsOk = canSeeInternalOps();
-    ['btnDcTab', 'btnDemandTab', 'btnInsTab'].forEach(function (id) {
+    /* 탭마다 따로 판정 — 🏭 물류TFT 는 DC·보험은 못 보고 화주 수요만 봅니다 (2026-12-08) */
+    var opsTabView = { btnDcTab: 'dc', btnDemandTab: 'demand', btnInsTab: 'insurance' };
+    var opsOk = false;
+    Object.keys(opsTabView).forEach(function (id) {
       var tab = document.getElementById(id);
+      var ok = canView(opsTabView[id]);
+      if (ok) opsOk = true;
       if (!tab) return;
-      tab.classList.toggle('hidden', !opsOk);
-      tab.disabled = !opsOk;
+      tab.classList.toggle('hidden', !ok);
+      tab.disabled = !ok;
     });
     if (!opsOk) {
       var opsCur = document.querySelector('.vt-btn.is-active');
@@ -885,6 +929,7 @@
       if (state.previewPublic) t2 = '일반 접속자에게 보이는 화면을 미리 보는 중입니다 — 제한 자료는 표시되지 않습니다';
       else if (ext) t2 = '리멤버 명함 인증 세션' + (state.me && state.me.name ? ' · ' + state.me.name : '') + ' — 담당자 연락처 비공개';
       else if (role === 'logi') t2 = '사용 제한(물류TF) — 물류센터·화주 데이터만 (전화번호 가림)';
+      else if (isLogiTft()) t2 = '물류센터 TFT — 물류센터·DC·화주사·화주수요·TR·LM 열람 (담당자 연락처는 표시하지 않음)';
       else if (role === 'internal') t2 = '사용 제한 권한(CM팀) — 전 사역 열람, 전화번호는 서버에서 가려집니다';
       else if (role === 'person') t2 = '부여 범위: ' + (state.scopes || []).length + '개 — ' + (state.scopes || []).join(', ');
       else if (role === 'guest') t2 = '초대 열람 — 부여 범위만 볼 수 있습니다' + (state.me && state.me.name ? ' · ' + state.me.name : '');
@@ -1056,6 +1101,12 @@
       } catch (e0) { /* noop */ }
     }
     state.assets.forEach(function (a) { normAssetStatus(a); applySeniorSector(a); hydrateAuctionRights(a); state.index[a.id] = a; });
+    /* 🏭 물류TFT — 화면에서도 물류센터·데이터센터 자산만 남깁니다(서버 sector_scope 와 이중 방어, 2026-12-08) */
+    if (isLogiTft()) {
+      state.assets = state.assets.filter(function (a) { return LOGI_TFT_SECTORS.indexOf(a.sector) >= 0; });
+      state.index = {};
+      state.assets.forEach(function (a) { state.index[a.id] = a; });
+    }
     indexSearch();
   }
 
@@ -1499,7 +1550,7 @@
       ['펀드/리츠', curRole() === 'admin' ? a.fund_vehicle : piiRedact(a.fund_vehicle)],
       ['규모', a.scale_info],
       ['가격', a.price_info],
-      ['임차인/운영', piiRedact(a.tenants)],
+      ['임차인/운영', isLogiTft() && a.sector === 'shipper' ? '비공개 (담당자 연락처는 표시하지 않습니다)' : piiRedact(a.tenants)],
       [aucInfo ? '입찰일·방식' : '만기/일정', aucInfo ? aucInfo.bidDate : a.maturity_schedule],
       ['주소', cleanAddress(a.address), 'addr'],
       ['좌표', (a.lat && a.lng) ? (a.lat + ', ' + a.lng) : '좌표 미확정'],
@@ -1674,6 +1725,8 @@
     if (a.facts && a.facts.length) {
       var aucLabels = aucInfo ? ['경매구분', '감정가', '최저입찰가', '할인율', '유찰횟수', '입찰일·방식', '진행기관', '물건용도'] : [];
       var restFacts = a.facts.filter(function (f) { return aucLabels.indexOf(String(f.label || '')) === -1 && String(f.label || '') !== DISC_LABEL; });
+      /* 🏭 물류TFT — 담당자·연락처·출처 성격의 스펙 항목은 행 자체를 빼냩니다 */
+      if (isLogiTft()) restFacts = restFacts.filter(function (f) { return !tftContactLabel(f && f.label); });
       if (restFacts.length) {
         html += '<section class="detail-section"><h4>상세 스펙</h4><table class="facts">';
         restFacts.forEach(function (f) {
@@ -1696,7 +1749,7 @@
       html += '</div></section>';
     }
 
-    if (a.notes) {
+    if (a.notes && !isLogiTft()) {
       html += '<section class="detail-section"><h4>비고 · 메모</h4><div class="detail-note">' + esc(piiRedact(a.notes)) + '</div></section>';
     }
     /* ── 🔒 팀장회의 (관리자 응답에만 존재) ── */
@@ -2990,9 +3043,12 @@
   var CSV_FIELDS = ['id', 'sector', 'sub_type', 'name', 'status', 'status_group', 'region', 'address',
     'lat', 'lng', 'coord_precision', 'owner_amc', 'fund_vehicle', 'scale_info', 'price_info',
     'tenants', 'maturity_schedule', 'im_url', 'im_label', 'notes', 'updated_at'];
-  /* 출처 컬럼은 관리자만 — 일반회원·비회원 다운로드에서는 빠집니다 (2026-12-06) */
+  /* 출처 컬럼은 관리자만 — 일반회원·비회원 다운로드에서는 빠집니다 (2026-12-06)
+     🏭 물류TFT — 내부 메모(notes)도 파일에서 뺍니다(화면과 같은 기준, 2026-12-08) */
   function csvFields() {
-    return canSeeSource() ? CSV_FIELDS.concat(['source']) : CSV_FIELDS.slice();
+    var f = canSeeSource() ? CSV_FIELDS.concat(['source']) : CSV_FIELDS.slice();
+    if (isLogiTft()) f = f.filter(function (k) { return k !== 'notes'; });
+    return f;
   }
 
   function csvCell(v) {
@@ -3591,9 +3647,14 @@
     gateError(msg || '');
     var chip = $('#syncStatus');
     if (chip) chip.classList.add('hidden');
+    renderGateQr();
+    /* 좁은 화면에서 입력칸 포커스가 게이트를 자동 스크롤해 제목·QR이 화면 밖으로 밀리던 문제 —
+       포커스는 주되 스크롤은 움직이지 않습니다 (2026-12-08) */
+    try { g.scrollTop = 0; } catch (eS) { /* noop */ }
     setTimeout(function () {
       var i = (gateMode === 'code') ? $('#gateCode') : (gateExtTab === 'remember' ? $('#extNameA') : $('#extNameB'));
-      if (i) i.focus();
+      if (!i) return;
+      try { i.focus({ preventScroll: true }); } catch (eF) { try { i.focus(); } catch (eF2) { /* noop */ } }
     }, 60);
   }
 
@@ -3609,8 +3670,31 @@
     el.classList.toggle('hidden', !msg);
   }
 
-  var gateMode = 'code';       // code | ext
+  var gateMode = 'ext';        // ext(리멤버 명함 인증 · 기본) | code
   var gateExtTab = 'remember'; // remember(명함 인증) | new(신규 등록)
+
+  /* 📷 명함 교환 QR — 지금 주소의 ?join=1 링크를 QR로 넣습니다 (2026-12-08).
+     담당자가 화면을 보여 주고 방문자가 자기 휴대폰으로 스캔하면 같은 화면이 열립니다. */
+  function joinUrl() {
+    var base = location.origin && location.origin !== 'null'
+      ? location.origin + location.pathname
+      : 'https://dealbridge.co.kr/';
+    return base.replace(/index\.html$/, '') + '?join=1';
+  }
+  var gateQrDone = false;
+  function renderGateQr() {
+    var box = $('#gateQrBox');
+    if (!box || !window.NAI_QR) return;
+    var url = joinUrl();
+    if (gateQrDone && box.getAttribute('data-url') === url) return;
+    try {
+      box.innerHTML = window.NAI_QR.svg(url, { size: 128, label: '리멤버 명함 인증 접속 QR' });
+      box.setAttribute('data-url', url);
+      gateQrDone = true;
+    } catch (e) { /* QR을 못 만들면 주소만 보여 줍니다 */ }
+    var u = $('#gateQrUrl');
+    if (u) u.textContent = url.replace(/^https?:\/\//, '');
+  }
 
   function setGateMode(mode) {
     gateMode = (mode === 'ext') ? 'ext' : 'code';
@@ -3624,6 +3708,7 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', String(on));
     });
+    if (gateMode === 'ext') renderGateQr();
     gateError('');
   }
 
@@ -3807,6 +3892,9 @@
     if (fa) fa.addEventListener('submit', submitExternalAuth);
     var fb = $('#extFormB');
     if (fb) fb.addEventListener('submit', submitExternalRegister);
+    /* 게이트 기본 화면은 리멤버 명함 인증(ext) — QR·명함 폼을 바로 보여 줍니다 (2026-12-08) */
+    setGateMode(gateMode);
+    setExtTab(gateExtTab);
   }
 
   var connectPromise = null;
@@ -3815,6 +3903,7 @@
     var r = String((j && j.role) || '');
     if (r === 'admin') return 'admin';
     if (r === 'logi') return 'logi';
+    if (r === 'logistics_tft' || r === 'logi_tft' || r === 'logisticsTFT' || r === 'logi_tft_person') return 'logistics_tft';
     if (r === 'person') return 'person';
     if (r === 'guest') return 'guest';
     if (r === 'internal' || r === 'readonly') return 'internal';
@@ -3837,7 +3926,11 @@
         throw new Error('데이터가 비어 있습니다.');
       }
       state.role = roleNext;
-      state.scopes = Array.isArray(j.scopes) ? j.scopes : null;
+      /* 범위는 배열로 오는 것이 기본이지만, 쉼표 문자열로 와도 받아 줍니다(물류TFT 판정에 사용) */
+      state.scopes = Array.isArray(j.scopes) ? j.scopes
+        : (typeof j.scopes === 'string' && j.scopes.trim()
+          ? j.scopes.split(',').map(function (x) { return x.trim(); }).filter(Boolean)
+          : null);
       state.roleCanEdit = !!j.can_edit;
       state.me = j.me || null;
       setToken(token);
@@ -3952,6 +4045,10 @@
       return;
     }
 
+    /* 명함 교환 QR(?join=1)로 들어온 경우 — 로그인 세션이 없으면 명함 인증 화면을 바로 엽니다 */
+    var wantJoin = false;
+    try { wantJoin = new URLSearchParams(location.search || '').get('join') === '1'; } catch (eJ) { /* noop */ }
+
     var guest = guestTokenFromUrl();
     if (guest) {
       try {
@@ -3966,7 +4063,7 @@
     }
 
     var t = getToken();
-    if (!t) { showGate(''); return; }
+    if (!t) { showGate('', wantJoin ? 'ext' : ''); return; }
 
     connect(t, false).catch(function (err) {
       if (err && err.message === 'unauthorized') {
@@ -3999,8 +4096,12 @@
     scopes: function () { return state.scopes; },
     hasScope: hasScope,
     canView: canView,
+    /* 🏭 물류센터 TFT 판정 — investors·hub·shell 등 다른 모듈이 같은 기준을 씁니다 (2026-12-08) */
+    isLogiTft: isLogiTft,
+    logiTftSectors: function () { return LOGI_TFT_SECTORS.slice(); },
     canSeePool: canSeePool,
     canSeeInternalOps: canSeeInternalOps,
+    canSeeDemand: canSeeDemand,
     canEditScope: canEditScope,
     isNai: isNaiDeal,
     naiKind: naiKindOf,

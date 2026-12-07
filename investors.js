@@ -230,6 +230,7 @@
     var r = appRole_();
     if (r === 'admin' || r === 'internal') return true;
     if (r === 'logi') return m === 'ship';
+    if (r === 'logistics_tft' || isLogiTft_()) return m === 'ship';   /* 물류TFT — 화주만 */
     if (r === 'person' || r === 'guest') {
       var sc = (window.naiMap && window.naiMap.scopes) ? window.naiMap.scopes() : null;
       if (!sc) return false;
@@ -302,6 +303,7 @@
 
   /* 컨택포인트 편집: 관리자·내부(CM) 허용, 물류TF는 화주(shipper)만, 개인 계정은 부여 범위+수정 허용, 외부·게스트 불가 */
   function canEdit() {
+    if (isLogiTft_()) return false;                 /* 물류TFT — 컨택포인트 수정 불가(연락처 비노출) */
     if (state.role === 'admin' || state.role === 'internal' || state.role === 'logi') return true;
     if (state.role === 'person') return !!(window.naiMap && window.naiMap.canEditScope && window.naiMap.canEditScope());
     return false;
@@ -332,6 +334,7 @@
   var CONTACT_HINT = '연락처는 담당자에게 문의';
   function roleName_() {
     return state.role === 'admin' ? '관리자'
+      : (state.role === 'logistics_tft' || isLogiTft_()) ? '물류TFT'
       : state.role === 'logi' ? '물류TF'
         : state.role === 'internal' ? 'CM팀 내부'
           : state.role === 'person' ? '담당자'
@@ -349,9 +352,16 @@
     });
   }
   function isLogi_() { return state.role === 'logi' || ((window.naiMap && window.naiMap.role) ? window.naiMap.role() === 'logi' : false); }
+  /* 🏭 물류센터 TFT (2026-12-08) — 화주사 리스트는 보되 담당자·연락처·이메일은 전부 감춥니다 */
+  function isLogiTft_() {
+    if (window && window.naiMap && window.naiMap.isLogiTft) { try { return !!window.naiMap.isLogiTft(); } catch (e) { return false; } }
+    return state.role === 'logistics_tft';
+  }
+  var TFT_CONTACT_BLIND = '🔒 물류TFT 권한 — 담당자 이름·연락처·이메일은 표시하지 않습니다';
   function normRole_(r) {
     var s = String(r || '');
     if (s === 'admin') return 'admin';
+    if (s === 'logistics_tft' || s === 'logi_tft') return 'logistics_tft';
     if (s === 'logi') return 'logi';
     if (s === 'person') return 'person';
     if (s === 'guest') return 'guest';
@@ -667,8 +677,8 @@
         return;
       }
       state.role = normRole_(j.role);
-      /* 물류TF — 화주 풀만 사용 */
-      if (state.role === 'logi') { try { setMode('ship'); } catch (e0) { /* noop */ } }
+      /* 물류TF · 물류TFT — 화주 풀만 사용 */
+      if (state.role === 'logi' || state.role === 'logistics_tft' || isLogiTft_()) { try { setMode('ship'); } catch (e0) { /* noop */ } }
       state.rows = (j.investors || []).map(function (r) {
         var o = Object.assign({}, r);
         o.kind = normKind(o.kind);
@@ -701,12 +711,13 @@
       /* 투자자 Pool 자체가 열리지 않는 화면(일반 접속자·👁️ 공개 미리보기)에서는 역할 칩도 감춥니다 */
       var poolOpen = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
       badge.classList.toggle('hidden', !poolOpen);
-      badge.className = 'role-chip' + ((state.role === 'internal' || state.role === 'logi' || state.role === 'person') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
+      badge.className = 'role-chip' + ((state.role === 'internal' || state.role === 'logi' || state.role === 'person' || state.role === 'logistics_tft') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
       badge.textContent = state.role === 'admin' ? '관리자'
         : (state.role === 'internal' ? '사용 제한 · 전화번호 비공개'
-          : (state.role === 'logi' ? '사용 제한(물류TF) · 화주만'
-            : (state.role === 'person' ? '사용 제한(범위) · 본인 등록 컨택트만'
-              : (state.role === 'guest' ? '사용 제한(초대)' : '일반 방문자 · 연락처 비공개'))));
+          : (state.role === 'logistics_tft' || isLogiTft_() ? '물류TFT · 화주사 리스트(연락처 비공개)'
+            : (state.role === 'logi' ? '사용 제한(물류TF) · 화주만'
+              : (state.role === 'person' ? '사용 제한(범위) · 본인 등록 컨택트만'
+                : (state.role === 'guest' ? '사용 제한(초대)' : '일반 방문자 · 연락처 비공개')))));
     }
     var add = $('#poolAddBtn');
     if (add) add.classList.toggle('hidden', !canEdit());
@@ -886,7 +897,7 @@
        · 전화 값이 비어 있거나 이미 '비공개'인 행 → '비공개'로 통일 (빈 칸으로 남기지 않음) */
   function exportContactView(r) {
     var phone = String((r && r.phone) || '');
-    if (isExternal() || (r && r.contact_private)) {
+    if (isExternal() || (r && r.contact_private) || isLogiTft_()) {
       return { contact: '비공개', title: '', email: '', phone: '비공개' };
     }
     if (state.role === 'internal' || state.role === 'logi' || !phone || phone === '비공개') phone = CONTACT_HINT;
@@ -896,21 +907,23 @@
     };
   }
 
+  /** 🏭 물류TFT — 원문 출처(메신저·명함 등)는 파일에도 남기지 않습니다 */
+  function tftSrc_(v) { return isLogiTft_() ? '' : v; }
   function exportRows() {
     var rows = filtered();
     var mode = state.mode;
     var m = {
       si: {
         name: 'SI', head: ['분류', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, r.source]; }
+        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source)]; }
       },
       ship: {
         name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, r.source]; }
+        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source)]; }
       },
       fi: {
         name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, r.source, r.notes]; }
+        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes]; }
       }
     }[mode] || null;
     if (!m) return null;
@@ -1016,6 +1029,9 @@
     if (isExternal()) {
       return '<div class="pr-contact pr-masked">🔒 담당자 연락처·이메일은 비공개입니다 <span class="pc-title">· 문의: ' + esc(platName()) + '</span></div>';
     }
+    if (isLogiTft_()) {
+      return '<div class="pr-contact pr-masked">' + esc(TFT_CONTACT_BLIND) + '</div>';
+    }
     /* 다른 사람이 등록한 컨택트 포인트 — 서버가 값을 내려보내지 않습니다 */
     if (r && r.contact_private) {
       return '<div class="pr-contact pr-masked">🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다</div>';
@@ -1083,11 +1099,13 @@
   function contactLine(r) {
     var on = !!state.sel[r.id];
     var priv = !!r.contact_private;
-    var masked = isExternal() || priv;
+    var masked = isExternal() || priv || isLogiTft_();
     var phone = String(r.phone || '');
     var body;
     if (isExternal()) {
       body = '🔒 담당자 연락처·이메일은 비공개입니다 <span class="pc-title">· 문의: ' + esc(platName()) + '</span>';
+    } else if (isLogiTft_()) {
+      body = esc(TFT_CONTACT_BLIND);
     } else if (priv) {
       body = '🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다';
     } else {
@@ -1450,7 +1468,7 @@
     if (r.notes) {
       body += '<div class="dc-sec"><h4>비고</h4><div class="dc-text">' + esc(r.notes) + '</div></div>';
     }
-    if (r.source) {
+    if (r.source && !isLogiTft_()) {   /* 🏭 물류TFT — 원문 출처(메신저·명함) 비노출 */ 
       body += '<div class="dc-sec"><h4>출처</h4><div class="dc-text">' + esc(r.source) + (r.updated_at ? ' · ' + esc(r.updated_at) : '') + '</div></div>';
     }
     /* 🗒 미팅·의향 히스토리 (사용 제한·관리자만) */
@@ -1885,7 +1903,10 @@
     /* ⚡ DC 스크리닝 · 📦 화주 수요 — 관리자·내부(CM팀) 전용 (2026-12-02).
        판단은 app.js 의 canSeeInternalOps() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
     if (dcView || demandView || insView) {
-      var opsOk = (window.naiMap && window.naiMap.canSeeInternalOps) ? window.naiMap.canSeeInternalOps() : false;
+      var opsFn = (demandView && !dcView && !insView && window.naiMap && window.naiMap.canSeeDemand)
+        ? window.naiMap.canSeeDemand
+        : ((window.naiMap && window.naiMap.canSeeInternalOps) ? window.naiMap.canSeeInternalOps : null);
+      var opsOk = opsFn ? opsFn() : false;
       if (!opsOk) {
         if (window.naiToast) window.naiToast('DC 스크리닝·화주 수요·보험 견적은 사용 제한 화면입니다.', true);
         view = 'home'; dcView = false; demandView = false; insView = false; home = true;

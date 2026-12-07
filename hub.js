@@ -93,7 +93,10 @@
      화면에서는 🔒 안내로 보여 주고, 담당자(owner, NAI)는 그대로 공개합니다. */
   function requesterMasked(row) {
     if (!row) return false;
+    /* 🏭 물류TFT — 요청자·연락처는 서버 응답과 무관하게 화면에서도 감춥니다 (2026-12-08) */
+    if (!isAdmin() && window.naiMap && window.naiMap.isLogiTft && window.naiMap.isLogiTft()) return true;
     if (row.requester_private === true || String(row.requester_private) === 'true') return true;
+    if (row && (row.requester_masked === true || String(row.requester_masked) === 'true')) return true;
     return String(row.name || '') === '비공개';
   }
   /* 담당 표기 — 운영자(관리자) 계정으로 등록된 건은 실명 대신 '관리자'로 (2026-11-28 블라인드 원칙)

@@ -1600,7 +1600,7 @@
     html += '</div>';
     html += '<div class="detail-actions">';
     /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */
-    html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 대출·보험·PM 등 파트너 매칭을 요청합니다 (물건 정보 자동 채움)">🏦 파트너 매칭</button>';
+    html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 종류(금융·보험·전문가·호텔 운영사 등 8종류)를 골라 파트너 매칭을 요청합니다 (물건 정보·asset_id 자동 채움)">🏦 파트너 매칭</button>';
     html += '<button type="button" class="action-btn match" data-act="match-this" title="이 물건과 유사한 TR·LM·매입 수요를 AI 매칭으로 봐줍니다">🤖 AI 매칭</button>';
     html += '<button type="button" class="action-btn dealroom" data-act="dealroom" title="이 물건이 연결된 자문사 딜·VDR을 바로 엽니다">🧾 딜룸</button>';
     html += '<button type="button" class="action-btn cycle" data-act="cycle" title="매도인·자문사·매수인 3주체 딜 사이클을 이어서 봅니다 (직거래 전환 포함)">🔗 딜 사이클</button>';

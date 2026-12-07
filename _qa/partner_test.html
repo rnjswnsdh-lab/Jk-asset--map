@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — 🧩 파트너 매칭 종류별 카드 (임시 검증 페이지)</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../shell.css">
+<style>
+  body { padding: 14px; background: var(--bg); }
+  #log { background: #0b2a4a; color: #fff; padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 14px; }
+  .qa-ok { color: #7ee2a8; font-weight: 700; }
+  .qa-no { color: #ff9b93; font-weight: 700; }
+  .qa-head { padding: 6px 0; font-weight: 800; color: #9fd0ff; }
+  .ph-card { cursor: default; }
+  .qa-sec { margin: 18px 0 6px; font-size: 14px; font-weight: 800; color: var(--navy, #0b2a4a); }
+</style>
+</head>
+<body>
+
+<h3 style="margin:0 0 10px">QA — 🧩 파트너 매칭 (종류별 카드·호텔 운영사 · 배포 후 남겨 두는 내부 점검용)</h3>
+<div id="log">검사 준비…</div>
+
+<div class="qa-sec">① 카드 그리드(실제 화면과 같은 클래스로 미리보기)</div>
+<div class="ph-grid" id="qaGrid"></div>
+
+<div class="qa-sec">② 호텔 운영사 표</div>
+<div class="ph-tblwrap" id="qaTable"></div>
+
+<script src="../partners-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.NAI_PARTNERS || {};
+  var out = [];
+  var ok = 0, no = 0;
+  function line(t, pass, detail) {
+    if (pass) ok++; else no++;
+    out.push('<span class="' + (pass ? 'qa-ok' : 'qa-no') + '">' + (pass ? 'PASS' : 'FAIL') + '</span> ' + t +
+      (detail ? ' — ' + String(detail).slice(0, 240) : ''));
+  }
+  function head(t) { out.push('\n<span class="qa-head">' + t + '</span>'); }
+
+  /* ── 1. 카테고리 8개 ── */
+  head('카테고리');
+  var cats = P.categories || [];
+  line('카테고리 8개', cats.length === 8, String(cats.length));
+  var want = ['금융', '보험 견적', '전문가', '호텔 운영사', '물류 운영사', '설계·CM·시공', '중개·자문', '기타 파트너'];
+  var labels = cats.map(function (c) { return c.label; });
+  var missing = want.filter(function (w) { return labels.indexOf(w) < 0; });
+  line('이름 8종 일치', !missing.length, '없음: ' + missing.join(', '));
+  var bad = [];
+  cats.forEach(function (c) {
+    if (!c.key || !c.icon || !c.line || !c.wants) bad.push(c.label + ': 기본값');
+    if (!(c.items || []).length) bad.push(c.label + ': 요청 항목 없음');
+    if (!(c.guides || []).length) bad.push(c.label + ': 확인 항목 없음');
+    if (c.key !== 'hotel' && c.key !== 'broker' && !(c.pool || []).length) bad.push(c.label + ': 파트너 풀 없음');
+  });
+  line('카드·상세 내용 비어 있지 않음', !bad.length, bad.slice(0, 4).join(' / '));
+  line('카테고리 키 중복 없음', new Set(cats.map(function (c) { return c.key; })).size === cats.length, '');
+
+  /* ── 2. 호텔 운영사 ── */
+  head('호텔 운영사');
+  var ops = P.hotelOperators || [];
+  line('운영사 14곳', ops.length === 14, String(ops.length));
+  var need = ['메리어트', '힐튼', 'IHG', '아코르', '하얏트', '롯데호텔', '호텔신라', '조선호텔', '한화호텔', '이랜드파크', '파르나스', '소노'];
+  var names = ops.map(function (o) { return o.name; }).join('|');
+  var noName = need.filter(function (n) { return names.indexOf(n) < 0; });
+  line('요청받은 운영사 12곳 포함', !noName.length, '없음: ' + noName.join(', '));
+  var holes = ops.filter(function (o) { return !o.brands || !o.model || !o.note || !o.fee || !o.src; })
+    .map(function (o) { return o.name; });
+  line('모든 행에 브랜드·방식·특징·수수료·근거', !holes.length, holes.join(', '));
+  line('글로벌/국내 구분', ops.filter(function (o) { return o.g === '글로벌'; }).length >= 5 &&
+    ops.filter(function (o) { return o.g === '국내'; }).length >= 6,
+    '글로벌 ' + ops.filter(function (o) { return o.g === '글로벌'; }).length +
+    ' · 국내 ' + ops.filter(function (o) { return o.g === '국내'; }).length);
+  line('계약 구조 6가지', (P.hotelContracts || []).length === 6, String((P.hotelContracts || []).length));
+
+  /* ── 3. 요청 저장소 ── */
+  head('요청 저장소(localStorage + 서버 어댑터)');
+  line('store 노출', !!(P.store && P.store.list && P.store.add && P.store.sync), '');
+  var before = P.store.count('finance');
+  /* 이 페이지를 앱과 같은 브라우저로 열어도 기존 요청이 지워지지 않게 — 전후로 되돌립니다 */
+  var LKEY = 'nai-map:partner-req:v2';
+  var backup = null;
+  try { backup = localStorage.getItem(LKEY); } catch (e0) { /* noop */ }
+  var rec = P.store.add({ at: '2026-12-08T09:00:00.000Z', cat: 'finance', assetId: 'qa-1', name: 'QA 물건',
+    sector: 'office', items: ['개발 PF'], note: 'QA 저장' });
+  line('요청 1건 저장', P.store.count('finance') === before + 1, rec && rec.id);
+  line('카테고리별 집계', P.store.list('finance').some(function (r) { return r.id === rec.id; }), '');
+  line('다른 카테고리에는 안 섞임', !P.store.list('hotel').some(function (r) { return r.id === rec.id; }), '');
+  try {
+    if (backup === null) localStorage.removeItem(LKEY); else localStorage.setItem(LKEY, backup);
+  } catch (e) { /* noop */ }
+
+  /* ── 미리보기 렌더 ── */
+  var grid = document.getElementById('qaGrid');
+  grid.innerHTML = cats.map(function (c) {
+    return '<div class="ph-card"><span class="ph-ico">' + c.icon + '</span>' +
+      '<span class="ph-body"><b class="ph-name">' + c.label + '</b>' +
+      '<span class="ph-line">' + c.line + '</span></span>' +
+      '<span class="ph-badge"><b>0</b> 진행</span></div>';
+  }).join('');
+  var tbl = document.getElementById('qaTable');
+  var rows = '', lastG = '';
+  ops.forEach(function (o) {
+    if (o.g !== lastG) { lastG = o.g; rows += '<tr class="ph-grp"><td colspan="5">' + (o.g === '글로벌' ? '🌐 글로벌 체인' : '🇰🇷 국내 사업자') + '</td></tr>'; }
+    rows += '<tr><td class="ph-op"><b>' + o.name + '</b><span class="ph-op-en">' + o.en + '</span>' +
+      '<span class="ph-src">근거: ' + o.src + '</span></td><td>' + o.brands + '</td><td>' + o.model + '</td>' +
+      '<td>' + o.note + '</td><td>' + o.fee + '</td></tr>';
+  });
+  tbl.innerHTML = '<table class="ph-tbl"><thead><tr><th>운영사</th><th>대표 브랜드</th><th>운영 방식</th>' +
+    '<th>특징 · 국내 접점</th><th>수수료 구조</th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+  document.getElementById('log').innerHTML =
+    '<b>결과: ' + ok + ' 통과 / ' + no + ' 실패</b>\n' + out.join('\n');
+})();
+</script>
+</body>
+</html>

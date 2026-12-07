@@ -227,7 +227,7 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-12-04',
       src: [ { label: 'SPI 2026-12-04', url: 'https://seoulpi.io/article/00625639223828164608' },
              { label: '코어비트 2026-09-18(우협)', url: 'https://www.corebeat.co.kr/article/4069' } ] },
-    { id: 'd-tower-hyoje', name: 'D타워 효제 (DTOWER Hyoje)', sector: 'office', region: 'CBD',
+    { id: 'd-tower-hyoje', asset_id: 'off-20261208-hyoje', name: 'D타워 효제 (DTOWER Hyoje)', sector: 'office', region: 'CBD',
       where: '서울 종로구 효제동 98 일대', size: '연면적 8만9,919㎡ / 2개 동 / 지하7~지상15층 / 2027-06 준공',
       price: '미공개 — 2027-01 입찰, 2027-03 클로징 목표', val: null,
       advisors: ['cbre'], co: ['삼성증권'], stage: 'tf', seller: '효제PFV(DL이앤씨 66%·하나자산신탁 20%·삼성증권 14%)',

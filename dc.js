@@ -58,6 +58,13 @@
   function typeBadge(t) {
     return '<span class="dcs-badge ' + typeCls(t) + '">' + esc(typeLabel(t)) + '</span>';
   }
+  /* 거래·진행 구분 (2026-12-08) — 거래·우협·매각·개발 진행 중인 건을 후보지와 눈으로 나눠 보이게 */
+  function dealBadge(r) {
+    var st = String((r && r.deal_status) || '').trim();
+    if (!st) return '';
+    var cls = (st.indexOf('완료') >= 0) ? 'dcs-deal done' : 'dcs-deal on';
+    return ' <span class="' + cls + '" title="거래·진행 상태 — 물건 목록(섹터 물건정보·딜현황)에도 함께 나옵니다">' + esc(st) + '</span>';
+  }
   function infoTip(text) { return '<span class="dcs-i" title="' + esc(text) + '">i</span>'; }
   function capBadge() { return '<span class="dcs-badge warn" title="' + esc(CAP_TIP) + '">미확인</span>'; }
   function diffBadge(d) {
@@ -135,6 +142,7 @@
               ' · 민간공매·유휴 ' + (cnt['민간공매·유휴부지'] || 0) + ') · 변전소 <b>' + nSubs + '</b> (154/345/765kV) · 기준일 ' + SLACK_ASOF + '</p>' +
           '</div>' +
           '<div class="dcs-top-actions">' +
+            '<button type="button" class="dcs-btn" id="dcBtnSector" title="데이터센터 섹터의 물건 목록(매각중·진행 예정·임대중)을 엽니다">📋 물건 목록에서 보기</button>' +
             '<button type="button" class="dcs-btn" id="dcBtnMapLayer" title="물건 지도에 DC·후보지·변전소 레이어를 켜고 지도 탭으로 이동">🗺️ 지도 레이어 켜기</button>' +
             '<button type="button" class="dcs-btn" id="dcBtnCsv" title="현재 필터 결과를 CSV로 내려받기">📥 CSV</button>' +
           '</div>' +
@@ -147,6 +155,7 @@
             '<li><b>수전 미확인</b> = 공개 자료에 수전 용량이 없는 건(null)이며, <b>0(여유 없음)</b>과 다릅니다. 여유 0MW는 변전소 공시값 기준입니다.</li>' +
             '<li><b>난이도</b>는 현장·인허가 실사 전 <b>사전 판정</b>입니다. <b>345kV 여유</b>는 관할 변전소가 여러 곳이면 <b>합계</b>입니다.</li>' +
             '<li><b>근사 좌표</b> 건은 지도에서 점선·반투명 마커로 표시됩니다. 특정 파트너명 없이 공개 자료 기준으로만 정리한 중립 데이터입니다.</li>' +
+            '<li><b>거래·진행</b> 건은 명칭 옆에 <b>거래진행중·거래완료</b> 배지로 표시합니다. 이 건들은 물건 목록(<b>정렬: 섹터 물건정보 › 데이터센터</b>, <b>딜현황 › 거래·개발 진행중</b>)에도 함께 나옵니다 — 후보지 목록에 없는 딜은 물건(딜) 목록에서 봅니다.</li>' +
           '</ul>' +
         '</div>' +
 
@@ -231,6 +240,10 @@
     $('#dcSubSlack').addEventListener('change', function () { S.slack = this.value; renderTable(); });
     $('#dcSubSlackOnly').addEventListener('change', function () { S.slack = this.checked ? 'yes' : 'ALL'; $('#dcSubSlack').value = S.slack; renderTable(); });
     $('#dcBtnCsv').addEventListener('click', exportCsv);
+    $('#dcBtnSector').addEventListener('click', function () {
+      if (window.NAI_SHELL && window.NAI_SHELL.sectorList) { window.NAI_SHELL.sectorList('datacenter', 'progress'); return; }
+      if (window.naiShowView) window.naiShowView('sectorlist');
+    });
     $('#dcBtnMapLayer').addEventListener('click', function () {
       setLayer('sites', true); setLayer('subs', false);
       if (window.naiShowView) window.naiShowView('map');
@@ -429,7 +442,7 @@
     var body = rows.map(function (r) {
       return '<tr data-dcid="' + esc(r.id) + '"' + (r.id === S.sel ? ' class="is-sel"' : '') + '>' +
         '<td>' + typeBadge(r.type) + '</td>' +
-        '<td class="dcs-c-name"><span class="dcs-nm" data-dcid="' + esc(r.id) + '">' + esc(r.name) + '</span>' +
+        '<td class="dcs-c-name"><span class="dcs-nm" data-dcid="' + esc(r.id) + '">' + esc(r.name) + '</span>' + dealBadge(r) +
           '<span class="dcs-sub">' + esc([r.sigungu, r.dong].filter(Boolean).join(' ')) + (isApprox(r) ? ' · 근사좌표' : '') + '</span>' +
           (r._dup > 1 ? ' <span class="dcs-badge gray" title="같은 명칭·좌표로 중복 등록된 건을 묶었습니다">외 ' + (r._dup - 1) + '건</span>' : '') + '</td>' +
         '<td>' + (r.scale ? esc(r.scale) : '<span class="dcs-dim">-</span>') + '</td>' +
@@ -637,8 +650,9 @@
   }
 
   /* ─────────────── 물건 지도 — DC·수전 레이어 (토글) ─────────────── */
-  var LKEY = 'nai-map:dcs-layers:v1';
-  var L = store(LKEY) || { types: [], subs: false, kv: [154, 345, 765] };
+  var LKEY = 'nai-map:dcs-layers:v2';   /* 2026-12-08 v2 — 기본은 모든 DC 레이어 OFF(섹터 선택 때만 켬) */
+  var L = store(LKEY) || { types: [], subs: false, kv: [154, 345, 765], collapsed: true };
+  if (L.collapsed === undefined) L.collapsed = true;   /* 레이어 패널은 기본 접힘 */
   if (!L.kv) L.kv = [154, 345, 765];
   if (!L.types) L.types = [];
 
@@ -907,7 +921,23 @@
       if (st.map !== M.map) attach();
     }, 1500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) attach(); });
-    window.NAI_DC = { show: function () { buildView(); }, attach: attach, goMap: goMap, data: ALL };
+    window.NAI_DC = { show: function () { buildView(); }, attach: attach, goMap: goMap, data: ALL,
+    /* 섹터(데이터센터)를 골랐을 때만 DC·수전 레이어를 켭니다 (2026-12-08) */
+    focusSector: function () {
+      if (!allowed()) return;
+      L.types = TYPE_ORDER.slice();
+      L.subs = false;
+      store(LKEY, L);
+      buildLayerPanel();
+      drawLayers(true);
+    },
+    clearLayers: function () {
+      if (!allowed()) return;
+      L.types = []; L.subs = false;
+      store(LKEY, L);
+      buildLayerPanel();
+      drawLayers(true);
+    } };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

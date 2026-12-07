@@ -1851,11 +1851,11 @@
   /* ─────────────── 탭 전환 (홈 / 지도 / 💼 투자자 Pool[SI·FI·물류·화주] / 밸류에이션) ─────────────── */
   var VIEWS = ['home', 'map', 'dc', 'demand', 'insurance', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq',
     /* 🧭 2모드·8탭 골격에서 새로 생긴 대분류 화면 — 실제 그리기는 shell.js (2026-12-08) */
-    'sector', 'pipeline', 'owner-holdings', 'owner-lease', 'owner-docs', 'partners', 'bidroom',
+    'sector', 'sectorlist', 'pipeline', 'owner-holdings', 'owner-lease', 'owner-docs', 'partners', 'bidroom',
     'analysis-rights', 'analysis-tenant', 'analysis-market', 'analysis-design',
     'auc-home', 'auc-rights', 'auc-board', 'contracts', 'dealcycle', 'dealroom-nai'];
   var SHELL_VIEWS = {
-    'sector': 1, 'pipeline': 1, 'owner-holdings': 1, 'owner-lease': 1, 'owner-docs': 1, 'partners': 1, 'bidroom': 1,
+    'sector': 1, 'sectorlist': 1, 'pipeline': 1, 'owner-holdings': 1, 'owner-lease': 1, 'owner-docs': 1, 'partners': 1, 'bidroom': 1,
     'analysis-rights': 1, 'analysis-tenant': 1, 'analysis-market': 1, 'analysis-design': 1,
     'auc-home': 1, 'auc-rights': 1, 'auc-board': 1, 'contracts': 1, 'dealcycle': 1, 'dealroom-nai': 1
   };
@@ -2011,7 +2011,7 @@
     if (shellView && window.NAI_SHELL && window.NAI_SHELL.render) { try { window.NAI_SHELL.render(view); } catch (eSh) { /* noop */ } }
     if (window.naiLog) {
       var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정',
-        sector: '물건검색 · 섹터별', pipeline: '물건검색 · 연도별 딜현황', 'owner-holdings': '매도인 · 보유 리스트', 'owner-lease': '매도인 · 임대차 현황', 'owner-docs': '매도인 · 서류 제출함', partners: '파트너 매칭 · 전문가', bidroom: '자문사 딜룸 · 입찰·평가',
+        sector: '물건검색 · 섹터별', sectorlist: '물건검색 · 섹터 물건목록', pipeline: '물건검색 · 연도별 딜현황', 'owner-holdings': '매도인 · 보유 리스트', 'owner-lease': '매도인 · 임대차 현황', 'owner-docs': '매도인 · 서류 제출함', partners: '파트너 매칭 · 전문가', bidroom: '자문사 딜룸 · 입찰·평가',
         contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
         'auc-home': '경·공매 홈', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표' };
@@ -2019,7 +2019,7 @@
     }
     try {
       var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation',
-        sector: '#sector', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
+        sector: '#sector', sectorlist: '#sector-list', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
         'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
         'auc-home': '#auction', 'auc-rights': '#auction-rights', 'auc-board': '#auction-board',
         contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai' };

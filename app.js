@@ -22,6 +22,8 @@
   };
   var STATUS_COLORS = CFG.STATUS_GROUPS || {};
   var SECTOR_KEYS = Object.keys(SECTORS);
+  /* 🔦 수요·스크리닝 레이어 — 기본 OFF (2026-12-08). 지도 첫 진입은 자산(물건) 핀만 보입니다. */
+  var DEMAND_SECTORS = ['tr', 'si', 'shipper'];
   var DEFAULT_CENTER = CFG.DEFAULT_CENTER || { lat: 37.5665, lng: 126.978 };
   var DEFAULT_LEVEL = CFG.DEFAULT_LEVEL || 8;
   var LIST_LIMIT = CFG.LIST_RENDER_LIMIT || 600;
@@ -37,7 +39,10 @@
     index: {},              // id -> asset
     filtered: [],
     filters: {
-      sectors: {},          // sector -> bool
+      /* 🔦 수요·스크리닝 레이어 기본값 (2026-12-08 확정)
+         — 지도에 처음 들어올 때는 **자산(물건) 레이어만** 보입니다.
+         TR 임차수요·SI 매입수요·화주 입주 현황은 섹터를 고를 때만 켜집니다. */
+      sectors: { tr: false, si: false, shipper: false },   // sector -> bool (false 만 제외)
       statuses: {},         // statusGroup -> bool
       dealType: 'ALL',      // ALL | general | auction — 일반 자산 ↔ 경·공매
       mode: 'ALL',          // ALL | commercial | auction — 🏢/🔨 2모드 (2026-12-08 · shell.js 가 설정)
@@ -725,7 +730,7 @@
     advise: 'advise', portal: 'portal', pool: 'pool', ship: 'ship', fi: 'fi',
     valuation: 'valuation', adminhq: 'adminhq', finance: 'finance', admin: 'admin',
     /* 🧭 2모드·8탭의 새 화면 — 기존 범위 키에 그대로 묶어 권한 경계를 유지합니다 (2026-12-08) */
-    sector: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
+    sector: 'map', sectorlist: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
     'owner-holdings': 'rfp', 'owner-lease': 'rfp', 'owner-docs': 'rfp', 'contracts': 'rfp', 'dealcycle': 'rfp',
     partners: 'pool', bidroom: 'vdr', 'dealroom-nai': 'advise',
     'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation'
@@ -771,7 +776,7 @@
   var LOGI_TFT_SCOPE = 'logi_tft';
   var LOGI_TFT_SECTORS = ['logistics', 'datacenter', 'shipper'];   /* 물류센터 + 데이터센터(개발·DC) + 화주 입주 현황 */
   var LOGI_TFT_VIEWS = [
-    'home', 'map', 'sector', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
+    'home', 'map', 'sector', 'sectorlist', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
     'nai', 'lm',                                  /* NAI 매각 · 임대(LM) */
     'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
     'demand',                                     /* 화주 수요 */
@@ -1168,8 +1173,9 @@
       }
       else dealCount.general++;
     });
+    /* 🔦 수요·스크리닝 레이어(TR·SI·화주)는 기본 OFF — 섹터를 고를 때만 켜집니다 (2026-12-08) */
     SECTOR_KEYS.forEach(function (k) {
-      if (state.filters.sectors[k] === undefined) state.filters.sectors[k] = true;
+      if (state.filters.sectors[k] === undefined) state.filters.sectors[k] = (DEMAND_SECTORS.indexOf(k) < 0);
     });
 
     // 물건 구분 칩 — ① 전체 / 일반 자산 / 경·공매  ② NAI 실행 딜(매각·임대) 별도 구분 (2026-11-27)
@@ -3454,7 +3460,7 @@
       applyFilters();
     });
     $('#btnResetFilters').addEventListener('click', function () {
-      state.filters = { sectors: {}, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
+      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
       /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
       $('#searchInput').value = '';

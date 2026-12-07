@@ -166,6 +166,16 @@
     /* 새 대분류 화면(shell.js)은 .vt-btn 이 없습니다 — 같은 판정(canView)으로 봅니다 */
     try { return !!(window.naiMap && window.naiMap.canView && window.naiMap.canView(view)); } catch (e) { return false; }
   }
+  /* 🏭 물류TFT (2026-12-08) — 관리자 탭은 '관리자'가 아니라 화주·LM 모음으로 보여 줍니다.
+     (탭 노출 자체는 canView 가 결정 — 여기서는 이름만 바꿉니다) */
+  function isLogiTft_() {
+    if (window && window.naiMap && window.naiMap.isLogiTft) { try { return !!window.naiMap.isLogiTft(); } catch (e) { return false; } }
+    return false;
+  }
+  function tabLabel(t) {
+    if (t.id === 'admin' && isLogiTft_()) return '🏭 화주·LM';
+    return t.label;
+  }
   function tabVisible(tab) {
     var vs = [tab.view].concat((tab.subs || []).map(function (s) { return s.acl || s.view; }));
     for (var i = 0; i < vs.length; i++) if (legacyVisible(vs[i])) return true;
@@ -218,7 +228,7 @@
       if (!tabVisible(t)) return;
       var on = activeTab ? (t.id === activeTab.id) : (t.id === navState.lastTab);
       html += '<button type="button" class="dbn-tab' + (on ? ' is-active' : '') + '" role="tab" data-tab="' + t.id + '"' +
-        ' aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+        ' aria-selected="' + (on ? 'true' : 'false') + '">' + esc(tabLabel(t)) + '</button>';
     });
     /* 모드 선택 다시 열기 */
     html += '<button type="button" class="dbn-modeopen" id="dbModeOpen" title="모드 선택 화면 다시 열기">🧭 모드</button>';

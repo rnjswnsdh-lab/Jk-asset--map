@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261206d">
+<link rel="stylesheet" href="style.css?v=20261208e">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261129y">
 <link rel="stylesheet" href="mass_study.css?v=20261129y">
@@ -361,8 +361,8 @@
     <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br><b>리멤버 명함 인증</b> 또는 <b>사용 제한 접속코드</b>로 입장하세요.</p>
 
     <div class="gate-tabs" role="tablist" aria-label="접속 방식">
-      <button type="button" class="gate-tab is-active" data-gate-tab="code" role="tab" aria-selected="true">🔑 사용 제한 접속</button>
-      <button type="button" class="gate-tab" data-gate-tab="ext" role="tab" aria-selected="false">🤝 회원 · 명함 인증</button>
+      <button type="button" class="gate-tab is-active" data-gate-tab="ext" role="tab" aria-selected="true">🤝 리멤버 명함 인증</button>
+      <button type="button" class="gate-tab" data-gate-tab="code" role="tab" aria-selected="false">🔑 사용 제한 접속</button>
     </div>
 
     <!-- 👀 비회원 둘러보기 — 공개 범위(아티클·공지·물건 지도)만, 2026-12-03 -->
@@ -370,7 +370,7 @@
     <p class="gate-hint" style="margin:-4px 0 10px">비회원은 <b>홈 아티클·공지·물건 지도</b>만 볼 수 있습니다. <b>개략 가설계·연락처·밸류에이션·딜 매칭</b>은 회원 전용입니다.</p>
 
     <!-- ── 1) 관리자 / 사용 제한 코드 ── -->
-    <div id="gatePanelCode" class="gate-panel">
+    <div id="gatePanelCode" class="gate-panel hidden">
       <form id="gateForm" autocomplete="off" novalidate>
         <input id="gateCode" type="password" placeholder="접속코드" aria-label="접속코드"
                autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -380,14 +380,27 @@
     </div>
 
     <!-- ── 2) 외부 방문자: 리멤버 명함 인증 / 신규 등록 ── -->
-    <div id="gatePanelExt" class="gate-panel hidden">
+    <div id="gatePanelExt" class="gate-panel">
       <div class="gate-stabs" role="tablist" aria-label="외부 방문자 방식">
         <button type="button" class="gate-stab is-active" data-ext-tab="remember" role="tab" aria-selected="true">리멤버 명함 인증</button>
         <button type="button" class="gate-stab" data-ext-tab="new" role="tab" aria-selected="false">첫 방문 · 신규 등록</button>
       </div>
 
       <div id="extPanelRemember" class="ext-panel">
-        <p class="gate-hint">담당자와 <b>리멤버 명함을 교환</b>하셨다면, 명함에 있는 <b>이름 · 회사 · 전화번호</b>로 확인합니다. 명함첩과 일치하면 바로 입장됩니다.</p>
+        <!-- 📷 명함 교환 QR — 담당자 화면을 방문자가 자기 휴대폰으로 스캔해 명함 인증 화면을 엽니다 (2026-12-08) -->
+        <div class="gate-qr" id="gateQrBlock">
+          <div class="gate-qr-code" id="gateQrBox" aria-label="리멤버 명함 인증 접속 QR"></div>
+          <div class="gate-qr-side">
+            <b class="gate-qr-title">📷 명함 교환 QR</b>
+            <p>담당자와 자리에서 명함을 교환했다면, <b>휴대폰 카메라로 QR을 스캔</b>해 이 화면을 그대로 여세요. 이름 · 회사 · 전화번호를 넣으면 리멤버 명함첩과 대조해 바로 입장합니다.</p>
+            <p class="gate-qr-url">또는 주소 직접 입력 — <b id="gateQrUrl">dealbridge.co.kr/?join=1</b></p>
+          </div>
+        </div>
+        <ol class="gate-steps">
+          <li><b>①</b> 리멤버 앱에서 담당자와 <b>명함을 교환</b>합니다.</li>
+          <li><b>②</b> 아래에 <b>명함에 적힌 그대로</b> 이름 · 회사 · 전화번호를 넣습니다.</li>
+          <li><b>③</b> 명함첩(리멤버 연락처)과 일치하면 <b>바로 입장</b>하고, 처음이면 신규 등록으로 접수됩니다.</li>
+        </ol>
         <form id="extFormA" autocomplete="off" novalidate>
           <div class="ext-grid">
             <label class="ext-field"><span>이름 *</span><input id="extNameA" type="text" autocomplete="off" placeholder="예) 김광연"></label>
@@ -549,9 +562,10 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="config.js?v=20261208a"></script>
 <script src="ai.js?v=20261129x"></script>
-<script src="app.js?v=20261208b"></script>
+<script src="qrcode_min.js?v=20261208a"></script>
+<script src="app.js?v=20261208c"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261208b"></script>
+<script src="investors.js?v=20261208c"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261129r3"></script>
 <script src="modalgrow.js?v=20261129f"></script>
@@ -563,7 +577,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="market_review_2026q3.js?v=20261127z"></script>
 <script src="market_report_2026q3.js?v=20261129f"></script>
 <script src="report.js?v=20261129f"></script>
-<script src="hub.js?v=20261202e"></script>
+<script src="hub.js?v=20261208c"></script>
 <script src="trreview.js?v=20261129f" defer></script>
 <script src="tft.js?v=20261129f"></script>
 <script src="sharelist.js?v=20261129f"></script>
@@ -587,7 +601,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="adminhq.js?v=20261205b"></script>
 <script src="settle.js?v=20261205a"></script>
 <script src="broadcast.js?v=20261129f"></script>
-<script src="acl.js?v=20261203a"></script>
+<script src="acl.js?v=20261208b"></script>
 <script src="ai_inline.js?v=20261202a"></script>
 <script src="mass_study.js?v=20261202a"></script>
 <script src="backnav.js?v=20261129g"></script>
@@ -598,6 +612,6 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="demand_data.js?v=20261202c"></script>
 <script src="demand.js?v=20261202a"></script>
 <script src="insurance.js?v=20261206c"></script>
-<script src="shell.js?v=20261208a"></script>
+<script src="shell.js?v=20261208b"></script>
 </body>
 </html>

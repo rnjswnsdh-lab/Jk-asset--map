@@ -82,16 +82,32 @@
     pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', rfp: 'RFP 발주',
     vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', finance: '매칭 마켓',
     valuation: '밸류에이션', adminhq: 'NAI 행정(회의록)', crm: '미팅·의향 로그',
-    requests: '참여·접수 내역', admin: '관리자 화면'
+    requests: '참여·접수 내역(TR)', admin: '관리자 화면',
+    /* 🏭 물류센터 TFT (2026-12-08) */
+    demand: '화주 수요', logi_tft: '물류TFT 전체 열람(물류·화주·TR·LM)'
   };
   function labelOf(k) { return S.labels[k] || DEF_LABELS[k] || k; }
 
   var SCOPE_GROUPS = [
+    { label: '🏭 물류센터 TFT', keys: ['logi_tft', 'demand'] },
     { label: '🗺️ 물건·딜', keys: ['map', 'nai_sale', 'nai_lease', 'match'] },
     { label: '💼 투자자 Pool', keys: ['pool', 'fi', 'ship'] },
     { label: '📑 RFP·자문사', keys: ['rfp', 'vdr', 'advise', 'portal', 'finance'] },
     { label: '📊 그 밖', keys: ['valuation', 'adminhq', 'crm', 'requests'] }
   ];
+
+  /* 🏭 물류센터 TFT 프리셋 (2026-12-08) — 박태현 이사 · 최병록 이사 · 서호섭 이사 (+ 준오님 관리자)
+     범위: 일반 열람 + 물류센터 관련 전체(매각·임대(LM)·개발·DC) + 화주사·화주수요·TR 리스트.
+     컨택 포인트(담당자 이름·연락처·이메일·출처)는 화면·엑셀·서버 응답에서 빠집니다. */
+  var LOGI_TFT_SCOPES = ['map', 'nai_sale', 'nai_lease', 'ship', 'demand', 'requests', 'logi_tft'];
+  var LOGI_TFT_ROSTER = [
+    { name: '박태현', title: '이사' },
+    { name: '최병록', title: '이사' },
+    { name: '서호섭', title: '이사' }
+  ];
+  function isTftRow(r) {
+    return (r && r.scopes_list || []).indexOf('logi_tft') >= 0 || /물류TFT/.test(String((r && r.note) || ''));
+  }
 
   /* ───────────────── 데이터 ───────────────── */
 
@@ -164,7 +180,7 @@
   }
 
   function tabBar() {
-    var tabs = [['people', '👤 사람별 권한'], ['members', '👥 회원 등급'], ['guests', '🔗 게스트 초대'], ['audit', '🕘 부여 이력'], ['legacy', '⚙️ 공용 계정']];
+    var tabs = [['people', '👤 사람별 권한'], ['tft', '🏭 물류TFT'], ['members', '👥 회원 등급'], ['guests', '🔗 게스트 초대'], ['audit', '🕘 부여 이력'], ['legacy', '⚙️ 공용 계정']];
     return '<div class="ad-subs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + tabs.map(function (t) {
       return '<button type="button" class="ad-sub' + (S.tab === t[0] ? ' is-active' : '') + '" data-acl-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -224,9 +240,20 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  function personForm(r) {
+  function personForm(r, preset, nameHint) {
     var item = r || { name: '', org: '', email: '', scopes_list: ['map'], can_edit: 'N', expires_at: '', sector_scope: '', note: '' };
     var sc = item.scopes_list || [];
+    if (!r && nameHint) item = Object.assign({}, item, { name: nameHint, org: 'NAI Korea' });
+    if (preset === 'logi_tft') {
+      var merged = (r && r.scopes_list && r.scopes_list.length) ? r.scopes_list.slice() : [];
+      LOGI_TFT_SCOPES.forEach(function (k) { if (merged.indexOf(k) < 0) merged.push(k); });
+      sc = merged;
+      item = Object.assign({}, item, {
+        scopes_list: merged,
+        sector_scope: item.sector_scope ? (String(item.sector_scope).indexOf('logistics') >= 0 ? item.sector_scope : 'logistics') : 'logistics',
+        note: item.note || '물류센터 TFT — 물류센터·화주·TR·LM 열람, 컨택포인트 비노출'
+      });
+    }
     return '<div class="read-meta">' + (r ? '권한 수정 — ' + esc(r.name || r.email) : '새 권한 부여') + '</div>' +
       '<div class="hq-acl-pick">' +
       '<label style="display:block;font-size:12px;opacity:.75;margin-bottom:4px">직원 찾기 (사내 주소록)</label>' +
@@ -242,6 +269,11 @@
       '<label><span>이메일 *</span><input id="aclEmail" type="email" value="' + esc(item.email || '') + '"></label>' +
       '<label><span>만료일</span><input id="aclExpires" type="date" value="' + esc(String(item.expires_at || '').slice(0, 10)) + '"></label>' +
       '</div>' +
+      '<div class="ad-filters" style="margin:10px 0 2px;gap:6px">' +
+      '<span style="font-size:12px;opacity:.75;margin-right:2px">빠른 프리셋</span>' +
+      '<button type="button" class="mini-btn" data-acl-preset="logi_tft" title="물류센터·화주·TR·LM 열람, 컨택포인트·내부 메모 비노출">🏭 물류센터 TFT</button>' +
+      '<button type="button" class="mini-btn" data-acl-preset="logi" title="레거시 공용 물류TF 수준(화주만)">물류TF(레거시)</button>' +
+      '<button type="button" class="mini-btn" data-acl-preset="clear">범위 지우기</button></div>' +
       '<div style="margin-top:8px"><span style="font-size:12px;opacity:.75">탭·데이터 범위 *</span>' + scopeChips(sc, 'data-acl-scope') + '</div>' +
       '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
       '<label style="font-size:12.5px"><input type="checkbox" id="aclCanEdit"' + (String(item.can_edit || '').toUpperCase() === 'Y' || String(item.access || '').toUpperCase() === 'EDIT' ? ' checked' : '') + '> 수정 허용 (컨택트·회의록 등 부여 범위 안에서 저장)</label>' +
@@ -253,12 +285,12 @@
       '<div class="fm-err hidden" id="aclErr"></div>';
   }
 
-  function openPersonForm(r) {
+  function openPersonForm(r, preset, nameHint) {
     S.editing = r || null;
     var host = $('#aclBody');
     if (!host) return;
-    host.innerHTML = tabBar() + personForm(r);
-    bindPersonForm();
+    host.innerHTML = tabBar() + personForm(r, preset, nameHint);
+    bindPersonForm(preset);
     if (!S.dir) {
       loadDir().then(function () { var i = $('#aclDirInfo'); if (i) i.innerHTML = dirInfoHTML(); renderHits(); });
     }
@@ -297,9 +329,28 @@
     });
   }
 
-  function bindPersonForm() {
+  function bindPersonForm(preset) {
     var s = $('#aclSearch');
     if (s) { s.addEventListener('input', renderHits); }
+    /* 빠른 프리셋 — 체크박스·섹터 제한·수정 허용을 한 번에 맞춥니다 */
+    $$('[data-acl-preset]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-acl-preset');
+        var want = k === 'logi_tft' ? LOGI_TFT_SCOPES : (k === 'logi' ? ['map', 'ship'] : []);
+        $$('input[data-acl-scope]').forEach(function (i) {
+          i.checked = want.indexOf(i.value) >= 0;
+          var lab = i.closest('label');
+          if (lab) lab.classList.toggle('on', i.checked);
+        });
+        var sec = $('#aclSectorLogi');
+        if (sec) sec.checked = k === 'logi_tft' || k === 'logi';
+        var ce = $('#aclCanEdit');
+        if (ce && k === 'logi_tft') ce.checked = false;
+        var note = $('#aclNote');
+        if (note && !note.value && k === 'logi_tft') note.value = '물류센터 TFT — 물류센터·화주·TR·LM 열람, 컨택포인트 비노출';
+        toast(k === 'logi_tft' ? '물류센터 TFT 범위로 채웠습니다 — 이메일 확인 후 저장하세요.' : '프리셋을 적용했습니다.');
+      });
+    });
     var info = $('#aclDirInfo'); if (info) info.innerHTML = dirInfoHTML();
     var f = $('#aclDirFile');
     if (f) f.addEventListener('change', function () {
@@ -655,6 +706,58 @@
     });
   }
 
+  /* ───────────────── 🏭 물류센터 TFT (2026-12-08) ─────────────────
+     TFT 4인(준오님 + 박태현·최병록·서호섭 이사)을 한 화면에서 관리합니다.
+     · 한 번 누르면 위 범위로 개인 권한이 발급됩니다(개인 접속코드 포함).
+     · 범위: map·nai_sale·nai_lease·ship·demand·requests + logi_tft(물류TFT 모드)
+       + 물류센터 섹터 제한. 수정 불가, 컨택 포인트는 화면·엑셀·응답에서 제외. */
+  function tftHTML() {
+    var people = (S.people || []).filter(isTftRow);
+    var byName = {};
+    people.forEach(function (r) { byName[String(r.name || '').trim()] = r; });
+    var head = '<div class="ad-filters" style="margin-bottom:8px">' +
+      '<button type="button" class="btn btn-solid" id="aclTftNew">＋ 물류TFT 권한 부여</button>' +
+      '<button type="button" class="btn btn-ghost" id="aclTftRefresh">↻ 새로고침</button></div>' +
+      '<div class="hq-meta" style="margin-bottom:8px;line-height:1.65">범위 — 일반 열람(홈·지도·아티클) + <b>물류센터 관련 전체</b>(매각·임대(LM)·개발·DC 물건) + ' +
+      '<b>화주사 리스트·화주 수요·TR 리스트</b>. <b>컨택 포인트(담당자 이름·연락처·이메일·출처)는 표시하지 않습니다.</b> ' +
+      'DC 스크리닝(변전소·후보지)·VDR·RFP·자문사·관리자 화면은 열리지 않습니다.</div>';
+
+    var rows = LOGI_TFT_ROSTER.map(function (p) {
+      var r = byName[p.name];
+      var sc = r ? (r.scopes_list || []) : [];
+      var ok = r && String(r.status || '허용') !== '해제' && sc.indexOf('logi_tft') >= 0;
+      return '<tr><td><b>' + esc(p.name) + ' ' + esc(p.title) + '</b></td>' +
+        '<td>' + (r ? esc(r.email || '—') : '<span style="opacity:.55">미등록</span>') + '</td>' +
+        '<td>' + (r ? (sc.length ? sc.map(labelOf).map(esc).join(' · ') : '—') : '—') + '</td>' +
+        '<td>' + (r ? statusChip(r) : '<span style="opacity:.55">—</span>') + '</td>' +
+        '<td class="nowrap">' + (ok
+          ? '<button type="button" class="mini-btn" data-acl-edit="' + esc(r.id || r.email) + '">수정</button> ' +
+            (r.has_code ? '🔑 ' + esc(r.code_hint || '') : '<button type="button" class="mini-btn" data-acl-code="' + esc(r.id || r.email) + '">코드 발급</button>')
+          : '<button type="button" class="mini-btn" data-tft-grant="' + esc(p.name) + '">' + (r ? '권한 적용' : '권한 부여') + '</button>') +
+        '</td></tr>';
+    }).join('');
+
+    var others = people.filter(function (r) {
+      return !LOGI_TFT_ROSTER.some(function (p) { return String(r.name || '').trim() === p.name; });
+    });
+    var otherRows = others.map(function (r) {
+      return '<tr><td><b>' + esc(r.name || '') + '</b></td><td>' + esc(r.email || '') + '</td>' +
+        '<td>' + (r.scopes_list || []).map(labelOf).map(esc).join(' · ') + '</td>' +
+        '<td>' + statusChip(r) + '</td>' +
+        '<td class="nowrap"><button type="button" class="mini-btn" data-acl-edit="' + esc(r.id || r.email) + '">수정</button></td></tr>';
+    }).join('');
+
+    return head +
+      '<div class="ad-tablewrap"><table class="ad-table"><thead><tr>' +
+      '<th>이름</th><th>이메일</th><th>범위</th><th>상태</th><th>개인코드 / 적용</th></tr></thead><tbody>' +
+      rows + (otherRows || '') + '</tbody></table></div>' +
+      '<p class="hq-meta" style="margin-top:8px">권한을 주려면 이름 옆 <b>권한 부여</b>를 누르세요 — 범위·섹터 제한이 미리 채워진 화면이 열리고, ' +
+      '이메일만 확인해 저장하면 개인 접속코드가 발급됩니다.</p>' +
+      '<div class="hq-empty" style="margin-top:10px;line-height:1.7"><b>서버 반영 필요</b>' +
+      '<p>새 범위 키 <code>logi_tft</code>·<code>demand</code> 와 응답 단계 컨택포인트 제거는 서버 <code>Acl.gs</code> 패치가 필요합니다' +
+      '(문서 <code>docs/물류TFT_권한_서버패치_20261208.md</code>). 패치 전에는 화면·엑셀에서만 가려집니다.</p></div>';
+  }
+
   /* ───────────────── 렌더 ───────────────── */
 
   function render() {
@@ -666,6 +769,7 @@
         '<p>권한 저장·코드 발급은 서버 <code>Acl.gs</code> 배포(v15) 후에 동작합니다. 그때까지는 시트 <code>admin_access</code>를 직접 고쳐 주세요.</p></div>';
     }
     if (S.tab === 'people') body += peopleHTML();
+    else if (S.tab === 'tft') body += tftHTML();
     else if (S.tab === 'members') body += membersHTML();
     else if (S.tab === 'guests') body += guestsHTML();
     else if (S.tab === 'audit') body += auditHTML();
@@ -673,6 +777,7 @@
     host.innerHTML = body;
     bindCommon();
     if (S.tab === 'people') bindPeople();
+    if (S.tab === 'tft') bindTft();
     if (S.tab === 'members') bindMembers();
     if (S.tab === 'guests') bindGuests();
     if (S.tab === 'legacy') bindLegacy();
@@ -699,6 +804,21 @@
             if (S.tab === 'audit') render();
           }).catch(function () { S.audit = []; if (S.tab === 'audit') render(); });
         }
+      });
+    });
+  }
+
+  /* 🏭 물류TFT 탭 버튼 — 권한 부여(프리셋 채운 폼) */
+  function bindTft() {
+    var nw = $('#aclTftNew');
+    if (nw) nw.addEventListener('click', function () { openPersonForm(null, 'logi_tft'); });
+    var rf = $('#aclTftRefresh');
+    if (rf) rf.addEventListener('click', function () { S.people = null; loadAll(true).then(render); });
+    $$('[data-tft-grant]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var nm = b.getAttribute('data-tft-grant');
+        var exist = (S.people || []).filter(function (r) { return String(r.name || '').trim() === nm; })[0] || null;
+        openPersonForm(exist, 'logi_tft', nm);
       });
     });
   }

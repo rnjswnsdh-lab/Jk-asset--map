@@ -1387,6 +1387,46 @@ body.role-external .pf-toggle { display: none; }
 .gate .btn-primary:disabled { background: #9bbfe6; border-color: #9bbfe6; color: #fff; }
 .gate-tab, .gate-stab { white-space: nowrap; }
 
+/* ── 게이트 레이아웃·명함 교환 QR (2026-12-08) ─────────────────────────────
+   ① 좁은 화면에서 카드가 화면 밖으로 잘리던 문제: 가로 한 줄 flex + 스크롤 없음
+      → 카드+공개소개를 줄바꿈·세로 배치로 바꾸고 게이트 자체를 스크롤합니다.
+   ② 명함 인증 화면에 QR(같은 화면을 여는 ?join=1 링크)을 넣었습니다. */
+.gate {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: safe center;
+  justify-content: center;
+  gap: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.gate-card { flex: 0 0 auto; }
+.gate-public { flex: 0 1 620px; }
+.gate-qr {
+  display: flex; gap: 12px; align-items: center;
+  margin: 2px 0 12px; padding: 10px;
+  background: #f5f9ff; border: 1px solid #dbe7f6; border-radius: 12px;
+}
+.gate-qr-code { flex: 0 0 auto; width: 128px; height: 128px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 8px; }
+.gate-qr-code svg { width: 100%; height: 100%; display: block; }
+.gate-qr-side { min-width: 0; }
+.gate-qr-title { display: block; margin-bottom: 4px; font-size: 12.4px; color: var(--navy); }
+.gate-qr-side p { margin: 0 0 6px; font-size: 11.3px; line-height: 1.55; color: var(--text-2); }
+.gate-qr-side p b { color: var(--navy); }
+.gate-qr-url { font-size: 10.6px; color: var(--muted); word-break: break-all; }
+.gate-steps { margin: 0 0 12px; padding: 0; list-style: none; }
+.gate-steps li { font-size: 11.4px; color: var(--text-2); line-height: 1.6; margin-bottom: 3px; }
+.gate-steps li b { color: var(--accent); }
+@media (max-width: 900px) {
+  .gate { flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: flex-start; padding: 14px 10px 28px; }
+  .gate-card, .gate-card.wide { width: 100%; max-width: 100%; }
+  .gate-public { width: 100%; max-width: 100%; margin: 12px 0 0; }
+}
+@media (max-width: 520px) {
+  .gate-qr { flex-direction: column; align-items: flex-start; }
+  .gate-qr-code { width: 116px; height: 116px; }
+}
+
 /* =========================================================================
    2026-11-22 — 물건 구분(🏢 일반 자산 / 🏛️ 경·공매) · 토지 섹터 · 경공매 상세
    ========================================================================= */

@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — advisordata.js
-   자문사별 매각 자문 진행현황판 데이터 (2026-12-06 기준)
+   자문사별 매각 자문 진행현황판 데이터 (2026-12-07 기준)
    -------------------------------------------------------------------------
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
@@ -17,7 +17,7 @@
      naiRole:'제안' 은 RFP 제안 참여 단계(수임 전)로 'NAI 제안' 배지.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-06',
+  asOf: '2026-12-07',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -365,10 +365,11 @@ window.NAI_ADVISOR_DATA = {
     { id: 'logiport-anseong', name: '로지포트 안성 물류센터', sector: 'logistics', region: '수도권',
       where: '경기 안성시 일대(2개 동)', size: '연면적 11만7,437평 / 2개 동 전량 임대 · WALE 약 6년',
       price: '미공개(2024년 6,031억원 인수)', val: 6031,
-      advisors: [], advNote: '자문사 미확인', stage: 'rfp', seller: '라살자산운용(ADIC·라살 아시아오퍼튜니티펀드 JV)',
-      point: '12/4 매각 시동(딜북) — 자문사 선정 결과 미확인. 2026 상반기 삼성SRA(국민연금 코어펀드) 인수 타진은 무산. 한 층 최대 1만8,182평, 모든 창고층 화물차 직접 진입.',
-      asOf: '2026-12-04',
-      src: [ { label: '딜북뉴스 2026-12-04', url: 'https://www.dealbook.co.kr/rasalunyong-11manpyeong-wanjeonimdae-rojipoteu-anseong-maegag-sidong/' },
+      advisors: ['cbre'], stage: 'tf', seller: '라살자산운용(ADIC·라살 아시아오퍼튜니티펀드 JV)',
+      point: '12/4 매각 시동(딜북) → CBRE 매각자문 선정·티저 배포(2026-12-07 확인). 희망가·티저 수신처·입찰 일정은 미확인. 2026 상반기 삼성SRA(국민연금 코어펀드) 인수 타진은 무산. 한 층 최대 1만8,182평, 모든 창고층 화물차 직접 진입.',
+      asOf: '2026-12-07',
+      src: [ { label: '관계자 확인 2026-12-07', url: '' },
+             { label: '딜북뉴스 2026-12-04', url: 'https://www.dealbook.co.kr/rasalunyong-11manpyeong-wanjeonimdae-rojipoteu-anseong-maegag-sidong/' },
              { label: 'SPI 2026-10-27', url: 'https://seoulpi.io/article/00611868379574972416' } ] },
 
     /* ───────── 개발부지·리테일 ───────── */

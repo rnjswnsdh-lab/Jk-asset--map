@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — advisordata.js
-   자문사별 매각 자문 진행현황판 데이터 (2026-12-07 기준)
+   자문사별 매각 자문 진행현황판 데이터 (2026-12-08 기준)
    -------------------------------------------------------------------------
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
@@ -17,7 +17,7 @@
      naiRole:'제안' 은 RFP 제안 참여 단계(수임 전)로 'NAI 제안' 배지.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-07',
+  asOf: '2026-12-08',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -113,12 +113,14 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-10-07',
       src: [ { label: '이투데이 2026-10-07', url: 'https://www.etoday.co.kr/news/view/2633402' } ] },
     { id: 'rose-dale', asset_id: 'off-fnd-104', name: '수서 로즈데일빌딩', sector: 'office', region: 'GBD',
-      where: '서울 강남구 수서 (로즈데일)', size: '—',
-      price: '우협가 평당 1,600만원대', val: null,
-      advisors: ['cushman'], co: ['라셋'], stage: 'ex', seller: '인트러스투자운용',
-      point: '인트러스·쿠시먼(및 라셋) 공동 자문. 11/14 스틱얼터너티브운용 우협 — 주차장 개보수 밸류애드 계획.',
-      asOf: '2026-11-18',
-      src: [ { label: '딜북뉴스 2026-11-18', url: 'https://www.dealbook.co.kr/tag/opiseumaegag/' } ] },
+      where: '서울 강남구 수서 (로즈데일)', size: '오피스부문 5만5,462㎡(1만6,777평)',
+      price: '2,700억원(평당 약 1,600만원)', val: 2700,
+      advisors: ['cushman'], co: ['라셋'], stage: 'done', seller: '인트러스투자운용',
+      point: '인트러스·쿠시먼(및 라셋) 공동 자문. 8월 우협 → 11/25 거래 종결 — 스틱얼터너티브자산운용이 2,700억원(3.3㎡당 약 1,600만원)에 인수. 연 10% 배당 우선주 500억 유치로 클로징, GTX-A 삼성역 개통·수서역세권 개발 밸류애드.',
+      asOf: '2026-11-25',
+      src: [ { label: '연합뉴스 2026-11-26', url: 'https://www.yna.co.kr/view/AKR20261126094100008' },
+             { label: '매일경제 2026-11-26', url: 'https://www.mk.co.kr/news/pick/12219649' },
+             { label: 'SPI 2026-11-25', url: 'https://seoulpi.io/article/00622433661598318592' } ] },
     { id: 'yejeon', asset_id: 'off-fnd-097', name: '예전빌딩', sector: 'office', region: '기타(잠실)',
       where: '서울 송파구 올림픽로35다길', size: '6,030평 / 연면적 1만9,925㎡',
       price: '1,680억원(평당 2,800만원)', val: 1680,
@@ -492,19 +494,30 @@ window.NAI_ADVISOR_DATA = {
       src: [ { label: '이데일리 2026-10-02', url: 'https://www.edaily.co.kr/News/Read?newsId=03598166645608984' } ] },
     { id: 'city-center', asset_id: 'off-fnd-015', nai: true, name: '씨티센터타워', sector: 'office', region: 'CBD',
       where: '서울 중구 수표로 34', size: '연면적 3만7,266㎡',
-      price: '—', val: null,
+      price: '2,927억원(평당 약 2,645만원)', val: 2927,
       advisors: ['savills', 'shinyoung', 'nai'], stage: 'done', seller: '하나대체투자자산운용',
-      point: '세빌스·신영에셋·NAI 3자 컨소시엄. 2026년 세빌스 오피스 자문 완료 6건 중 하나.',
-      asOf: '2026-09-21',
+      point: '세빌스·신영에셋·NAI 3자 컨소시엄. 7/30 거래 종결 — 페트라빌자산운용이 2,927억원(3.3㎡당 약 2,645만원)에 인수, 거캐피탈 파트너·국민연금 투자자 참여. 2018 하나대체투자 2,377억 인수 대비 +23%. 2026년 세빌스 오피스 자문 완료 6건 중 하나.',
+      asOf: '2026-08-27',
       src: [ { label: '연합뉴스 2026-09-21', url: 'https://www.yna.co.kr/view/AKR20260919007000008' },
+             { label: '딜북뉴스 2026-08-27', url: 'https://www.dealbook.co.kr/peteurabil-geokaepital-2927eoge-euljiro-ssitisenteotaweo-insu/' },
              { label: '파이낸셜뉴스 2025-01-09', url: 'https://www.fnnews.com/news/202501090743410338' } ] },
     { id: 'worxp-ildong', asset_id: 'off-fnd-075', nai: true, name: '삼성동 위워크빌딩', sector: 'office', region: 'GBD',
-      where: '서울 강남구 테헤란로 507', size: '연면적 2만126㎡',
-      price: '—', val: null,
+      where: '서울 강남구 테헤란로 507', size: '연면적 2만126㎡(6,088평)',
+      price: '2,160억원(평당 약 3,550만원)', val: 2160,
       advisors: ['savills', 'shinyoung', 'nai'], stage: 'done', seller: '하나대체투자자산운용',
-      point: '세빌스·신영에셋·NAI 3자 컨소시엄. 2026년 복수 원매자 경쟁 끝에 거래 성사.',
-      asOf: '2026-06-21',
-      src: [ { label: '매일경제 2026-06-21', url: 'https://www.mk.co.kr/news/realestate/12079421' } ] },
+      point: '세빌스·신영에셋·NAI 3자 컨소시엄. 2025-03-19 입찰 5곳 → 4월 아시아프라퍼티 우협 → 2025-08-28 잔금·소유권 이전. 아시아프라퍼티 관계사 어반자산운용 사모펀드가 2,160억원(3.3㎡당 약 3,550만원)에 인수(에셋딜). 2020 하나대체투자 약 1,680억 인수 대비 +28%.',
+      asOf: '2025-08-28',
+      src: [ { label: '딜북뉴스 2025-08-29', url: 'https://www.dealbook.co.kr/asiapeurapeoti-eobanunyong-samseongdong-wiweokeubilding-insu-mamuri/' },
+             { label: '매일경제 2026-06-21(거래 성사 언급)', url: 'https://www.mk.co.kr/news/realestate/12079421' } ] },
+    { id: 'pacific-tower', asset_id: 'off-fnd-011', name: '퍼시픽타워', sector: 'office', region: 'CBD',
+      where: '서울 중구 서소문동 135 (세종대로9길 41)', size: '연면적 1만7,998평 · 지하7~지상23층',
+      price: '6,975억원(평당 약 3,875만원)', val: 6975,
+      advisors: ['savills'], stage: 'done', seller: '페블스톤자산운용',
+      point: '세빌스 매각자문(2024-11 선정). 11/27 매매계약 → 12/2 잔금·소유권 이전 — 신한은행이 제2사옥(별관)으로 6,975억원에 인수, 외부 차입 없는 전액 자기자금. 2025-07 에버딘 수익증권 5,740억 인수 후 1년5개월 만에 약 1,235억(+21.5%) 엑시트.',
+      asOf: '2026-12-02',
+      src: [ { label: '뉴스톱코리아 2026-11-30', url: 'https://www.newstopkorea.com/ko-kr/articles/49400' },
+             { label: '딜북뉴스 2026-12-04', url: 'https://www.dealbook.co.kr/sinhaneunhaeng-pul-ekweotiro-junggu-peosipigtaweo-maeib-wanryo-gijon-daejudo-egsiteu/' },
+             { label: '파이낸셜뉴스 2024-11-04(자문 선정)', url: 'https://www.fnnews.com/news/202411040927036627' } ] },
 
     /* ───────── 부동산 외(참고) ───────── */
     { id: 'cm-heavy', name: '씨엠중공업 (기업 M&A)', sector: 'corporate', region: '지방',

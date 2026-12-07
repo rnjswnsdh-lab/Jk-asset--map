@@ -925,18 +925,15 @@
     /* 섹터(데이터센터)를 골랐을 때만 DC·수전 레이어를 켭니다 (2026-12-08) */
     focusSector: function () {
       if (!allowed()) return;
-      L.types = TYPE_ORDER.slice();
-      L.subs = false;
-      store(LKEY, L);
       buildLayerPanel();
-      drawLayers(true);
+      setLayer('sites', true);   /* 패널 체크박스·오버레이를 함께 갱신 */
+      setLayer('subs', false);
     },
     clearLayers: function () {
       if (!allowed()) return;
-      L.types = []; L.subs = false;
-      store(LKEY, L);
       buildLayerPanel();
-      drawLayers(true);
+      setLayer('sites', false);
+      setLayer('subs', false);
     } };
   }
 

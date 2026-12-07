@@ -1,0 +1,606 @@
+{
+  "schema_version": "1.0",
+  "kind": "dealbridge.auction_housing_stats",
+  "generated_at": "2026-12-08T05:15:00+09:00",
+  "title": "경·공매 모드 — 권역별 주택·경공매 시장 지표",
+  "description": "딜브릿지 🔨 경·공매 모드에 올리는 권역별 6대 지표(집값·거래량·거래가격·전세가율·월세전환율·경매 낙찰가율)와 주택 관련 최신 기사 목록. 모든 값은 공식 발표치(한국부동산원 R-ONE·KOSIS, 국토교통부 주택통계, 지지옥션 경매동향보고서 보도)에 기준일과 출처를 붙였다. 추정·보간·임의 보정은 하지 않았고, 채우지 못한 칸은 null + unconfirmed에 사유를 남겼다.",
+  "units": {
+    "price_change": "% (지수 변동률)",
+    "trade_volume": "건 (신고일 기준)",
+    "price_level": "원 (부동산원 원표는 천원 단위)",
+    "jeonse_ratio": "% (매매가격 대비 전세가격 비율)",
+    "rent_conversion": "% (전월세전환율, 중위값)",
+    "auction_win_rate": "% (감정가 대비 낙찰가격 비율)",
+    "auction_bid_rate": "% (진행건수 대비 낙찰건수)"
+  },
+  "as_of": {
+    "price_monthly": "2026-10 (한국부동산원 전국주택가격동향조사, 2026-11-16 공표)",
+    "price_weekly": "2026-11-30 기준 (주간아파트가격동향, 2026-12-03 공표)",
+    "trade_volume": "2026-10 (국토교통부 주택통계 2026-11-30 발표 / 한국부동산원 부동산거래현황)",
+    "price_level": "2026-10 (전국주택가격동향조사 평균·중위주택가격)",
+    "jeonse_ratio": "2026-10 (KOSIS 유형별 매매가격 대비 전세가격 비율, 2026-11-19 자료갱신)",
+    "rent_conversion": "2026-09 (전월세전환율은 전월세거래정보 1개월 시차)",
+    "auction": "2026-11 (지지옥션 11월 경매동향보고서, 2026-12-07 발표) / 시도별 전체 표는 2026-10 (10월 보고서, 2026-11-05 발표)",
+    "news": "2026-11-16 ~ 2026-12-07"
+  },
+  "sources": [
+    {
+      "id": "reb_monthly",
+      "publisher": "한국부동산원",
+      "name": "2026년 10월 전국주택가격동향조사 보고서(공표 2026-11-16)",
+      "url": "https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?bbsId=1154&mi=9565&nttSn=118245",
+      "file": "downloads/!26.10월 전국주택가격동향조사 보고서.pdf",
+      "used_for": ["시도별·권역별 매매/전세/월세통합 지수 변동률(전월비·전년동월비)", "평균·중위 주택가격", "주택유형별 변동률", "전월세전환율(2026-09)"]
+    },
+    {
+      "id": "reb_weekly",
+      "publisher": "한국부동산원",
+      "name": "주간아파트가격동향(2026-11-30 기준, 공표 2026-12-03)",
+      "url": "https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?bbsId=1154&mi=9565&nttSn=118486",
+      "file": "downloads/!261203(보도자료)_주간아파트가격동향(20261130기준).pdf",
+      "used_for": ["시도별 주간 아파트 매매·전세 가격지수 변동률(직전주·누계)"]
+    },
+    {
+      "id": "reb_rone_trade",
+      "publisher": "한국부동산원 R-ONE 부동산거래현황",
+      "name": "(월) 행정구역별 주택매매거래현황 / (월) 행정구역별 아파트매매거래현황 (2026-10)",
+      "url": "https://www.reb.or.kr/r-one/portal/stat/easyStatPage/A_2024_00552.do",
+      "file": "downloads/(월) 행정구역별 주택매매거래현황.csv, downloads/(월) 행정구역별 아파트매매거래현황.csv",
+      "used_for": ["시도별 주택·아파트 매매거래 호수(신고일 기준)"]
+    },
+    {
+      "id": "molit_2610",
+      "publisher": "국토교통부",
+      "name": "'26년 10월 주택통계 (2026-11-30 석간 보도자료)",
+      "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156791325",
+      "file": "downloads/261130(석간)_‘26년_10월_주택통계(주택정책과).pdf",
+      "used_for": ["권역별·유형별 매매거래량 증감률(전월비·전년동월비·5년평균비)", "전월세 거래량"]
+    },
+    {
+      "id": "kosis_jeonse",
+      "publisher": "국가데이터처 KOSIS / 한국부동산원",
+      "name": "유형별 매매가격 대비 전세가격 비율 (DT_30404_N0006_R1, 2026-10)",
+      "url": "https://kosis.kr/statHtml/statHtml.do?orgId=408&tblId=DT_30404_N0006_R1",
+      "file": "downloads/유형별_매매가격_대비_전세가격_비율_20261208051056.csv",
+      "used_for": ["시도별 아파트·주택종합 전세가율"]
+    },
+    {
+      "id": "ggi_202611",
+      "publisher": "지지옥션",
+      "name": "2026년 11월 경매동향보고서 (2026-12-07 발표) — 연합뉴스·뉴시스·동아일보·파이낸셜뉴스 보도",
+      "url": "https://www.yna.co.kr/view/AKR20261207062200003",
+      "used_for": ["전국·서울·경기·인천·울산 아파트 낙찰가율·낙찰률·응찰자수(2026-11)"]
+    },
+    {
+      "id": "ggi_202610",
+      "publisher": "지지옥션",
+      "name": "2026년 10월 경매동향보고서 (2026-11-05 발표) — 연합뉴스·매일일보·브릿지경제·서울경제·이투데이 보도",
+      "url": "https://www.yna.co.kr/view/AKR20261105073200003",
+      "used_for": ["시도별 아파트 낙찰가율·낙찰률(2026-10)", "업무·상업시설 낙찰가율(2026-10)"]
+    },
+    {
+      "id": "press_yna_1116",
+      "publisher": "연합뉴스(파이낸셜뉴스 게재)",
+      "name": "서울 집값 상승폭 석달째 둔화…평균 전셋값 5억원 돌파(종합) (2026-11-16)",
+      "url": "https://www.fnnews.com/news/202611161454429586",
+      "used_for": ["경기 아파트 매매가격 변동률(+0.87%) 등 부동산원 발표 보도 수치"]
+    }
+  ],
+  "market_context": {
+    "dealbridge_auction_db_count": 9912,
+    "dealbridge_auction_db_basis": "2026-12-08 기준 딜브릿지 assets 경·공매 트랙",
+    "dealbridge_auction_db_tracks": ["상업·개발", "주거·소액"],
+    "note": "경·공매 모드는 이 9,912건을 `상업·개발 / 주거·소액` 두 뷰로 나눠 보여준다. 트랙별 건수는 시트 상태에 따라 달라지므로 이 파일에서는 총계만 고정한다."
+  },
+  "regions": [
+    {
+      "code": "kr",
+      "name": "전국",
+      "level": "country",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.28, "yoy": 3.16, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": 0.33, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": 0.03, "prev_week": 0.05, "ytd": 0.73, "cumulative_prev_year_same_week": 3.45, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 53721, "apartments": 41965, "mom_pct": 9.6, "yoy_pct": -22.9, "period": "2026-10", "source": "reb_rone_trade", "yoy_source": "molit_2610"},
+        "price_level": {
+          "period": "2026-10",
+          "source": "reb_monthly",
+          "total": {"mean_krw": 451017000, "median_krw": 276817000, "mean_eok": 4.51, "median_eok": 2.77},
+          "apartment": {"mean_krw": 525106000, "median_krw": 330000000, "mean_eok": 5.25, "median_eok": 3.3}
+        },
+        "jeonse_ratio": {"apartment": 69.2, "total": 65.4, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.8, "apartment": 5.4, "rental_type": 6.2, "detached": 8.1, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 85.2, "bid_rate": 33.9, "avg_bidders": 5.4, "count": 3851, "mom_bid_rate_p": -1.5, "mom_win_rate_p": -0.7, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": 83.4, "bid_rate": 32.4, "avg_bidders": 4.7, "count": 4736, "mom_bid_rate_p": -1.5, "mom_win_rate_p": -1.8, "mom_bidders": -0.7, "source": "ggi_202611"},
+          "commercial_2026_10": {"win_rate": 45.6, "bid_rate": 21.0, "count": 8504, "mom_bid_rate_p": 1.4, "mom_win_rate_p": -4.6, "source": "ggi_202610"}
+        }
+      }
+    },
+    {
+      "code": "metro",
+      "name": "수도권",
+      "level": "aggregate",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.57, "yoy": null, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": 0.66, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": 0.08, "prev_week": 0.10, "ytd": 2.80, "cumulative_prev_year_same_week": 6.84, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 27509, "apartments": 20141, "mom_pct": 8.7, "yoy_pct": -30.6, "period": "2026-10", "source": "reb_rone_trade", "yoy_source": "molit_2610"},
+        "price_level": {
+          "period": "2026-10",
+          "source": "reb_monthly",
+          "total": {"mean_krw": 681018000, "median_krw": 487587000, "mean_eok": 6.81, "median_eok": 4.88},
+          "apartment": {"mean_krw": 813389000, "median_krw": 583000000, "mean_eok": 8.13, "median_eok": 5.83}
+        },
+        "jeonse_ratio": {"apartment": 63.0, "total": 63.3, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.4, "apartment": 5.2, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "지지옥션은 낙찰가율을 시도 단위로만 발표하고 수도권 합산 낙찰가율은 공표하지 않는다(서울·경기·인천을 따로 낸다)."
+    },
+    {
+      "code": "seoul",
+      "name": "서울",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.65, "yoy": 9.98, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": 0.54, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.01, "prev_week": 0.01, "ytd": 7.86, "cumulative_prev_year_same_week": 8.91, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 7593, "apartments": 4231, "mom_pct": 3.8, "yoy_pct": -51.1, "apartment_yoy_pct": -61.7, "period": "2026-10", "source": "reb_rone_trade", "yoy_source": "molit_2610"},
+        "price_level": {
+          "period": "2026-10",
+          "source": "reb_monthly",
+          "total": {"mean_krw": 1035361000, "median_krw": 828501000, "mean_eok": 10.35, "median_eok": 8.29},
+          "apartment": {"mean_krw": 1368618000, "median_krw": 1105000000, "mean_eok": 13.69, "median_eok": 11.05}
+        },
+        "jeonse_ratio": {"apartment": 52.4, "total": 56.5, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 5.6, "apartment": 4.8, "rental_type": 4.6, "detached": 6.6, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 100.1, "bid_rate": 21.8, "avg_bidders": 5.5, "mom_win_rate_p": 5.4, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": 94.4, "bid_rate": 25.9, "avg_bidders": 4.0, "count": 259, "mom_win_rate_p": -5.7, "mom_bid_rate_p": 4.1, "mom_bidders": -1.5, "source": "ggi_202611"}
+        }
+      }
+    },
+    {
+      "code": "gyeonggi",
+      "name": "경기",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.66, "yoy": 5.41, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": 0.87, "period": "2026-10", "source": "press_yna_1116"},
+          "weekly_apartment": {"wow": 0.15, "prev_week": 0.17, "ytd": 0.97, "cumulative_prev_year_same_week": 7.24, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 16589, "apartments": 13452, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 66.8, "total": 65.8, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 7.3, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 87.3, "bid_rate": 44.5, "avg_bidders": 6.0, "mom_win_rate_p": -1.5, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": 86.8, "bid_rate": 43.5, "avg_bidders": null, "mom_win_rate_p": -0.5, "source": "ggi_202611"}
+        }
+      }
+    },
+    {
+      "code": "incheon",
+      "name": "인천",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.00, "yoy": 0.20, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.02, "prev_week": 0.02, "ytd": -0.79, "cumulative_prev_year_same_week": 0.74, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 3327, "apartments": 2458, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 70.6, "total": 70.3, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 7.1, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 79.7, "bid_rate": 29.7, "avg_bidders": 4.5, "mom_win_rate_p": -1.4, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": 78.5, "bid_rate": 45.4, "avg_bidders": null, "mom_win_rate_p": -1.2, "source": "ggi_202611"}
+        }
+      }
+    },
+    {
+      "code": "non_metro",
+      "name": "지방(비수도권)",
+      "level": "aggregate",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.01, "yoy": null, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": 0.02, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.01, "prev_week": 0.00, "ytd": -1.23, "cumulative_prev_year_same_week": 0.28, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 26212, "apartments": null, "mom_pct": 10.6, "yoy_pct": -12.8, "period": "2026-10", "source": "reb_rone_trade", "yoy_source": "molit_2610"},
+        "price_level": {
+          "period": "2026-10",
+          "source": "reb_monthly",
+          "total": {"mean_krw": 241058000, "median_krw": 179614000, "mean_eok": 2.41, "median_eok": 1.8},
+          "apartment": {"mean_krw": 263610000, "median_krw": 205000000, "mean_eok": 2.64, "median_eok": 2.05}
+        },
+        "jeonse_ratio": {"apartment": 75.1, "total": 67.5, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 7.5, "apartment": 5.8, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "지방 아파트 거래량(건수)은 국토부·부동산원이 별도 공표하지 않는다(주택 전체만 26,212건). 지방 합산 낙찰가율도 지지옥션이 공표하지 않는다."
+    },
+    {
+      "code": "busan",
+      "name": "부산",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": -0.03, "yoy": 0.33, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.02, "prev_week": -0.02, "ytd": -1.23, "cumulative_prev_year_same_week": 0.00, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 3332, "apartments": 2777, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 69.9, "total": 66.9, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.3, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 79.6, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": -3.3, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "부산의 2026년 11월 낙찰가율은 지지옥션 보도자료에 개별 수치가 공개되지 않았다(진행건수 증가율 +51.4%만 보도)."
+    },
+    {
+      "code": "daegu",
+      "name": "대구",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.01, "yoy": -0.89, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.01, "prev_week": 0.00, "ytd": -3.74, "cumulative_prev_year_same_week": -0.88, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 2082, "apartments": 1934, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 71.0, "total": 66.2, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.6, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 80.2, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": -2.7, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "대구의 2026년 11월 낙찰가율은 개별 수치가 보도되지 않았다(진행건수 +37.5%만 보도)."
+    },
+    {
+      "code": "daejeon",
+      "name": "대전",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.09, "yoy": 0.17, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": 0.02, "prev_week": 0.02, "ytd": -2.14, "cumulative_prev_year_same_week": 0.26, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 1535, "apartments": 1390, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 71.9, "total": 68.0, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 7.6, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 79.0, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": -2.7, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "대전의 2026년 11월 낙찰가율은 개별 수치가 보도되지 않았다."
+    },
+    {
+      "code": "ulsan",
+      "name": "울산",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.09, "yoy": 4.02, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.01, "prev_week": 0.00, "ytd": 1.40, "cumulative_prev_year_same_week": 3.79, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 1151, "apartments": 1049, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 75.0, "total": 71.8, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 8.7, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 87.7, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": -0.8, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": 81.9, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": -5.8, "source": "ggi_202611"}
+        }
+      }
+    },
+    {
+      "code": "gwangju_jeonnam",
+      "name": "광주·전남",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.06, "yoy": null, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": -0.04, "prev_week": -0.01, "ytd": null, "cumulative_prev_year_same_week": 0.49, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 3132, "apartments": 2587, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 78.3, "total": 68.7, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.8, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 76.6, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": 3.7, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "note": "2026-07-01 전남광주통합특별시 행정구역 개편으로 부동산원 통계는 '전남광주'로 합산 집계한다. 2025년 누계 변동률은 미산출(주간보고서 주석)이라 yoy·ytd 칸을 비웠다.",
+      "unconfirmed_reason": "전남광주 2026년 11월 낙찰가율은 개별 수치가 보도되지 않았다(진행건수 +41.9%만 보도)."
+    },
+    {
+      "code": "sejong",
+      "name": "세종",
+      "level": "sido",
+      "metrics": {
+        "price": {
+          "monthly_total": {"mom": 0.04, "yoy": -0.41, "period": "2026-10", "source": "reb_monthly"},
+          "monthly_apartment": {"mom": null, "period": "2026-10", "source": "reb_monthly"},
+          "weekly_apartment": {"wow": 0.00, "prev_week": 0.09, "ytd": 1.76, "cumulative_prev_year_same_week": -0.49, "period": "2026-11-30", "source": "reb_weekly"}
+        },
+        "trade_volume": {"houses": 669, "apartments": 652, "period": "2026-10", "source": "reb_rone_trade"},
+        "price_level": {"period": null, "source": "reb_monthly", "total": null, "apartment": null},
+        "jeonse_ratio": {"apartment": 52.9, "total": 52.2, "period": "2026-10", "source": "kosis_jeonse"},
+        "rent_conversion": {"total": 6.5, "apartment": null, "period": "2026-09", "source": "reb_monthly"},
+        "auction": {
+          "apartment_2026_10": {"win_rate": 83.6, "bid_rate": null, "avg_bidders": null, "mom_win_rate_p": 2.1, "source": "ggi_202610"},
+          "apartment_2026_11": {"win_rate": null, "bid_rate": null, "avg_bidders": null, "source": "ggi_202611"}
+        }
+      },
+      "unconfirmed_reason": "세종 2026년 11월 낙찰가율은 개별 수치가 보도되지 않았다."
+    }
+  ],
+  "reference_tables": {
+    "auction_win_rate_2026_10_by_sido": {
+      "metric": "아파트 낙찰가율(감정가 대비 낙찰가)",
+      "period": "2026-10",
+      "source": "ggi_202610",
+      "values": {
+        "전국": 85.2,
+        "서울": 100.1,
+        "경기": 87.3,
+        "인천": 79.7,
+        "부산": 79.6,
+        "대구": 80.2,
+        "대전": 79.0,
+        "울산": 87.7,
+        "세종": 83.6,
+        "전남광주": 76.6,
+        "강원": 83.4,
+        "충북": 83.9,
+        "충남": 80.3,
+        "전북": 78.7,
+        "경북": 76.3,
+        "경남": 78.6,
+        "제주": 75.2
+      }
+    },
+    "auction_progress_increase_2026_11": {
+      "metric": "아파트 경매 진행건수 전월 대비 증가율",
+      "period": "2026-11",
+      "source": "ggi_202611",
+      "values": {"강원": 86.6, "부산": 51.4, "전남광주": 41.9, "충남": 39.5, "대구": 37.5},
+      "note": "지지옥션이 11월 보고서에서 상위 증가 지역만 보도했다."
+    },
+    "price_change_monthly_2026_10_all_sido": {
+      "metric": "주택종합 매매가격지수 변동률",
+      "period": "2026-10",
+      "source": "reb_monthly",
+      "values": {
+        "전국": {"mom": 0.28, "yoy": 3.16},
+        "서울": {"mom": 0.65, "yoy": 9.98},
+        "부산": {"mom": -0.03, "yoy": 0.33},
+        "대구": {"mom": 0.01, "yoy": -0.89},
+        "인천": {"mom": 0.00, "yoy": 0.20},
+        "광주·전남": {"mom": 0.06, "yoy": null},
+        "대전": {"mom": 0.09, "yoy": 0.17},
+        "울산": {"mom": 0.09, "yoy": 4.02},
+        "세종": {"mom": 0.04, "yoy": -0.41},
+        "경기": {"mom": 0.66, "yoy": 5.41},
+        "강원": {"mom": -0.05, "yoy": 0.18},
+        "충북": {"mom": 0.14, "yoy": 1.06},
+        "충남": {"mom": -0.11, "yoy": -0.82},
+        "전북": {"mom": 0.12, "yoy": 2.47},
+        "경북": {"mom": -0.05, "yoy": -0.24},
+        "경남": {"mom": 0.02, "yoy": 0.70},
+        "제주": {"mom": -0.21, "yoy": -1.90}
+      }
+    },
+    "jeonse_ratio_2026_10_all_sido_apartment": {
+      "metric": "아파트 매매가격 대비 전세가격 비율",
+      "period": "2026-10",
+      "source": "kosis_jeonse",
+      "values": {
+        "전국": 69.2, "수도권": 63.0, "지방": 75.1, "5대광역시": 71.1, "8개도": 72.2, "7개도": 78.1,
+        "서울": 52.4, "부산": 69.9, "대구": 71.0, "인천": 70.6, "광주·전남": 78.3, "대전": 71.9, "울산": 75.0, "세종": 52.9,
+        "경기": 66.8, "강원": 76.8, "충북": 78.7, "충남": 78.4, "전북": 78.1, "경북": 79.0, "경남": 78.7, "제주": 66.1
+      }
+    },
+    "rent_conversion_2026_09_by_sido": {
+      "metric": "전월세전환율(주택종합·중위값)",
+      "period": "2026-09",
+      "source": "reb_monthly",
+      "values": {
+        "전국": 6.8, "수도권": 6.4, "지방": 7.5, "서울": 5.6, "광주·전남": 6.8, "부산": 6.3, "대구": 6.6, "인천": 7.1,
+        "대전": 7.6, "울산": 8.7, "세종": 6.5, "경기": 7.3, "강원": 7.8, "충북": 8.7, "충남": 8.7, "전북": 8.0,
+        "경북": 8.2, "경남": 7.5, "제주": 6.2
+      },
+      "by_type": {
+        "전국": {"total": 6.8, "apartment": 5.4, "rental_multi": 6.2, "detached": 8.1},
+        "수도권": {"total": 6.4, "apartment": 5.2, "rental_multi": 6.0, "detached": 7.6},
+        "지방": {"total": 7.5, "apartment": 5.8, "rental_multi": 7.6, "detached": 9.0},
+        "서울": {"total": 5.6, "apartment": 4.8, "rental_multi": 4.6, "detached": 6.6}
+      }
+    },
+    "weekly_apartment_2026_11_30_all_sido": {
+      "metric": "주간 아파트 매매·전세 가격지수 변동률",
+      "period": "2026-11-30",
+      "source": "reb_weekly",
+      "values": {
+        "전국": {"sale": 0.03, "jeonse": 0.07},
+        "수도권": {"sale": 0.08, "jeonse": 0.12},
+        "지방": {"sale": -0.01, "jeonse": 0.03},
+        "4대광역시": {"sale": -0.01, "jeonse": 0.04},
+        "서울": {"sale": -0.01, "jeonse": 0.09},
+        "부산": {"sale": -0.02, "jeonse": 0.04},
+        "대구": {"sale": -0.01, "jeonse": 0.06},
+        "인천": {"sale": -0.02, "jeonse": 0.06},
+        "광주·전남": {"sale": -0.04, "jeonse": -0.01},
+        "대전": {"sale": 0.02, "jeonse": 0.03},
+        "울산": {"sale": -0.01, "jeonse": 0.02},
+        "세종": {"sale": 0.00, "jeonse": 0.16},
+        "경기": {"sale": 0.15, "jeonse": 0.14},
+        "강원": {"sale": -0.04, "jeonse": 0.02},
+        "충북": {"sale": 0.02, "jeonse": 0.07},
+        "충남": {"sale": -0.02, "jeonse": 0.06},
+        "전북": {"sale": 0.01, "jeonse": 0.02},
+        "경북": {"sale": -0.04, "jeonse": -0.01},
+        "경남": {"sale": 0.01, "jeonse": 0.03},
+        "제주": {"sale": -0.06, "jeonse": -0.04}
+      }
+    }
+  },
+  "series_notes": [
+    "price.monthly_total = 주택종합(아파트+연립+단독) 매매가격지수 변동률, price.monthly_apartment = 아파트 기준. 두 값을 한 문장에서 섞어 쓰지 말 것.",
+    "price.weekly_apartment = 아파트만 발표되는 주간 지표. 기준일이 2026-11-30으로 월간(10월)보다 최신이다.",
+    "trade_volume = 신고일 기준 호수. 계약일 기준 실거래가 공개시스템 건수와는 다르다.",
+    "jeonse_ratio.apartment = 아파트 매매가격 대비 전세가격 비율(중위 기준), jeonse_ratio.total = 주택종합. 두 값은 서로 다른 모집단이다.",
+    "rent_conversion = 전월세거래정보 기반 중위값이며 1개월 시차가 있다(2026-09 기준).",
+    "auction.apartment_2026_10 = 시도 전체 표가 있는 달. auction.apartment_2026_11 = 최신 발표지만 지지옥션이 일부 지역만 공개했다."
+  ],
+  "supporting_indicators": [
+    {
+      "name": "서울 아파트 매매가격 95주 만에 하락 전환",
+      "value": "-0.01%",
+      "period": "2026-11-30 주간",
+      "source": "reb_weekly",
+      "note": "직전주 +0.01%에서 하락 전환. 강남 -0.35%, 서초 -0.28%, 송파 -0.57%, 마포 -0.01%. 노원 +0.21%, 성북 +0.20%, 중랑 +0.20%, 금천 +0.19%."
+    },
+    {
+      "name": "전국 일반상가 공실률",
+      "value": "13.7%",
+      "period": "2026년 3분기",
+      "source": "한국부동산원 상업용부동산 임대동향조사(동아일보 2026-11-28 보도)",
+      "note": "2015년 통계 작성 이후 최고. 1층 공실률 6.9%(3분기 연속 상승)."
+    },
+    {
+      "name": "전국 미분양",
+      "value": "67,412호",
+      "period": "2026-10",
+      "source": "국토교통부 '26년 10월 주택통계(조선비즈 2026-11-30 보도)",
+      "note": "지방 미분양이 5만 호를 넘은 것으로 보도됨."
+    }
+  ],
+  "news": [
+    {
+      "id": "news_01",
+      "title": "11월 전국 아파트 경매건수 올해 최다…서울은 경쟁 둔화",
+      "publisher": "연합뉴스",
+      "reporter": "임기창",
+      "published": "2026-12-07",
+      "url": "https://www.yna.co.kr/view/AKR20261207062200003",
+      "topic": "경매",
+      "summary": "지지옥션 11월 경매동향. 11월 전국 아파트 경매 진행 4,736건으로 전월 대비 약 23% 늘며 올해 처음 4,000건을 넘고 최다를 기록했다. 낙찰률 32.4%(-1.5%p), 낙찰가율 83.4%(-1.8%p), 평균 응찰자 4.7명(-0.7명)으로 경쟁 지표는 모두 내렸다. 서울은 낙찰률 25.9%(+4.1%p)로 올랐지만 낙찰가율 94.4%(-5.7%p)로 2025년 2월(91.8%) 이후 최저, 평균 응찰자 4.0명으로 2022년 11월 이후 최소다.",
+      "key_numbers": ["전국 4,736건(+23%)", "낙찰률 32.4%", "낙찰가율 83.4%", "서울 94.4%", "서울 평균응찰 4.0명"]
+    },
+    {
+      "id": "news_02",
+      "title": "‘세금·금리’에 서울 아파트값 하락⋯ 노원·성북은 여전히 상승",
+      "publisher": "국민일보",
+      "reporter": "김상기",
+      "published": "2026-12-04",
+      "url": "https://www.kmib.co.kr/article/20261204500022",
+      "topic": "집값(주간)",
+      "summary": "한국부동산원 주간 아파트가격동향(11.30 기준). 서울 아파트값이 95주 만에 하락 전환했고 2025년 1월 둘째 주 이후 처음이다. 강남 -0.35%, 서초 -0.28%, 송파 -0.57% 등 강남3구 약세, 마포도 -0.01%로 내림세 전환. 반면 노원 +0.21%, 성북 +0.20%, 중랑 +0.20%, 금천 +0.19%로 외곽 중저가는 상승을 이어갔다. 보유세 개편 우려와 금리 상승에 따른 이자 부담이 매수세를 줄인 요인으로 지목됐다.",
+      "key_numbers": ["서울 아파트 -0.01%(11.30 주간)", "95주 만의 하락 전환", "송파 -0.57%", "노원 +0.21%"]
+    },
+    {
+      "id": "news_03",
+      "title": "준공 27% 줄고 서울 거래 62% 급감… 주택시장 ‘한파’",
+      "publisher": "머니투데이",
+      "reporter": "정혜윤",
+      "published": "2026-11-30",
+      "url": "https://www.mt.co.kr/estate/2026/11/30/2026112917350077140",
+      "topic": "거래량",
+      "summary": "국토교통부 '2026년 10월 주택통계'. 10월 전국 주택 매매거래는 5만 3,721건으로 전월보다 9.6% 늘었지만 전년 동월보다 22.9% 줄었다. 수도권 2만 7,509건(-30.6%), 서울 7,593건(-51.1%), 서울 아파트는 4,231건으로 전년 동월(1만 1,041건) 대비 61.7% 감소했다. 1~10월 전국 준공은 18만 4,187가구로 전년 동기 대비 26.9% 줄었다.",
+      "key_numbers": ["전국 53,721건(-22.9%)", "서울 7,593건(-51.1%)", "서울 아파트 4,231건(-61.7%)", "준공 -26.9%"]
+    },
+    {
+      "id": "news_04",
+      "title": "서울 집값 상승폭 석달째 둔화…평균 전셋값 5억원 돌파(종합)",
+      "publisher": "연합뉴스(파이낸셜뉴스 게재)",
+      "reporter": "오진송",
+      "published": "2026-11-16",
+      "url": "https://www.fnnews.com/news/202611161454429586",
+      "topic": "집값(월간)",
+      "summary": "한국부동산원 '2026년 10월 전국주택가격동향조사'. 전국 주택 매매가격은 전월 대비 0.28% 올라 7월(0.35%) 이후 3개월 연속 상승폭이 줄었다. 서울 0.65%(7월 1.09%→10월 0.65%), 경기 0.66%로 경기가 서울을 앞질렀고 인천은 보합, 지방은 0.01% 상승에 그쳤다. 서울 아파트 0.54%·경기 아파트 0.87%로 격차가 0.33%p로 벌어졌고, 강남 -1.24%·서초 -0.75%는 하락, 서대문 +1.35%·노원 +1.34%는 상승했다.",
+      "key_numbers": ["전국 +0.28%", "서울 +0.65%", "경기 +0.66%", "서울 아파트 +0.54%", "경기 아파트 +0.87%"]
+    },
+    {
+      "id": "news_05",
+      "title": "반값에도 주인 못 찾는 상가⋯경매 낙찰가율 10년 만에 최저",
+      "publisher": "이투데이",
+      "reporter": "조유정",
+      "published": "2026-11-18",
+      "url": "https://www.etoday.co.kr/news/view/2649820",
+      "topic": "경매(상업)",
+      "summary": "지지옥션 10월 경매동향. 10월 전국 업무·상업시설 경매 진행은 8,504건으로 전월보다 1.0% 늘었고, 낙찰률 21.0%(+1.4%p), 낙찰가율 45.6%(-4.6%p)로 2016년 8월(44.9%) 이후 10년 2개월 만에 최저를 기록했다. 같은 달 서울 아파트 낙찰가율 100.1%와 54.5%p 격차. 성남 중원구 니즈몰 1층 상가는 감정가 4,700만원에서 7회 유찰돼 최저입찰가가 387만원(감정가의 8.2%)까지 내려갔다.",
+      "key_numbers": ["업무·상업 8,504건", "낙찰률 21.0%", "낙찰가율 45.6%", "서울 아파트와 54.5%p 격차"]
+    }
+  ],
+  "unconfirmed": [
+    {
+      "item": "시도별 거래가격(평균·중위 매매가)",
+      "reason": "한국부동산원 전국주택가격동향조사는 평균·중위 주택가격을 전국·수도권·지방·서울 4개 권역만 공표한다. 시도별 가격 수준은 R-ONE 통계표에서 별도 조회해야 하며 이번 수집 범위에 넣지 않았다.",
+      "impact": "regions의 price_level은 4개 권역만 값이 있고 나머지는 null."
+    },
+    {
+      "item": "시도별 아파트 매매가격 월간 변동률",
+      "reason": "월간 보고서의 주택유형별 변동률은 전국·수도권·지방·서울만 표시한다. 경기 아파트(+0.87%)는 부동산원 발표를 인용한 연합뉴스 보도로만 확인돼 출처를 press_yna_1116으로 따로 표시했다. 나머지 시도는 미공표.",
+      "impact": "monthly_apartment가 null인 시도가 많다(주간 아파트 변동률로 대체 가능)."
+    },
+    {
+      "item": "2026년 11월 시도별 아파트 낙찰가율 전체 표",
+      "reason": "지지옥션 11월 경매동향보고서는 전국·서울·경기·인천·울산 수치와 진행건수 증가율 상위 지역만 언론에 공개했다. 16개 시도 전체 표는 보고서 원문(유료 자료)에 있어 확인하지 못했다.",
+      "impact": "auction.apartment_2026_11은 5개 지역만 값이 있고, 나머지는 10월 값(apartment_2026_10)을 최신 확정치로 쓴다."
+    },
+    {
+      "item": "수도권·지방 합산 낙찰가율",
+      "reason": "지지옥션은 낙찰가율을 시도 단위로만 발표한다(수도권 합산 미공표).",
+      "impact": "수도권·지방 행의 auction 값이 null."
+    },
+    {
+      "item": "주택종합(전체) 기준 시도별 주간 가격지수",
+      "reason": "주간 통계는 아파트만 발표한다(전국주택가격동향조사 주간판).",
+      "impact": "weekly_apartment 필드명으로 아파트 기준임을 명시했다."
+    },
+    {
+      "item": "시도별 거래량 증감률(전월·전년동월)",
+      "reason": "국토교통부 주택통계는 증감률을 전국·수도권·서울·지방 4개 권역만 공표한다. 시도별 증감률은 공표되지 않아 건수만 넣었다.",
+      "impact": "경기·인천·부산 등 시도 행의 mom_pct·yoy_pct가 null."
+    },
+    {
+      "item": "주거용(연립·다세대·단독) 낙찰가율",
+      "reason": "지지옥션 경매동향보고서에서 언론에 공개되는 주거 지표는 아파트 기준이다. 연립·다세대 낙찰가율은 원문 보고서(유료) 확인이 필요해 넣지 않았다.",
+      "impact": "auction 블록의 주거 지표는 아파트만 있다. 상업은 업무·상업시설(commercial_2026_10)로 구분했다."
+    },
+    {
+      "item": "전남광주 2025년 누계 변동률",
+      "reason": "2026-07-01 행정구역 개편으로 2025년 누계가 미산출(부동산원 주간보고서 주석).",
+      "impact": "gwangju_jeonnam의 yoy·ytd가 null."
+    }
+  ]
+}

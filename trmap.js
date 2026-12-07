@@ -191,7 +191,9 @@
   }
 
   function load(force) {
-    if (S.loading) return S.loading;
+    /* 항상 Promise 를 돌려줍니다 — 호출부가 load(...).then(...) 을 씁니다 (2026-12-08 수정:
+       진행 중 재호출 시 true 를 돌려줘 'load(...).then is not a function' 오류가 났습니다) */
+    if (S.loading) return Promise.resolve(S.items);
     if (S.loaded && !force) return Promise.resolve(S.items);
     S.loading = true;
     var done = function (rows) {
@@ -203,7 +205,7 @@
     };
     /* 🔒 2026-12-02 — 일반 접속자(외부 방문자)에게는 다른 사람의 TR·매입 수요를 지도에도 올리지 않습니다.
        본인이 제출한 내역만 핀으로 표시하고, 서버 전체 목록은 사용 제한 권한부터 조회합니다. */
-    if (!isAdmin() && (role() === 'external' || role() === 'guest' || role() === 'person')) return done(localRows());
+    if (!isAdmin() && (role() === 'external' || role() === 'guest' || role() === 'person')) return Promise.resolve(done(localRows()));
     if (!isAdmin()) return apiGet('requests').then(function (j) {
       if (j && j.ok && j.items) return done(j.items);
       return done(localRows());

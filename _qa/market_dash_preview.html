@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — 시장분석·사례 대시보드 (임시 검증 페이지)</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../shell.css">
+<style>
+  body { margin: 0; padding: 0; background: #f1f5f9; font-family: -apple-system, "Malgun Gothic", system-ui, sans-serif; }
+  #shellView { max-width: 1320px; margin: 0 auto; padding: 18px 18px 60px; }
+</style>
+</head>
+<body class="view-shell">
+<div id="shellView"></div>
+<script src="../config.js"></script>
+<script src="../market_dash_2026q3.js"></script>
+<script src="../market_report_2026q3.js"></script>
+<script src="../shell.js"></script>
+<script>
+  (function () {
+    var host = document.getElementById('shellView');
+    try {
+      if (window.NAI_SHELL && NAI_SHELL.render) { NAI_SHELL.render('analysis-market'); }
+      else { host.innerHTML = 'NAI_SHELL 없음'; }
+    } catch (e) {
+      host.innerHTML = '<pre style="color:#b91c1c">' + (e && e.stack || e) + '</pre>';
+    }
+    if (!host.innerHTML.trim()) host.innerHTML = '<pre style="color:#b91c1c">빈 화면 — render 경로 확인 필요</pre>';
+  })();
+</script>
+</body>
+</html>

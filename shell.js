@@ -1026,32 +1026,235 @@
     return pageHead('🏷️ 자문사 딜룸 · NAI 진행 딜', '관리자 탭 NAI 매각·임대와 연동 (외부 홍보 없음)', '') + body;
   }
 
-  /* 8-10. 물건분석 — 시장분석·사례 */
+  /* ─────────── 8-10. 물건분석 — 시장분석·사례 (섹터 대시보드) ─────────── */
+  var MK_COLORS = ['#0f4c81', '#0e9f6e', '#c2410c', '#7c3aed', '#0891b2', '#be123c'];
+  var MK_SECTOR_ORDER = ['office', 'logistics', 'hotel', 'retail', 'dc', 'golf'];
+
+  function mkD() { return window.OAAB_MKT_DASH || { sectors: {} }; }
+  function mkEsc(v) { return esc(v == null ? '' : String(v)); }
+  function mkNum(v, d) {
+    if (v === null || v === undefined || v === '') return '';
+    var n = Number(v);
+    if (!isFinite(n)) return String(v);
+    var f = Math.pow(10, d == null ? 1 : d);
+    var r = Math.round(n * f) / f;
+    return String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function mkLock(txt) {
+    return '<span class="mk-lock" title="' + mkEsc(txt || '권한이 있는 계정에만 표시됩니다') + '">🔒 비공개</span>';
+  }
+  function mkEmpty(txt) { return '<span class="mk-na">' + mkEsc(txt || '미공개') + '</span>'; }
+
+  function mkLatest(list) {
+    for (var i = list.length - 1; i >= 0; i--) { if (list[i] !== null && list[i] !== undefined) return list[i]; }
+    return null;
+  }
+
+  function mkChart(se, sec) {
+    var labels = se.labels || [], vals = se.values || [];
+    var all = [];
+    vals.forEach(function (arr) { (arr || []).forEach(function (v) { if (typeof v === 'number' && isFinite(v)) all.push(v); }); });
+    if (!all.length) return '<div class="mk-chart-empty">시계열 값이 없습니다.</div>';
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    if (min === max) { min = min - 1; max = max + 1; }
+    var span = max - min;
+    var n = labels.length;
+    function X(i) { return n <= 1 ? 0 : 100 * i / (n - 1); }
+    function Y(v) { return 100 * (1 - (v - min) / span); }
+    var g = '';
+    for (var k = 0; k <= 4; k++) {
+      var yv = 100 * k / 4;
+      g += '<line x1="0" x2="100" y1="' + yv.toFixed(2) + '" y2="' + yv.toFixed(2) + '" vector-effect="non-scaling-stroke" class="mk-grid"/>';
+    }
+    var lines = '';
+    vals.forEach(function (arr, si) {
+      var color = MK_COLORS[si % MK_COLORS.length];
+      var seg = [], segs = [];
+      (arr || []).forEach(function (v, i) {
+        if (typeof v === 'number' && isFinite(v)) seg.push(X(i).toFixed(2) + ',' + Y(v).toFixed(2));
+        else { if (seg.length) segs.push(seg); seg = []; }
+      });
+      if (seg.length) segs.push(seg);
+      segs.forEach(function (sg) {
+        if (sg.length === 1) {
+          var p = sg[0].split(',');
+          lines += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.4" fill="' + color + '" vector-effect="non-scaling-stroke"/>';
+        } else {
+          lines += '<polyline points="' + sg.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+        }
+      });
+    });
+    var names = se.keys || sec.regions || [];
+    var legend = vals.map(function (arr, si) {
+      var nm = names[si] || ('계열 ' + (si + 1));
+      var lastIdx = -1;
+      (arr || []).forEach(function (v, i) { if (typeof v === 'number' && isFinite(v)) lastIdx = i; });
+      var lv = lastIdx >= 0 ? mkNum(arr[lastIdx], 1) : '-';
+      return '<span class="mk-lg"><i style="background:' + MK_COLORS[si % MK_COLORS.length] + '"></i>' + mkEsc(nm) +
+        ' <b>' + lv + '</b></span>';
+    }).join('');
+    var tick = Math.max(1, Math.ceil(n / 5));
+    var xs = '';
+    for (var i = 0; i < n; i += tick) xs += '<span>' + mkEsc(labels[i]) + '</span>';
+    if ((n - 1) % tick !== 0) xs += '<span>' + mkEsc(labels[n - 1]) + '</span>';
+    return '<div class="mk-chart-head"><b>' + mkEsc(se.label) + '</b><span class="mk-unit">' + mkEsc(se.unit) + '</span>' +
+      '<span class="mk-badge">' + mkEsc(se.grade) + '</span></div>' +
+      '<div class="mk-legend">' + legend + '</div>' +
+      '<div class="mk-chart-wrap"><div class="mk-ylab"><span>' + mkNum(max, 1) + '</span><span>' + mkNum(min, 1) + '</span></div>' +
+      '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="mk-chart">' + g + lines + '</svg></div>' +
+      '<div class="mk-xaxis">' + xs + '</div>' +
+      '<div class="mk-range">범위 ' + mkNum(min, 1) + ' ~ ' + mkNum(max, 1) + mkEsc(se.unitShort ? ' ' + se.unitShort : '') +
+      ' · 기준일 ' + mkEsc(se.asOf) + '</div>' +
+      '<div class="mk-src">출처: ' + mkEsc(se.src) + (se.note ? ' · ' + mkEsc(se.note) : '') + '</div>';
+  }
+
+  function mkSeriesGrid(sec) {
+    var s = sec.series || [];
+    if (!s.length) {
+      return '<div class="mk-note-box">' + mkEsc(sec.note || '이 섹터의 시장 시계열 자료는 아직 확보하지 못했습니다.') + '</div>';
+    }
+    return '<div class="mk-charts">' + s.map(function (se) { return '<div class="mk-chart-card">' + mkChart(se, sec) + '</div>'; }).join('') + '</div>' +
+      (sec.note ? '<div class="mk-note-box">' + mkEsc(sec.note) + '</div>' : '');
+  }
+
+  function mkSortComps(list) {
+    return (list || []).slice().sort(function (a, b) {
+      var da = String(a.date || ''), db = String(b.date || '');
+      return db.localeCompare(da);
+    });
+  }
+
+  function mkCompsTable(sec) {
+    var rows = mkSortComps(sec.comps);
+    if (!rows.length) return '<div class="mk-note-box">등록된 사례가 없습니다.</div>';
+    var head = ['자산명', '소재지', '준공', '연면적(㎡)', '연면적(평)', '매매가(억)', '평당(만원)', '계약시점', '상태',
+      '매도인', '매수인', 'NOC(원/평·월)', 'Cap(%)', '출처·등급'];
+    var h = '<div class="mk-table"><div class="mk-hrow mk-g14">' + head.map(function (x) { return '<span>' + mkEsc(x) + '</span>'; }).join('') + '</div>';
+    rows.forEach(function (c) {
+      var detail = '<div class="mk-detail">' +
+        '<div class="mk-dl"><b>자산</b><span>' + mkEsc(c.name) + '</span></div>' +
+        '<div class="mk-dl"><b>소재지</b><span>' + mkEsc(c.addr || c.sub || '-') + '</span></div>' +
+        '<div class="mk-dl"><b>준공</b><span>' + mkEsc(c.built || '미확인') + '</span></div>' +
+        '<div class="mk-dl"><b>연면적</b><span>' + (c.py ? mkNum(c.py, 1) + '평' : '미공개') + '</span></div>' +
+        '<div class="mk-dl"><b>매매가</b><span>' + (c.price ? mkNum(c.price, 1) + '억원' : '미공개') + '</span></div>' +
+        '<div class="mk-dl"><b>평당가</b><span>' + (c.ppp ? mkNum(c.ppp, 0) + '만원/평' : '계산 불가(면적·가격 중 미공개)') + '</span></div>' +
+        '<div class="mk-dl"><b>계약·잔금</b><span>' + mkEsc(c.date || '미확인') + '</span></div>' +
+        '<div class="mk-dl"><b>매도인·매수인</b><span>' + mkLock('매도인·매수인은 권한자(CM·관리자)에게만 표시됩니다') + '</span></div>' +
+        '<div class="mk-dl"><b>임대료·NOC·렌트프리</b><span>' + mkLock('임대 조건은 권한자에게만 표시됩니다') + '</span></div>' +
+        '<div class="mk-dl"><b>Cap rate</b><span>' + mkLock('Cap rate는 권한자에게만 표시됩니다') + '</span></div>' +
+        (c.extra ? '<div class="mk-dl wide"><b>비고</b><span>' + mkEsc(c.extra) + '</span></div>' : '') +
+        '<div class="mk-dl wide"><b>출처</b><span>' + mkEsc(c.src) + (c.url ? ' · <a href="' + mkEsc(c.url) + '" target="_blank" rel="noopener">기사</a>' : '') + '</span></div>' +
+        '</div>';
+      h += '<details class="mk-row"><summary class="mk-rrow mk-g14">' +
+        '<span class="mk-name">' + mkEsc(c.name) + '</span>' +
+        '<span>' + mkEsc(c.sub || c.addr || '-') + '</span>' +
+        '<span>' + mkEsc(c.built || '미확인') + '</span>' +
+        '<span>' + (c.sqm ? mkNum(c.sqm, 0) : mkEmpty('미공개')) + '</span>' +
+        '<span>' + (c.py ? mkNum(c.py, 1) : mkEmpty('미공개')) + '</span>' +
+        '<span>' + (c.price ? mkNum(c.price, 1) : mkEmpty('미공개')) + '</span>' +
+        '<span>' + (c.ppp ? mkNum(c.ppp, 0) : mkEmpty('계산 불가')) + '</span>' +
+        '<span>' + mkEsc(c.date || '미확인') + '</span>' +
+        '<span class="mk-st">' + mkEsc(c.status) + '</span>' +
+        '<span>' + mkLock() + '</span>' +
+        '<span>' + mkLock() + '</span>' +
+        '<span>' + mkEmpty('미공개') + '</span>' +
+        '<span>' + mkLock() + '</span>' +
+        '<span class="mk-gd">' + mkEsc(c.grade || '-') + '</span>' +
+        '</summary>' + detail + '</details>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function mkSectorSummary(sec) {
+    var out = [];
+    (sec.series || []).forEach(function (se) {
+      var arrs = se.values || [];
+      var arr = arrs.length ? (arrs[0] || []) : [];
+      var last = null, lastLabel = '';
+      for (var i = arr.length - 1; i >= 0; i--) {
+        if (typeof arr[i] === 'number' && isFinite(arr[i])) { last = arr[i]; lastLabel = (se.labels || [])[i] || ''; break; }
+      }
+      var basis = (se.keys && se.keys[0]) ? se.keys[0] : '';
+      out.push('<div class="mk-kpi"><span class="k">' + mkEsc(se.label) + (basis ? ' · ' + mkEsc(basis) : '') + '</span><b>' +
+        (last === null ? '-' : mkNum(last, 1)) + '<small>' + mkEsc(se.unitShort || '') + '</small></b>' +
+        '<span class="d">' + mkEsc(lastLabel) + '</span></div>');
+    });
+    return out.join('');
+  }
+
   function viewMarket() {
     var R = window.OAAB_MARKET_REPORT_2026Q3 || {};
-    var metrics = R.sectors_home_metrics || [];
-    var meta = R.meta || {};
+    var D = mkD();
+    var secs = D.sectors || {};
+    var meta = D.meta || R.meta || {};
+    var count = {};
+    MK_SECTOR_ORDER.forEach(function (k) { count[k] = ((secs[k] || {}).comps || []).length; });
+    var totalComps = MK_SECTOR_ORDER.reduce(function (a, k) { return a + count[k]; }, 0);
+
     var body = '<div class="sh-tools-line"><button type="button" class="sh-btn primary" data-go="report">📊 2026 3Q 통합 마켓 리포트 열기</button>' +
-      '<span class="sh-sub2">기준일 ' + esc(meta.as_of || '-') + ' · ' + esc(meta.published || '-') + ' 발간</span></div>';
+      '<span class="sh-sub2">데이터 기준일 ' + mkEsc(meta.asOf || '-') + ' · 사례 ' + mkNum(totalComps, 0) + '건</span></div>';
+
     if (R.headline && R.headline.length) {
-      body += '<ul class="sh-headlines">' + R.headline.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>';
+      body += '<ul class="sh-headlines">' + R.headline.slice(0, 4).map(function (h) { return '<li>' + mkEsc(h) + '</li>'; }).join('') + '</ul>';
     }
-    if (metrics.length) {
-      body += '<div class="sh-grid market">';
-      metrics.forEach(function (m) {
-        body += '<div class="sh-mcard"><div class="sm-top"><span>' + (m.icon || '📈') + '</span><b>' + esc(m.name || m.key) + '</b></div>';
-        (m.metrics || []).slice(0, 4).forEach(function (x) {
-          body += '<div class="sm-metric"><span class="k">' + esc(x.label) + '</span>' +
-            '<b class="v">' + esc(x.value) + (x.unit ? '<small>' + esc(x.unit) + '</small>' : '') + '</b>' +
-            '<span class="d">' + esc(x.delta || '') + '</span>' +
-            '<span class="s">' + esc([x.src, x.as_of].filter(Boolean).join(' · ')) + '</span></div>';
-        });
-        body += '</div>';
-      });
-      body += '</div>';
-    }
-    body += '<div class="sh-note">거래·임대 <b>사례(comps)</b> 탭은 팀 드라이브 실적(오피스 거래 226건·진행 262건·임대 5×12권역)을 비공개 시트 경유로 연결하는 설계가 확정되어 있습니다. 공개 페이지에 내부 자료를 올리지 않기 위해 서버 ACL 경유로만 내리는 구조이며, 화면 자리는 이 섹션입니다.</div>';
-    return pageHead('📈 물건분석 · 시장분석·사례', '섹터별·권역별 시장 지표와 사례', '') + body;
+
+    /* 섹터 탭 — 라디오 입력 + 라벨 + 패널 (자바스크립트 없이 동작) */
+    var tabs = [['all', '전체', '📈']].concat(MK_SECTOR_ORDER.map(function (k) {
+      var s = secs[k] || {};
+      return [k, s.label || k, s.icon || '•'];
+    }));
+    var radios = tabs.map(function (t, i) {
+      return '<input type="radio" name="mkTab" id="mkTab-' + t[0] + '"' + (i === 0 ? ' checked' : '') + '>';
+    }).join('');
+    var labels = tabs.map(function (t) {
+      return '<label for="mkTab-' + t[0] + '">' + t[2] + ' ' + mkEsc(t[1]) +
+        '<small>' + (t[0] === 'all' ? mkNum(totalComps, 0) : mkNum(count[t[0]], 0)) + '</small></label>';
+    }).join('');
+
+    var panels = '<div class="mk-panel" data-mk="all">' + mkAllPanel(secs, count) + '</div>';
+    MK_SECTOR_ORDER.forEach(function (k) {
+      var s = secs[k] || {};
+      panels += '<div class="mk-panel" data-mk="' + k + '">' +
+        '<div class="sh-kpis mk-kpis">' + mkSectorSummary(s) + '</div>' +
+        '<h3 class="sh-h3">시장 추이</h3>' + mkSeriesGrid(s) +
+        '<h3 class="sh-h3">거래사례 <span class="mk-cnt">' + mkNum((s.comps || []).length, 0) + '건</span></h3>' +
+        mkCompsTable(s) +
+        '<div class="mk-caution">행을 누르면 상세가 펼쳐집니다. 매도인·매수인·Cap rate·임대료·NOC·렌트프리는 공개 페이지에 넣지 않았고, 권한자에게는 서버 경유로만 표시됩니다. 값이 없는 칸은 <b>미공개</b>이며 추정으로 채우지 않았습니다.</div>' +
+        '</div>';
+    });
+
+    body += '<div class="mk-tabs">' + radios + '<div class="mk-tabbar">' + labels + '</div><div class="mk-panels">' + panels + '</div></div>';
+    return pageHead('📈 물건분석 · 시장분석·사례', '섹터별 시장 추이와 거래사례 — 오피스·물류·호텔·리테일·DC·골프', '') + body;
+  }
+
+  function mkAllPanel(secs, count) {
+    var D = mkD();
+    var cards = MK_SECTOR_ORDER.map(function (k) {
+      var s = secs[k] || {};
+      return '<div class="mk-sum"><div class="mk-sum-top"><span>' + (s.icon || '•') + '</span><b>' + mkEsc(s.label || k) + '</b>' +
+        '<em>' + mkNum((s.comps || []).length, 0) + '건</em></div>' +
+        '<div class="mk-sum-body">' + (mkSectorSummary(s) || '<span class="mk-na">시장 시계열 미확보</span>') + '</div>' +
+        '<div class="mk-sum-src">' + ((s.series || []).length ? '시계열 ' + (s.series || []).length + '종' : '시계열 없음') +
+        ' · ' + ((s.comps || []).length ? '사례 ' + (s.comps || []).length + '건' : '사례 없음') + '</div></div>';
+    }).join('');
+
+    var cover = [
+      ['오피스', '5종(공실률·임대료·관리비·Cap·거래규모)', '226건', 'CM DA1 Market Data/Deal Status(2026-10)', '정본 확보'],
+      ['물류센터', '4종(임대료·공실률·관리비·Cap)', (count.logistics || 0) + '건', 'Rsquare 물류 DB 25.4Q + 공개 보도', '정본 확보'],
+      ['호텔', '3종(서울 OCC·ADR·RevPAR 2015~2024)', (count.hotel || 0) + '건', '호텔업 운영현황 + 공개 보도', '거래사례는 보도 의존'],
+      ['리테일', '없음', (count.retail || 0) + '건', '공개 보도만', '사내 정본 없음'],
+      ['데이터센터', '없음(사내 구로DC 시장조사 PDF 별도)', (count.dc || 0) + '건', '알스퀘어·뉴스핌·파이낸셜뉴스', '지표 미확보'],
+      ['골프장', '없음', (count.golf || 0) + '건', '사내 IM 3건 + 보도', '가격은 희망가/우협가']
+    ];
+    var rows = cover.map(function (r) {
+      return '<tr><td><b>' + mkEsc(r[0]) + '</b></td><td>' + mkEsc(r[1]) + '</td><td>' + mkEsc(r[2]) + '</td><td>' + mkEsc(r[3]) + '</td><td>' + mkEsc(r[4]) + '</td></tr>';
+    }).join('');
+
+    return '<div class="mk-sums">' + cards + '</div>' +
+      '<h3 class="sh-h3">자료 커버리지</h3><div class="sh-table-wrap"><table class="sh-table"><thead><tr>' +
+      '<th>섹터</th><th>시계열 지표</th><th>사례</th><th>출처</th><th>비고</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="mk-caution">공실률·임대료·Cap·거래량 같은 <b>시장 집계값은 공개</b>입니다. 개별 딜의 매도인·매수인·Cap·임대료·NOC·렌트프리는 공개 저장소에 넣지 않았고, 권한자용 데이터는 별도 JSON으로 서버(Apps Script) 경유 배포합니다. 미공표 분기는 빈 칸으로 두었습니다.</div>';
   }
 
   /* ─────────── 파트너 매칭 요청 (물건 상세 → 종류 선택 → 자동 채움) ─────────── */

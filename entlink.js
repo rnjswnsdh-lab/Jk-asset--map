@@ -374,7 +374,7 @@
   /* ───────────── 본문 치환 ───────────── */
   var COUNTS = null;
   var TOTAL = 0;
-  var MAX_TOTAL = 60;
+  var MAX_TOTAL = 80;
 
   function entId(e) { return e.t + ':' + (e.t === 'asset' ? e.ids.join(',') : (e.id || e.k)); }
   function limitOf(e) { return e.t === 'asset' ? 1 : 2; }

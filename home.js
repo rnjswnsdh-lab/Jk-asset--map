@@ -663,7 +663,32 @@
 
     html += '<div class="home-grid">';
 
-    /* ① 물건검색 — 업무 신청 위 (2026-11-27) */
+    /* ① 🗓️ 입찰 기일 — 자문사 진행 중 입찰 (2026-12-09 최상단)
+          무거운 우협·클로징 나열은 홈에서 뺐고, 기일 카드만 둡니다 (home-bid.js) */
+    html += (window.HomeBid && window.HomeBid.sectionHTML) ? window.HomeBid.sectionHTML() : '';
+
+    /* ② 🏛️ 경·공매 · 입찰임박 — 입찰 다음, 매각 위 */
+    html += '<section class="home-card hc-auc" id="hcAuc">';
+    html += '<div class="hc-head"><h2>🏛️ 경·공매 · 입찰임박 <span class="hc-tag">법원경매 · 온비드 공매</span></h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-auction">경·공매 전체</button></div></div>';
+    html += '<div id="aucStrip" class="deal-strip"></div>';
+    html += '</section>';
+
+    /* ③ 🏷️ 매각 진행 · 매각중 */
+    html += '<section class="home-card hc-deals" id="hcDeals">';
+    html += '<div class="hc-head"><h2>🏷️ 매각 진행 · 매각중 <span class="hc-tag">오피스 · 데이터센터 · 진행 중만</span></h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-sale">매각중 전체</button></div></div>';
+    html += '<div id="dealStrip" class="deal-strip"></div>';
+    html += '</section>';
+
+    /* ③-2 🔑 임대 진행 · 임대중 */
+    html += '<section class="home-card hc-lease" id="hcLease">';
+    html += '<div class="hc-head"><h2>🔑 임대 진행 · 임대중</h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-lease">임대중 전체</button></div></div>';
+    html += '<div id="leaseStrip" class="deal-strip"></div>';
+    html += '</section>';
+
+    /* ④ 물건검색 — 업무 신청 위 (2026-11-27) */
     html += '<section class="home-card hc-search" id="hcSearch">';
     html += '<div class="hc-head"><h2>🔍 물건검색</h2><span class="hc-hint">결과를 누르면 지도·상세로 이동합니다</span></div>';
     html += '<div class="hs-form">';
@@ -677,7 +702,7 @@
     html += '<div id="hsResult" class="hs-result"><p class="hs-empty">조건을 선택하고 <b>검색</b>을 누르세요. (전체 ' + all.length.toLocaleString('ko-KR') + '건)</p></div>';
     html += '</section>';
 
-    /* ② 오늘의 아티클 · 공지 — 업무신청 바로 윗줄, 글자 위주 (2026-11-27) */
+    /* ⑤ 오늘의 아티클 · 공지 — 업무신청 바로 윗줄, 글자 위주 (2026-11-27) */
     html += '<section class="home-card hc-today" id="hcToday">';
     html += '<div class="today-row" id="hrArt"><span class="tr-k">📰 오늘 아티클</span><span class="tr-v">불러오는 중…</span></div>';
     html += '<div class="today-row noti" id="hrNoti"><span class="tr-k">📢 공지</span><span class="tr-v">불러오는 중…</span></div>';
@@ -687,7 +712,7 @@
       (isAdmin() ? '<button type="button" class="mini-btn" data-home="art-new">＋ 아티클 등록</button>' : '') + '</div>';
     html += '</section>';
 
-    /* ③ 업무 신청 — TR · LM · 매입 · 매각 + 대출·금융주선(자격증명) + 자문사 딜 참여 */
+    /* ⑥ 업무 신청 — TR · LM · 매입 · 매각 + 대출·금융주선(자격증명) + 자문사 딜 참여 */
     html += '<section class="home-card hc-apply" id="hcApply">';
     html += '<div class="hc-head"><h2>🧾 업무 신청 <span class="hc-tag">바로 접수</span></h2>' +
       '<span class="hc-hint">버튼을 누르면 해당 신청서가 바로 열립니다</span></div>';
@@ -703,19 +728,7 @@
       '<button type="button" class="mini-btn" data-home="advise">🧾 자문사별 진행현황판</button></div>';
     html += '</section>';
 
-    /* ④ 매각중인 물건 · D-Day */
-    html += '<section class="home-card hc-deals" id="hcDeals">';
-    html += '<div class="hc-head"><h2>🔥 매각중·임대중 물건 <span class="hc-tag">오피스 · 데이터센터 · 진행 중만</span></h2>' +
-      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-auction">경·공매 전체</button>' +
-      '<button type="button" class="mini-btn" data-home="more-sale">매각중 전체</button>' +
-      '<button type="button" class="mini-btn" data-home="more-lease">임대중 전체</button></div></div>';
-    html += '<div id="dealStrip" class="deal-strip"></div>';
-    html += '</section>';
-
-    /* ④-2 🔨 입찰 현황 — 입찰이 걸린 물건을 홈에서 바로 (home-bid.js, 2026-12-08) */
-    html += (window.HomeBid && window.HomeBid.sectionHTML) ? window.HomeBid.sectionHTML() : '';
-
-    /* ⑤ 진행중인 deal 참여 — 중복 항목(물건검색·물건등록·TM·IM·3Q리포트·대출) 정리 */
+    /* ⑨ 진행중인 deal 참여 — 중복 항목(물건검색·물건등록·TM·IM·3Q리포트·대출) 정리 */
     html += '<section class="home-card hc-quick">';
     html += '<div class="hc-head"><h2>⚡ 진행중인 deal 참여</h2><span class="hc-hint">지금 진행 중인 딜에 바로 참여하거나 의향을 남깁니다</span></div>';
     html += '<div class="quick-grid">';
@@ -729,6 +742,8 @@
     host.innerHTML = html;
     host.dataset.count = String(all.length);
     bindMktRot();   /* 섹터 지표 카드 자동 전환 */
+    /* 입찰 기일 카드의 딜룸 상태(딜룸 참여 가능 / 미개설)를 채웁니다 (2026-12-09) */
+    if (window.HomeBid && window.HomeBid.afterRender) { try { window.HomeBid.afterRender(); } catch (e) { /* noop */ } }
 
     /* 섹터·권역 옵션 채우기 */
     var secSel = $('#hsSector');
@@ -816,8 +831,6 @@
     return h;
   }
   function renderDealStrip() {
-    var host = $('#dealStrip');
-    if (!host) return;
     var all = assets();
     var auc = all.filter(function (a) { return isAuction(a) && inHomeSector(a); });
     var scored = auc.map(function (a) {
@@ -832,58 +845,84 @@
       .sort(dealCardSort)
       .slice(0, 10);
 
-    var html = '<div class="strip-chips">' +
+    /* 스트립은 입찰(자문사)·경·공매·매각·임대 순서로 나뉘어 그려집니다 (2026-12-09). */
+    var chips = '<div class="strip-chips">' +
       (window.NAI_TFT && window.NAI_TFT.isActive()
         ? '<span class="strip-tft">🤝 ' + esc((window.NAI_TFT.group() || {}).name || 'TFT') + ' 적용 중</span>'
         : homeSectorChips()) +
-      '<span class="strip-note">진행 중인 매각·임대·경공매만 표시 (검토·예정·종결 제외)</span></div>';
-    if (scored.length) {
-      html += '<h3 class="strip-h">🏛️ 경·공매 · 입찰임박</h3><div class="cards-row">';
-      scored.forEach(function (o) {
-        var a = o.a, b = ddayBadge(a);
-        var minBid = parseEok(fact(a, '최저입찰가')) || parseEok(a.price_info);
-        html += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '">' +
-          '<span class="dc-badge ' + b.cls + '">' + esc(b.label) + '</span>' +
-          '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
-          '<strong class="dc-name">' + esc(a.name) + '</strong>' +
-          '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
-          '<span class="dc-price">' + (minBid ? '최저 ' + fmtEok(minBid) : esc(a.price_info || '가격 미상')) + '</span>' +
-          '<span class="dc-date">' + esc(b.sub || '') + '</span></button>';
-      });
-      html += '</div>';
+      '<span class="strip-note">진행 중인 경공매·매각·임대만 표시 (검토·예정·종결 제외)</span></div>';
+
+    /* ② 경·공매 · 입찰임박 */
+    var hostA = $('#aucStrip');
+    if (hostA) {
+      var ha = chips;
+      if (scored.length) {
+        ha += '<div class="cards-row">';
+        scored.forEach(function (o) {
+          var a = o.a, b = ddayBadge(a);
+          var minBid = parseEok(fact(a, '최저입찰가')) || parseEok(a.price_info);
+          ha += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '">' +
+            '<span class="dc-badge ' + b.cls + '">' + esc(b.label) + '</span>' +
+            '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
+            '<strong class="dc-name">' + esc(a.name) + '</strong>' +
+            '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
+            '<span class="dc-price">' + (minBid ? '최저 ' + fmtEok(minBid) : esc(a.price_info || '가격 미상')) + '</span>' +
+            '<span class="dc-date">' + esc(b.sub || '') + '</span></button>';
+        });
+        ha += '</div>';
+      } else {
+        ha += '<p class="hs-empty">입찰임박 경·공매가 없습니다.</p>';
+      }
+      hostA.innerHTML = ha;
     }
-    if (sale.length) {
-      html += '<h3 class="strip-h">🏷️ 매각 진행 · 매각중</h3><div class="cards-row">';
-      sale.forEach(function (a) {
-        var pm = salePriceMeta(a), st = stageOf(a, 'sale');
-        html += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '" title="' + esc(cardTitle(a, 'sale', st, pm)) + '">' +
-          '<span class="dc-top"><span class="dc-badge t-sale">🏷️ 매각중</span>' +
-          (st.label ? '<span class="dc-stage">' + esc(st.label) + '</span>' : '') + '</span>' +
-          '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
-          '<strong class="dc-name">' + esc(a.name) + '</strong>' +
-          '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
-          '<span class="dc-price">' + priceTagHTML(pm.label) + '<b>' + esc(pm.value) + '</b></span>' +
-          '<span class="dc-date">' + esc(a.status || '') + '</span></button>';
-      });
-      html += '</div>';
+
+    /* ③ 매각 진행 · 매각중 */
+    var hostS = $('#dealStrip');
+    if (hostS) {
+      var hs = '';
+      if (sale.length) {
+        hs += '<div class="cards-row">';
+        sale.forEach(function (a) {
+          var pm = salePriceMeta(a), st = stageOf(a, 'sale');
+          hs += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '" title="' + esc(cardTitle(a, 'sale', st, pm)) + '">' +
+            '<span class="dc-top"><span class="dc-badge t-sale">🏷️ 매각중</span>' +
+            (st.label ? '<span class="dc-stage">' + esc(st.label) + '</span>' : '') + '</span>' +
+            '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
+            '<strong class="dc-name">' + esc(a.name) + '</strong>' +
+            '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
+            '<span class="dc-price">' + priceTagHTML(pm.label) + '<b>' + esc(pm.value) + '</b></span>' +
+            '<span class="dc-date">' + esc(a.status || '') + '</span></button>';
+        });
+        hs += '</div>';
+      } else {
+        hs += '<p class="hs-empty">매각 진행 중인 물건이 없습니다.</p>';
+      }
+      hostS.innerHTML = hs;
     }
-    if (lease.length) {
-      html += '<h3 class="strip-h">🔑 임대 진행 · 임대중</h3><div class="cards-row">';
-      lease.forEach(function (a) {
-        var rm = leaseRentMeta(a), st = stageOf(a, 'lease');
-        html += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '" title="' + esc(cardTitle(a, 'lease', st, rm)) + '">' +
-          '<span class="dc-top"><span class="dc-badge t-lease">🔑 임대중</span>' +
-          (st.label ? '<span class="dc-stage">' + esc(st.label) + '</span>' : '') + '</span>' +
-          '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
-          '<strong class="dc-name">' + esc(a.name) + '</strong>' +
-          '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
-          '<span class="dc-price">' + priceTagHTML(rm.label) + '<b>' + esc(rm.value) + '</b></span>' +
-          '<span class="dc-date">' + esc(a.status || '') + '</span></button>';
-      });
-      html += '</div>';
+
+    /* ③-2 임대 진행 · 임대중 */
+    var hostL = $('#leaseStrip');
+    if (hostL) {
+      var hl = '';
+      if (lease.length) {
+        hl += '<div class="cards-row">';
+        lease.forEach(function (a) {
+          var rm = leaseRentMeta(a), st = stageOf(a, 'lease');
+          hl += '<button type="button" class="deal-card" data-home="open-asset" data-id="' + esc(a.id) + '" title="' + esc(cardTitle(a, 'lease', st, rm)) + '">' +
+            '<span class="dc-top"><span class="dc-badge t-lease">🔑 임대중</span>' +
+            (st.label ? '<span class="dc-stage">' + esc(st.label) + '</span>' : '') + '</span>' +
+            '<span class="dc-sector" style="color:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
+            '<strong class="dc-name">' + esc(a.name) + '</strong>' +
+            '<span class="dc-addr">' + esc(a.address || '') + '</span>' +
+            '<span class="dc-price">' + priceTagHTML(rm.label) + '<b>' + esc(rm.value) + '</b></span>' +
+            '<span class="dc-date">' + esc(a.status || '') + '</span></button>';
+        });
+        hl += '</div>';
+      } else {
+        hl += '<p class="hs-empty">임대 진행 중인 물건이 없습니다.</p>';
+      }
+      hostL.innerHTML = hl;
     }
-    if (!html) html = '<p class="hs-empty">표시할 물건이 없습니다.</p>';
-    host.innerHTML = html;
   }
 
   /* ── 아티클 ── (2026-11-26: 최신순 정렬 · 내부 스크롤 · 더 보기 · 전체 검색) */

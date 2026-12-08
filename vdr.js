@@ -1602,10 +1602,66 @@
     }).catch(function () { render(); });
   }
 
+  /* ── 홈 '입찰 기일' 카드 → 그 딜의 참여 절차 (2026-12-09) ──────────────
+     자문사 딜(advisordata.js) 하나를 기존 VDR 딜룸에 잇습니다. 새 절차를 만드는 것이
+     아니라, 이미 있는 딜룸의 정보공개(CA) → LOI → 실사 → 최종 입찰 흐름을 그대로 엽니다.
+     · asset_id 가 같으면 그 딜룸
+     · 없으면 자산명·딜룸명을 괄호·공백 제거 후 비교 (정확히 같거나 한쪽이 앞에서 시작)
+     · 못 찾으면 null — 부르는 쪽이 '검토 요청'으로 넘깁니다 (추정으로 딜룸을 만들지 않음) */
+  function normName(s) {
+    return String(s == null ? '' : s).replace(/\(.*?\)/g, '').replace(/\s+/g, '').toLowerCase();
+  }
+  function roomFor(deal) {
+    if (!deal) return null;
+    var aid = deal.asset_id ? String(deal.asset_id) : '';
+    var nm = normName(deal.asset_name || deal.name);
+    var rooms = S.rooms || [];
+    var i, r, rn;
+    if (aid) {
+      for (i = 0; i < rooms.length; i++) {
+        if (rooms[i] && rooms[i].asset_id && String(rooms[i].asset_id) === aid) return rooms[i];
+      }
+    }
+    if (nm.length >= 4) {
+      for (i = 0; i < rooms.length; i++) {
+        r = rooms[i];
+        rn = normName((r && (r.asset_name || r.name)) || '');
+        if (!rn || rn.length < 4) continue;
+        if (rn === nm) return r;
+        if (rn.indexOf(nm) === 0 || nm.indexOf(rn) === 0) return r;
+      }
+    }
+    return null;
+  }
+  /** 딜룸 목록 보장(캐시 있으면 그대로) — 홈 카드가 미리 상태를 표시할 때 씁니다. */
+  function roomsReady() { return loadRooms(false); }
+  /** 딜룸 하나를 열어 참여 절차 첫 화면(정보공개)으로 들어갑니다. */
+  function openRoom(roomId, tab) {
+    if (!roomId) return Promise.resolve(null);
+    S.roomId = roomId;
+    S.tab = tab || 'blind';
+    S.loaded = true;
+    if (window.naiShowView) window.naiShowView('vdr');
+    return loadRoomData(roomId, true).then(function () { render(); return roomById(roomId); })
+      .catch(function () { render(); return roomById(roomId); });
+  }
+  /** 자문사 딜 → 딜룸(있으면) 열기. 없으면 null 을 돌려줍니다. */
+  function openForDeal(deal) {
+    return loadRooms(true).then(function () {
+      var room = roomFor(deal);
+      if (!room) return null;
+      return openRoom(room.id, 'blind');
+    }).catch(function () { return null; });
+  }
+
   window.NAI_VDR = {
     show: show,
     openForAsset: openForAsset,
     openForRfp: openForRfp,
+    openForDeal: openForDeal,
+    openRoom: openRoom,
+    rooms: roomsReady,
+    roomFor: roomFor,
     state: S,
     scoreBids: function () { return scoreBids(S.roomId); },
     caStatus: function (roomId) { return caStatus(roomId || S.roomId); }

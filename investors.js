@@ -15,30 +15,61 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var TOKEN_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':token:v1';
-  var PREF_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pool:pref:v3';
-  var CACHE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pool:cache:v3';
+  var PREF_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pool:pref:v4';
+  var CACHE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pool:cache:v4';
 
-  /* 5개 분류 — kind 값은 시트의 실제 값(office_si, shipper, blind_fund, reit_foreign, pension_lp) */
+  /* 5개 분류 — kind 값은 시트의 실제 값(office_si, shipper, blind_fund, reit_foreign, pension_lp)
+     ※ 2026-12-08 부터 화면의 분류 칩은 아래 CATS(시트 category 열)를 씁니다. kind 는 저장·권한용으로만 남깁니다. */
   var KINDS = [
     { k: 'all', label: '전체', icon: '📋', badge: '전체' },
-    { k: 'office', label: '오피스 SI', icon: '🏢', badge: '🏢 오피스 SI', cls: 'k-office' },
-    { k: 'shipper', label: '물류 화주', icon: '🚚', badge: '🚚 물류 화주', cls: 'k-ship' },
-    { k: 'blind_fund', label: '블라인드펀드', icon: '💰', badge: '💰 블라인드펀드', cls: 'k-bf' },
-    { k: 'reit_foreign', label: '리츠·해외투자사', icon: '🌐', badge: '🌐 리츠·해외투자사', cls: 'k-rf' },
-    { k: 'pension_lp', label: '연기금·LP', icon: '🏛', badge: '🏛 연기금·LP', cls: 'k-lp' }
+    { k: 'office', label: 'SI·대기업', icon: '🏢', badge: '🏢 SI·대기업', cls: 'k-office' },
+    { k: 'shipper', label: '물류 화주·임차', icon: '🚚', badge: '🚚 물류 화주·임차', cls: 'k-ship' },
+    { k: 'blind_fund', label: '자산운용사·AMC', icon: '💰', badge: '💰 자산운용사·AMC', cls: 'k-bf' },
+    { k: 'reit_foreign', label: '리츠·부동산신탁', icon: '🌐', badge: '🌐 리츠·부동산신탁', cls: 'k-rf' },
+    { k: 'pension_lp', label: '연금·보험·LP', icon: '🏛', badge: '🏛 연금·보험·LP', cls: 'k-lp' }
   ];
   var KIND_MAP = {};
   KINDS.forEach(function (x) { KIND_MAP[x.k] = x; });
 
-  /* 💼 투자자 Pool 은 하나의 탭이고, 이 세 모드가 그 안의 서브탭(SI / FI / 물류·화주)입니다.
-     같은 investors 시트를 쓰되 분류(kind) 범위만 나눕니다. */
+  /* 14개 카테고리 — 시트 investors!category 값 그대로 (2026-12-08 리멤버·기존 컨택 분류)
+     화면의 분류 칩·카드 배지·상세·엑셀은 모두 이 값을 씁니다. */
+  var CATS = [
+    { k: 'SI/대기업', label: 'SI·대기업', icon: '🏢', cls: 'k-office' },
+    { k: '물류 화주/임차', label: '물류 화주·임차', icon: '🚚', cls: 'k-ship' },
+    { k: '자산운용사/AMC', label: '자산운용사·AMC', icon: '💰', cls: 'k-bf' },
+    { k: '사모펀드/PE', label: '사모펀드·PE', icon: '💼', cls: 'k-bf' },
+    { k: '증권사(IB·리서치)', label: '증권사(IB·리서치)', icon: '📈', cls: 'k-br' },
+    { k: '리츠/부동산신탁', label: '리츠·부동산신탁', icon: '🌐', cls: 'k-rf' },
+    { k: '연금/보험/LP', label: '연금·보험·LP', icon: '🏛', cls: 'k-lp' },
+    { k: '호텔 운영사', label: '호텔 운영사', icon: '🏨', cls: 'k-ht' },
+    { k: 'DC 운용/임차', label: 'DC 운용·임차', icon: '⚡', cls: 'k-dc' },
+    { k: 'CI/건축설계', label: 'CI·건축설계', icon: '📐', cls: 'k-ds' },
+    { k: '엔지니어링/시공', label: '엔지니어링·시공', icon: '🛠️', cls: 'k-en' },
+    { k: '법무/감정/회계', label: '법무·감정·회계', icon: '⚖️', cls: 'k-lg' },
+    { k: '중개/지역부동산', label: '중개·지역부동산', icon: '🤝', cls: 'k-ag' },
+    { k: '기타', label: '기타', icon: '🏷️', cls: 'k-etc' }
+  ];
+  var CAT_MAP = {};
+  CATS.forEach(function (x) { CAT_MAP[x.k] = x; });
+  /* kind → category (시트에 category 가 없거나 서버가 아직 안 내려줄 때의 폴백) */
+  var KIND_CAT = {
+    office_si: 'SI/대기업', office: 'SI/대기업', shipper: '물류 화주/임차',
+    blind_fund: '자산운용사/AMC', reit_foreign: '리츠/부동산신탁', pension_lp: '연금/보험/LP',
+    broker: '증권사(IB·리서치)', hotel: '호텔 운영사', dc_op: 'DC 운용/임차',
+    design: 'CI/건축설계', eng: '엔지니어링/시공', legal: '법무/감정/회계',
+    agency: '중개/지역부동산', etc: '기타'
+  };
+
+  /* 💼 투자자 Pool 은 하나의 탭이고, 이 네 모드가 그 안의 서브탭(SI / FI / 물류·화주 / 전문·파트너)입니다.
+     같은 investors 시트를 쓰되 카테고리(category) 범위만 나눕니다 (2026-12-08 14개 카테고리). */
   var MODES = {
     si: {
       key: 'si',
       name: 'SI',
       title: '🏢 SI',
       kinds: ['office'],
-      desc: 'SI — 오피스 사옥·전략적 투자 기업. 티저 메일 발송 연계',
+      cats: ['SI/대기업'],
+      desc: 'SI — 사옥·전략적 투자 기업. 티저 메일 발송 연계',
       searchPlaceholder: '회사 · 업종 · 사례 · 담당자 · 이메일 검색',
       composeTitle: '📧 티저 메일 발송',
       limit: 400
@@ -48,6 +79,7 @@
       name: '물류·화주',
       title: '🚚 물류·화주',
       kinds: ['shipper'],
+      cats: ['물류 화주/임차'],
       desc: '물류·화주 — 물류센터 화주(사용·임차 수요). 부족권역·확장 계획·담당자',
       searchPlaceholder: '화주사 · 업종 · 사용센터 · 부족권역 · 담당자 검색',
       composeTitle: '📧 물류센터 제안 메일 발송',
@@ -58,10 +90,23 @@
       name: 'FI',
       title: '🏦 FI',
       kinds: ['blind_fund', 'reit_foreign', 'pension_lp'],
-      desc: 'FI — 블라인드펀드 운용사 · 리츠·해외투자사 · 연기금·LP. 펀드 전략·목표 IRR·드라이파우더·만기',
+      cats: ['자산운용사/AMC', '사모펀드/PE', '증권사(IB·리서치)', '리츠/부동산신탁', '연금/보험/LP'],
+      desc: 'FI — 자산운용사·AMC · 사모펀드·PE · 증권사 · 리츠·부동산신탁 · 연금·보험·LP. 펀드 전략·목표 IRR·드라이파우더·만기',
       searchPlaceholder: '운용사 · 펀드명 · 전략 · LP · 담당자 · 이메일 검색',
       composeTitle: '📧 딜 소개 메일 발송',
       limit: 700
+    },
+    /* 🧩 전문·파트너 — 2026-12-08 추가. 호텔·DC·설계·시공·법무·감정·회계·중개·지역부동산 */
+    partner: {
+      key: 'partner',
+      name: '전문·파트너',
+      title: '🧩 전문·파트너',
+      kinds: ['hotel', 'dc_op', 'design', 'eng', 'legal', 'agency', 'etc'],
+      cats: ['호텔 운영사', 'DC 운용/임차', 'CI/건축설계', '엔지니어링/시공', '법무/감정/회계', '중개/지역부동산', '기타'],
+      desc: '전문·파트너 — 호텔 운영사 · DC 운용·임차 · CI·건축설계 · 엔지니어링·시공 · 법무·감정·회계 · 중개·지역부동산',
+      searchPlaceholder: '회사 · 직함 · 담당자 · 이메일 검색',
+      composeTitle: '📧 파트너 제안 메일 발송',
+      limit: 400
     }
   };
 
@@ -138,7 +183,17 @@
   /* ─────────────── 모드(탭) 상태 ─────────────── */
   function modeDef(m) { return MODES[m] || MODES.si; }
   function modeKinds() { return modeDef(state.mode).kinds; }
-  function inMode(r) { return modeKinds().indexOf(r.kind) >= 0; }
+  function modeCats() { return modeDef(state.mode).cats || []; }
+  /** 행의 카테고리 — 시트 category 우선, 없으면 kind 로 폴백 (서버가 새 열을 아직 안 내려줄 때) */
+  function catOf(r) {
+    var c = r && r.category;
+    if (c && CAT_MAP[c]) return c;
+    return KIND_CAT[normKind(r && r.kind)] || 'SI/대기업';
+  }
+  function catDef(r) { return CAT_MAP[catOf(r)] || CAT_MAP['기타']; }
+  function inMode(r) { return modeCats().indexOf(catOf(r)) >= 0; }
+  /* 서브탭 표시용 목록 (partner 서브탭은 관리자·내부만) */
+  var MODE_LIST = ['si', 'fi', 'ship', 'partner'];
   function isFiKind(k) { return MODES.fi.kinds.indexOf(k) >= 0; }
   function isShipMode() { return state.mode === 'ship'; }
 
@@ -160,7 +215,7 @@
     state.fundOnly = !!m.fundOnly;
     state.finOnly = !!m.finOnly;
     state.sel = m.sel || {};
-    if (modeKinds().indexOf(state.kind) < 0) state.kind = 'all';
+    if (modeCats().indexOf(state.kind) < 0) state.kind = 'all';
     syncModeDom();
   }
 
@@ -234,7 +289,8 @@
     if (r === 'person' || r === 'guest') {
       var sc = (window.naiMap && window.naiMap.scopes) ? window.naiMap.scopes() : null;
       if (!sc) return false;
-      return sc.indexOf(m === 'si' ? 'pool' : m) >= 0;
+      if (m === 'si' || m === 'partner') return sc.indexOf('pool') >= 0;   /* 전문·파트너는 pool 범위로 */
+      return sc.indexOf(m) >= 0;
     }
     return false;
   }
@@ -243,6 +299,13 @@
   function syncAddLabel() {
     var add = $('#poolAddBtn');
     if (!add) return;
+    /* 전문·파트너 신규 등록은 서버 investor_save 허용 kind 확장 전까지 닫아 둡니다 */
+    if (state.mode === 'partner') {
+      add.classList.add('hidden');
+      add.title = '전문·파트너 신규 등록은 서버 investor_save 허용목록 확장 후 열립니다';
+      return;
+    }
+    add.classList.toggle('hidden', !canEdit());
     add.textContent = state.mode === 'ship' ? '＋ 화주 컨택포인트 추가'
       : state.mode === 'fi' ? '＋ FI 대상 추가'
         : '＋ SI 컨택포인트 추가';
@@ -280,7 +343,7 @@
   function normKind(k) {
     var s = String(k || '').trim();
     if (s === 'office' || s === 'office_si') return 'office';
-    if (s === 'shipper' || s === 'blind_fund' || s === 'reit_foreign' || s === 'pension_lp') return s;
+    if (KIND_CAT[s]) return s;                       /* broker·hotel·agency 등 2026-12-08 확장 kind */
     return 'office';
   }
 
@@ -778,6 +841,16 @@
     if (k === 'all') return modeRows().length;
     return state.rows.filter(function (r) { return r.kind === k; }).length;
   }
+  /** 카테고리별 건수 — 지금 서브탭(모드) 범위 안에서 */
+  function countByCat(c) {
+    if (c === 'all') return modeRows().length;
+    return state.rows.filter(function (r) { return catOf(r) === c; }).length;
+  }
+  function countCompanyCat(c) {
+    var set = {};
+    state.rows.forEach(function (r) { if (catOf(r) === c && r.company) set[r.company] = 1; });
+    return Object.keys(set).length;
+  }
   function countCompany(kind) {
     var set = {};
     state.rows.forEach(function (r) { if (r.kind === kind && r.company) set[r.company] = 1; });
@@ -788,7 +861,7 @@
     var set = {}, list = [];
     state.rows.forEach(function (r) {
       if (!inMode(r)) return;
-      if (kind !== 'all' && r.kind !== kind) return;
+      if (kind !== 'all' && catOf(r) !== kind) return;
       if (r.region) set[r.region] = 1;
     });
     REGION_ORDER.forEach(function (x) { if (set[x]) { list.push(x); delete set[x]; } });
@@ -799,7 +872,7 @@
   function countRegion(region) {
     return state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && r.kind !== state.kind) return false;
+      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
       return region === 'ALL' ? true : r.region === region;
     }).length;
   }
@@ -807,7 +880,7 @@
   function countStrat(s) {
     return state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && r.kind !== state.kind) return false;
+      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
       return fiData(r).tags.indexOf(s) >= 0;
     }).length;
   }
@@ -816,11 +889,13 @@
     var def = modeDef(state.mode);
     var kc = $('#poolKindChips');
     if (kc) {
-      kc.innerHTML = ['all'].concat(def.kinds).map(function (k) {
-        var x = KIND_MAP[k];
-        var n = countByKind(k);
+      /* 2026-12-08 — 분류 칩을 kind 5종이 아니라 카테고리(14종)로. 이 서브탭에 있는 카테고리만 노출 */
+      var catList = (def.cats || []).filter(function (c) { return countByCat(c) > 0 || c === state.kind; });
+      kc.innerHTML = ['all'].concat(catList).map(function (k) {
+        var x = (k === 'all') ? { icon: '📋', label: '전체' } : (CAT_MAP[k] || { icon: '🏷️', label: k });
+        var n = (k === 'all') ? countByCat('all') : countByCat(k);
         var on = state.kind === k;
-        return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + ' kc-' + k + '" data-kind="' + k + '" aria-pressed="' + on + '">' +
+        return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + ' kc-' + (k === 'all' ? 'all' : (CAT_MAP[k] ? String(CAT_MAP[k].cls).replace(/^k-/, '') : 'etc')) + '" data-kind="' + esc(k) + '" aria-pressed="' + on + '">' +
           '<span>' + x.icon + ' ' + esc(x.label) + '</span><span class="cnt">' + n + '</span></button>';
       }).join('');
     }
@@ -884,6 +959,8 @@
 
   /* ─────────────── 📥 엑셀 다운로드 (현재 탭·필터 기준) ─────────────── */
   function kindLabel(k) { var x = KIND_MAP[normKind(k)] || KIND_MAP.office; return x.label; }
+  /** 카테고리 라벨 — 화면·엑셀 공통 (2026-12-08) */
+  function catLabel(c) { var x = CAT_MAP[c]; return x ? x.label : String(c || '기타'); }
   function ymd() {
     var d = new Date();
     var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -915,15 +992,19 @@
     var m = {
       si: {
         name: 'SI', head: ['분류', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source)]; }
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source)]; }
       },
       ship: {
         name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source)]; }
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source)]; }
       },
       fi: {
         name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고'],
-        map: function (r) { var c = exportContactView(r); return [kindLabel(r.kind), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes]; }
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes]; }
+      },
+      partner: {
+        name: '파트너', head: ['분류', '회사·기관', '직함·부서', '담당자', '이메일', '전화', 'NAI 담당자', '비고', '분류근거', '출처'],
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.company, r.role, c.contact, c.title || r.title, c.email, c.phone, r.owner, r.notes, r.category_basis || '', tftSrc_(r.source)]; }
       }
     }[mode] || null;
     if (!m) return null;
@@ -968,7 +1049,8 @@
 
   function haystack(r) {
     return [r.company, r.industry, r.role, r.case_info, r.contact, r.title, r.email, r.phone,
-      r.region, r.notes, r.expansion, r.temp, r.source, r.year, r.amount, r.owner]
+      r.region, r.notes, r.expansion, r.temp, r.source, r.year, r.amount, r.owner,
+      catOf(r), r.category_basis]
       .concat(isFiKind(r.kind) ? fiData(r).tags : [])
       .join(' ').toLowerCase();
   }
@@ -977,7 +1059,7 @@
     var q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && r.kind !== state.kind) return false;
+      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
       if (state.region !== 'ALL' && r.region !== state.region) return false;
       if (state.onlyEmail && !r.email) return false;
       if (state.finOnly && !finInfo(r)) return false;
@@ -1007,7 +1089,7 @@
 
   /* ─────────────── 목록 ─────────────── */
   function subLine(r) {
-    if (r.kind === 'shipper') {
+    if (catOf(r) === '물류 화주/임차') {
       return [r.temp ? '온도 ' + r.temp : '', r.centers ? '확인 센터 ' + r.centers + '곳' : '',
         r.expansion ? '확장 ' + r.expansion : ''].filter(Boolean).join(' · ');
     }
@@ -1021,8 +1103,8 @@
   }
 
   function kindBadge(r) {
-    var km = KIND_MAP[r.kind] || KIND_MAP.office;
-    return '<span class="pr-kind ' + km.cls + '">' + esc(km.badge) + '</span>';
+    var km = catDef(r);
+    return '<span class="pr-kind ' + km.cls + '">' + km.icon + ' ' + esc(km.label) + '</span>';
   }
 
   function contactHtml(r) {
@@ -1052,7 +1134,7 @@
   function crmInline(r) {
     if (!window.NAI_CRM) return '';
     if (window.NAI_CRM.visible && !window.NAI_CRM.visible()) return '';
-    try { return window.NAI_CRM.inline(r, isFiKind(r.kind) ? 'FI' : (r.kind === 'shipper' ? '화주' : 'SI')); } catch (e) { return ''; }
+    try { return window.NAI_CRM.inline(r, isFiKind(r.kind) ? 'FI' : (catOf(r) === '물류 화주/임차' ? '화주' : 'SI')); } catch (e) { return ''; }
   }
 
   function rowActions(r) {
@@ -1238,18 +1320,13 @@
       (finRows ? ' · 📊 재무 ' + finRows + '건' : '') +
       (state.mode === 'fi' ? ' · 펀드정보 ' + fundRows + '건' : '');
 
-    if (state.mode === 'fi') {
-      $('#poolMeta').textContent = '블라인드펀드 ' + countByKind('blind_fund') + '건(' + countCompany('blind_fund') + '개사)' +
-        ' · 리츠·해외투자사 ' + countByKind('reit_foreign') + '건(' + countCompany('reit_foreign') + '개사)' +
-        ' · 연기금·LP ' + countByKind('pension_lp') + '건(' + countCompany('pension_lp') + '개사)' +
-        ' — 총 ' + modeRows().length.toLocaleString('ko-KR') + '건 · 2026-11-22 기준';
-    } else if (state.mode === 'ship') {
-      $('#poolMeta').textContent = '물류센터 화주 ' + countByKind('shipper') + '건(' + countCompany('shipper') + '개사)' +
-        ' — 사용센터·부족권역·확장계획 기준 · 총 ' + modeRows().length.toLocaleString('ko-KR') + '건';
-    } else {
-      $('#poolMeta').textContent = '오피스 SI ' + countByKind('office') + '건(' + countCompany('office') + '개사)' +
-        ' — 사옥 매입·전략투자 · 총 ' + modeRows().length.toLocaleString('ko-KR') + '건 · 2026-11-22 기준';
-    }
+    /* 메타 줄 — 서브탭 안 카테고리별 건수(개사)를 그대로 씀 (2026-12-08) */
+    var metaBits = (modeDef(state.mode).cats || []).map(function (c) {
+      var n = countByCat(c);
+      return n ? (CAT_MAP[c] ? CAT_MAP[c].label : c) + ' ' + n + '건(' + countCompanyCat(c) + '개사)' : '';
+    }).filter(Boolean);
+    $('#poolMeta').textContent = (metaBits.length ? metaBits.join(' · ') + ' — ' : '') +
+      '총 ' + modeRows().length.toLocaleString('ko-KR') + '건 · 시트 분류 기준 2026-12-08';
 
     if (!rows.length) {
       host.innerHTML = '<div class="pool-empty">조건에 맞는 대상이 없습니다.<br>필터·검색어를 조정해 보세요.</div>';
@@ -1379,13 +1456,13 @@
   /* ─────────────── 상세 보기 (읽기) ─────────────── */
   function openDetail(r) {
     if (!r) return;
-    var km = KIND_MAP[r.kind] || KIND_MAP.office;
+    var km = catDef(r);
     var fi = isFiKind(r.kind);
     var d = fi ? fiData(r) : null;
     var body = '';
 
     body += '<div class="dc-meta">' +
-      '<span class="pr-kind ' + km.cls + '">' + esc(km.badge) + '</span>' +
+      '<span class="pr-kind ' + km.cls + '">' + km.icon + ' ' + esc(km.label) + '</span>' +
       '<span class="pr-region">' + esc(r.region || '-') + '</span>' +
       (r.industry ? '<span class="pr-role">' + esc(r.industry) + '</span>' : '') +
       (r.role ? '<span class="pr-role">' + esc(r.role) + '</span>' : '') +
@@ -1468,12 +1545,17 @@
     if (r.notes) {
       body += '<div class="dc-sec"><h4>비고</h4><div class="dc-text">' + esc(r.notes) + '</div></div>';
     }
+    if (r.category_basis || r.category_confidence) {
+      body += '<div class="dc-sec"><h4>분류 근거</h4><div class="dc-text">' +
+        esc(catOf(r)) + (r.category_confidence ? ' · ' + esc(r.category_confidence) : '') +
+        (r.category_basis ? ' — ' + esc(r.category_basis) : '') + '</div></div>';
+    }
     if (r.source && !isLogiTft_()) {   /* 🏭 물류TFT — 원문 출처(메신저·명함) 비노출 */ 
       body += '<div class="dc-sec"><h4>출처</h4><div class="dc-text">' + esc(r.source) + (r.updated_at ? ' · ' + esc(r.updated_at) : '') + '</div></div>';
     }
     /* 🗒 미팅·의향 히스토리 (사용 제한·관리자만) */
     if (window.NAI_CRM) {
-      try { body += window.NAI_CRM.detail(r, isFiKind(r.kind) ? 'FI' : (r.kind === 'shipper' ? '화주' : 'SI')); } catch (e) { /* noop */ }
+      try { body += window.NAI_CRM.detail(r, isFiKind(r.kind) ? 'FI' : (catOf(r) === '물류 화주/임차' ? '화주' : 'SI')); } catch (e) { /* noop */ }
     }
 
     var selOn = !!state.sel[r.id];
@@ -1741,7 +1823,7 @@
 
   /* ─────────────── ＋ 추가 방식 선택 · 기존 기업 고르기 (2026-11-28) ───────────────
      '기존 화주사에 담당자 추가' 와 '새 화주사 등록' 두 갈래를 고르게 합니다. */
-  function addNoun_() { return state.mode === 'ship' ? '화주사' : (state.mode === 'fi' ? 'FI 대상' : 'SI 기업'); }
+  function addNoun_() { return state.mode === 'ship' ? '화주사' : (state.mode === 'fi' ? 'FI 대상' : (state.mode === 'partner' ? '파트너' : 'SI 기업')); }
 
   function openAddChooser() {
     var noun = addNoun_();
@@ -1795,7 +1877,7 @@
       var q = String((inp && inp.value) || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
       var list = all.filter(function (g) {
         if (!q.length) return true;
-        var hay = [g.company, g.industry, g.region, g.role, kindLabel(g.kind)].join(' ').toLowerCase();
+        var hay = [g.company, g.industry, g.region, g.role, catLabel(catOf(g))].join(' ').toLowerCase();
         for (var i = 0; i < q.length; i++) if (hay.indexOf(q[i]) === -1) return false;
         return true;
       });
@@ -1849,7 +1931,7 @@
   }
 
   /* ─────────────── 탭 전환 (홈 / 지도 / 💼 투자자 Pool[SI·FI·물류·화주] / 밸류에이션) ─────────────── */
-  var VIEWS = ['home', 'map', 'dc', 'demand', 'insurance', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'valuation', 'admin', 'adminhq',
+  var VIEWS = ['home', 'map', 'dc', 'demand', 'insurance', 'nai', 'lm', 'rfp', 'vdr', 'advise', 'portal', 'finance', 'match', 'pool', 'ship', 'fi', 'partner', 'valuation', 'admin', 'adminhq',
     /* 🧭 2모드·8탭 골격에서 새로 생긴 대분류 화면 — 실제 그리기는 shell.js (2026-12-08) */
     'sector', 'pipeline', 'owner-holdings', 'owner-lease', 'owner-docs', 'partners', 'bidroom',
     'analysis-rights', 'analysis-tenant', 'analysis-market', 'analysis-design',
@@ -1875,7 +1957,7 @@
     var rfpView = view === 'rfp';       /* 📑 RFP 발주 — 의뢰인(관리자·내부 CM) 전용 */
     var portalView = view === 'portal'; /* 🤝 자문사 포털 — 승인 코드로 범위 제한 */
     var fi = view === 'fi';
-    var poolLike = view === 'pool' || fi || view === 'ship';
+    var poolLike = view === 'pool' || fi || view === 'ship' || view === 'partner';
     var val = view === 'valuation';
     var dcView = view === 'dc';        /* ⚡ DC 스크리닝 — 전국 DC·후보지·변전소 스크리닝 (2026-12-02) */
     var demandView = view === 'demand'; /* 📦 화주 수요 — 확장계획 기반 임차 매칭·물류 준공예정 (2026-12-02) */
@@ -1916,13 +1998,13 @@
        판단은 app.js 의 canSeePool() 한 곳에서 합니다(탭 숨김과 같은 규칙). */
     if (poolLike) {
       var poolOk = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
-      var want = view === 'ship' ? 'ship' : (fi ? 'fi' : 'si');
+      var want = view === 'ship' ? 'ship' : (fi ? 'fi' : (view === 'partner' ? 'partner' : 'si'));
       if (!poolOk) {
         if (window.naiToast) window.naiToast('투자자 Pool은 사용 제한 화면입니다.', true);
         view = 'home'; fi = false; poolLike = false; home = true;
       } else if (!modeAllowed_(want)) {
         /* 물류TF · 범위 제한 계정 — 열 수 있는 첫 서브탭으로 */
-        var pick = ['si', 'fi', 'ship'].filter(modeAllowed_)[0];
+        var pick = MODE_LIST.filter(modeAllowed_)[0];
         if (!pick) {
           if (window.naiToast) window.naiToast('투자자 Pool을 볼 범위가 없습니다.', true);
           view = 'home'; fi = false; poolLike = false; home = true;
@@ -1932,7 +2014,7 @@
         }
       }
     }
-    if (poolLike) setMode(view === 'ship' ? 'ship' : (fi ? 'fi' : 'si'));
+    if (poolLike) setMode(view === 'ship' ? 'ship' : (fi ? 'fi' : (view === 'partner' ? 'partner' : 'si')));
     document.body.classList.toggle('view-pool', poolLike);
     document.body.classList.toggle('view-val', val);
     document.body.classList.toggle('view-nai', nai);
@@ -2010,7 +2092,7 @@
     if (view === 'finance' && window.NAI_FIN && window.NAI_FIN.show) window.NAI_FIN.show();
     if (shellView && window.NAI_SHELL && window.NAI_SHELL.render) { try { window.NAI_SHELL.render(view); } catch (eSh) { /* noop */ } }
     if (window.naiLog) {
-      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정',
+      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', partner: '투자자 Pool · 전문·파트너', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정',
         sector: '물건검색 · 섹터별', pipeline: '물건검색 · 연도별 딜현황', 'owner-holdings': '매도인 · 보유 리스트', 'owner-lease': '매도인 · 임대차 현황', 'owner-docs': '매도인 · 서류 제출함', partners: '파트너 매칭 · 전문가', bidroom: '자문사 딜룸 · 입찰·평가',
         contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
@@ -2018,7 +2100,7 @@
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
-      var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', valuation: '#valuation',
+      var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', partner: '#partner', valuation: '#valuation',
         sector: '#sector', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
         'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
         'auc-home': '#auction', 'auc-rights': '#auction-rights', 'auc-board': '#auction-board',
@@ -2035,8 +2117,8 @@
     tabs.forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.getAttribute('data-view');
-        /* 💼 투자자 Pool 탭은 마지막으로 보던 서브탭(SI/FI/물류·화주)을 그대로 열어 줍니다 */
-        if (v === 'pool') v = state.mode === 'fi' ? 'fi' : (state.mode === 'ship' ? 'ship' : 'pool');
+        /* 💼 투자자 Pool 탭은 마지막으로 보던 서브탭(SI/FI/물류·화주/전문·파트너)을 그대로 열어 줍니다 */
+        if (v === 'pool') v = state.mode === 'fi' ? 'fi' : (state.mode === 'ship' ? 'ship' : (state.mode === 'partner' ? 'partner' : 'pool'));
         showView(v);
       });
     });

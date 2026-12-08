@@ -702,6 +702,9 @@
     html += '<div id="dealStrip" class="deal-strip"></div>';
     html += '</section>';
 
+    /* ④-2 🔨 입찰 현황 — 입찰이 걸린 물건을 홈에서 바로 (home-bid.js, 2026-12-08) */
+    html += (window.HomeBid && window.HomeBid.sectionHTML) ? window.HomeBid.sectionHTML() : '';
+
     /* ⑤ 진행중인 deal 참여 — 중복 항목(물건검색·물건등록·TM·IM·3Q리포트·대출) 정리 */
     html += '<section class="home-card hc-quick">';
     html += '<div class="hc-head"><h2>⚡ 진행중인 deal 참여</h2><span class="hc-hint">지금 진행 중인 딜에 바로 참여하거나 의향을 남깁니다</span></div>';

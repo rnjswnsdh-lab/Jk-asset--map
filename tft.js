@@ -116,8 +116,10 @@
       });
       f.dealType = 'ALL';
     } else {
+      /* 🔦 그룹이 없을 때 — 수요·스크리닝 레이어(TR·SI·화주)는 기본 OFF (2026-12-08) */
+      var demand = ['tr', 'si', 'shipper'];
       (window.NAI_MAP_CONFIG.SECTORS ? Object.keys(window.NAI_MAP_CONFIG.SECTORS) : []).forEach(function (k) {
-        f.sectors[k] = true;
+        f.sectors[k] = (demand.indexOf(k) < 0);
       });
     }
     if (api.applyGroupFilter) api.applyGroupFilter();

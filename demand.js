@@ -721,14 +721,14 @@
   }
 
   /* ───────────────────── 물건 지도: 📦 물류 공급 레이어 ───────────────────── */
-  var LKEY = 'nai-map:dmd-layers:v1';
+  var LKEY = 'nai-map:dmd-layers:v2';   /* 2026-12-08 v2 — 기본 OFF·접힘 */
   var LS = (function () {
     try { var x = localStorage.getItem(LKEY); return x ? JSON.parse(x) : null; } catch (e) { return null; }
   })() || {};
   var L = {
     lease: Array.isArray(LS.lease) ? LS.lease : [],
     pipe: Array.isArray(LS.pipe) ? LS.pipe : [],
-    collapsed: !!LS.collapsed
+    collapsed: LS.collapsed === undefined ? true : !!LS.collapsed
   };
   var M = { map: null, overlays: [], panel: null, info: null };
 

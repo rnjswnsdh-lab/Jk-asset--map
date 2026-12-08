@@ -369,8 +369,6 @@
       '3,000억 이하 오피스 매각',
       '경·공매 토지 100억'
     ].map(function (x) { return '<button type="button" class="mt-ex" data-mt-ex="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
-    html += '<div class="mt-tools"><button type="button" class="btn btn-outline" id="mtTrBtn">📋 TR 임차의뢰 등록</button>' +
-      '<span class="mt-hint">화주·임차인은 희망 조건을 TR로 접수하면 담당자가 후보를 골라 회신합니다.</span></div>';
     html += '</div>';
 
     html += '<div id="mtParsed" class="mt-parsed hidden"></div>';
@@ -403,8 +401,6 @@
     host.addEventListener('click', function (e) {
       var ex = e.target.closest('[data-mt-ex]');
       if (ex) { $('#mtQ').value = ex.getAttribute('data-mt-ex'); run($('#mtQ').value); return; }
-      var tr = e.target.closest('#mtTrBtn');
-      if (tr) { openTR({}); return; }
       /* #mtPickle 로그·프롬프트 복사는 ai.js 가 위임 처리합니다 (2026-11-28) */
       var go = e.target.closest('[data-mt-open]');
       if (go) { var id = go.getAttribute('data-mt-open'); window.naiShowView('map'); if (window.naiMap) window.naiMap.select(id); return; }

@@ -45,4 +45,25 @@ out.push('<span class="ok">· 물건 DB ' + ASSETS.length + '건 도착 후 link
 out.push('색인 키 ' + window.NAI_ENTLINK.keys().length + '건 · 매도인·매수자 색인 ' + window.NAI_ENTLINK.partyKeys().length + '건');
 document.getElementById('log').innerHTML = out.join('<br>');
 </script>
+
+<div style="margin-top:14px;background:#fffdf5;border:1px solid #eadfc2;border-radius:8px;padding:12px 14px;max-width:1000px">
+<b>③ 본문을 열어 둔 채 물건 DB 가 늦게 도착하는 경우 (감시·재적용)</b><br>
+<span id="watch">측정 중…</span>
+<div class="read-body" id="live" style="display:none"></div>
+</div>
+<script>
+(function(){
+  mkState(); setAssets(0);
+  var box = document.getElementById('live');
+  box.innerHTML = window.NAI_ENTLINK.link(BODY);           /* 빈 색인으로 본문 렌더 → 자문사 링크 8개만 */
+  var before = (box.innerHTML.match(/rd-ent-asset/g)||[]).length;
+  setTimeout(function(){ setAssets(ASSETS.length); }, 400);  /* 0.4초 뒤 물건 DB 도착 */
+  setTimeout(function(){
+    var after = (box.innerHTML.match(/rd-ent-asset/g)||[]).length;
+    var party = (box.innerHTML.match(/rd-ent-party/g)||[]).length;
+    document.getElementById('watch').innerHTML =
+      '본문 렌더 직후 물건 링크 ' + before + '개 → 물건 DB 도착 4초 뒤 물건 링크 <b>' + after + '</b>개 · 매도인·매수자 링크 <b>' + party + '</b>개';
+  }, 4000);
+})();
+</script>
 </body></html>

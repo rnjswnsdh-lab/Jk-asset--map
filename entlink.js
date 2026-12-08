@@ -520,7 +520,12 @@
     for (var i = 0; i < boxes.length; i++) {
       var box = boxes[i];
       if (box.getAttribute('data-ent-linked') === '1') continue;
-      if (box.querySelector('.rd-ent')) { box.setAttribute('data-ent-linked', '1'); continue; }
+      /* 빈 색인으로 그린 본문에는 자문사 링크만 있습니다 — 그것까지 텍스트로 되돌린 뒤 다시 답니다 */
+      var spans = box.querySelectorAll('.rd-ent');
+      for (var k = 0; k < spans.length; k++) {
+        var sp = spans[k];
+        if (sp.parentNode) sp.parentNode.replaceChild(document.createTextNode(sp.textContent), sp);
+      }
       var html = box.innerHTML;
       if (!html) continue;
       box.innerHTML = link(html);

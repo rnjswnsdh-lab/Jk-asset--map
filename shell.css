@@ -407,3 +407,72 @@ ul.sh-check li { font-size: 11.8px; line-height: 1.8; color: #334155; }
   .header-actions { gap: 3px; }
   .header-actions .btn { padding: 4px 6px; font-size: 10.5px; }
 }
+
+/* ═════ 🧩 파트너 매칭 — 종류별 큰 카드 · 호텔 운영사 표 (2026-12-08) ═════
+   · 첫 화면: 8개 카드를 4×2로 한 화면에 — 이름은 크게, 설명은 한 줄 */
+.ph-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 4px 0 12px; }
+.ph-card {
+  position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%;
+  min-height: 116px; padding: 16px 14px 26px; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 14px;
+  transition: box-shadow .15s, transform .15s, border-color .15s;
+}
+.ph-card:hover, .ph-card:focus-visible {
+  box-shadow: 0 8px 22px rgba(15, 35, 60, .10); transform: translateY(-2px); border-color: #dbe6f2; outline: none;
+}
+.ph-ico { font-size: 26px; line-height: 1; }
+.ph-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ph-name { font-size: 21px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; color: var(--navy, #0b2a4a); }
+.ph-line { font-size: 12px; line-height: 1.45; color: #64748b; }
+.ph-badge { position: absolute; right: 12px; bottom: 10px; font-size: 10.5px; color: #94a3b8; }
+.ph-badge b { font-size: 14px; font-weight: 800; margin-right: 2px; }
+.ph-badge.on, .ph-badge.on b { color: #0b6bcb; }
+
+.ph-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.ph-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 8px; }
+.ph-col { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; padding: 12px 14px; }
+.ph-col .sh-h3 { margin-top: 0; }
+ul.sh-tips { margin: 0; padding-left: 16px; }
+ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom: 5px; }
+.ph-linkrow { margin: 10px 0 0; }
+.ph-cta { display: flex; gap: 8px; margin: 16px 0 6px; }
+.ph-cta .sh-btn.primary { font-size: 15px; padding: 11px 18px; }
+
+/* 호텔 운영사 표 — 좌우 스크롤 */
+.ph-tblwrap { overflow-x: auto; background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; }
+.ph-tbl { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 11.6px; }
+.ph-tbl th {
+  background: #f8fafc; color: #334155; font-size: 11px; font-weight: 800; text-align: left;
+  padding: 9px 10px; border-bottom: 1px solid #eef2f7; white-space: nowrap;
+}
+.ph-tbl td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; line-height: 1.55; color: #334155; }
+.ph-tbl tr.ph-grp td { background: #f1f5fb; color: #0b2a4a; font-weight: 800; font-size: 11px; padding: 7px 10px; }
+.ph-op b { display: block; font-size: 13px; color: #0b2a4a; }
+.ph-op-en { display: block; font-size: 10.5px; color: #94a3b8; }
+.ph-src { display: block; margin-top: 3px; font-size: 9.8px; line-height: 1.4; color: #b6c2d1; }
+
+/* 모달 1단계 — 종류 고르기 (큰 버튼) */
+.pq-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.pq-cat {
+  display: flex; flex-direction: column; gap: 3px; padding: 11px; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 11px;
+}
+.pq-cat:hover, .pq-cat:focus-visible { border-color: #0b6bcb; box-shadow: 0 4px 14px rgba(11, 107, 203, .12); outline: none; }
+.pqc-ico { font-size: 18px; }
+.pq-cat b { font-size: 14px; color: #0b2a4a; }
+.pqc-line { font-size: 10.6px; line-height: 1.4; color: #64748b; }
+.pqc-n { margin-top: 2px; font-size: 10px; font-weight: 800; color: #0b6bcb; }
+.pq-cat-line { margin: 4px 0 10px; font-size: 11.8px; color: #64748b; }
+
+@media (max-width: 1100px) {
+  .ph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pq-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ph-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .ph-grid { grid-template-columns: 1fr; }
+  .ph-name { font-size: 19px; }
+  .ph-card { min-height: 96px; padding: 13px 12px 24px; }
+}

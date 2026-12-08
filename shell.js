@@ -115,10 +115,12 @@
         ]
       },
       {
-        id: 'partner', label: '🧩 파트너 매칭', view: 'finance', subs: [
-          { id: 'fin', label: '🧩 매칭 마켓', view: 'finance' },
-          { id: 'ins', label: '🛡️ 보험 견적', view: 'insurance' },
-          { id: 'partners', label: '🤝 전문가·파트너', view: 'partners' }
+        /* 🧩 파트너 매칭 — 2026-12-08 종류별 큰 카드 8개로 재구성.
+           첫 화면(종류별)은 shell.js 의 viewPartners(), 데이터는 partners-data.js */
+        id: 'partner', label: '🧩 파트너 매칭', view: 'partners', subs: [
+          { id: 'partners', label: '🧩 종류별', view: 'partners' },
+          { id: 'fin', label: '💰 금융·자금', view: 'finance' },
+          { id: 'ins', label: '🛡️ 보험 견적', view: 'insurance' }
         ]
       },
       {
@@ -679,56 +681,165 @@
     return pageHead('🗂️ 매도인(임대인) · 서류 자동제출함', '기본 서류 1회 제출 → 입찰·계약 단계 자동 첨부 (구조 자리)', '') + body;
   }
 
-  /* 8-6. 매수인 — 전문가·파트너 */
-  function viewPartners() {
-    var D = window.NAI_ADVISOR_DATA || {};
-    var advisors = D.advisors || [];
-    var cats = [
-      { k: 'DC 운용·임차', i: '⚡', note: '데이터센터 운영사·앵커 임차인' },
-      { k: '호텔 운영사', i: '🏨', note: '브랜드·운영 위탁사' },
-      { k: '증권사·저축은행', i: '🏦', note: '대출·금융주선' },
-      { k: 'CI(건설투자)', i: '🏗️', note: '시행·건설투자' },
-      { k: '자문사', i: '🧾', note: '회계·PM·부동산 자문 — 아래 명부', n: advisors.length },
-      { k: '건축설계', i: '📐', note: '설계·인허가' },
-      { k: '엔지니어링', i: '🛠️', note: '구조·설비·감리' },
-      { k: '법무법인', i: '⚖️', note: '실사·계약·분쟁' },
-      { k: '감정평가', i: '📊', note: '감정·가치산정' },
-      { k: '중개법인', i: '🤝', note: '상업용 중개' },
-      { k: '지역부동산', i: '📍', note: '권역별 현지 네트워크(추가 확보)' }
-    ];
-    var body = '<div class="sh-note">파트너 유형별 창입니다. SI·FI·물류화주는 <b>매수인 › 투자자 Pool</b>에서 컨택포인트와 함께 보고(등록자 본인만 컨택 열람), 여기서는 <b>견적·의뢰가 필요한 전문 파트너</b>를 다룹니다.</div>';
-    body += '<div class="sh-grid">';
+  /* 8-6. 🧩 파트너 매칭 — 종류별 큰 카드(8) → 카테고리 상세 (2026-12-08)
+     · 데이터·요청 저장은 partners-data.js (window.NAI_PARTNERS) 가 맡습니다.
+     · 카드를 누르면 그 카테고리의 요청 가능 항목 · 후보 파트너 · 내 요청이 열립니다.
+     · 호텔 운영사는 카테고리 안에 공개 자료로 확인한 운영사 표를 함께 보여 줍니다. */
+  var PH = { sel: '' };   /* 선택된 카테고리 key — 빈 값이면 카드 그리드 */
+
+  function phData() {
+    return window.NAI_PARTNERS || { categories: [], hotelOperators: [], hotelContracts: [], store: null };
+  }
+  function phCat(key) {
+    var cats = phData().categories || [];
+    for (var i = 0; i < cats.length; i++) if (cats[i].key === key) return cats[i];
+    return null;
+  }
+  function phCount(key) {
+    try { return partnerReqs(key).length; } catch (e) { return 0; }
+  }
+  function phCanOpen(link) { return !link || !link.acl || legacyVisible(link.acl); }
+
+  function phGridHTML(D) {
+    var cats = D.categories || [];
+    var html = '<div class="ph-grid">';
     cats.forEach(function (c) {
-      body += '<div class="sh-cat"><div class="sc-top"><span class="sc-ico">' + c.i + '</span><b>' + esc(c.k) + '</b>' +
-        (c.n ? '<span class="ss-n">' + cnt(c.n) + '</span>' : '<span class="sh-chip off">DB 확장 예정</span>') + '</div>' +
-        '<div class="sc-note">' + esc(c.note) + '</div></div>';
+      var n0 = phCount(c.key);
+      html += '<button type="button" class="ph-card" data-pcat="' + esc(c.key) + '">' +
+        '<span class="ph-ico" aria-hidden="true">' + esc(c.icon) + '</span>' +
+        '<span class="ph-body"><b class="ph-name">' + esc(c.label) + '</b>' +
+        '<span class="ph-line">' + esc(c.line) + '</span></span>' +
+        '<span class="ph-badge' + (n0 ? ' on' : '') + '"><b>' + cnt(n0) + '</b> 진행</span>' +
+        '</button>';
     });
-    body += '</div>';
-    if (advisors.length) {
-      body += '<h3 class="sh-h3">🧾 자문사 명부 (확인된 자문사)</h3><div class="sh-list">';
-      advisors.forEach(function (ad) {
-        body += '<div class="sh-row static"><span class="shr-main"><b>' + esc(ad.name || ad.short) + '</b>' +
-          '<span class="shr-sub">' + esc(ad.memo || '') + '</span></span>' +
-          '<button type="button" class="sh-mini" data-go="advise">자문사 딜 →</button></div>';
-      });
-      body += '</div>';
-    }
-    /* 물건 상세에서 만든 요청(이 브라우저) — 서버 접수 전 임시 목록 */
+    html += '</div>';
+    html += '<div class="sh-note">카드를 누르면 <b>요청 가능 항목 · 후보 파트너 · 내 요청</b>이 열립니다. ' +
+      '🛡️ 보험 견적은 지금 쓰던 견적 화면을 그대로 이어 받습니다. ' +
+      (D.store && D.store.server ? '☁ 서버에 저장됩니다.' : '지금은 이 브라우저에만 저장되고, 서버 연동 스펙은 <code>docs/파트너_매칭_서버_패치.md</code>에 있습니다.') +
+      '</div>';
     var reqs = partnerReqs();
-    body += '<h3 class="sh-h3">📌 최근 파트너 매칭 요청 <span class="sh-h3s">이 브라우저 · 최대 40건</span></h3>';
-    if (reqs.length) {
-      body += '<div class="sh-list">' + reqs.slice(0, 10).map(function (r) {
-        return '<button type="button" class="sh-row" data-asset="' + esc(r.assetId) + '">' +
-          '<span class="shr-main"><b>' + esc(r.name || r.assetId) + '</b>' +
-          '<span class="shr-sub">' + esc((r.types || []).join(' · ')) + (r.note ? ' — ' + esc(r.note) : '') + '</span></span>' +
+    html += '<h3 class="sh-h3">📌 최근 파트너 매칭 요청 <span class="sh-h3s">' +
+      (reqs.length ? '총 ' + cnt(reqs.length) + '건' : '이 브라우저') + '</span></h3>';
+    if (!reqs.length) {
+      html += emptyBox('아직 요청이 없습니다. 위 카드에서 종류를 고르면 요청서를 만들 수 있습니다. <b>물건 상세 › 🏦 파트너 매칭</b>도 같은 흐름입니다.');
+    } else {
+      html += '<div class="sh-list">' + reqs.slice(0, 8).map(function (r) {
+        var c = phCat(r.cat);
+        return '<button type="button" class="sh-row" data-pcat="' + esc(r.cat) + '">' +
+          '<span class="shr-main"><b>' + esc(r.name || r.assetId || '물건 미지정') + '</b>' +
+          '<span class="shr-sub">' + esc((c ? c.icon + ' ' + c.label + ' · ' : '') + (r.items || []).join(' · ')) +
+          (r.note ? ' — ' + esc(r.note) : '') + '</span></span>' +
           '<span class="shr-x">' + esc(String(r.at || '').slice(0, 10)) + '</span></button>';
       }).join('') + '</div>';
-    } else {
-      body += '<div class="sh-empty">아직 요청이 없습니다. <b>물건 상세 › 🏦 파트너 매칭</b>에서 물건 정보가 채워진 요청서를 만들 수 있습니다.</div>';
     }
-    return pageHead('🧩 파트너 매칭 · 전문가·파트너', '조건 매칭 후 성사 시 상호 컨택 공개', '') + body;
+    return html;
   }
 
+  function phPoolHTML(c) {
+    var rows = c.pool || [];
+    var html = '<h3 class="sh-h3">🤝 후보 파트너 풀 <span class="sh-h3s">' + cnt(rows.length) + '개 업권 · 공개 자료 확인(제휴 아님)</span></h3>';
+    html += '<div class="sh-list">' + rows.map(function (r) {
+      return '<div class="sh-row static"><span class="shr-main"><b>' + esc(r.t) + (r.confirmed ? ' <span class="sh-chip on">확인</span>' : '') + '</b>' +
+        '<span class="shr-sub">' + esc(r.n || '') + '</span>' +
+        '<span class="shr-tenant">' + esc(r.ex || '') + '</span></span></div>';
+    }).join('') + '</div>';
+    html += '<p class="sh-sub2" style="margin:6px 0 0">사업자명은 공개 자료로 확인된 <b>업권 예시</b>입니다 — NAI Korea와의 제휴·수임 관계를 뜻하지 않으며, ' +
+      '실제 접촉은 요청서를 접수한 뒤 담당자가 확인해 붙입니다.</p>';
+    return html;
+  }
+
+  function phAdvisorHTML() {
+    var D = window.NAI_ADVISOR_DATA || {};
+    var advs = D.advisors || [];
+    if (!advs.length) return '';
+    var html = '<h3 class="sh-h3">🧾 확인된 자문사 명부 <span class="sh-h3s">' + cnt(advs.length) + '곳 · 기준일 ' + esc(D.asOf || '-') + '</span></h3>';
+    html += '<div class="sh-list">' + advs.map(function (ad) {
+      return '<div class="sh-row static"><span class="shr-main"><b>' + esc(ad.name || ad.short) + '</b>' +
+        '<span class="shr-sub">' + esc(ad.memo || '') + '</span></span>' +
+        '<button type="button" class="sh-mini" data-go="advise">자문사 딜 →</button></div>';
+    }).join('') + '</div>';
+    return html;
+  }
+
+  function phHotelHTML(D) {
+    var ops = D.hotelOperators || [];
+    var html = '<h3 class="sh-h3">🏨 호텔 운영사·브랜드 <span class="sh-h3s">' + cnt(ops.length) + '곳 · 공개 자료 확인 · 수수료는 개별 계약</span></h3>';
+    html += '<div class="ph-tblwrap"><table class="ph-tbl"><thead><tr>' +
+      '<th>운영사</th><th>대표 브랜드</th><th>운영 방식</th><th>특징 · 국내 접점</th><th>수수료 구조</th>' +
+      '</tr></thead><tbody>';
+    var lastG = '';
+    ops.forEach(function (o) {
+      if (o.g !== lastG) {
+        lastG = o.g;
+        html += '<tr class="ph-grp"><td colspan="5">' + (o.g === '글로벌' ? '🌐 글로벌 체인' : '🇰🇷 국내 사업자') + '</td></tr>';
+      }
+      html += '<tr>' +
+        '<td class="ph-op"><b>' + esc(o.name) + '</b>' +
+        (o.en ? '<span class="ph-op-en">' + esc(o.en) + '</span>' : '') +
+        (o.src ? '<span class="ph-src">근거: ' + esc(o.src) + '</span>' : '') + '</td>' +
+        '<td>' + esc(o.brands || '') + '</td>' +
+        '<td>' + esc(o.model || '') + '</td>' +
+        '<td>' + esc(o.note || '') + '</td>' +
+        '<td>' + esc(o.fee || '') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    var cs = D.hotelContracts || [];
+    if (cs.length) {
+      html += '<h4 class="sh-h3">계약 구조 — 요청서에 함께 적어 주세요</h4><div class="sh-list">' + cs.map(function (x) {
+        return '<div class="sh-row static"><span class="shr-main"><b>' + esc(x.k) + '</b>' +
+          '<span class="shr-sub">' + esc(x.d) + '</span></span></div>';
+      }).join('') + '</div>';
+    }
+    html += '<p class="sh-sub2" style="margin:6px 0 0">수치는 본사 공시·공식 사이트에 공개된 것만 적었습니다(메리어트 10-Q 2026 Q3, 힐튼·하얏트·윈덤 10-K 2025, IHG·아코르 공식 안내). ' +
+      '개별 운영수수료·로열티는 계약 비밀이라 비교표에 넣지 않았습니다 — 요청서를 주시면 사업주 조건에 맞춰 확인해 드립니다.</p>';
+    return html;
+  }
+
+  function phReqsHTML(c) {
+    var list = partnerReqs(c.key);
+    var html = '<h3 class="sh-h3">📌 ' + esc(c.label) + ' 요청 <span class="sh-h3s">' + (list.length ? cnt(list.length) + '건' : '없음') + '</span></h3>';
+    if (!list.length) {
+      return html + emptyBox('이 종류로 접수된 요청이 아직 없습니다. 아래 <b>요청서 만들기</b>로 첫 건을 올릴 수 있습니다.');
+    }
+    return html + '<div class="sh-list">' + list.map(function (r) {
+      return '<div class="sh-row static">' +
+        '<span class="shr-main"><b>' + esc(r.name || r.assetId || '물건 미지정') + '</b>' +
+        '<span class="shr-sub">' + esc((r.items || []).join(' · ')) + (r.note ? ' — ' + esc(r.note) : '') + '</span></span>' +
+        '<span class="shr-x"><span class="sh-chip">' + esc(r.status || '접수') + '</span> ' + esc(String(r.at || '').slice(0, 10)) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function phCategoryHTML(D, key) {
+    var c = phCat(key);
+    if (!c) { PH.sel = ''; return phGridHTML(D); }
+    var body = '';
+    if (c.wants) body += '<div class="sh-note">' + esc(c.wants) + '</div>';
+    body += '<div class="ph-cols">';
+    body += '<div class="ph-col"><h3 class="sh-h3">요청 가능 항목 <span class="sh-h3s">' + cnt((c.items || []).length) + '개</span></h3>' +
+      '<ul class="sh-check">' + (c.items || []).map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' +
+      (c.link && phCanOpen(c.link) ? '<p class="ph-linkrow"><button type="button" class="sh-btn" data-go="' + esc(c.link.view) + '">' + esc(c.link.label) + '</button></p>' : '') +
+      '</div>';
+    body += '<div class="ph-col"><h3 class="sh-h3">요청 전 확인</h3><ul class="sh-tips">' +
+      (c.guides || []).map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>';
+    body += '</div>';
+    if (c.key === 'hotel') body += phHotelHTML(D);
+    if (c.key === 'broker') body += phAdvisorHTML();
+    if ((c.pool || []).length) body += phPoolHTML(c);
+    body += phReqsHTML(c);
+    body += '<div class="ph-cta"><button type="button" class="sh-btn primary" data-pcat-req="' + esc(c.key) + '">➕ ' + esc(c.label) + ' 요청서 만들기</button></div>';
+    return body;
+  }
+
+  function viewPartners() {
+    var D = phData();
+    var c = PH.sel ? phCat(PH.sel) : null;
+    if (PH.sel && !c) PH.sel = '';
+    if (!c) {
+      return pageHead('🧩 파트너 매칭', '필요한 <b>종류</b>를 먼저 고르세요 — 8개 카테고리, 요청 항목과 파트너를 한 화면에서', '') + phGridHTML(D);
+    }
+    return pageHead(c.icon + ' ' + c.label, esc(c.line || ''), '<button type="button" class="sh-btn" data-pback="1">← 종류별</button>') +
+      phCategoryHTML(D, c.key);
+  }
   /* 8-7. 자문사 딜룸 — 입찰·평가 */
   function viewBidroom() {
     var D = window.NAI_ADVISOR_DATA || {};
@@ -943,16 +1054,26 @@
     return pageHead('📈 물건분석 · 시장분석·사례', '섹터별·권역별 시장 지표와 사례', '') + body;
   }
 
-  /* ─────────── 파트너 매칭 요청 (물건 상세 → 자동 채움) ─────────── */
-  var PREQ_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':partner-req:v1';
-  function partnerReqs() {
-    try { var v = JSON.parse(localStorage.getItem(PREQ_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  /* ─────────── 파트너 매칭 요청 (물건 상세 → 종류 선택 → 자동 채움) ─────────── */
+  /* 2026-12-08 — 저장은 partners-data.js 의 NAI_PARTNERS.store 로 옮겼습니다.
+     (localStorage + 서버 ?type=partner_requests 어댑터 · v1 기록은 자동 이관 · 스펙 docs/파트너_매칭_서버_패치.md) */
+  var PREQ_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':partner-req:v1';   /* v1 이관용 — 새 저장은 store */
+  function partnerReqs(cat) {
+    var P = window.NAI_PARTNERS;
+    if (P && P.store) { try { return P.store.list(cat || ''); } catch (e) { /* noop */ } }
+    var arr = [];
+    try { var v = JSON.parse(localStorage.getItem(PREQ_KEY) || '[]'); arr = Array.isArray(v) ? v : []; } catch (e2) { arr = []; }
+    return cat ? arr.filter(function (r) { return (r.cat || 'etc') === cat; }) : arr;
   }
   function savePartnerReq(rec) {
+    var P = window.NAI_PARTNERS;
+    if (P && P.store) { try { return P.store.add(rec); } catch (e) { /* noop */ } }
     var l = partnerReqs();
     l.unshift(rec);
-    try { localStorage.setItem(PREQ_KEY, JSON.stringify(l.slice(0, 40))); } catch (e) { /* noop */ }
+    try { localStorage.setItem(PREQ_KEY, JSON.stringify(l.slice(0, 40))); } catch (e2) { /* noop */ }
+    return rec;
   }
+  /* 예전 일괄 유형 — 카테고리별 항목(partners-data.js)으로 바뀌었습니다. 참고용으로만 남깁니다. */
   var PTYPES = ['대출·금융주선', '화재·종합보험', 'PM·FM 운영', '건축설계·엔지니어링', '감정평가', '법무·계약검토', '임차인 유치', '매수자 유치'];
   function assetById(id) {
     var s = st();
@@ -962,8 +1083,9 @@
     for (var i = 0; i < base.length; i++) if (base[i].id === id) return base[i];
     return null;
   }
-  function partnerRequestText(a, types, note) {
+  function partnerRequestText(a, types, note, cat) {
     return '[딜브릿지 파트너 매칭 요청]\n' +
+      '종류: ' + (cat && cat.label ? cat.label : '-') + '\n' +
       '물건: ' + (a.name || '') + ' (' + (a.id || '') + ')\n' +
       '섹터·권역: ' + sectorLabel(a.sector) + ' · ' + (a.region || '-') + '\n' +
       '주소: ' + (a.address || '-') + '\n' +
@@ -998,50 +1120,104 @@
     m.classList.remove('hidden');
     return m;
   }
-  function openPartnerModal(id) {
-    var a = assetById(id);
-    if (!a) { toast('먼저 물건을 선택하세요.', true); return; }
-    var body = '<div class="pq-asset"><b>' + esc(a.name) + '</b><span>' +
-      esc([sectorLabel(a.sector), a.region, a.id].filter(Boolean).join(' · ')) + '</span>' +
-      '<span>' + esc([a.scale_info, a.price_info].filter(Boolean).join(' · ')) + '</span></div>' +
-      '<p class="pq-guide">요청 유형을 고르면 <b>물건 정보·asset_id가 자동으로 채워진 요청서</b>가 만들어집니다. 담당자에게 보내거나, 파트너 매칭·보험 견적 화면에서 이어갈 수 있습니다.</p>' +
-      '<div class="pq-types">' + PTYPES.map(function (t, i) {
-        return '<label class="pq-t"><input type="checkbox" value="' + esc(t) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(t) + '</label>';
-      }).join('') + '</div>' +
+  /* ── 파트너 매칭 요청 모달 — 2026-12-08: 종류(카테고리)를 먼저 고르고 → 항목 선택 ── */
+  var PM = { cat: '', assetId: '' };   /* 모달 상태 — 종류·물건 */
+  function pmItemsHTML(cat) {
+    var c = phCat(cat);
+    if (!c) return '';
+    return '<div class="pq-types">' + (c.items || []).map(function (t, i) {
+      return '<label class="pq-t"><input type="checkbox" value="' + esc(t) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(t) + '</label>';
+    }).join('') + '</div>';
+  }
+  function renderPartnerModal() {
+    var a = PM.assetId ? assetById(PM.assetId) : null;
+    var D = phData();
+    var cats = D.categories || [];
+    var c = PM.cat ? phCat(PM.cat) : null;
+    var body = '';
+    if (a) {
+      body += '<div class="pq-asset"><b>' + esc(a.name) + '</b><span>' +
+        esc([sectorLabel(a.sector), a.region, a.id].filter(Boolean).join(' · ')) + '</span>' +
+        '<span>' + esc([a.scale_info, a.price_info].filter(Boolean).join(' · ')) + '</span></div>';
+    } else {
+      body += '<label class="pq-note">물건명 (선택) <input type="text" id="pqAssetName" placeholder="예) 저동1가 명동 호텔 개발"></label>';
+    }
+    if (!c) {
+      body += '<p class="pq-guide"><b>1단계 — 종류를 고르세요.</b> 종류를 고르면 그 안의 <b>요청 항목</b>이 나오고, 물건 정보·asset_id 가 자동으로 채워집니다.</p>' +
+        '<div class="pq-cats">' + cats.map(function (x) {
+          var n0 = phCount(x.key);
+          return '<button type="button" class="pq-cat" data-pmcat="' + esc(x.key) + '">' +
+            '<span class="pqc-ico">' + esc(x.icon) + '</span><b>' + esc(x.label) + '</b>' +
+            '<span class="pqc-line">' + esc(x.line) + '</span>' +
+            (n0 ? '<span class="pqc-n">' + cnt(n0) + ' 진행</span>' : '') + '</button>';
+        }).join('') + '</div>';
+      var m0 = openDbModal('🏦 파트너 매칭 요청 — 종류 선택', body);
+      m0.setAttribute('data-asset', PM.assetId || '');
+      return;
+    }
+    body += '<p class="pq-guide"><b>2단계 — 요청 항목을 고르세요.</b> ' +
+      '<button type="button" class="sh-mini" data-pmcat="">← 종류 변경</button></p>' +
+      '<div class="pq-cat-line"><span class="sh-chip on">' + esc(c.icon + ' ' + c.label) + '</span> ' + esc(c.line) + '</div>' +
+      pmItemsHTML(c.key) +
       '<label class="pq-note">요청 사항 (선택)<textarea id="pqNote" rows="2" placeholder="예) LTV 60% 기준 대출 가능액과 금리 조건"></textarea></label>' +
       '<div class="pq-actions">' +
       '<button type="button" class="sh-btn primary" data-pq="copy">📋 요청서 복사</button>' +
-      '<button type="button" class="sh-btn" data-pq="save">💾 요청 저장 (이 브라우저)</button>' +
-      '<button type="button" class="sh-btn" data-pq="fin">🧩 파트너 매칭으로</button>' +
-      (legacyVisible('insurance') ? '<button type="button" class="sh-btn" data-pq="ins">🛡️ 보험 견적으로</button>' : '') +
-      '</div><p class="pq-foot">서버 접수 API는 아직 없습니다 — 저장은 이 브라우저에만 남고, 실제 의뢰는 담당자에게 전달해 주세요.</p>';
-    var m = openDbModal('🏦 파트너 매칭 요청', body);
-    m.setAttribute('data-asset', a.id);
+      '<button type="button" class="sh-btn" data-pq="save">💾 요청 저장</button>' +
+      (c.link && phCanOpen(c.link) ? '<button type="button" class="sh-btn" data-pq="open">' + esc(c.link.label) + '</button>' : '') +
+      '</div><p class="pq-foot">' +
+      (window.NAI_PARTNERS && window.NAI_PARTNERS.store && window.NAI_PARTNERS.store.server
+        ? '☁ 서버에 저장됩니다.'
+        : '서버 접수 API가 아직 없어 이 브라우저에 저장됩니다 — 실제 의뢰는 담당자에게 전달해 주세요(docs/파트너_매칭_서버_패치.md).') +
+      '</p>';
+    var m = openDbModal(c.icon + ' ' + c.label + ' — 파트너 매칭 요청', body);
+    m.setAttribute('data-asset', PM.assetId || '');
+  }
+  function openPartnerModal(id, cat) {
+    PM.assetId = id || '';
+    PM.cat = cat || '';
+    renderPartnerModal();
   }
   function partnerModalAction(kind) {
     var m = $('#dbModal');
     if (!m) return;
-    var a = assetById(m.getAttribute('data-asset'));
-    if (!a) return;
-    var types = $$('#dbModal .pq-types input:checked').map(function (x) { return x.value; });
+    var c = PM.cat ? phCat(PM.cat) : null;
+    if (!c) { toast('먼저 종류를 고르세요.', true); return; }
+    var a = PM.assetId ? assetById(PM.assetId) : null;
+    var nm = ($('#pqAssetName') && $('#pqAssetName').value || '').trim();
+    var items = $$('#dbModal .pq-types input:checked').map(function (x) { return x.value; });
     var note = ($('#pqNote') && $('#pqNote').value || '').trim();
-    if (!types.length) { toast('요청 유형을 하나 이상 고르세요.', true); return; }
-    var text = partnerRequestText(a, types, note);
+    if (!items.length) { toast('요청 항목을 하나 이상 고르세요.', true); return; }
+    var head = a || { name: nm || (c.label + ' 파트너 요청'), id: '', sector: '', region: '' };
+    var text = partnerRequestText(head, items, note, c);
     if (kind === 'copy') {
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('요청서를 복사했습니다. 담당자에게 붙여넣어 보내세요.'); });
       else toast('복사할 수 없습니다.', true);
       return;
     }
     if (kind === 'save') {
-      savePartnerReq({ at: new Date().toISOString(), assetId: a.id, name: a.name, sector: a.sector, types: types, note: note });
-      toast('요청을 저장했습니다 — 파트너 매칭 · 전문가·파트너 화면에 표시됩니다.');
+      savePartnerReq({
+        at: new Date().toISOString(), cat: c.key, assetId: a ? a.id : '',
+        name: a ? a.name : (nm || c.label), sector: a ? a.sector : '',
+        items: items, note: note, status: '접수'
+      });
+      toast('요청을 저장했습니다 — 🧩 파트너 매칭 › ' + c.label + ' 에 표시됩니다.');
       closeDbModal();
-      if (currentView() === 'partners') { try { render('partners'); } catch (e) { /* noop */ } }
+      PH.sel = c.key;
+      /* 파트너 매칭 화면이 열려 있으면 그 카테고리 상세로 바로 바꿔 줍니다 */
+      var host = $('#shellView');
+      if (host && !host.classList.contains('hidden') && document.body.classList.contains('view-shell')) {
+        try { render('partners'); } catch (e) { /* noop */ }
+      }
+      return;
+    }
+    if (kind === 'open') {
+      closeDbModal();
+      if (c.link) go(c.link.view);
       return;
     }
     closeDbModal();
-    go(kind === 'ins' ? 'insurance' : 'finance');
-    if (kind !== 'ins') toast('매칭 마켓에서 이어서 진행하세요 — 요청서는 복사해 두었습니다.');
+    go('finance');
+    toast('금융·자금 마켓에서 이어서 진행하세요 — 요청서는 복사해 두었습니다.');
   }
 
   /* ─────────── 3주체 딜 사이클 (asset_id / deal_id 연결) ─────────── */
@@ -1669,6 +1845,7 @@
         var hit = tabForView(curMode, currentView(), navState.lastTab);
         if (hit && hit.tab.id === tab.id && subs.length) return;    /* 이미 열린 탭 — 서브탭 유지 */
         navState.lastTab = tab.id;
+        if (tab.view === 'partners') PH.sel = '';   /* 🧩 종류별 첫 화면은 항상 카드 그리드 */
         if (subs.length) { openSub(subs[0]); return; }
         go(tab.view);
         return;
@@ -1678,7 +1855,10 @@
         var tab2 = tabForView(curMode, currentView(), navState.lastTab);
         var list = tab2 ? visibleSubs(tab2.tab) : [];
         var sub = list.filter(function (s) { return s.id === sb.getAttribute('data-sub'); })[0];
-        if (sub) openSub(sub);
+        if (sub) {
+          if (sub.view === 'partners') PH.sel = '';   /* 🧩 종류별 — 누르면 카드 그리드로 */
+          openSub(sub);
+        }
       }
     });
 
@@ -1720,6 +1900,13 @@
     host.addEventListener('click', function (e) {
       var a = e.target.closest('[data-asset]');
       if (a) { openAsset(a.getAttribute('data-asset')); return; }
+      /* 🧩 파트너 매칭 — 카드 → 카테고리 상세 / 뒤로 / 요청서 만들기 (2026-12-08) */
+      var pcr = e.target.closest('[data-pcat-req]');
+      if (pcr) { openPartnerModal('', pcr.getAttribute('data-pcat-req')); return; }
+      var pcb = e.target.closest('[data-pback]');
+      if (pcb) { PH.sel = ''; try { render('partners'); } catch (eB) { /* noop */ } var hb = $('#shellView'); if (hb) hb.scrollTop = 0; return; }
+      var pc = e.target.closest('[data-pcat]');
+      if (pc) { PH.sel = pc.getAttribute('data-pcat') || ''; try { render('partners'); } catch (eC) { /* noop */ } var hc = $('#shellView'); if (hc) hc.scrollTop = 0; return; }
       var sec = e.target.closest('[data-sector-go]');
       if (sec) { filterToSector(sec.getAttribute('data-sector-go').split('|')[0]); return; }
       var card = e.target.closest('.sh-sector');
@@ -1783,6 +1970,9 @@
       }
       var pq = e.target.closest('[data-pq]');
       if (pq) { partnerModalAction(pq.getAttribute('data-pq')); return; }
+      /* 파트너 매칭 모달 — 종류 선택(1단계) */
+      var pmc = e.target.closest('[data-pmcat]');
+      if (pmc) { PM.cat = pmc.getAttribute('data-pmcat') || ''; renderPartnerModal(); return; }
       var dr = e.target.closest('[data-direct]');
       if (dr) {
         var id2 = CYCLE.assetId || (st() && st().selectedId) || '';
@@ -1907,7 +2097,11 @@
     closeQa: closeQa,
     collapseSidebar: function (off) { setSidebar(!!off, true); },
     renderNav: renderNav,
-    tabs: NAV
+    tabs: NAV,
+    /* 🧩 파트너 매칭 — 테스트·딥링크용 (assetId 없이 부르면 종류부터 고르는 요청서) */
+    openPartner: openPartnerModal,
+    partnerCategory: function (key) { if (key === undefined) return PH.sel; PH.sel = key || ''; return PH.sel; },
+    partnerReqs: partnerReqs
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

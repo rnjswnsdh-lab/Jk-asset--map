@@ -459,6 +459,17 @@
     return (lo + hi) / 2;
   }
 
+  /* 외부·게스트 화면에는 As-Is 수익률만 — 밸류애드·역산 매수가는 전문사(내부·유료)에게만 (2026-12-09) */
+  function vaAllowed() {
+    var role = (S.role || '');
+    return role === 'admin' || role === 'internal' || role === 'logi';
+  }
+  function vaLockedHTML() {
+    return '<section class="val-block"><h3>🏗️ 밸류애드 · 🔁 역산 매수가</h3>' +
+      '<p class="va-strat-note">이 물건을 다른 용도로 전환했을 때의 수익률 비교와, 목표 수익률에 맞춘 최대 지불 가능 가격은 <b>전문사 화면</b>에서 열립니다. ' +
+      '현재 용도 기준 수익률은 위 지표를 그대로 보시면 됩니다.</p></section>';
+  }
+
   function vaReverseHTML(r) {
     var target = num(VA.targetIrr) || VA_PROFILE['밸류애드'].irr;
     var asIs = solvePrice(S.inp, target);
@@ -1269,8 +1280,8 @@
     html += valBarHTML();
     html += '<div class="val-kpis" id="valKpis">' + kpiHTML(r) + '</div>';
     html += '<section class="val-block"><h3>연도별 현금흐름 <span>(단위: 억원)</span></h3><div class="val-table-wrap" id="valCF">' + cashflowHTML(r) + '</div></section>';
-    html += vaSectionHTML(r);
-    html += vaReverseHTML(r);
+    if (vaAllowed()) { html += vaSectionHTML(r); html += vaReverseHTML(r); }
+    else html += vaLockedHTML();
 
     html += '<section class="val-block"><div class="val-block-head"><h3>① 이니셜 캡 × 엑시트 캡</h3>' +
       '<span class="seg-mini" data-metric1>' +

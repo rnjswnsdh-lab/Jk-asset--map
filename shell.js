@@ -1854,9 +1854,10 @@
           '<div class="sd-desc">' + esc(x[2]) + '</div></button>';
       }).join('') +
       /* 진입 경로 3 — 밸류에이션·개발 RLV (2026-12-09) */
-      [['밸류에이션', '📊', '수익환원·IRR·감정평가 교차 검토', 'office'],
-      ['개발 사업성', '🏗', '공동주택·토지 개발 RLV — 잔여지가로 판단', 'dev_res']].map(function (x) {
-        return '<button type="button" class="sh-doc doc-go" data-val-enter="' + x[3] + '">' +
+      [['밸류에이션', '📊', '수익환원·IRR·감정평가 교차 검토', 'office', ''],
+      ['밸류애드', '🏗️', '리모델링·공실 해소·임대료 정상화로 엑짓 캡·IRR 개선', 'office', '1'],
+      ['개발 사업성', '🏗', '공동주택·토지 개발 RLV — 잔여지가로 판단', 'dev_res', '']].map(function (x) {
+        return '<button type="button" class="sh-doc doc-go" data-val-enter="' + x[3] + '"' + (x[4] ? ' data-val-va="1"' : '') + '>' +
           '<div class="sd-top"><b>' + x[1] + ' ' + x[0] + '</b><i>열기 →</i></div>' +
           '<div class="sd-desc">' + esc(x[2]) + '</div></button>';
       }).join('') + '</div>';
@@ -2548,10 +2549,16 @@
       var ve = e.target.closest('[data-val-enter]');
       if (ve) {
         var vk = ve.getAttribute('data-val-enter') || 'office';
+        var wantVA = !!ve.getAttribute('data-val-va');
         if (window.NAI_VAL && window.NAI_VAL.launch) {
           try { window.NAI_VAL.launch(vk); } catch (er) { toast('밸류에이션을 열지 못했습니다.', 1); }
         }
         go('valuation');
+        /* 밸류애드로 들어온 경우 시뮬레이터까지 내려준다 */
+        if (wantVA) setTimeout(function () {
+          var el = document.getElementById('valVA');
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 90);
         return;
       }
       var mp = e.target.closest('[data-mass-preset]');

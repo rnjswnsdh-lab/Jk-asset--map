@@ -101,8 +101,7 @@
           { id: 'portal', label: '🤝 포털', view: 'portal' },
           { id: 'bid', label: '⚖️ 입찰·평가', view: 'bidroom', acl: 'advise' },
           { id: 'contracts', label: '📝 본계약·법무검토', view: 'contracts', acl: 'advise' },
-          { id: 'cycle', label: '🔗 딜 사이클', view: 'dealcycle', acl: 'advise' },
-          { id: 'nairo', label: '🏷️ NAI 진행 딜', view: 'dealroom-nai', acl: 'advise' }
+          { id: 'cycle', label: '🔗 딜 사이클', view: 'dealcycle', acl: 'advise' }
         ]
       },
       {

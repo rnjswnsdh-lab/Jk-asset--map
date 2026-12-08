@@ -3075,7 +3075,7 @@ body.role-logi [data-home="loan"] { display: none !important; }
 .today-more { display: flex; gap: 8px; margin-top: 6px; }
 
 /* 홈 카드 배치 — 단일 흐름 */
-.hc-search, .hc-apply, .hc-deals, .hc-quick, .hc-today { grid-column: span 12; }
+.hc-search, .hc-apply, .hc-deals, .hc-auc, .hc-lease, .hc-quick, .hc-today { grid-column: span 12; }
 .hc-quick .quick-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .hc-apply .apply-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1180px) {
@@ -3083,7 +3083,7 @@ body.role-logi [data-home="loan"] { display: none !important; }
 }
 @media (max-width: 760px) {
   .hc-apply .apply-grid { grid-template-columns: 1fr; }
-  .hc-search, .hc-apply, .hc-deals, .hc-quick, .hc-today { grid-column: span 1; }
+  .hc-search, .hc-apply, .hc-deals, .hc-auc, .hc-lease, .hc-quick, .hc-today { grid-column: span 1; }
   .tr-art .ta-t { max-width: 60vw; }
 }
 

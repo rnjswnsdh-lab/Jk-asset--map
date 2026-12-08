@@ -287,6 +287,9 @@
       rec.names.forEach(function (n) {
         if (!keys[n]) keys[n] = { t: 'investor', k: b, label: b };
       });
+      /* 브랜드+'운용' 짧은 표기도 같은 패널로 — '미래에셋운용', '스타로드운용' */
+      var short = b + '운용';
+      if (!keys[short] && b.length >= 3) keys[short] = { t: 'investor', k: b, label: b };
     });
 
     /* ④ 매도인·매수자 — 자산 DB facts 와 자문사 딜의 매도인 필드 */

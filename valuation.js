@@ -452,6 +452,13 @@
     return '<section class="val-block va-block" id="valVA"><div class="val-block-head"><h3>🏗️ 밸류애드(Value-add) 시뮬레이터</h3>' +
       '<span class="va-tag' + (vaActive() ? ' on' : '') + '">' + (vaActive() ? '적용 중' : 'As-Is 기준') + '</span>' +
       '<button type="button" class="mini-btn" id="vaReset">초기화</button></div>' +
+      '<div class="va-strat">' +
+      Object.keys(VA_STRAT).map(function (k) {
+        return '<button type="button" class="va-strat-btn' + (VA.strategy === k ? ' on' : '') + '" data-va-strat="' + esc(k) + '">' + esc(k) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="va-strat-note">' + (VA.strategy && VA_STRAT[VA.strategy]
+        ? '<b>' + esc(VA.strategy) + '</b> — ' + esc(VA_STRAT[VA.strategy].desc) + ' · 공사비는 연면적 × 단가로 계산했고 아래에서 수정할 수 있습니다.'
+        : '전략을 고르면 공사비·임대조건·Exit Cap 기본값이 채워집니다(개략 가정).') + '</p>' +
       '<div class="va-presets">' +
       [['경량 CAPEX', { uplift: 3, vacancy: 2, capex: 20, exitCap: 0, growth: 0 }],
        ['표준 리포지셔닝', { uplift: 8, vacancy: 3, capex: 80, exitCap: -0.25, growth: 0.5 }],
@@ -587,7 +594,31 @@
   }
 
   /* ═════════════════════════════ 상태 ══════════════════════════════════ */
-  var VA = { uplift: 0, vacancy: 0, capex: 0, exitCap: 0, growth: 0 };
+  var VA = { uplift: 0, vacancy: 0, capex: 0, exitCap: 0, growth: 0, strategy: '' };
+
+  /* ─── 밸류애드 전략(2026-12-09): 증축·리모델링·컨버전 ───
+     컨버전은 기존 오피스를 다른 용도로 바꾸는 사업입니다. 아래 값은 개략 기본 가정이며
+     화면에서 그대로 수정할 수 있습니다. 확정 수치는 실사·공사비 견적·임대차 조건으로 대체하세요.
+       uplift  : 전환 후 평당 NOI 변화율(%)
+       capex   : 전환 공사비 단가(만원/평) — 연면적에 곱해 억원으로 환산
+       exitCap : 전환 후 매각 캡레이트 변동(%p)
+       vacancy : 안정화 후 공실률 변화(%p, +는 공실 감소) */
+  var VA_STRAT = {
+    '리모델링': { uplift: 8, vacancy: 3, capPerPy: 120, exitCap: -0.25, growth: 0.5, desc: '기존 용도 유지 · 마감·설비·공용부 개선' },
+    '증축': { uplift: 12, vacancy: 1, capPerPy: 300, exitCap: -0.2, growth: 0.3, desc: '용적률·높이 상향으로 연면적 증대 (증축분 공사비 기준)' },
+    '오피스→호텔': { uplift: 45, vacancy: 0, capPerPy: 380, exitCap: 0.8, growth: 2, desc: '객실 전환 · OCC·ADR 기반 수익, 캡레이트는 호텔 기준' },
+    '오피스→임대주택': { uplift: -20, vacancy: 2, capPerPy: 200, exitCap: -0.3, growth: 1, desc: '주거 전환 · 세대 임대료 기반, 안정적 캡레이트' },
+    '오피스→데이터센터': { uplift: 150, vacancy: 0, capPerPy: 550, exitCap: 0.5, growth: 1.5, desc: '전력·냉각 설비 전환 · 장기 임대, 높은 공사비' }
+  };
+  function vaApplyStrategy(name) {
+    var st = VA_STRAT[name];
+    if (!st) return false;
+    var area = num(S.inp && S.inp.area_py);
+    VA.uplift = st.uplift; VA.vacancy = st.vacancy; VA.exitCap = st.exitCap; VA.growth = st.growth;
+    VA.capex = area > 0 ? Math.round(area * st.capPerPy / 1e4) : 0;
+    VA.strategy = name;
+    return true;
+  }
   var S = {
     inp: null,
     presetId: 'jp-office',
@@ -1442,11 +1473,21 @@
         toast('밸류애드 프리셋 「' + name + '」을 적용했습니다.');
       });
     });
+    $$('[data-va-strat]', host).forEach(function (el) {
+      if (el._vaBound) return;
+      el._vaBound = 1;
+      el.addEventListener('click', function () {
+        var nm = el.getAttribute('data-va-strat');
+        if (!vaApplyStrategy(nm)) return;
+        renderAll();
+        toast('밸류애드 전략 「' + nm + '」 기본값을 적용했습니다.');
+      });
+    });
     var rst = $('#vaReset', host);
     if (rst && !rst._vaBound) {
       rst._vaBound = 1;
       rst.addEventListener('click', function () {
-        VA.uplift = 0; VA.vacancy = 0; VA.capex = 0; VA.exitCap = 0; VA.growth = 0;
+        VA.uplift = 0; VA.vacancy = 0; VA.capex = 0; VA.exitCap = 0; VA.growth = 0; VA.strategy = '';
         renderAll();
       });
     }

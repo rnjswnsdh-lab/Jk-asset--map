@@ -2346,7 +2346,11 @@
   }
 
   function onMapClick(lat, lng) {
-    if (!state.addMode) return;
+    if (!state.addMode) {
+      /* 지도의 빈 곳 클릭 — 상세 패널을 닫습니다 (2026-12-08). 마커 클릭은 여기로 오지 않습니다. */
+      if (detailOpen()) closeDetail('map');
+      return;
+    }
     var form = $('#assetForm');
     if (!form) return;
     var latEl = form.querySelector('[name="lat"]'), lngEl = form.querySelector('[name="lng"]');
@@ -3152,20 +3156,52 @@
     }
   }
 
+  /* ─────────────────── 상세 패널 닫기 — 한 곳에서 (2026-12-08 핫픽스) ───────────────────
+     X · ESC · 지도 바깥 클릭 · 검색 초기화가 모두 이 함수를 씁니다.
+     닫을 때 selectedId·마커 강조·URL 해시를 함께 정리하지 않으면 두 가지가 겹칩니다.
+       ① backnav.js 가 클릭 직후 화면 층을 맞추려고 history.back() 을 부르고,
+       ② 그 back 이 직전 히스토리 칸의 '#id' 를 되살려 hashchange 를 발생시키면,
+          아래 hashchange 핸들러가 같은 물건을 selectAsset 으로 다시 열어
+          '× 를 눌러도 창이 안 닫히는' 것처럼 보였습니다(초지동 624-3 재현).
+     그래서 닫은 시각(panelClosedAt)을 남겨, 그 직후의 hashchange 는 재오픈 대신 해시만 지웁니다. */
+  var panelClosedAt = 0;
+
+  function detailOpen() {
+    var p = $('#detailPanel');
+    return !!(p && !p.classList.contains('hidden'));
+  }
+
+  function clearLocationHash() {
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* file:// 등 */ }
+  }
+
+  /** 상세 패널을 닫고 선택 상태·마커 강조·URL 해시를 함께 정리합니다. 닫았으면 true. */
+  function closeDetail(reason) {
+    var was = detailOpen();
+    var id = state.selectedId;
+    var p = $('#detailPanel');
+    if (p) p.classList.add('hidden');
+    state.panelMode = 'view';
+    if (id) updateMarkerStyle(id, false);
+    state.selectedId = null;
+    if (was || id) panelClosedAt = Date.now();
+    clearLocationHash();
+    if (was) renderList();
+    /* backnav 가 히스토리 한 칸을 되돌리면 위 해시가 다시 살아납니다 — 한 박자 뒤 한 번 더 지웁니다. */
+    if (was) {
+      setTimeout(function () {
+        if (!state.selectedId && location.hash) clearLocationHash();
+      }, 400);
+    }
+    return was;
+  }
+
   function onPanelClick(e) {
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
     var act = btn.getAttribute('data-act');
     var a = state.index[state.selectedId];
-    if (act === 'close') {
-      $('#detailPanel').classList.add('hidden');
-      state.panelMode = 'view';
-      updateMarkerStyle(state.selectedId, false);
-      state.selectedId = null;
-      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* noop */ }
-      renderList();
-      return;
-    }
+    if (act === 'close') { closeDetail('x'); return; }
     if (act === 'simulate' && a) {
       logAsset(a, '밸류에이션');
       if (window.NAI_VAL && window.NAI_VAL.openForAsset) window.NAI_VAL.openForAsset(a);
@@ -3378,6 +3414,8 @@
       $('#btnClearSearch').classList.add('hidden');
       state.filters.query = '';
       applyFilters();
+      /* 검색 × — 검색어·결과에 더해 검색으로 열어 둔 상세·오버레이까지 초기화 (2026-12-08) */
+      if (detailOpen()) closeDetail('clear');
       $('#searchInput').focus();
     });
 
@@ -3507,6 +3545,22 @@
         }
       });
     });
+    /* 상세 패널 바깥 클릭 — 지도 빈 곳·본문을 누르면 닫힙니다 (2026-12-08).
+       목록·필터·지도 도구·모달은 '바깥'이 아니므로 건드리지 않고, 같은 클릭으로 다른
+       물건이 열렸을 때(마커·목록)는 그대로 둡니다. 카카오 지도의 빈 곳 클릭은
+       onMapClick 이 직접 닫습니다(마커와 구분하기 위해). */
+    document.addEventListener('click', function (e) {
+      if (!detailOpen()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#detailPanel')) return;
+      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, #map, .notice-card')) return;
+      var before = state.selectedId;
+      setTimeout(function () {
+        if (state.selectedId !== before) return;   /* 같은 클릭으로 다른 물건이 열렸으면 유지 */
+        if (detailOpen()) closeDetail('outside');
+      }, 0);
+    });
     /* IM 열람 추적 — 상세 패널의 📄 IM 열기 / IM 링크 클릭 */
     $('#detailPanel').addEventListener('click', function (e) {
       var link = e.target.closest('a.im-btn, .detail-section a[href]');
@@ -3613,8 +3667,8 @@
       if (e.key === 'Escape') {
         if (state.addMode) { setAddMode(false); return; }
         if (state.panelMode === 'edit') { state.panelMode = 'view'; renderDetail(); return; }
-        if (state.panelMode === 'add') { $('#detailPanel').classList.add('hidden'); state.panelMode = 'view'; return; }
-        if (!$('#detailPanel').classList.contains('hidden')) $('#detailPanel').classList.add('hidden');
+        if (state.panelMode === 'add') { closeDetail('esc'); return; }
+        if (detailOpen()) { closeDetail('esc'); }
         closeSidebarOnMobile();
       }
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
@@ -3625,6 +3679,11 @@
 
     window.addEventListener('hashchange', function () {
       var id = decodeURIComponent((location.hash || '').replace('#', ''));
+      /* 방금 닫은 상세를 backnav 의 history.back() 이 되살린 경우 — 다시 열지 않고 해시만 정리 */
+      if (Date.now() - panelClosedAt < 800) {
+        if (!state.selectedId && location.hash) clearLocationHash();
+        return;
+      }
       if (id && state.index[id]) selectAsset(id, { pan: true });
     });
 

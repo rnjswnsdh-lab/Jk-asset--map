@@ -704,7 +704,7 @@
     html += rentBlock(a);
     html += '<div class="shd-acts">' +
       '<button type="button" class="sh-btn primary" data-asset-map="' + esc(a.id) + '">🗺️ 지도에서 찾기</button>' +
-      '<button type="button" class="sh-btn" data-owrfp="' + esc(a.id) + '">📑 RFP 발주</button>' +
+      (canRfp_() ? '<button type="button" class="sh-btn" data-owrfp="' + esc(a.id) + '">📑 RFP 발주</button>' : '') +
       '<button type="button" class="sh-btn" data-act="partner" data-id="' + esc(a.id) + '">🧩 파트너 매칭</button>' +
       '<button type="button" class="sh-btn" data-act="match-this" data-id="' + esc(a.id) + '">🤖 AI 매칭</button>' +
       '<button type="button" class="sh-btn" data-act="dealroom" data-id="' + esc(a.id) + '">🧾 딜룸</button>' +

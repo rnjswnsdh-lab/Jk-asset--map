@@ -1877,6 +1877,23 @@
   window.NAI_VAL = {
     show: show,
     openForAsset: openForAsset,
+    /* 개략설계 등 바깥 화면에서 섹터 계산기로 바로 열기 (2026-12-09) */
+    launch: function (k) {
+      k = String(k || '');
+      loadPrefs();
+      S.presetId = '';
+      if (k === 'dev_res') {
+        S.inp = normalizeInp({ mode: 'dev_res', name: '공동주택 개발 검토' });
+      } else if (k === 'land') {
+        S.inp = normalizeInp({ mode: 'dev_res', name: '토지 개발 검토' });
+      } else if (window.NAI_VALSEC && window.NAI_VALSEC.has(k)) {
+        S.inp = window.NAI_VALSEC.defaults(k, null);
+      } else {
+        return false;
+      }
+      renderAll();
+      return true;
+    },
     loadSaved: function () { return loadSaved(true); },
     state: S
   };

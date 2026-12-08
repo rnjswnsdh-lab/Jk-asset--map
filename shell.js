@@ -81,9 +81,10 @@
       },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       {
-        id: 'seller', label: '🏢 매도인(임대인)', view: 'rfp', subs: [
-          { id: 'rfp', label: '📑 RFP 발주·관리', view: 'rfp' },
+        /* 2026-12-09 — 보유·운용 리스트가 먼저, RFP 발주·관리는 그다음 (준오님 지시) */
+        id: 'seller', label: '🏢 매도인(임대인)', view: 'owner-holdings', subs: [
           { id: 'holdings', label: '📋 보유·운용 리스트', view: 'owner-holdings' },
+          { id: 'rfp', label: '📑 RFP 발주·관리', view: 'rfp' },
           { id: 'lease', label: '🔑 임대차 현황', view: 'owner-lease' },
           { id: 'docs', label: '🗂️ 서류 제출함', view: 'owner-docs' },
           { id: 'contracts', label: '📝 본계약·법무검토', view: 'contracts', acl: 'rfp' },
@@ -202,13 +203,13 @@
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i];
       var hit = null;
-      if (t.view === view) hit = { tab: t, sub: null };
-      else {
-        var subs = t.subs || [];
-        for (var j = 0; j < subs.length; j++) {
-          if (subs[j].view === view || (subs[j].alias || []).indexOf(view) >= 0) { hit = { tab: t, sub: subs[j] }; break; }
-        }
+      /* 서브탭을 먼저 봅니다 — 탭의 기본 view(seller=owner-holdings)와 같은 화면이
+         서브탭으로도 있으면 서브탭이 활성으로 보여야 합니다 (2026-12-09) */
+      var subs = t.subs || [];
+      for (var j = 0; j < subs.length; j++) {
+        if (subs[j].view === view || (subs[j].alias || []).indexOf(view) >= 0) { hit = { tab: t, sub: subs[j] }; break; }
       }
+      if (!hit && t.view === view) hit = { tab: t, sub: null };
       if (!hit) continue;
       /* 같은 화면이 두 탭(매도인·딜룸)에 있을 때 — 지금 열려 있던 탭을 유지합니다 */
       if (preferTab && t.id === preferTab) return hit;
@@ -516,9 +517,153 @@
   };
 
   /* ── 행 클릭 시 그 자리에서 펼치는 인라인 상세 (지도로 넘기지 않음) ── */
-  var DETAIL = { id: '' };
+  var DETAIL = { id: '', scroll: 0 };   /* scroll — 펼쳐 볼 때의 목록 스크롤 위치(지도 왕복용) */
   function pii(s) { try { return (window.naiMap && window.naiMap.pii) ? window.naiMap.pii(s) : s; } catch (e) { return s; } }
   function canSeeSrc() { try { return !!(window.naiMap && window.naiMap.canSeeSource && window.naiMap.canSeeSource()); } catch (e) { return false; } }
+
+  /* ───────────── 인라인 상세의 임대차 현황 (2026-12-09) ─────────────
+     새 업로드 UI를 만들지 않고, RFP 모듈(rfpcore)에 이미 올라온 렌트롤 문서를 그대로 읽어
+     ① 임차인·용도·면적·보증금·월세·계약기간·만기·비고(옵션) ② 만기 분포(Staggering)를 보여 줍니다.
+     렌트롤에 없는 값은 계산해 넣지 않고 '미기재'로 둡니다. */
+  function canRfp_() {
+    try { return !!(window.naiMap && window.naiMap.canView && window.naiMap.canView('rfp')); } catch (e) { return false; }
+  }
+  function won(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n === 0) return '0원';
+    return Math.round(n).toLocaleString('ko-KR') + '원';
+  }
+  function py(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return '미기재';
+    return (Math.round(n * 10) / 10).toLocaleString('ko-KR') + '평';
+  }
+  function pct(v, base) {
+    if (!base) return 0;
+    return Math.round((v / base) * 1000) / 10;
+  }
+  /* 보증금 같은 큰 금액 — 렌트롤에 적힌 숫자를 억/만원 단위로만 바꿔 보여 줍니다(값은 그대로) */
+  function moneyKR(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '미기재';
+    var n = Number(s.replace(/[^0-9.]/g, ''));
+    if (!isFinite(n) || !/[0-9]/.test(s)) return s;
+    if (n >= 1e8) {
+      var eok = Math.round(n / 1e6) / 100;
+      return (Math.round(eok * 100) / 100).toString().replace(/\.0+$/, '') + '억원';
+    }
+    if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만원';
+    return n.toLocaleString('ko-KR') + '원';
+  }
+  function rentDocOf(id) {
+    var C = window.NAI_RFPC;
+    if (!C || !C.docsOf) return null;
+    var arr = (C.docsOf(id) || []).filter(function (d) { return d && d.kind === 'rentroll'; });
+    return arr[0] || null;
+  }
+  function rentSumOf(doc) {
+    if (!doc) return null;
+    if (doc.summary && doc.summary.items && doc.summary.items.length) return doc.summary;
+    var C = window.NAI_RFPC;
+    try { return (C && C.rentRollSummary) ? C.rentRollSummary(doc.rows || []) : null; } catch (e) { return null; }
+  }
+  /* 만기 연도 버킷 — 렌트롤의 만기일에서만. 만기일이 비면 '미기재'로 묶습니다. */
+  function staggerBuckets(sum) {
+    var C = window.NAI_RFPC;
+    var out = [], idx = {}, undated = null;
+    (sum.items || []).forEach(function (it) {
+      if (it.vacant) return;
+      var d = null;
+      try { d = (C && C.parseDateLoose) ? C.parseDateLoose(it.exp) : null; } catch (e) { d = null; }
+      if (!d) {
+        if (!undated) undated = { key: '미기재', label: '만기 미기재', area: 0, rent: 0, n: 0 };
+        undated.area += it.area_py || 0; undated.rent += it.rent_month || 0; undated.n++;
+        return;
+      }
+      var y = String(d.getFullYear());
+      if (!idx[y]) { idx[y] = { key: y, label: y + '년', area: 0, rent: 0, n: 0 }; out.push(idx[y]); }
+      idx[y].area += it.area_py || 0; idx[y].rent += it.rent_month || 0; idx[y].n++;
+    });
+    out.sort(function (a, b) { return Number(a.key) - Number(b.key); });
+    if (undated) out.push(undated);
+    return out;
+  }
+  function rentBlock(a) {
+    if (!canRfp_()) return '';
+    var id = a.id;
+    var doc = rentDocOf(id);
+    var sum = rentSumOf(doc);
+    var h = '<div class="shd-rent">';
+    if (!doc || !sum) {
+      h += '<div class="shd-rent-h"><b>👥 임차인 현황</b><span class="sh-sub2">렌트롤 미등록</span></div>' +
+        '<p class="shd-rent-empty">렌트롤 미등록 — <b>RFP 발주 관리</b>에서 업로드하면 여기에 자동으로 표시됩니다.</p>' +
+        '<div class="shd-acts"><button type="button" class="sh-btn" data-owrfp="' + esc(id) + '">📑 RFP 발주 — 렌트롤 업로드</button></div></div>';
+      return h;
+    }
+    var items = sum.items || [];
+    var leasedArea = sum.leasedArea || 0;
+    /* ① 렌트롤 수준 요약 */
+    h += '<div class="shd-rent-h"><b>👥 임차인 현황</b>' +
+      '<span class="sh-sub2">' + esc(doc.name || '렌트롤') + (doc.month ? ' · ' + esc(doc.month) + ' 기준' : '') + '</span></div>';
+    h += '<div class="shd-rent-kpis">' +
+      '<span class="shd-rk"><i>임차인</i><b>' + cnt(sum.tenantCount) + '명</b></span>' +
+      '<span class="shd-rk"><i>임대면적</i><b>' + py(sum.leasedArea) + '</b></span>' +
+      '<span class="shd-rk"><i>공실률</i><b>' + (Math.round((sum.vacancyRate || 0) * 10) / 10) + '%</b></span>' +
+      '<span class="shd-rk"><i>월 임대료</i><b>' + won(sum.monthlyRent) + '</b></span>' +
+      '<span class="shd-rk"><i>평균 임대료</i><b>' + (sum.avgRentPerPy ? won(sum.avgRentPerPy) + '/평' : '미기재') + '</b></span>' +
+      '<span class="shd-rk"><i>WALE</i><b>' + (sum.wale == null ? '미기재' : sum.wale.toFixed(1) + '년') + '</b></span></div>';
+    if (a.tenants) h += '<p class="shd-rent-op">운영·임차 방식 · ' + esc(pii(String(a.tenants))) + '</p>';
+    /* 어떤 임차인들이 들어와 있는지 — 렌트롤 비고의 업종·용도를 건수로 (옵션 문구는 제외) */
+    var kinds = {}, kindOrder = [];
+    items.forEach(function (it) {
+      if (it.vacant) return;
+      var n = String(it.note || '').trim();
+      if (!n || /(갱신|해지|옵션|연장|철회|terminat|renew)/i.test(n)) return;
+      if (!kinds[n]) { kinds[n] = 0; kindOrder.push(n); }
+      kinds[n]++;
+    });
+    if (kindOrder.length) {
+      kindOrder.sort(function (x, y) { return kinds[y] - kinds[x]; });
+      h += '<p class="shd-rent-kinds">업종·용도 · ' + kindOrder.slice(0, 10).map(function (n) {
+        return '<span class="shd-kind">' + esc(n) + ' <b>' + kinds[n] + '</b></span>';
+      }).join('') + '</p>';
+    }
+    /* ② 임차인 한 줄씩 (임차인 + 용도·운영방식 + 층/전용 + 보증금 + 월세 + 계약기간·만기 + 비고) */
+    h += '<div class="shd-rent-scroll"><table class="shd-rent-t"><thead><tr>' +
+      '<th>임차인 · 운영방식/업종</th><th>층 / 전용</th><th>보증금</th><th>월세</th><th>계약기간 · 만기</th><th>옵션·비고</th>' +
+      '</tr></thead><tbody>' + items.map(function (it) {
+        var unit = (it.area_py > 0 && !it.vacant) ? ' <span class="shdr-unit">(' + won(it.rent_month / it.area_py) + '/평)</span>' : '';
+        var note = String(it.note || '').trim();
+        var isOpt = /(갱신|해지|옵션|연장|철회|terminat|renew)/i.test(note);
+        return '<tr' + (it.vacant ? ' class="is-vac"' : '') + '>' +
+          '<td><b>' + esc(it.tenant || '미기재') + '</b>' + (note && !isOpt ? ' <span class="shdr-op">· ' + esc(note) + '</span>' : '') + '</td>' +
+          '<td>' + esc([it.floor, py(it.area_py)].filter(Boolean).join(' / ')) + '</td>' +
+          '<td>' + esc(moneyKR(it.deposit)) + '</td>' +
+          '<td>' + (it.vacant ? '공실' : (it.rent_month ? won(it.rent_month) + unit : '미기재')) + '</td>' +
+          '<td>' + esc(String(it.exp || '').trim() || '미기재') + '</td>' +
+          '<td>' + (isOpt ? esc(note) : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="shd-rent-hint">표가 잘려 보이면 좌우로 넘겨 전체 항목을 볼 수 있습니다.</p>';
+    /* ③ 만기 분포 (Staggering) */
+    var buckets = staggerBuckets(sum);
+    if (buckets.length) {
+      h += '<div class="shd-stag"><div class="shd-stag-h"><b>📅 만기 분포 (Staggering)</b>' +
+        '<span class="sh-sub2">만기도래 면적·임대료 비중을 연도별로 본 것입니다 — 렌트롤 만기일 기준, 만기일이 비면 “미기재”</span></div>';
+      buckets.forEach(function (b) {
+        var w = pct(b.area, leasedArea);
+        h += '<div class="shd-stag-row"><span class="shdr-y">' + esc(b.label) + '</span>' +
+          '<span class="shdr-bar"><i style="width:' + Math.max(1, Math.min(100, w)) + '%"></i></span>' +
+          '<span class="shdr-n">' + b.n + '명 · ' + py(b.area) + ' (' + w + '%)</span>' +
+          '<span class="shdr-r">월 ' + won(b.rent) + ' (' + pct(b.rent, sum.monthlyRent) + '%)</span></div>';
+      });
+      h += '</div>';
+    }
+    h += '<p class="shd-rent-src">출처 · 렌트롤 ' + esc(doc.name || '') + (doc.month ? ' (' + esc(doc.month) + ')' : '') +
+      (doc.at ? ' · 등록 ' + esc(String(doc.at).slice(0, 10)) : '') +
+      ' — 값이 빈 항목은 렌트롤에 없는 값이라 그대로 비워 두었습니다.</p>';
+    h += '<div class="shd-acts"><button type="button" class="sh-btn" data-owrfp="' + esc(id) + '">📑 RFP 발주 · 렌트롤 관리</button></div></div>';
+    return h;
+  }
   var TFT_CONTACT_RE = /(담당|연락|전화|휴대|이메일|메일|문의|컨택|contact|phone|e-?mail|카톡|메신저|명함)/i;
   function inlineDetail(a) {
     var tft = isLogiTft_();
@@ -555,8 +700,11 @@
       html += '<p class="shd-note">📝 ' + esc(pii(String(a.notes).slice(0, 400))) + '</p>';
     }
     if (a.source && canSeeSrc()) html += '<p class="shd-src">출처 · ' + esc(a.source) + '</p>';
+    /* 보유·운용 리스트에서 눌렀을 때 임대차 현황도 같이 (2026-12-09) */
+    html += rentBlock(a);
     html += '<div class="shd-acts">' +
       '<button type="button" class="sh-btn primary" data-asset-map="' + esc(a.id) + '">🗺️ 지도에서 찾기</button>' +
+      '<button type="button" class="sh-btn" data-owrfp="' + esc(a.id) + '">📑 RFP 발주</button>' +
       '<button type="button" class="sh-btn" data-act="partner" data-id="' + esc(a.id) + '">🧩 파트너 매칭</button>' +
       '<button type="button" class="sh-btn" data-act="match-this" data-id="' + esc(a.id) + '">🤖 AI 매칭</button>' +
       '<button type="button" class="sh-btn" data-act="dealroom" data-id="' + esc(a.id) + '">🧾 딜룸</button>' +
@@ -581,6 +729,7 @@
     row.classList.add('is-open');
     var box = anchor.nextElementSibling;
     if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* noop */ } }
+    DETAIL.scroll = host ? host.scrollTop : 0;
   }
   /* 🗺️ 지도로 보기 — 내용을 본 뒤 상세 안의 버튼으로만 부릅니다.
      넘어갈 때는 클릭한 맥락(섹터·권역)을 그대로 들고 가서 그 물건만 남기고,
@@ -592,11 +741,11 @@
     'analysis-rights': '권리분석', 'analysis-tenant': '임차인 분석', 'analysis-market': '시장분석',
     'analysis-design': '개략설계', sector: '섹터 물건정보'
   };
-  function openMapAsset(id) {
+  function openMapAsset(id, backY) {
     var s = st();
     var a = s && s.index && s.index[id];
     var host = $('#shellView');
-    MAPCTX = { view: LAST_VIEW || 'sector', scroll: host ? host.scrollTop : 0, id: id };
+    MAPCTX = { view: LAST_VIEW || 'sector', scroll: (typeof backY === 'number' ? backY : (host ? host.scrollTop : 0)), id: id };
     /* 그 물건의 맥락만 남깁니다 — 섹터와 권역 */
     if (s && a) {
       applySectorContext(a.sector);
@@ -627,14 +776,29 @@
   }
   function backFromMap() {
     if (!MAPCTX) return;
-    var v = MAPCTX.view, y = MAPCTX.scroll;
+    var v = MAPCTX.view, y = MAPCTX.scroll, id = MAPCTX.id;
     MAPCTX = null;
     var b = document.getElementById('shMapBack');
     if (b) b.parentNode.removeChild(b);
     go(v);
     setTimeout(function () {
       var h = $('#shellView');
-      if (h) h.scrollTop = y;
+      /* 지도로 넘어가기 전에 보고 있던 물건의 인라인 상세를 그대로 되살립니다 —
+         돌아왔을 때 행만 '열림' 으로 남고 내용이 사라지는 문제를 막고, 스크롤 위치도 맞춥니다 (2026-12-09) */
+      if (h && id) {
+        var row = h.querySelector('[data-asset="' + String(id).replace(/"/g, '\\"') + '"]');
+        if (row && !h.querySelector('.sh-detail')) {
+          try { DETAIL.id = ''; toggleInlineDetail(row); } catch (e) { /* noop */ }
+        }
+      }
+      /* 화면을 되살리는 중에는 아직 레이아웃이 잡히지 않아 scrollTop 이 0 으로 되돌아갑니다 —
+         프레임 뒤에 한 번 더 앉혀 둡니다 */
+      var apply = function () { var box = $('#shellView'); if (box) box.scrollTop = y; };
+      apply();
+      try {
+        requestAnimationFrame(function () { requestAnimationFrame(apply); });
+      } catch (e2) { /* noop */ }
+      setTimeout(apply, 120);
     }, 160);
   }
   /* 물건 “상세” — 지도로 넘기지 않고 그 자리에서 펼칩니다 (2026-12-08 확정) */
@@ -871,8 +1035,9 @@
   }
 
   /* 8-3. 매도인 — 보유(운용) 리스트
-     🏦 운용사 / 🏢 매도인(소유주) / ⚪ 소유주 미기재 3섹션 · 카드를 누르면 그 아래로 물건이 쭉 펼쳐집니다 (2026-12-08) */
-  var OWNER = { open: {}, all: false, more: {} };
+     🏦 운용사 / 🏢 매도인(소유주) / ⚪ 소유주 미기재 3섹션 · 카드를 누르면 그 아래로 물건이 쭉 펼쳐집니다 (2026-12-08)
+     2026-12-09 — ① 회사명 검색(부분일치) ② 카드 안 섹터 버튼 → 그 섹터 물건만 ③ 카드·행에서 RFP 발주 연결 */
+  var OWNER = { open: {}, all: false, more: {}, q: '', sec: {} };
   /* 이름 기준 자동 분류입니다 — 시트에 owner_type 컬럼이 없어 루카운트가 생길 수 있습니다. */
   var AMC_NAME_RE = /(자산운용|투자운용|자산관리|AMC|리츠|REIT|코람코|이지스|라살|마스턴|젠스턴|캡스톤|캑스톤|멀티에셋|스톤브릿지|SRA)/i;
   var NO_OWNER = '(소유주 미기재)';
@@ -880,25 +1045,50 @@
     if (!name || name === NO_OWNER) return 'none';
     return AMC_NAME_RE.test(name) ? 'amc' : 'seller';
   }
-  function ownerCard(o, g) {
-    var open = !!OWNER.open[o] || OWNER.all;
-    var secs = Object.keys(g.sectors).sort(function (a, b) { return g.sectors[b] - g.sectors[a]; }).slice(0, 5)
-      .map(function (k) { return sectorIcon(k) + ' ' + sectorLabel(k) + ' ' + g.sectors[k]; }).join(' · ');
-    var lim = OWNER.all ? g.items.length : (OWNER.more[o] || 10);
-    var shown = Math.min(lim, g.items.length);
+  /* 섹터 키 — 섹터 값이 비어 있는 물건은 '기타' 한 칸으로 묶습니다 */
+  function ownerSecKey(a) { var k = String((a && a.sector) || '').trim(); return k || 'etc'; }
+  function ownerSecLabel(k) { return k === 'etc' ? '기타' : sectorLabel(k); }
+  function ownerSecIcon(k) { return k === 'etc' ? '🏷️' : sectorIcon(k); }
+  function ownerSecColor(k) { return k === 'etc' ? '#94a3b8' : sectorColor(k); }
+  /* 회사명 검색 — 대소문자·공백 무시 부분일치 */
+  function owNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+  function ownerHits(names, q) {
+    var n = owNorm(q);
+    if (!n) return [];
+    return names.filter(function (o) { return owNorm(o).indexOf(n) >= 0; });
+  }
+  function ownerCard(o, g, opts) {
+    opts = opts || {};
+    var open = !!OWNER.open[o] || OWNER.all || !!opts.force;
+    var sel = OWNER.sec[o] || '';
+    var secKeys = Object.keys(g.sectors).sort(function (a, b) { return g.sectors[b] - g.sectors[a]; });
+    var items = sel ? g.items.filter(function (a) { return ownerSecKey(a) === sel; }) : g.items;
+    var base = opts.force ? 30 : 10;
+    var lim = OWNER.all ? items.length : (OWNER.more[o] || base);
+    var shown = Math.min(lim, items.length);
     var h = '<div class="sh-owner' + (open ? ' is-open' : '') + '" data-owner-card="' + esc(o) + '">' +
       '<button type="button" class="so-top so-toggle" data-owner="' + esc(o) + '" aria-expanded="' + open + '">' +
       '<span class="so-chev">' + (open ? '▾' : '▸') + '</span><b>' + esc(o) + '</b>' +
       '<span class="so-n">' + cnt(g.n) + '건</span></button>' +
-      '<div class="so-meta">' + esc(secs) + '</div>' +
       '<div class="so-badges">' +
       (g.sale ? '<span class="sh-chip">🏷️ 매각중 ' + cnt(g.sale) + '</span>' : '') +
       (g.lease ? '<span class="sh-chip">🔑 임대중 ' + cnt(g.lease) + '</span>' : '') +
-      (g.planned ? '<span class="sh-chip">📅 진행·예정 ' + cnt(g.planned) + '</span>' : '') + '</div>';
+      (g.planned ? '<span class="sh-chip">📅 진행·예정 ' + cnt(g.planned) + '</span>' : '') +
+      '<button type="button" class="sh-mini so-rfp" data-owrfp-pick="' + esc(o) + '" title="이 회사 물건 중 하나를 골라 RFP 발주 화면으로 넘어갑니다">📑 RFP 발주</button></div>' +
+      '<div class="so-secs">' + secKeys.map(function (k) {
+        var on2 = sel === k;
+        return '<button type="button" class="so-sec' + (on2 ? ' on' : '') + '" data-owsec-owner="' + esc(o) + '" data-owsec="' + esc(k) + '"' +
+          ' aria-pressed="' + (on2 ? 'true' : 'false') + '"><i style="background:' + ownerSecColor(k) + '"></i>' +
+          ownerSecIcon(k) + ' ' + esc(ownerSecLabel(k)) + ' <b>' + cnt(g.sectors[k]) + '</b></button>';
+      }).join('') + '</div>';
     if (!open) return h + '</div>';
-    h += '<div class="sh-list so-rows">' + g.items.slice(0, shown).map(function (a) { return assetRow(a); }).join('') + '</div>';
-    if (shown < g.items.length) {
-      h += '<button type="button" class="sh-btn sh-more" data-owner-more="' + esc(o) + '">더 보기 +' + Math.min(20, g.items.length - shown) + ' <span class="sh-sub2">(' + cnt(shown) + '/' + cnt(g.items.length) + ')</span></button>';
+    if (sel) {
+      h += '<div class="so-secbar"><span>' + ownerSecIcon(sel) + ' <b>' + esc(ownerSecLabel(sel)) + '</b> ' + cnt(items.length) + '건만 표시 중</span>' +
+        '<button type="button" class="sh-mini" data-owsec-clear="' + esc(o) + '">✕ 전체 섹터</button></div>';
+    }
+    h += '<div class="sh-list so-rows">' + items.slice(0, shown).map(function (a) { return assetRow(a); }).join('') + '</div>';
+    if (shown < items.length) {
+      h += '<button type="button" class="sh-btn sh-more" data-owner-more="' + esc(o) + '">더 보기 +' + Math.min(20, items.length - shown) + ' <span class="sh-sub2">(' + cnt(shown) + '/' + cnt(items.length) + ')</span></button>';
     }
     return h + '</div>';
   }
@@ -913,7 +1103,8 @@
       if (hasSale(a)) g.sale++;
       if (hasLease(a)) g.lease++;
       if (!hasSale(a) && (isProgress(a) || hasSchedule(a))) g.planned++;
-      g.sectors[a.sector] = (g.sectors[a.sector] || 0) + 1;
+      var sk = ownerSecKey(a);
+      g.sectors[sk] = (g.sectors[sk] || 0) + 1;
       g.items.push(a);
     });
     var names = Object.keys(by);
@@ -921,6 +1112,10 @@
     var seller = names.filter(function (o) { return ownerKind(o) === 'seller'; }).sort(function (a, b) { return by[b].n - by[a].n; });
     var none = names.filter(function (o) { return ownerKind(o) === 'none'; });
     var countOf = function (list) { return list.reduce(function (s, o) { return s + by[o].n; }, 0); };
+    /* 회사명 검색 (2026-12-09) — 일치하는 회사만 위에 따로, 아래 전체 리스트는 그대로 */
+    var q = OWNER.q || '';
+    var hits = ownerHits(names, q).sort(function (a, b) { return by[b].n - by[a].n; });
+    var hitCount = countOf(hits);
 
     var body = '<div class="sh-kpis">' +
       kpiCard('🏦 운용사', cnt(amc.length) + '곳', cnt(countOf(amc)) + '건 보유·운용') +
@@ -928,8 +1123,25 @@
       kpiCard('물건', cnt(all.length) + '건', '현재 모드 기준') +
       kpiCard('매각·임대 진행', cnt(all.filter(function (a) { return tradeStates(a).length; }).length) + '건', '매각중·임대중') +
       '</div>' +
-      '<div class="sh-note"><b>운용사·리츠</b>는 이름 기준으로 자동 분류합니다(이지스·라살·마스턴·코람코·젠스턴·캡스톤자산운용, ㈜…리츠 등). 나머지는 <b>매도인(소유주)</b>으로, 이름이 비면 맨 아래 <b>미기재</b>로 묶습니다. 시트에 소유 유형(owner_type) 컬럼이 없어 루카운트 오분류가 있을 수 있습니다 — 컬럼이 생기면 이 화면에서 정확도를 바로 보정합니다. 주체 카드를 누르면 그 아래로 물건이 펼쳐지고, 행을 누르면 스펙·상태·일정이 그 자리에서 열립니다.</div>';
+      '<div class="sh-note"><b>운용사·리츠</b>는 이름 기준으로 자동 분류합니다(이지스·라살·마스턴·코람코·젠스턴·캡스톤자산운용, ㈜…리츠 등). 나머지는 <b>매도인(소유주)</b>으로, 이름이 비면 맨 아래 <b>미기재</b>로 묶습니다. 시트에 소유 유형(owner_type) 컬럼이 없어 루카운트 오분류가 있을 수 있습니다 — 컬럼이 생기면 이 화면에서 정확도를 바로 보정합니다.<br>' +
+        '<b>회사명을 쓰면</b> 그 회사 카드가 위에 올라오고, 카드 안 <b>섹터 버튼</b>을 누르면 그 섹터 물건만 남습니다. 물건을 누르면 스펙·상태·일정과 함께 <b>임차인 현황(렌트롤)</b>이 그 자리에서 열리고, 여기서 <b>📑 RFP 발주</b>로 바로 넘어갑니다. 렌트롤은 RFP 발주 관리에서 올린 자료만 씁니다.</div>';
 
+    body += '<div class="sh-tools-line ow-search">' +
+      '<input id="owq" type="search" class="ow-q" autocomplete="off" spellcheck="false" value="' + esc(q) + '"' +
+      ' placeholder="회사·운용사 이름으로 찾기 (예: 이지스자산운용)" aria-label="회사·운용사 이름으로 찾기">' +
+      (q ? '<button type="button" class="sh-mini" data-owclear="1">지우기 ✕</button>' : '') +
+      '<span class="sh-sub2">' + (q ? ('“' + esc(q) + '” — ' + cnt(hits.length) + '곳 · ' + cnt(hitCount) + '건') :
+        '이름 일부만 써도 됩니다 · 회사를 누르면 물건이 펼쳐지고, 섹터를 누르면 그 섹터만 남습니다') + '</span></div>';
+    if (q) {
+      body += '<section class="sh-grp ow-hit"><div class="sh-grp-head"><h3 class="sh-h3">🔎 회사 검색 결과' +
+        ' <span class="sh-h3s">' + cnt(hits.length) + '곳 · ' + cnt(hitCount) + '건</span>' +
+        '<span class="sh-h3h">섹터를 누르면 그 섹터 물건만, 물건을 누르면 임대차 현황까지 그 자리에서</span></h3></div>' +
+        (hits.length
+          ? '<div class="sh-list">' + hits.map(function (o) { return ownerCard(o, by[o], { force: true }); }).join('') + '</div>'
+          : '<div class="sh-empty">이름에 “' + esc(q) + '” 가 들어간 회사·운용사가 없습니다 — 아래 전체 리스트에서 직접 찾아보세요.</div>') +
+        '</section>';
+      body += '<h3 class="sh-h3">전체 리스트 <span class="sh-h3s">검색어와 상관없이 그대로</span></h3>';
+    }
     body += '<div class="sh-tools-line"><button type="button" class="sh-btn" data-owner-all="1">' +
       (OWNER.all ? '전체 접기' : '전체 펼치기') + '</button><span class="sh-sub2">주체를 눌러도 펼치고 접을 수 있습니다</span></div>';
 
@@ -2430,6 +2642,7 @@
     if (d) d.parentNode.removeChild(d);
     Array.prototype.slice.call(document.querySelectorAll('#shellView .sh-row.is-open')).forEach(function (r) { r.classList.remove('is-open'); });
     DETAIL.id = '';
+    /* DETAIL.scroll 은 남겨 둡니다 — 지도에서 돌아올 때 그 자리로 복귀하는 데 씁니다 */
   }
 
   function bindShellView() {
@@ -2437,13 +2650,26 @@
     if (!host) return;
     /* 검색어 — 다시 그린 뒤에도 입력 위치를 유지합니다 */
     host.addEventListener('input', function (e) {
-      if (!e.target || e.target.id !== 'slq') return;
-      SECLIST.q = e.target.value;
-      var pos = 0;
-      try { pos = e.target.selectionStart || 0; } catch (er) { pos = 0; }
-      render('sectorlist');
-      var inp = $('#slq');
-      if (inp) { try { inp.focus(); inp.setSelectionRange(pos, pos); } catch (er2) { /* noop */ } }
+      if (!e.target) return;
+      if (e.target.id === 'slq') {
+        SECLIST.q = e.target.value;
+        var pos = 0;
+        try { pos = e.target.selectionStart || 0; } catch (er) { pos = 0; }
+        render('sectorlist');
+        var inp = $('#slq');
+        if (inp) { try { inp.focus(); inp.setSelectionRange(pos, pos); } catch (er2) { /* noop */ } }
+        return;
+      }
+      /* 매도인 보유·운용 — 회사명 검색 (2026-12-09) */
+      if (e.target.id === 'owq') {
+        OWNER.q = e.target.value;
+        var opos = 0;
+        try { opos = e.target.selectionStart || 0; } catch (er3) { opos = 0; }
+        DETAIL.id = '';
+        render('owner-holdings');
+        var oinp = $('#owq');
+        if (oinp) { try { oinp.focus(); oinp.setSelectionRange(opos, opos); } catch (er4) { /* noop */ } }
+      }
     });
     host.addEventListener('click', function (e) {
       /* 🧩 파트너 매칭 — 카드 → 카테고리 상세 / 뒤로 / 요청서 만들기 (2026-12-08) */
@@ -2454,6 +2680,35 @@
       var pc = e.target.closest('[data-pcat]');
       if (pc) { PH.sel = pc.getAttribute('data-pcat') || ''; try { render('partners'); } catch (eC) { /* noop */ } var hc = $('#shellView'); if (hc) hc.scrollTop = 0; return; }
       /* 소유주 카드 펼치기/접기 + 더 보기 + 전체 펼치기 */
+      /* 회사 카드 안 섹터 버튼 — 그 회사·그 섹터 물건만 카드 안에서 펼칩니다 (2026-12-09) */
+      var osec = e.target.closest('[data-owsec]');
+      if (osec) {
+        var sow = osec.getAttribute('data-owsec-owner') || '';
+        var sk2 = osec.getAttribute('data-owsec') || '';
+        OWNER.sec[sow] = (OWNER.sec[sow] === sk2) ? '' : sk2;
+        OWNER.open[sow] = true;
+        closeInlineDetail();
+        rerenderKeepScroll('owner-holdings');
+        return;
+      }
+      var osecx = e.target.closest('[data-owsec-clear]');
+      if (osecx) {
+        OWNER.sec[osecx.getAttribute('data-owsec-clear')] = '';
+        closeInlineDetail();
+        rerenderKeepScroll('owner-holdings');
+        return;
+      }
+      var oqc = e.target.closest('[data-owclear]');
+      if (oqc) {
+        OWNER.q = ''; OWNER.sec = {};
+        DETAIL.id = '';
+        render('owner-holdings');
+        var oqi = $('#owq');
+        if (oqi) { try { oqi.focus(); } catch (er5) { /* noop */ } }
+        return;
+      }
+      var orfp = e.target.closest('[data-owrfp-pick]');
+      if (orfp) { openOwnerRfpPicker(orfp.getAttribute('data-owrfp-pick')); return; }
       var ot = e.target.closest('[data-owner]');
       if (ot) {
         var on = ot.getAttribute('data-owner');
@@ -2483,7 +2738,13 @@
       if (e.target.closest('[data-detail-close]')) { closeInlineDetail(); return; }
       /* 지도는 내용을 본 뒤 상세 안의 [🗺️ 지도에서 찾기] 로만 */
       var am = e.target.closest('[data-asset-map]');
-      if (am) { closeInlineDetail(); openMapAsset(am.getAttribute('data-asset-map')); return; }
+      if (am) {
+        /* 지도로 넘어가기 전, 물건을 펼쳐 보던 목록 스크롤 위치를 들고 갑니다 — 돌아오면 그 자리로 */
+        var backY = DETAIL.scroll || 0;
+        closeInlineDetail();
+        openMapAsset(am.getAttribute('data-asset-map'), backY);
+        return;
+      }
       /* 섹터 -> 그룹 목록 (카드 숫자·딜현황 표 숫자 공통) */
       var lg = e.target.closest('[data-slgoto]');
       if (lg) {
@@ -2607,6 +2868,9 @@
       }
       var pq = e.target.closest('[data-pq]');
       if (pq) { partnerModalAction(pq.getAttribute('data-pq')); return; }
+      /* 📑 RFP 발주 — 물건 인라인 상세·회사 카드 고르기 모달 공통 (2026-12-09) */
+      var owf = e.target.closest('[data-owrfp]');
+      if (owf) { goRfpForAsset(owf.getAttribute('data-owrfp')); return; }
       /* 파트너 매칭 모달 — 종류 선택(1단계) */
       var pmc = e.target.closest('[data-pmcat]');
       if (pmc) { PM.cat = pmc.getAttribute('data-pmcat') || ''; renderPartnerModal(); return; }
@@ -2633,6 +2897,38 @@
         closeDbModal();
       }
     });
+  }
+
+  /* 📑 RFP 발주 — 보유·운용 리스트에서 물건을 골라 기존 RFP 발주 화면으로 넘깁니다 (2026-12-09)
+     새 화면·새 모듈을 만들지 않고 rfp.js 의 상태(S)와 화면(naiShowView('rfp'))을 그대로 씁니다. */
+  function goRfpForAsset(id) {
+    var C = window.NAI_RFPC;
+    var S = window.NAI_RFP && window.NAI_RFP.state;
+    if (!C || !S) { toast('RFP 모듈을 불러오지 못했습니다.', true); return; }
+    var a = assetById(id);
+    try { if (C.pinAsset) C.pinAsset(id); } catch (e) { /* noop */ }
+    S.assetId = id; S.rfpId = ''; S.evalRfpId = ''; S.folderRfpId = ''; S.tab = 'docs';
+    closeDbModal();
+    closeInlineDetail();
+    go('rfp');
+    toast('📑 RFP 발주 — ' + ((a && a.name) || id) + ' 물건으로 열었습니다. 렌트롤을 올리면 임차인 현황에 바로 붙습니다.');
+  }
+  /* 회사 카드의 [📑 RFP 발주] — 어느 물건인지 먼저 고릅니다(임의 선택 없이) */
+  function openOwnerRfpPicker(o) {
+    var items = modeAssets().filter(function (a) { return (ownerLabel(a) || NO_OWNER) === o; });
+    if (!items.length) { toast('이 회사의 물건이 없습니다.', true); return; }
+    if (items.length === 1) { goRfpForAsset(items[0].id); return; }
+    var body = '<p class="pq-guide"><b>' + esc(o) + '</b> 보유 <b>' + cnt(items.length) + '건</b> 중 RFP를 발주할 물건을 고르세요. ' +
+      '고르면 기존 <b>RFP 발주</b> 화면(물건 자료 → RFP 작성)이 그 물건으로 열립니다.</p>' +
+      '<div class="sh-list ow-rfp-pick">' + items.slice(0, 200).map(function (a) {
+        return '<button type="button" class="sh-row" data-owrfp="' + esc(a.id) + '">' +
+          '<span class="shr-dot" style="background:' + sectorColor(a.sector) + '"></span>' +
+          '<span class="shr-main"><b>' + esc(a.name) + '</b>' +
+          '<span class="shr-sub">' + esc([sectorLabel(a.sector), a.region, a.price_info].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="shr-badges">' + tradeBadges(a) + '</span></button>';
+      }).join('') + '</div>' +
+      (items.length > 200 ? '<p class="sh-sub2">* 화면에는 200건까지 보입니다 — 위 검색으로 회사를 좁힌 뒤 고르세요.</p>' : '');
+    openDbModal('📑 RFP 발주 — ' + o, body);
   }
 
   /* 🤖 AI 매칭 — 이 물건과 유사한 수요·물건을 조건으로 바로 대조 */

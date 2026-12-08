@@ -199,6 +199,25 @@ ul.sh-check li { font-size: 11.8px; line-height: 1.8; color: #334155; }
 .sh-dday .dd-n { display: block; font-size: 12.4px; font-weight: 700; color: #0f172a; margin: 5px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-dday .dd-m { display: block; font-size: 10.8px; color: var(--muted, #64748b); }
 .sh-dday .dd-t { display: block; font-size: 10.8px; color: #94a3b8; margin-top: 3px; }
+.sh-dday .dd-c { display: block; font-size: 10.4px; color: #b0bccd; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-dday .dd-p { display: block; font-size: 11.2px; font-weight: 700; color: #334155; margin-top: 2px; }
+
+/* 입찰기일 D-day 보드 구간 (2026-12-08) — ① D-7 ② 8~30 ③ 30일 초과 */
+.sh-band { margin: 12px 0 4px; }
+.sh-band-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 7px; }
+.sh-band-h b { font-size: 12.8px; font-weight: 800; color: var(--navy, #0b2a4a); }
+.sh-band-n { font-size: 11.5px; font-weight: 800; color: #b45309; background: #fff4e5; border-radius: 999px; padding: 1px 8px; }
+.sh-band-s { font-size: 10.8px; color: var(--muted, #94a3b8); }
+.sh-band-empty {
+  font-size: 11.8px; color: #64748b; background: #f8fafc; border: 1px dashed #e2e8f0;
+  border-radius: 9px; padding: 10px 12px;
+}
+.sh-band-more { font-size: 10.8px; color: var(--muted, #94a3b8); margin: 5px 0 0 2px; }
+.sh-past { margin: 14px 0 0; }
+.sh-past > summary { cursor: pointer; font-size: 11.8px; font-weight: 700; color: #64748b; padding: 4px 0; }
+.sh-past > summary b { color: #b42318; }
+.past-wrap { margin-top: 8px; }
+.dd-more { align-self: center; font-size: 11px; color: var(--muted, #94a3b8); }
 
 .sh-arts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 .sh-art { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 11px; padding: 12px; }

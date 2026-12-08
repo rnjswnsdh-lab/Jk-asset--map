@@ -1159,23 +1159,91 @@
 
   /* ─────────── 경·공매 모드 ─────────── */
 
-  /* 9-1. 경·공매 홈 */
-  function parseBidDate(a) {
+  /* 9-1. 경·공매 홈 ─ 입찰 기일 D-day 보드 (2026-12-08 개편)
+     입찰일을 읽는 순서
+       ① auction_bid_dates.js 인덱스(window.NAI_AUC_BID_DATES) — 법원경매정보 수집분(물건 id 기준)
+       ② facts '입찰일'  ③ maturity_schedule
+     ①을 먼저 보는 이유: 공개(비회원) 응답은 facts·maturity_schedule 을 아예 빼고 내려 주기 때문에
+     (Public.gs 화이트리스트) 그 화면에서는 인덱스가 유일한 입찰일 원천입니다.
+     ※ 원본에 없는 날짜는 만들지 않습니다. 셋 다 없으면 '입찰일 미등록'으로 셉니다. */
+  function bidIndex() { return (window.NAI_AUC_BID_DATES && window.NAI_AUC_BID_DATES.items) || {}; }
+  function bidDateParts(str) {
+    var m = String(str || '').match(/(\d{4})[.\-/]?\s*(\d{1,2})[.\-/]?\s*(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (!m) return null;
+    return { d: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), hm: m[4] ? (m[4] + ':' + m[5]) : '' };
+  }
+  function parseBidMeta(a) {
+    if (!a) return null;
+    var e = bidIndex()[a.id];
+    if (e && e[0]) {
+      var p0 = bidDateParts(e[0]);
+      if (p0) return { d: p0.d, date: String(e[0]), hm: e[1] || p0.hm || '', src: 'index', court: e[2] || '', caseNo: e[3] || '', itemNo: e[4] || '', appraisal: e[5] };
+    }
     var facts = a.facts || [];
     for (var i = 0; i < facts.length; i++) {
-      var lb = String(facts[i].label || '');
+      var lb = String(facts[i] && facts[i].label || '');
       if (lb.indexOf('입찰') >= 0 && lb.indexOf('일') >= 0) {
-        var m = String(facts[i].value || '').match(/(\d{4})[.\-/]?\s*(\d{1,2})[.\-/]?\s*(\d{1,2})/);
-        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        var p1 = bidDateParts(facts[i].value);
+        if (p1) return { d: p1.d, date: String(facts[i].value), hm: p1.hm, src: 'facts', court: '', caseNo: '', itemNo: '', appraisal: null };
       }
     }
-    var m2 = String(a.maturity_schedule || '').match(/(\d{4})[.\-/]?\s*(\d{1,2})[.\-/]?\s*(\d{1,2})/);
-    if (m2) return new Date(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
+    var p2 = bidDateParts(a.maturity_schedule);
+    if (p2) return { d: p2.d, date: String(a.maturity_schedule), hm: p2.hm, src: 'maturity', court: '', caseNo: '', itemNo: '', appraisal: null };
     return null;
   }
+  function parseBidDate(a) { var m = parseBidMeta(a); return m ? m.d : null; }
   function daysFromToday(d) {
     var t = new Date(); t.setHours(0, 0, 0, 0);
     return Math.round((d.getTime() - t.getTime()) / 86400000);
+  }
+  function aucFact(a, label) {
+    var f = (a && a.facts) || [];
+    for (var i = 0; i < f.length; i++) if (String(f[i] && f[i].label || '') === label) return String(f[i].value || '');
+    return '';
+  }
+  function aucEokFrom(text) {
+    var s = String(text || '').replace(/,/g, '');
+    var m = s.match(/([\d.]+)\s*억/);
+    if (m) return Number(m[1]);
+    var m2 = s.match(/([\d.]+)\s*조/);
+    if (m2) return Number(m2[1]) * 10000;
+    return null;
+  }
+  function aucAppraisal(a, meta) {
+    if (meta && meta.appraisal) return Number(meta.appraisal);
+    var v = aucEokFrom(aucFact(a, '감정가') || aucFact(a, '감정평가액'));
+    if (v) return v;
+    var pi = String(a && a.price_info || '');
+    var m = pi.match(/감정\s*([\d,.]+)\s*억/);
+    if (m) return Number(m[1].replace(/,/g, ''));
+    var m2 = pi.match(/^\s*감정\s*([\d,.]+)/);
+    if (m2) return Number(m2[1].replace(/,/g, ''));
+    return null;
+  }
+  function aucEokText(v) {
+    if (v === null || v === undefined || !isFinite(v) || v <= 0) return '';
+    if (v >= 10000) return (Math.round(v / 100) / 100) + '조원';
+    return (Math.round(v * 10) / 10).toLocaleString('ko-KR') + '억원';
+  }
+  function aucBidLabel(dd) {
+    return dd < 0 ? 'D+' + Math.abs(dd) : (dd === 0 ? 'D-DAY' : 'D-' + dd);
+  }
+  function aucBidCard(x) {
+    var a = x.a, m = x.m;
+    var cls = x.dd <= 3 ? 'hot' : (x.dd <= 7 ? 'warm' : '');
+    var when = (m.d.getMonth() + 1) + '/' + m.d.getDate() + (m.hm ? ' ' + m.hm : '');
+    var ap = aucAppraisal(a, m);
+    var sub = [sectorLabel(a.sector), a.region].filter(Boolean).join(' · ');
+    var courtShort = String(m.court || '').replace(/(지방법원|고등법원|가정법원|회생법원)/, '');
+    var ref = [courtShort, m.caseNo ? m.caseNo + (m.itemNo ? ' 물건' + m.itemNo : '') : ''].filter(Boolean).join(' ');
+    return '<button type="button" class="sh-dday ' + cls + '" data-asset="' + esc(a.id) + '"' +
+      (ref ? ' title="' + esc(ref) + '"' : '') + '>' +
+      '<span class="dd-d">' + aucBidLabel(x.dd) + '</span>' +
+      '<span class="dd-n" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' +
+      '<span class="dd-m">' + esc(sub || '권역 미상') + '</span>' +
+      '<span class="dd-p">' + (ap ? '감정 ' + esc(aucEokText(ap)) : '감정가 미상') + '</span>' +
+      '<span class="dd-t">' + esc(when) + ' 입찰</span>' +
+      (ref ? '<span class="dd-c">' + esc(ref) + '</span>' : '') + '</button>';
   }
   function viewAucHome() {
     var s = st();
@@ -1183,14 +1251,26 @@
     var auc = base.filter(isAuc);
     var comm = auc.filter(function (a) { return trackOf(a) !== 'residential'; });
     var resi = auc.filter(function (a) { return trackOf(a) === 'residential'; });
-    var up = [];
+    var up = [], past = [], nodate = 0;
     auc.forEach(function (a) {
-      var d = parseBidDate(a);
-      if (!d) return;
-      var dd = daysFromToday(d);
-      if (dd >= -1 && dd <= 30) up.push({ a: a, d: d, dd: dd });
+      var m = parseBidMeta(a);
+      if (!m) { nodate++; return; }
+      var dd = daysFromToday(m.d);
+      var row = { a: a, m: m, d: m.d, dd: dd, hm: m.hm || '' };
+      if (dd < 0) past.push(row); else up.push(row);
     });
-    up.sort(function (x, y) { return x.dd - y.dd; });
+    var byWhen = function (x, y) {
+      if (x.dd !== y.dd) return x.dd - y.dd;
+      if (x.hm !== y.hm) return String(x.hm).localeCompare(String(y.hm));
+      return (aucAppraisal(y.a, y.m) || 0) - (aucAppraisal(x.a, x.m) || 0);   /* 같은 기일이면 큰 물건 먼저 */
+    };
+    up.sort(byWhen);
+    past.sort(function (x, y) { return y.dd - x.dd; });
+    var pastTotal = past.length;
+    var g1 = up.filter(function (x) { return x.dd <= 7; });
+    var g2 = up.filter(function (x) { return x.dd >= 8 && x.dd <= 30; });
+    var g3 = up.filter(function (x) { return x.dd >= 31; });
+    var src = window.NAI_AUC_BID_DATES || {};
 
     var body = '<div class="sh-hero auc"><div class="sh-hero-txt"><h2>🔨 경·공매</h2>' +
       '<p>법원경매 · 온비드 공매 <b>' + cnt(auc.length) + '건</b> — 상업·개발 ' + cnt(comm.length) + ' · 주거·소액 ' + cnt(resi.length) + '</p>' +
@@ -1203,24 +1283,34 @@
 
     body += '<div class="sh-kpis">' +
       kpiCard('경·공매 전체', cnt(auc.length) + '건', '상업·개발 + 주거·소액') +
-      kpiCard('입찰 임박', cnt(up.filter(function (x) { return x.dd >= 0 && x.dd <= 7; }).length) + '건', 'D-7 이내') +
-      kpiCard('이번 달 입찰', cnt(up.filter(function (x) { return x.dd >= 0 && x.dd <= 30; }).length) + '건', 'D-30 이내') +
+      kpiCard('입찰 임박', cnt(g1.filter(function (x) { return x.dd >= 0; }).length) + '건', 'D-7 이내') +
+      kpiCard('입찰 예정', cnt(g2.length + g3.length) + '건', 'D-8 이후') +
+      kpiCard('입찰일 미등록', cnt(nodate) + '건', pastTotal ? '지난 기일 ' + cnt(pastTotal) + '건 별도' : '자료 보강 중') +
       '</div>';
 
-    /* 입찰 기일 D-day */
-    body += '<h3 class="sh-h3">⏳ 입찰 기일 D-day <span class="sh-h3s">앞으로 30일 · 지난 1일</span></h3>';
+    /* ① D-7 이내 ② D-8~30 ③ D-31 이후 — 지난 기일은 보드에서 빼고 '마감'으로 따로 셉니다. */
+    body += '<h3 class="sh-h3">⏳ 입찰 기일 D-day <span class="sh-h3s">마감임박 순 · 지난 기일 제외</span></h3>';
     if (up.length) {
-      body += '<div class="sh-dday-wrap">' + up.slice(0, 12).map(function (x) {
-        var cls = x.dd < 0 ? 'past' : (x.dd <= 3 ? 'hot' : (x.dd <= 7 ? 'warm' : ''));
-        var label = x.dd < 0 ? 'D+' + Math.abs(x.dd) : (x.dd === 0 ? 'D-DAY' : 'D-' + x.dd);
-        return '<button type="button" class="sh-dday ' + cls + '" data-asset="' + esc(x.a.id) + '">' +
-          '<span class="dd-d">' + label + '</span>' +
-          '<span class="dd-n">' + esc(x.a.name) + '</span>' +
-          '<span class="dd-m">' + esc([sectorLabel(x.a.sector), x.a.region].filter(Boolean).join(' · ')) + '</span>' +
-          '<span class="dd-t">' + x.d.getMonth() + 1 + '/' + x.d.getDate() + ' 입찰</span></button>';
-      }).join('') + '</div>';
+      body += ddayBand('① 7일 이내', g1, 'D-7 이내 — 이번 주 안에 입찰');
+      body += ddayBand('② 8~30일', g2, 'D-8 ~ D-30 — 다음 기일 준비');
+      body += ddayBand('③ 30일 초과', g3, 'D-31 이후 — 중장기 스크리닝');
+    } else if (auc.length) {
+      body += emptyBox('입찰일이 확인된 물건이 앞으로 30일 안에 없습니다. ' +
+        '<b>입찰일 미등록 ' + cnt(nodate) + '건 — 자료 보강 중</b>' +
+        (pastTotal ? ' · 지난 기일 ' + cnt(past.length) + '건은 마감으로 분류' : '') +
+        '. <b>물건검색</b>에서 전체 경·공매를 보세요.');
     } else {
-      body += emptyBox('입찰일이 확인된 물건이 앞으로 30일 안에 없습니다. <b>물건검색</b>에서 전체 경·공매를 보세요.');
+      body += emptyBox('경·공매 물건이 없습니다. <b>물건검색</b>에서 다시 확인하세요.');
+    }
+    if (past.length) {
+      body += '<details class="sh-past"><summary>지난 기일 <b>' + cnt(past.length) + '건</b> — 마감(기일 경과)</summary>' +
+        '<div class="sh-dday-wrap past-wrap">' + past.slice(0, 24).map(function (x) {
+          return '<button type="button" class="sh-dday past" data-asset="' + esc(x.a.id) + '">' +
+            '<span class="dd-d">' + aucBidLabel(x.dd) + '</span>' +
+            '<span class="dd-n">' + esc(x.a.name) + '</span>' +
+            '<span class="dd-m">' + esc([sectorLabel(x.a.sector), x.a.region].filter(Boolean).join(' · ')) + '</span>' +
+            '<span class="dd-t">' + (x.d.getMonth() + 1) + '/' + x.d.getDate() + ' 기일 경과</span></button>';
+        }).join('') + (past.length > 24 ? '<span class="dd-more">외 ' + cnt(past.length - 24) + '건</span>' : '') + '</div></details>';
     }
 
     /* 접수·의뢰 */
@@ -1229,8 +1319,29 @@
       '<button type="button" class="sh-btn" data-home-act="tr">임차·매입 의뢰</button>' +
       '<button type="button" class="sh-btn" data-go="match">🤖 AI 매칭</button></div>';
 
-    body += '<div class="sh-note">경·공매 수치는 <b>온비드 공고 · 법원경매정보 수집분</b> 기준입니다. 입찰 전 온비드 원문과 등기부등본을 다시 확인하세요. (감정가·최저입찰가·유찰 횟수는 물건 상세에서 확인)</div>';
+    body += '<div class="sh-note">경·공매 수치는 <b>온비드 공고 · 법원경매정보 수집분</b> 기준입니다.' +
+      (src.count ? ' 입찰일 출처: ' + esc(src.src || '법원경매정보') + ' ' + esc(src.asof || '') + ' 수집' +
+        (src.period ? ' (' + esc(src.period) + ')' : '') + ' · ' + cnt(src.count) + '건.' : '') +
+      ' 기일변경·취소·유찰이 있을 수 있어 입찰 전 온비드 원문과 등기부등본을 다시 확인하세요. (감정가·최저입찰가·유찰 횟수는 물건 상세에서 확인)</div>';
     return '<div class="sh-page auc-home">' + body + '</div>';
+  }
+  function ddayBand(title, rows, hint) {
+    var h = '<div class="sh-band"><div class="sh-band-h"><b>' + esc(title) + '</b>' +
+      '<span class="sh-band-n">' + cnt(rows.length) + '건</span>' +
+      '<span class="sh-band-s">' + esc(hint) + '</span></div>';
+    if (!rows.length) {
+      return h + '<div class="sh-band-empty">이 구간에 입찰일이 확인된 물건이 없습니다 — 자료 보강 중</div></div>';
+    }
+    /* 같은 사건(다세대·일괄매각)이 카드 12장을 다 차지하지 않게 사건당 1장까지만 */
+    var perCase = {}, pick = [];
+    for (var i = 0; i < rows.length && pick.length < 12; i++) {
+      var ck = rows[i].m.caseNo || rows[i].a.id;
+      perCase[ck] = (perCase[ck] || 0) + 1;
+      if (perCase[ck] <= 1) pick.push(rows[i]);
+    }
+    h += '<div class="sh-dday-wrap">' + pick.map(aucBidCard).join('') + '</div>';
+    if (rows.length > 12) h += '<div class="sh-band-more">외 ' + cnt(rows.length - 12) + '건 — 물건검색에서 전체 보기</div>';
+    return h + '</div>';
   }
 
   /* 9-2. 경·공매 권리분석기 */

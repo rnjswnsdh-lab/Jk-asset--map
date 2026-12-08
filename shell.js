@@ -1852,6 +1852,13 @@
         return '<button type="button" class="sh-doc doc-go" data-mass-preset="' + x[3] + '">' +
           '<div class="sd-top"><b>' + x[1] + ' ' + x[0] + '</b><i>열기 →</i></div>' +
           '<div class="sd-desc">' + esc(x[2]) + '</div></button>';
+      }).join('') +
+      /* 진입 경로 3 — 밸류에이션·개발 RLV (2026-12-09) */
+      [['밸류에이션', '📊', '수익환원·IRR·감정평가 교차 검토', 'office'],
+      ['개발 사업성', '🏗', '공동주택·토지 개발 RLV — 잔여지가로 판단', 'dev_res']].map(function (x) {
+        return '<button type="button" class="sh-doc doc-go" data-val-enter="' + x[3] + '">' +
+          '<div class="sd-top"><b>' + x[1] + ' ' + x[0] + '</b><i>열기 →</i></div>' +
+          '<div class="sd-desc">' + esc(x[2]) + '</div></button>';
       }).join('') + '</div>';
     if (!canUse) body += '<div class="sh-note">계산 화면은 사용 제한 권한에서 열립니다.</div>';
     return pageHead('📐 물건분석 · 개략설계·조감도', '도면 기반 가설계 · 3D 매스 · AI 조감도', '') + body;
@@ -2537,6 +2544,16 @@
       var tr = e.target.closest('[data-track]');
       if (tr) { applyTrack(tr.getAttribute('data-track')); go('map'); return; }
       /* 개략설계 섹터 카드 — 섹터 프리셋으로 가설계 열기 */
+      /* 밸류에이션·개발 RLV 진입 — 섬터 엔진으로 넘기고 화면 이동 */
+      var ve = e.target.closest('[data-val-enter]');
+      if (ve) {
+        var vk = ve.getAttribute('data-val-enter') || 'office';
+        if (window.NAI_VAL && window.NAI_VAL.launch) {
+          try { window.NAI_VAL.launch(vk); } catch (er) { toast('밸류에이션을 열지 못했습니다.', 1); }
+        }
+        go('valuation');
+        return;
+      }
       var mp = e.target.closest('[data-mass-preset]');
       if (mp) {
         var pk = mp.getAttribute('data-mass-preset') || '';

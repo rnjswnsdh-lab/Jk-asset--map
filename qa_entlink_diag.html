@@ -53,17 +53,27 @@ document.getElementById('log').innerHTML = out.join('<br>');
 </div>
 <script>
 (function(){
+  var t0 = Math.round(performance.now());
+  var log = [];
+  function nA() { return (document.getElementById('live').innerHTML.match(/rd-ent-asset/g)||[]).length; }
   mkState(); setAssets(0);
   var box = document.getElementById('live');
-  box.innerHTML = window.NAI_ENTLINK.link(BODY);           /* 빈 색인으로 본문 렌더 → 자문사 링크 8개만 */
-  var before = (box.innerHTML.match(/rd-ent-asset/g)||[]).length;
-  setTimeout(function(){ setAssets(ASSETS.length); }, 400);  /* 0.4초 뒤 물건 DB 도착 */
-  setTimeout(function(){
-    var after = (box.innerHTML.match(/rd-ent-asset/g)||[]).length;
-    var party = (box.innerHTML.match(/rd-ent-party/g)||[]).length;
-    document.getElementById('watch').innerHTML =
-      '본문 렌더 직후 물건 링크 ' + before + '개 → 물건 DB 도착 4초 뒤 물건 링크 <b>' + after + '</b>개 · 매도인·매수자 링크 <b>' + party + '</b>개';
-  }, 4000);
+  box.innerHTML = window.NAI_ENTLINK.link(BODY);
+  log.push((Math.round(performance.now())-t0) + 'ms 렌더 — 자산 ' + window.naiMap.state.assets.length + '건, 물건 링크 ' + nA());
+  setTimeout(function () {
+    setAssets(ASSETS.length);
+    log.push((Math.round(performance.now())-t0) + 'ms 물건 DB 도착 — 자산 ' + window.naiMap.state.assets.length + '건');
+  }, 400);
+  var iv = setInterval(function () {
+    log.push((Math.round(performance.now())-t0) + 'ms 상태 — 자산 ' + window.naiMap.state.assets.length + '건, 물건 링크 ' + nA() + ', linked=' + (box.getAttribute('data-ent-linked')||'0'));
+  }, 700);
+  setTimeout(function () {
+    clearInterval(iv);
+    var before = nA();
+    window.NAI_ENTLINK.relink();
+    log.push('수동 relink() 후 물건 링크 ' + nA() + '개 · 매도인·매수자 ' + (box.innerHTML.match(/rd-ent-party/g)||[]).length + '개');
+    document.getElementById('watch').innerHTML = log.join('<br>');
+  }, 4200);
 })();
 </script>
 </body></html>

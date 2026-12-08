@@ -655,7 +655,7 @@
     html += kpi('물건 DB', (all.length || 0).toLocaleString('ko-KR') + '건', '전 섹터 · 누르면 리스트', 'all');
     html += kpi('매각중', (saleN || 0).toLocaleString('ko-KR') + '건', '매각 진행 자산', 'sale');
     html += kpi('임대중', (leaseN || 0).toLocaleString('ko-KR') + '건', '임차인 모집·임대 진행', 'lease');
-    html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length + ' · 수의계약 ' + nego.length, 'auc');
+    html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length.toLocaleString('ko-KR') + ' · 수의계약 ' + nego.length, 'auc');
     html += '</div></div>';
 
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */

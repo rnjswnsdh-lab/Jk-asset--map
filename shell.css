@@ -199,6 +199,11 @@ body.db-shell .app-tabs { display: none; }
 .sh-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
 
 .sh-doc { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 11px; padding: 12px; }
+button.sh-doc.doc-go { width: 100%; text-align: left; text-align: left; cursor: pointer; font: inherit; transition: border-color .15s, box-shadow .15s, transform .15s; }
+button.sh-doc.doc-go:hover { border-color: #c7d7ea; box-shadow: 0 3px 10px rgba(15, 23, 42, .07); transform: translateY(-1px); }
+button.sh-doc.doc-go:active { transform: translateY(0); }
+.doc-go .sd-top { justify-content: space-between; }
+.doc-go .sd-top i { font-style: normal; font-size: 11px; color: #2563eb; }
 .sd-top { display: flex; align-items: center; gap: 8px; }
 .sd-top b { font-size: 13px; }
 .sd-top .sh-chip { margin-left: auto; }

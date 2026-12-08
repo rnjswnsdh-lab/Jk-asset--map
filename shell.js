@@ -1843,13 +1843,17 @@
       (canUse ? '<button type="button" class="sh-btn primary" data-go="mass">📐 개략 가설계 열기</button>'
         : '<span class="sh-chip off">개략 가설계는 사용 제한 권한에서 열립니다</span>') +
       '<button type="button" class="sh-btn" data-go="valuation">📊 밸류에이션으로 →</button></div>';
+    /* 섹터 카드 = 바로 그 섹터 프리셋으로 개략 가설계 열기 (2026-12-09: 눌러도 반응 없던 문제 수정) */
     body += '<div class="sh-grid docs">' +
-      [['호텔', '🏨', '객실 수(3·4·5성) — 도면 실측 / 표준면적 추정 배지'],
-      ['물류센터', '🏭', '램프·도크 수, 층고, 상·저온 구획'],
-      ['오피스', '🏢', '층별 임대면적·코어 효율, 리모델링 매스'],
-      ['토지·개발', '🏞️', '대지 형상·용적률·건폐율 상한, 3D 매스']].map(function (x) {
-        return '<div class="sh-doc"><div class="sd-top"><b>' + x[1] + ' ' + x[0] + '</b></div><div class="sd-desc">' + esc(x[2]) + '</div></div>';
+      [['호텔', '🏨', '객실 수(3·4·5성) — 도면 실측 / 표준면적 추정 배지', 'hotel'],
+      ['물류센터', '🏭', '램프·도크 수, 층고, 상·저온 구획', 'logistics'],
+      ['오피스', '🏢', '층별 임대면적·코어 효율, 리모델링 매스', 'office'],
+      ['토지·개발', '🏞️', '대지 형상·용적률·건폐율 상한, 3D 매스', 'land']].map(function (x) {
+        return '<button type="button" class="sh-doc doc-go" data-mass-preset="' + x[3] + '">' +
+          '<div class="sd-top"><b>' + x[1] + ' ' + x[0] + '</b><i>열기 →</i></div>' +
+          '<div class="sd-desc">' + esc(x[2]) + '</div></button>';
       }).join('') + '</div>';
+    if (!canUse) body += '<div class="sh-note">계산 화면은 사용 제한 권한에서 열립니다.</div>';
     return pageHead('📐 물건분석 · 개략설계·조감도', '도면 기반 가설계 · 3D 매스 · AI 조감도', '') + body;
   }
 
@@ -2532,6 +2536,20 @@
       }
       var tr = e.target.closest('[data-track]');
       if (tr) { applyTrack(tr.getAttribute('data-track')); go('map'); return; }
+      /* 개략설계 섹터 카드 — 섹터 프리셋으로 가설계 열기 */
+      var mp = e.target.closest('[data-mass-preset]');
+      if (mp) {
+        var pk = mp.getAttribute('data-mass-preset') || '';
+        if (window.NAI_MASS && window.NAI_MASS.open) {
+          try {
+            var pn = { hotel: '호텔 개발', logistics: '물류센터 개발', office: '오피스 개발', land: '토지 개발' }[pk] || '개략 가설계';
+            window.NAI_MASS.open(pk === 'land' ? null : { id: 'preset-' + pk, sector: pk, name: pn });
+          } catch (er) { toast('개략 가설계를 열지 못했습니다.', 1); }
+        } else {
+          toast('개략 가설계 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.', 1);
+        }
+        return;
+      }
       var g = e.target.closest('[data-go]');
       if (g) {
         var v = g.getAttribute('data-go');

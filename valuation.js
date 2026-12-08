@@ -429,6 +429,58 @@
       '<em>' + esc(hint) + '</em></div>';
   }
 
+  /* ═══════════════ 역산 매수가 (목표 수익률 기준) — 2026-12-09 ═══════════════
+     가격을 넣어 IRR을 보는 대신, 목표 IRR을 넣어 '최대 지불 가능 가격'을 되돌려 풀니다.
+     가격이 오르면 에쿼티가 커져 IRR이 단조 감소하므로 이분법으로 찾습니다. */
+  var VA_PROFILE = {
+    '코어': { irr: 5.5, coc: 4.0, desc: '안정 임대 · 장기 보유 · 우량 임차인' },
+    '코어플러스': { irr: 8.0, coc: 5.5, desc: '경량 CAPEX·운영 개선으로 수익률 보강' },
+    '밸류애드': { irr: 12.0, coc: 7.5, desc: '리모델링·컨버전으로 NOI·엑짓 캡 개선' },
+    '오퍼튜닉': { irr: 17.0, coc: 10.0, desc: '개발·용도변경·부실 자산 재구조화' }
+  };
+  function irrOf(inp) {
+    var r = calc(inp);
+    if (isFinite(r.levIrr)) return r.levIrr * 100;
+    if (isFinite(r.unlevIrr)) return r.unlevIrr * 100;
+    return NaN;
+  }
+  /** 목표 IRR(%)을 만족하는 최대 매입가(억) — 없으면 NaN */
+  function solvePrice(inp, targetPct) {
+    var lo = 1, hi = Math.max(500, num(inp.price_eok) * 4 || 2000), guard = 0;
+    var f = function (px) { var c = clone(inp); c.price_eok = px; c.anchor = 'price'; return irrOf(c); };
+    var fLo = f(lo), fHi = f(hi);
+    if (!isFinite(fLo) || !isFinite(fHi)) return NaN;
+    if (fLo < targetPct) return NaN;          // 싸게 사도 목표 미달
+    while (fHi > targetPct && guard++ < 40) { hi *= 2; fHi = f(hi); }
+    for (var i = 0; i < 120; i++) {
+      var mid = (lo + hi) / 2;
+      if (f(mid) > targetPct) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function vaReverseHTML(r) {
+    var target = num(VA.targetIrr) || VA_PROFILE['밸류애드'].irr;
+    var asIs = solvePrice(S.inp, target);
+    var convInp = vaInput(S.inp);
+    var convPx = vaActive() ? solvePrice(convInp, target) : NaN;
+    var area = num(S.inp && S.inp.area_py);
+    var perPy = function (px) { return (isFinite(px) && area > 0) ? n0(px * 1e8 / area) + '만원/평' : '-'; };
+    return '<section class="val-block va-rev" id="valRev"><div class="val-block-head"><h3>🔁 역산 매수가 — 목표 수익률 기준</h3>' +
+      '<span class="va-tag on">목표 IRR ' + n1(target) + '%</span></div>' +
+      '<div class="va-strat">' +
+      Object.keys(VA_PROFILE).map(function (k) {
+        return '<button type="button" class="va-strat-btn' + (Math.abs(target - VA_PROFILE[k].irr) < 1e-6 ? ' on' : '') + '" data-va-prof="' + esc(k) + '" title="' + esc(VA_PROFILE[k].desc) + '">' + esc(k) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="va-strat-note">투자 성향별 요구 수익률(Core 5.5 · Core-plus 8.0 · Value-add 12.0 · Opportunistic 17.0% — 개략 기준, 수입 직접 넣어 수정)에 맞는 <b>최대 지불 가능 가격</b>입니다.</p>' +
+      '<div class="va-grid">' + vaField('목표 Levered IRR', 'targetIrr', target, 3, 30, 0.5, '%', '이 수익률을 맞추는 매입가를 역산합니다') + '</div>' +
+      '<div class="va-summary">' +
+      '<div class="va-sum"><span>현재 용도 기준</span><b>' + (isFinite(asIs) ? n0(asIs) + '억' : '해당 없음') + '</b><em>' + perPy(asIs) + '</em></div>' +
+      '<div class="va-sum"><span>전환 후 기준' + (VA.strategy ? ' · ' + esc(VA.strategy) : '') + '</span><b class="good">' + (isFinite(convPx) ? n0(convPx) + '억' : '-') + '</b><em>' + perPy(convPx) + '</em></div>' +
+      '<div class="va-sum"><span>전환 매리트</span><b>' + (isFinite(convPx) && isFinite(asIs) ? ((convPx - asIs) > 0 ? '+' : '') + n0(convPx - asIs) + '억' : '-') + '</b><em>지불 가능 가격 차이</em></div>' +
+      '</div></section>';
+  }
+
   function vaSectionHTML(r) {
     var base = vaInput(S.inp);
     var vr = calc(base);
@@ -598,7 +650,7 @@
   }
 
   /* ═════════════════════════════ 상태 ══════════════════════════════════ */
-  var VA = { uplift: 0, vacancy: 0, capex: 0, exitCap: 0, growth: 0, strategy: '' };
+  var VA = { uplift: 0, vacancy: 0, capex: 0, exitCap: 0, growth: 0, strategy: '', targetIrr: 12 };
 
   /* ─── 밸류애드 전략(2026-12-09): 증축·리모델링·컨버전 ───
      컨버전은 기존 오피스를 다른 용도로 바꾸는 사업입니다. 아래 값은 개략 기본 가정이며
@@ -1218,6 +1270,7 @@
     html += '<div class="val-kpis" id="valKpis">' + kpiHTML(r) + '</div>';
     html += '<section class="val-block"><h3>연도별 현금흐름 <span>(단위: 억원)</span></h3><div class="val-table-wrap" id="valCF">' + cashflowHTML(r) + '</div></section>';
     html += vaSectionHTML(r);
+    html += vaReverseHTML(r);
 
     html += '<section class="val-block"><div class="val-block-head"><h3>① 이니셜 캡 × 엑시트 캡</h3>' +
       '<span class="seg-mini" data-metric1>' +
@@ -1336,6 +1389,8 @@
     var cf = $('#valCF'); if (cf) cf.innerHTML = cashflowHTML(r);
     var va = $('#valVA');
     if (va) { var tmp = document.createElement('div'); tmp.innerHTML = vaSectionHTML(r); va.parentNode.replaceChild(tmp.firstChild, va); bindVA(); }
+    var rv = $('#valRev');
+    if (rv) { var t2 = document.createElement('div'); t2.innerHTML = vaReverseHTML(r); rv.parentNode.replaceChild(t2.firstChild, rv); bindVA(); }
     var m1 = $('#valM1'); if (m1) m1.innerHTML = matrix1(r);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = matrix2(r);
     var tag = $('#valCalcTag');
@@ -1500,6 +1555,17 @@
         var g = el.getAttribute('data-va-grp');
         var first = Object.keys(VA_STRAT).filter(function (k) { return VA_STRAT[k].group === g; })[0];
         if (first) { vaApplyStrategy(first); renderAll(); }
+      });
+    });
+    $$('[data-va-prof]', host).forEach(function (el) {
+      if (el._vaBound) return;
+      el._vaBound = 1;
+      el.addEventListener('click', function () {
+        var k = el.getAttribute('data-va-prof');
+        if (!VA_PROFILE[k]) return;
+        VA.targetIrr = VA_PROFILE[k].irr;
+        renderAll();
+        toast('목표 IRR ' + VA_PROFILE[k].irr + '%（' + k + '） 기준으로 역산했습니다.');
       });
     });
     $$('[data-va-strat]', host).forEach(function (el) {

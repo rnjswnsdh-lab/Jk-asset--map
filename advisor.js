@@ -1219,6 +1219,22 @@
     }, 150);
   }
 
+  /** 단계 하나로 필터 — 홈 '🔨 입찰 현황'의 '전체 N건 →' 에서 부릅니다 (2026-12-08) */
+  function focusStage(stageId) {
+    if (STAGE_ORDER.indexOf(stageId) < 0) stageId = 'all';
+    S.group = 'all'; S.adv = ''; S.stage = stageId; S.q = ''; S.nai = false; S.view = 'card';
+    S.highlight = ''; S.mode = 'deals';
+    try { if (window.naiShowView) window.naiShowView('advise'); } catch (e) { /* noop */ }
+    var host0 = $('#adviseView');
+    if (host0 && host0.dataset.mode !== 'deals') { render(); return; }
+    renderChips(); paintBody();
+    setTimeout(function () {
+      var host = $('#adviseView');
+      if (!host) return;
+      try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e2) { try { host.scrollIntoView(); } catch (e3) { /* noop */ } }
+    }, 150);
+  }
+
   /** 자문사 하나로 필터 — 아티클 본문의 자문사 링크에서 부릅니다 (entlink.js, 2026-12-06) */
   function focusAdvisor(advId) {
     if (!ADV[advId]) return;
@@ -1305,6 +1321,7 @@
       paintBody(); paintMatrix(); paintNotes(); if (IN.loaded) loadIntake(true);
     },
     focus: focusDeal,                                /* 딜 선택·강조 */
+    focusStage: focusStage,                          /* 단계 하나로 필터 (홈 입찰 보드) */
     focusAdvisor: focusAdvisor,                      /* 자문사 하나로 필터 */
     focusExpected: function (expId) {                /* 만기 예상 건 보기 */
       var e = expOf(expId);

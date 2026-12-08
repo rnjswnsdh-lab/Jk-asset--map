@@ -2799,6 +2799,10 @@ body.hub-full { overflow: hidden; }
 .va-block { border: 1px solid #d7e6f6; background: linear-gradient(180deg, #f8fbff, #fff); }
 .va-tag { font-size: 10px; font-weight: 800; border-radius: 20px; padding: 3px 9px; background: #eef2f7; color: var(--muted); }
 .va-tag.on { background: #0b7a50; color: #fff; }
+.va-strat-grp { display: inline-flex; gap: 0; margin-bottom: 8px; border: 1px solid #d7e2ee; border-radius: 7px; overflow: hidden; }
+.va-grp-btn { border: 0; background: #fff; color: #5b6c7e; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.va-grp-btn + .va-grp-btn { border-left: 1px solid #d7e2ee; }
+.va-grp-btn.on { background: #eaf2fb; color: #1d3a5f; }
 .va-strat { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .va-strat-btn { border: 1px solid #d7e2ee; background: #f8fbfe; color: #2b3f55; border-radius: 7px;
   padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }

@@ -452,8 +452,12 @@
     return '<section class="val-block va-block" id="valVA"><div class="val-block-head"><h3>🏗️ 밸류애드(Value-add) 시뮬레이터</h3>' +
       '<span class="va-tag' + (vaActive() ? ' on' : '') + '">' + (vaActive() ? '적용 중' : 'As-Is 기준') + '</span>' +
       '<button type="button" class="mini-btn" id="vaReset">초기화</button></div>' +
+      '<div class="va-strat-grp">' +
+      [['office', '오피스 계열'], ['logistics', '물류센터 계열']].map(function (g) {
+        return '<button type="button" class="va-grp-btn' + (vaCurGroup() === g[0] ? ' on' : '') + '" data-va-grp="' + g[0] + '">' + g[1] + '</button>';
+      }).join('') + '</div>' +
       '<div class="va-strat">' +
-      Object.keys(VA_STRAT).map(function (k) {
+      Object.keys(VA_STRAT).filter(function (k) { return vaGroupOf(k) === vaCurGroup(); }).map(function (k) {
         return '<button type="button" class="va-strat-btn' + (VA.strategy === k ? ' on' : '') + '" data-va-strat="' + esc(k) + '">' + esc(k) + '</button>';
       }).join('') + '</div>' +
       '<p class="va-strat-note">' + (VA.strategy && VA_STRAT[VA.strategy]
@@ -603,13 +607,28 @@
        capex   : 전환 공사비 단가(만원/평) — 연면적에 곱해 억원으로 환산
        exitCap : 전환 후 매각 캡레이트 변동(%p)
        vacancy : 안정화 후 공실률 변화(%p, +는 공실 감소) */
+  /* 자산군별로 묶어 둡니다 — 오피스 계열과 물류센터 계열의 전환 사업은 공사비·임대 구조가 다릅니다.
+     단가 출처: ① 오피스 인테리어 70~150만원/평(시공 사례) ② 업무시설 도급 1,030만원/평(2024+ 계약 중앙값)
+     ③ 숭박시설 801만원/평 ④ 아파트 713만원/평 ⑤ 물류센터 상온 450~600·저온 700~1,000만원/평(Newmark 1H26)
+     모두 신축 도급 기준이므로 전환 공사비는 그보다 낮게 보았습니다. 화면에서 수정 가능한 개략치입니다. */
   var VA_STRAT = {
-    '리모델링': { uplift: 8, vacancy: 3, capPerPy: 120, exitCap: -0.25, growth: 0.5, desc: '기존 용도 유지 · 마감·설비·공용부 개선' },
-    '증축': { uplift: 12, vacancy: 1, capPerPy: 300, exitCap: -0.2, growth: 0.3, desc: '용적률·높이 상향으로 연면적 증대 (증축분 공사비 기준)' },
-    '오피스→호텔': { uplift: 45, vacancy: 0, capPerPy: 380, exitCap: 0.8, growth: 2, desc: '객실 전환 · OCC·ADR 기반 수익, 캡레이트는 호텔 기준' },
-    '오피스→임대주택': { uplift: -20, vacancy: 2, capPerPy: 200, exitCap: -0.3, growth: 1, desc: '주거 전환 · 세대 임대료 기반, 안정적 캡레이트' },
-    '오피스→데이터센터': { uplift: 150, vacancy: 0, capPerPy: 550, exitCap: 0.5, growth: 1.5, desc: '전력·냉각 설비 전환 · 장기 임대, 높은 공사비' }
+    '리모델링': { group: 'office', uplift: 8, vacancy: 3, capPerPy: 120, exitCap: -0.25, growth: 0.5, desc: '기존 용도 유지 · 마감·설비·공용부 개선 (오피스 인테리어 70~150만원/평)' },
+    '증축': { group: 'office', uplift: 12, vacancy: 1, capPerPy: 700, exitCap: -0.2, growth: 0.3, desc: '용적률·높이 상향으로 연면적 증대 (업무시설 도급 1,030만원/평의 70% 수준)' },
+    '오피스→호텔': { group: 'office', uplift: 45, vacancy: 0, capPerPy: 500, exitCap: 0.8, growth: 2, desc: '객실 전환 · 숭박시설 도급 801만원/평의 60% 수준, 캡레이트는 호텔 기준' },
+    '오피스→임대주택': { group: 'office', uplift: -20, vacancy: 2, capPerPy: 350, exitCap: -0.3, growth: 1, desc: '주거 전환 · 아파트 도급 713만원/평의 50% 수준' },
+    '오피스→데이터센터': { group: 'office', uplift: 150, vacancy: 0, capPerPy: 600, exitCap: 0.5, growth: 1.5, desc: '전력·냉각 설비 전환 · 장기 임대, 높은 공사비' },
+    '상온→저온': { group: 'logistics', uplift: 45, vacancy: -8, capPerPy: 350, exitCap: 1.0, growth: 2, desc: '냉동·냉장 설비 전환 · 명목 임대 3.5만→6.0만원/평이지만 저온 공실 37% 감수 (추가 공사비 250~400만원/평)' },
+    '저온→상온': { group: 'logistics', uplift: -40, vacancy: 15, capPerPy: 120, exitCap: -0.5, growth: 0.5, desc: '설비 철거·단열 보완 · 임대료는 낮아지지만 공실 37%→15% 해소, 냉동 전력비 감소' },
+    '물류→데이터센터': { group: 'logistics', uplift: 150, vacancy: 0, capPerPy: 650, exitCap: 0.5, growth: 1.5, desc: '높은 전력 인입·층고 활용 · 용도변경 필요 (아미냉장 최상층 DC 전환 사례)' }
   };
+  function vaGroups() { return ['office', 'logistics']; }
+  function vaGroupOf(name) { return (VA_STRAT[name] || {}).group || 'office'; }
+  /* 선택된 전략의 그룹을 따르고, 없으면 물건 섹터를 따릅니다 */
+  function vaCurGroup() {
+    if (VA.strategy && VA_STRAT[VA.strategy]) return VA_STRAT[VA.strategy].group;
+    var sec = String((S.inp && S.inp.sector) || '');
+    return sec === 'logistics' ? 'logistics' : 'office';
+  }
   function vaApplyStrategy(name) {
     var st = VA_STRAT[name];
     if (!st) return false;
@@ -1471,6 +1490,15 @@
         for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k)) VA[k] = st[k];
         renderAll();
         toast('밸류애드 프리셋 「' + name + '」을 적용했습니다.');
+      });
+    });
+    $$('[data-va-grp]', host).forEach(function (el) {
+      if (el._vaBound) return;
+      el._vaBound = 1;
+      el.addEventListener('click', function () {
+        var g = el.getAttribute('data-va-grp');
+        var first = Object.keys(VA_STRAT).filter(function (k) { return VA_STRAT[k].group === g; })[0];
+        if (first) { vaApplyStrategy(first); renderAll(); }
       });
     });
     $$('[data-va-strat]', host).forEach(function (el) {

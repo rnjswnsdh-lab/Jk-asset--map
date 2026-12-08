@@ -913,6 +913,10 @@
     build: build,
     openEntity: openEntity,
     relink: relinkBodies,
+    debug: function () {
+      var list = assetsList();
+      return { n: list.length, sig: IDX && IDX.sig, nowSig: assetSig(), keys: IDX ? Object.keys(IDX.keys).length : 0, watch: !!WATCH };
+    },
     /* 오탐 점검용 — 색인 키 목록 */
     keys: function () { return Object.keys(build().keys); },
     partyKeys: function () { return Object.keys(build().party); }

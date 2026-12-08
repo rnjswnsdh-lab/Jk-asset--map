@@ -18,5 +18,6 @@ setTimeout(function(){
   ASSETS.forEach(function(a){ window.naiMap.state.index[a.id]=a; });
   mark('물건 DB 도착 — 자산 '+window.naiMap.state.assets.length+'건 (스크립트는 건드리지 않음)');
 }, 600);
+setTimeout(function(){ try { var d = window.NAI_ENTLINK.debug(); mark('debug — 자산 '+d.n+' · 색인 sig '+d.sig+' (현재 '+d.nowSig+') · 키 '+d.keys+' · 감시 '+(d.watch?'켜짐':'꺼짐')); } catch(e){ mark('debug 오류 '+e); } }, 1200);
 setTimeout(function(){ mark('+3.5초 — 물건 '+nT('asset')+' · 자문사 '+nT('advisor')+' · 운용사 '+nT('investor')+' · 매도인·매수자 '+nT('party')+' · linked='+(box.getAttribute('data-ent-linked')||'0')); }, 3500);
 </script></body></html>

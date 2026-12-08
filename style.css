@@ -827,6 +827,15 @@ button { font-family: inherit; }
 .pr-kind.k-bf { background: #fdeeff; color: #7c3aed; }
 .pr-kind.k-rf { background: #e7f6f3; color: #0e7a68; }
 .pr-kind.k-ship { background: #fff1e6; color: #b45309; }
+/* 2026-12-08 매수인 풀 14개 카테고리 배지 색 */
+.pr-kind.k-br { background: #e8f5ec; color: #166534; }
+.pr-kind.k-ht { background: #fdeaf1; color: #9d174d; }
+.pr-kind.k-dc { background: #fff7e0; color: #92400e; }
+.pr-kind.k-ds { background: #eef2ff; color: #3730a3; }
+.pr-kind.k-en { background: #f1f5f9; color: #334155; }
+.pr-kind.k-lg { background: #f3f0ff; color: #5b21b6; }
+.pr-kind.k-ag { background: #ecfeff; color: #155e75; }
+.pr-kind.k-etc { background: #f4f4f5; color: #52525b; }
 .pr-region {
   font-size: 11px;
   font-weight: 700;
@@ -5100,6 +5109,9 @@ html.mg-panel-lock { overflow: hidden; }
 .rd-ent-advisor::before { background: #b45309; }
 .rd-ent-investor { border-bottom-color: rgba(15, 118, 110, .55); }
 .rd-ent-investor::before { background: #0f766e; }
+/* 매도인·매수자 (2026-12-08) */
+.rd-ent-party { border-bottom-color: rgba(124, 58, 237, .55); }
+.rd-ent-party::before { background: #7c3aed; }
 
 /* 엔터티 창 — 아티클 창 위에 겹쳐 열립니다 */
 .ent-modal { z-index: 130; }

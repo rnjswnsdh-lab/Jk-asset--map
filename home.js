@@ -445,8 +445,18 @@
     var b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     return Math.round((a - b) / 86400000);
   }
+  /** 경·공매 입찰일 문자열 — facts·maturity_schedule 이 없으면(비회원 공개 응답)
+      동봉한 법원경매 수집 인덱스(auction_bid_dates.js)에서 가져옵니다. (2026-12-08) */
+  function auctionBidStr(asset) {
+    var v = fact(asset, '입찰일') || (asset && asset.maturity_schedule) || '';
+    if (v) return v;
+    var idx = (window.NAI_AUC_BID_DATES && window.NAI_AUC_BID_DATES.items) || {};
+    var e = asset && idx[asset.id];
+    if (e && e[0]) return String(e[0]) + (e[1] ? ' ' + e[1] : '');
+    return '';
+  }
   function ddayBadge(asset) {
-    var bid = fact(asset, '입찰일') || asset.maturity_schedule || '';
+    var bid = auctionBidStr(asset);
     if (/수의계약/.test(bid) || /수의계약/.test(String(asset.status || ''))) {
       return { cls: 'nego', label: '수의계약', sub: '직전 최저가 하한' };
     }
@@ -616,7 +626,7 @@
     var st = window.naiMap && window.naiMap.state;
     var all = assets();
     var auc = all.filter(isAuction);
-    var liveAuc = auc.filter(function (a) { var d = daysUntil(fact(a, '입찰일')); return d !== null && d >= 0; });
+    var liveAuc = auc.filter(function (a) { var d = daysUntil(auctionBidStr(a)); return d !== null && d >= 0; });
     var nego = auc.filter(function (a) { return /수의계약/.test(fact(a, '입찰일') + String(a.status || '')); });
     var saleN = all.filter(function (a) { return hasTradeState(a, 'sale'); }).length;
     var leaseN = all.filter(function (a) { return hasTradeState(a, 'lease'); }).length;
@@ -645,7 +655,7 @@
     html += kpi('물건 DB', (all.length || 0).toLocaleString('ko-KR') + '건', '전 섹터 · 누르면 리스트', 'all');
     html += kpi('매각중', (saleN || 0).toLocaleString('ko-KR') + '건', '매각 진행 자산', 'sale');
     html += kpi('임대중', (leaseN || 0).toLocaleString('ko-KR') + '건', '임차인 모집·임대 진행', 'lease');
-    html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length + ' · 수의계약 ' + nego.length, 'auc');
+    html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length.toLocaleString('ko-KR') + ' · 수의계약 ' + nego.length, 'auc');
     html += '</div></div>';
 
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */
@@ -701,6 +711,9 @@
       '<button type="button" class="mini-btn" data-home="more-lease">임대중 전체</button></div></div>';
     html += '<div id="dealStrip" class="deal-strip"></div>';
     html += '</section>';
+
+    /* ④-2 🔨 입찰 현황 — 입찰이 걸린 물건을 홈에서 바로 (home-bid.js, 2026-12-08) */
+    html += (window.HomeBid && window.HomeBid.sectionHTML) ? window.HomeBid.sectionHTML() : '';
 
     /* ⑤ 진행중인 deal 참여 — 중복 항목(물건검색·물건등록·TM·IM·3Q리포트·대출) 정리 */
     html += '<section class="home-card hc-quick">';
@@ -808,7 +821,7 @@
     var all = assets();
     var auc = all.filter(function (a) { return isAuction(a) && inHomeSector(a); });
     var scored = auc.map(function (a) {
-      var n = daysUntil(fact(a, '입찰일'));
+      var n = daysUntil(auctionBidStr(a));
       return { a: a, n: (n === null ? 9999 : (n < 0 ? 10000 - Math.abs(n) : n)) };
     }).sort(function (x, y) { return x.n - y.n; }).slice(0, 12);
 
@@ -1755,7 +1768,7 @@
       '<p class="ims-note">📊 <b>밸류에이션 탭 › 밸류애드 시뮬레이터</b>에서 임대료 상향률·공실 해소·CAPEX·Exit Cap 을 직접 조정해 As-Is 대비 IRR·자산가치 변화를 즉시 비교할 수 있습니다.</p>');
 
     /* ⑧ 일정 */
-    var bidDate = fact(a, '입찰일') || fact(a, '입찰일·방식');
+    var bidDate = auctionBidStr(a) || fact(a, '입찰일·방식');
     html += slide('07 Process', '08',
       '<h2 class="ims-h2">매각 일정</h2>' +
       '<div class="ims-steps im-steps-h">' +
@@ -1808,7 +1821,7 @@
       aucRows = [
         ['감정가', fact(a, '감정가')], ['최저입찰가', fact(a, '최저입찰가')],
         ['할인율', fact(a, '할인율')], ['유찰횟수', fact(a, '유찰횟수')],
-        ['입찰일·방식', fact(a, '입찰일')], ['진행기관', fact(a, '진행기관')]
+        ['입찰일·방식', auctionBidStr(a)], ['진행기관', fact(a, '진행기관')]
       ].filter(function (r) { return r[1]; });
     }
 

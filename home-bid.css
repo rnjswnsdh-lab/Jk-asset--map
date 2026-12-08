@@ -1,0 +1,95 @@
+/* =========================================================================
+   딜브릿지 — home-bid.css  (🔨 홈 '입찰 현황' 보드, 2026-12-08)
+   .home-card 그리드 안에서 2단 폭을 씁니다. 색은 기존 홈 카드 팔레트를 따릅니다.
+   ========================================================================= */
+.hc-bid { display: flex; flex-direction: column; gap: 6px; grid-column: span 12; }
+
+.bid-h {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  margin: 4px 0 0; padding: 0; font-size: 12px; font-weight: 800; color: var(--navy, #0b2a4a);
+}
+.bid-h > span { font-size: 12.5px; }
+.bid-h > b {
+  font-size: 10.5px; font-weight: 800; color: #4b5563;
+  background: var(--panel-2, #f3f6fa); border: 1px solid var(--line, #dde5ee);
+  border-radius: 999px; padding: 0 7px; line-height: 16px;
+}
+.bid-h > em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted, #64748b); }
+
+.bid-list { display: flex; flex-direction: column; gap: 4px; }
+
+.bid-row {
+  display: flex; align-items: stretch; gap: 8px; width: 100%;
+  text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--line, #dde5ee); border-radius: 9px;
+  padding: 6px 8px; min-width: 0;
+}
+.bid-row:hover { border-color: #b9cbe4; background: #f8fbff; }
+.bid-row:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+.bid-d {
+  flex: 0 0 auto; align-self: center;
+  min-width: 52px; text-align: center; white-space: nowrap;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .01em;
+  border-radius: 7px; padding: 4px 6px; line-height: 1.15;
+  background: #eef2f7; color: #4b5563;
+}
+.bid-d.is-today { background: #d93636; color: #fff; }
+.bid-d.is-urgent { background: #f97316; color: #fff; }
+.bid-d.is-soon { background: #fbbf24; color: #3b2c00; }
+.bid-d.is-later { background: #dbeafe; color: #1d4fbe; }
+.bid-d.is-past { background: #e5e7eb; color: #6b7280; }
+.bid-d.is-month { background: #eef2f7; color: #1f2937; }
+.bid-d.is-none { background: #fff7ed; color: #9a3412; border: 1px dashed #fdba74; }
+.bid-d.is-ex { background: #fef3c7; color: #92400e; }
+.bid-d.is-spa { background: #d1fae5; color: #065f46; }
+
+.bid-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.bid-l1 { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+.bid-l1 > strong {
+  font-size: 12.5px; font-weight: 800; color: var(--text, #0f172a);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.bid-stage {
+  font-style: normal; font-size: 9.5px; font-weight: 800;
+  border-radius: 5px; padding: 1px 5px; white-space: nowrap;
+  background: #eef2f7; color: #475569; border: 1px solid var(--line, #dde5ee);
+}
+.bid-stage.st-rfp { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+.bid-stage.st-tf { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+.bid-stage.st-ex { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.bid-stage.st-spa { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.bid-nai {
+  font-style: normal; font-size: 9px; font-weight: 800;
+  background: #0b2a4a; color: #fff; border-radius: 4px; padding: 1px 4px;
+}
+.bid-when { font-size: 10px; font-weight: 700; color: var(--muted, #64748b); white-space: nowrap; }
+.bid-res { font-size: 10.5px; font-weight: 800; color: #0f766e; }
+.bid-l2 {
+  font-size: 10.5px; color: var(--text-2, #475569); line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.bid-l2 > i { font-style: normal; color: #cbd5e1; padding: 0 1px; }
+.bid-l3 {
+  font-size: 10px; color: #7c8899; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.bid-more {
+  margin: 0; font-size: 10px; color: var(--muted, #64748b);
+}
+.bid-more > b { color: var(--navy, #0b2a4a); }
+
+.hc-bid .hc-foot {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 2px; padding-top: 6px; border-top: 1px dashed var(--line-2, #eef2f7);
+}
+.bid-allbtn { font-weight: 800; }
+.bid-foot-note { font-size: 10px; color: var(--muted, #64748b); }
+
+@media (max-width: 720px) {
+  .hc-bid { grid-column: span 1; }
+  .bid-d { min-width: 44px; font-size: 9.5px; }
+  .bid-l2 { -webkit-line-clamp: 1; }
+}

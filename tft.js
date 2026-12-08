@@ -15,6 +15,13 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   function groups() { return (CFG.SHARE_GROUPS || []).filter(function (g) { return g && g.key; }); }
+  /* 관리자 '범위 미리보기' 목록에서 빼는 그룹 (2026-12-08) — 🏭 물류TFT 화면은 TFT 코드로 로그인해
+     확인하면 되므로 미리보기 칩을 띄우지 않습니다. 역할·권한 발급(관리자 › 시스템·권한 › 🏭 물류TFT)은
+     그대로 두고, 미리보기 목록 렌더에서만 거릅니다. */
+  var PREVIEW_SKIP = { logistics_tft: 1, logi_tft: 1, logisticsTFT: 1, logi_tft_person: 1 };
+  function previewGroups() {
+    return groups().filter(function (g) { return !PREVIEW_SKIP[String(g.key || '')]; });
+  }
   function get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function set(k) { try { localStorage.setItem(KEY, k || ''); } catch (e) { /* noop */ } }
 
@@ -33,7 +40,12 @@
   }
   var activeStored = get();
   function activeKey() {
-    if (isAdmin()) return activeStored;          /* 관리자 미리보기 */
+    if (isAdmin()) {
+      /* 미리보기 목록에 남아 있는 그룹만 미리보기로 인정합니다 — TFT 미리보기를 꺼 놓은 뒤
+         예전에 저장된 값이 남아 있어도 지도가 좁혀지지 않게 합니다 (2026-12-08) */
+      var okAdmin = previewGroups().filter(function (g) { return g.key === activeStored; }).length > 0;
+      return okAdmin ? activeStored : '';          /* 관리자 미리보기 */
+    }
     var g = groupForRole();
     return g ? g.key : '';
   }
@@ -104,8 +116,10 @@
       });
       f.dealType = 'ALL';
     } else {
+      /* 🔦 그룹이 없을 때 — 수요·스크리닝 레이어(TR·SI·화주)는 기본 OFF (2026-12-08) */
+      var demand = ['tr', 'si', 'shipper'];
       (window.NAI_MAP_CONFIG.SECTORS ? Object.keys(window.NAI_MAP_CONFIG.SECTORS) : []).forEach(function (k) {
-        f.sectors[k] = true;
+        f.sectors[k] = (demand.indexOf(k) < 0);
       });
     }
     if (api.applyGroupFilter) api.applyGroupFilter();
@@ -184,7 +198,7 @@
     var host = $('#tftFilters');
     if (!host) return;
     if (!isAdmin()) { host.innerHTML = ''; host.classList.add('hidden'); return; }
-    var list = groups();
+    var list = previewGroups();
     if (!list.length) { host.innerHTML = ''; host.classList.add('hidden'); return; }
     host.classList.remove('hidden');
     host.innerHTML = '<div class="filter-title"><span>범위 미리보기 (관리자)</span></div>' +

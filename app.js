@@ -22,6 +22,8 @@
   };
   var STATUS_COLORS = CFG.STATUS_GROUPS || {};
   var SECTOR_KEYS = Object.keys(SECTORS);
+  /* 🔦 수요·스크리닝 레이어 — 기본 OFF (2026-12-08). 지도 첫 진입은 자산(물건) 핀만 보입니다. */
+  var DEMAND_SECTORS = ['tr', 'si', 'shipper'];
   var DEFAULT_CENTER = CFG.DEFAULT_CENTER || { lat: 37.5665, lng: 126.978 };
   var DEFAULT_LEVEL = CFG.DEFAULT_LEVEL || 8;
   var LIST_LIMIT = CFG.LIST_RENDER_LIMIT || 600;
@@ -37,7 +39,10 @@
     index: {},              // id -> asset
     filtered: [],
     filters: {
-      sectors: {},          // sector -> bool
+      /* 🔦 수요·스크리닝 레이어 기본값 (2026-12-08 확정)
+         — 지도에 처음 들어올 때는 **자산(물건) 레이어만** 보입니다.
+         TR 임차수요·SI 매입수요·화주 입주 현황은 섹터를 고를 때만 켜집니다. */
+      sectors: { tr: false, si: false, shipper: false },   // sector -> bool (false 만 제외)
       statuses: {},         // statusGroup -> bool
       dealType: 'ALL',      // ALL | general | auction — 일반 자산 ↔ 경·공매
       mode: 'ALL',          // ALL | commercial | auction — 🏢/🔨 2모드 (2026-12-08 · shell.js 가 설정)
@@ -722,10 +727,10 @@
   /* ── 화면(탭) ↔ 범위 키 — 서버 Acl.gs 의 ACL_SCOPES 와 같습니다 ── */
   var VIEW_SCOPE = {
     map: 'map', nai: 'nai_sale', lm: 'nai_lease', match: 'match', rfp: 'rfp', vdr: 'vdr',
-    advise: 'advise', portal: 'portal', pool: 'pool', ship: 'ship', fi: 'fi',
+    advise: 'advise', portal: 'portal', pool: 'pool', ship: 'ship', fi: 'fi', partner: 'pool',
     valuation: 'valuation', adminhq: 'adminhq', finance: 'finance', admin: 'admin',
     /* 🧭 2모드·8탭의 새 화면 — 기존 범위 키에 그대로 묶어 권한 경계를 유지합니다 (2026-12-08) */
-    sector: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
+    sector: 'map', sectorlist: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
     'owner-holdings': 'rfp', 'owner-lease': 'rfp', 'owner-docs': 'rfp', 'contracts': 'rfp', 'dealcycle': 'rfp',
     partners: 'pool', bidroom: 'vdr', 'dealroom-nai': 'advise',
     'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation'
@@ -735,10 +740,10 @@
     if (!state.scopes) return true;               /* 종전 역할(내부·외부·물류TF)은 서버 규칙 그대로 */
     return state.scopes.indexOf(k) >= 0;
   }
-  /* 💼 투자자 Pool — SI · FI · 물류·화주 (2026-11-30 하나로 묶음)
+  /* 💼 투자자 Pool — SI · FI · 물류·화주 · 전문·파트너 (2026-12-08 네 번째 서브탭 추가)
      일반 접속자(비로그인·리멤버 외부 세션)에게는 탭 자체를 열지 않습니다(2026-12-02).
      사용 제한 권한(내부 CM·물류TF)과 pool/ship/fi 범위를 받은 개인·게스트만 볼 수 있습니다. */
-  var POOL_VIEWS = ['pool', 'ship', 'fi'];
+  var POOL_VIEWS = ['pool', 'ship', 'fi', 'partner'];
   function canSeePool() {
     var r = curRole();
     if (r === 'admin' || r === 'internal' || r === 'logi' || r === 'logistics_tft') return true;
@@ -771,7 +776,7 @@
   var LOGI_TFT_SCOPE = 'logi_tft';
   var LOGI_TFT_SECTORS = ['logistics', 'datacenter', 'shipper'];   /* 물류센터 + 데이터센터(개발·DC) + 화주 입주 현황 */
   var LOGI_TFT_VIEWS = [
-    'home', 'map', 'sector', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
+    'home', 'map', 'sector', 'sectorlist', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
     'nai', 'lm',                                  /* NAI 매각 · 임대(LM) */
     'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
     'demand',                                     /* 화주 수요 */
@@ -1168,8 +1173,9 @@
       }
       else dealCount.general++;
     });
+    /* 🔦 수요·스크리닝 레이어(TR·SI·화주)는 기본 OFF — 섹터를 고를 때만 켜집니다 (2026-12-08) */
     SECTOR_KEYS.forEach(function (k) {
-      if (state.filters.sectors[k] === undefined) state.filters.sectors[k] = true;
+      if (state.filters.sectors[k] === undefined) state.filters.sectors[k] = (DEMAND_SECTORS.indexOf(k) < 0);
     });
 
     // 물건 구분 칩 — ① 전체 / 일반 자산 / 경·공매  ② NAI 실행 딜(매각·임대) 별도 구분 (2026-11-27)
@@ -1600,7 +1606,7 @@
     html += '</div>';
     html += '<div class="detail-actions">';
     /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */
-    html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 대출·보험·PM 등 파트너 매칭을 요청합니다 (물건 정보 자동 채움)">🏦 파트너 매칭</button>';
+    html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 종류(금융·보험·전문가·호텔 운영사 등 8종류)를 골라 파트너 매칭을 요청합니다 (물건 정보·asset_id 자동 채움)">🏦 파트너 매칭</button>';
     html += '<button type="button" class="action-btn match" data-act="match-this" title="이 물건과 유사한 TR·LM·매입 수요를 AI 매칭으로 봐줍니다">🤖 AI 매칭</button>';
     html += '<button type="button" class="action-btn dealroom" data-act="dealroom" title="이 물건이 연결된 자문사 딜·VDR을 바로 엽니다">🧾 딜룸</button>';
     html += '<button type="button" class="action-btn cycle" data-act="cycle" title="매도인·자문사·매수인 3주체 딜 사이클을 이어서 봅니다 (직거래 전환 포함)">🔗 딜 사이클</button>';
@@ -2346,7 +2352,11 @@
   }
 
   function onMapClick(lat, lng) {
-    if (!state.addMode) return;
+    if (!state.addMode) {
+      /* 지도의 빈 곳 클릭 — 상세 패널을 닫습니다 (2026-12-08). 마커 클릭은 여기로 오지 않습니다. */
+      if (detailOpen()) closeDetail('map');
+      return;
+    }
     var form = $('#assetForm');
     if (!form) return;
     var latEl = form.querySelector('[name="lat"]'), lngEl = form.querySelector('[name="lng"]');
@@ -3152,20 +3162,52 @@
     }
   }
 
+  /* ─────────────────── 상세 패널 닫기 — 한 곳에서 (2026-12-08 핫픽스) ───────────────────
+     X · ESC · 지도 바깥 클릭 · 검색 초기화가 모두 이 함수를 씁니다.
+     닫을 때 selectedId·마커 강조·URL 해시를 함께 정리하지 않으면 두 가지가 겹칩니다.
+       ① backnav.js 가 클릭 직후 화면 층을 맞추려고 history.back() 을 부르고,
+       ② 그 back 이 직전 히스토리 칸의 '#id' 를 되살려 hashchange 를 발생시키면,
+          아래 hashchange 핸들러가 같은 물건을 selectAsset 으로 다시 열어
+          '× 를 눌러도 창이 안 닫히는' 것처럼 보였습니다(초지동 624-3 재현).
+     그래서 닫은 시각(panelClosedAt)을 남겨, 그 직후의 hashchange 는 재오픈 대신 해시만 지웁니다. */
+  var panelClosedAt = 0;
+
+  function detailOpen() {
+    var p = $('#detailPanel');
+    return !!(p && !p.classList.contains('hidden'));
+  }
+
+  function clearLocationHash() {
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* file:// 등 */ }
+  }
+
+  /** 상세 패널을 닫고 선택 상태·마커 강조·URL 해시를 함께 정리합니다. 닫았으면 true. */
+  function closeDetail(reason) {
+    var was = detailOpen();
+    var id = state.selectedId;
+    var p = $('#detailPanel');
+    if (p) p.classList.add('hidden');
+    state.panelMode = 'view';
+    if (id) updateMarkerStyle(id, false);
+    state.selectedId = null;
+    if (was || id) panelClosedAt = Date.now();
+    clearLocationHash();
+    if (was) renderList();
+    /* backnav 가 히스토리 한 칸을 되돌리면 위 해시가 다시 살아납니다 — 한 박자 뒤 한 번 더 지웁니다. */
+    if (was) {
+      setTimeout(function () {
+        if (!state.selectedId && location.hash) clearLocationHash();
+      }, 400);
+    }
+    return was;
+  }
+
   function onPanelClick(e) {
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
     var act = btn.getAttribute('data-act');
     var a = state.index[state.selectedId];
-    if (act === 'close') {
-      $('#detailPanel').classList.add('hidden');
-      state.panelMode = 'view';
-      updateMarkerStyle(state.selectedId, false);
-      state.selectedId = null;
-      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* noop */ }
-      renderList();
-      return;
-    }
+    if (act === 'close') { closeDetail('x'); return; }
     if (act === 'simulate' && a) {
       logAsset(a, '밸류에이션');
       if (window.NAI_VAL && window.NAI_VAL.openForAsset) window.NAI_VAL.openForAsset(a);
@@ -3378,6 +3420,8 @@
       $('#btnClearSearch').classList.add('hidden');
       state.filters.query = '';
       applyFilters();
+      /* 검색 × — 검색어·결과에 더해 검색으로 열어 둔 상세·오버레이까지 초기화 (2026-12-08) */
+      if (detailOpen()) closeDetail('clear');
       $('#searchInput').focus();
     });
 
@@ -3454,7 +3498,7 @@
       applyFilters();
     });
     $('#btnResetFilters').addEventListener('click', function () {
-      state.filters = { sectors: {}, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
+      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
       /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
       $('#searchInput').value = '';
@@ -3506,6 +3550,22 @@
           if (b) b.setAttribute('aria-expanded', 'false');
         }
       });
+    });
+    /* 상세 패널 바깥 클릭 — 지도 빈 곳·본문을 누르면 닫힙니다 (2026-12-08).
+       목록·필터·지도 도구·모달은 '바깥'이 아니므로 건드리지 않고, 같은 클릭으로 다른
+       물건이 열렸을 때(마커·목록)는 그대로 둡니다. 카카오 지도의 빈 곳 클릭은
+       onMapClick 이 직접 닫습니다(마커와 구분하기 위해). */
+    document.addEventListener('click', function (e) {
+      if (!detailOpen()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#detailPanel')) return;
+      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, #map, .notice-card')) return;
+      var before = state.selectedId;
+      setTimeout(function () {
+        if (state.selectedId !== before) return;   /* 같은 클릭으로 다른 물건이 열렸으면 유지 */
+        if (detailOpen()) closeDetail('outside');
+      }, 0);
     });
     /* IM 열람 추적 — 상세 패널의 📄 IM 열기 / IM 링크 클릭 */
     $('#detailPanel').addEventListener('click', function (e) {
@@ -3613,8 +3673,8 @@
       if (e.key === 'Escape') {
         if (state.addMode) { setAddMode(false); return; }
         if (state.panelMode === 'edit') { state.panelMode = 'view'; renderDetail(); return; }
-        if (state.panelMode === 'add') { $('#detailPanel').classList.add('hidden'); state.panelMode = 'view'; return; }
-        if (!$('#detailPanel').classList.contains('hidden')) $('#detailPanel').classList.add('hidden');
+        if (state.panelMode === 'add') { closeDetail('esc'); return; }
+        if (detailOpen()) { closeDetail('esc'); }
         closeSidebarOnMobile();
       }
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
@@ -3625,6 +3685,11 @@
 
     window.addEventListener('hashchange', function () {
       var id = decodeURIComponent((location.hash || '').replace('#', ''));
+      /* 방금 닫은 상세를 backnav 의 history.back() 이 되살린 경우 — 다시 열지 않고 해시만 정리 */
+      if (Date.now() - panelClosedAt < 800) {
+        if (!state.selectedId && location.hash) clearLocationHash();
+        return;
+      }
       if (id && state.index[id]) selectAsset(id, { pan: true });
     });
 

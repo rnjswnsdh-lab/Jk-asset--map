@@ -592,11 +592,14 @@
     'analysis-rights': '권리분석', 'analysis-tenant': '임차인 분석', 'analysis-market': '시장분석',
     'analysis-design': '개략설계', sector: '섹터 물건정보'
   };
-  function openMapAsset(id) {
+  function openMapAsset(id, opts) {
+    opts = opts || {};
     var s = st();
     var a = s && s.index && s.index[id];
     var host = $('#shellView');
-    MAPCTX = { view: LAST_VIEW || 'sector', scroll: host ? host.scrollTop : 0, id: id };
+    /* 다른 화면(홈·자문사 딜 등)에서 부르면 그 화면으로 돌아갈 수 있게 함께 기억합니다 */
+    MAPCTX = { view: LAST_VIEW || 'sector', scroll: host ? host.scrollTop : 0, id: id,
+               backView: opts.backView || '', backLabel: opts.backLabel || '' };
     /* 그 물건의 맥락만 남깁니다 — 섹터와 권역 */
     if (s && a) {
       applySectorContext(a.sector);
@@ -612,6 +615,14 @@
     }, 140);
     paintMapBack();
   }
+  /* '으로/로' — 자문사 딜로 / 홈으로 처럼 받침에 맞춥니다 */
+  function roLabel(s) {
+    var t = String(s == null ? '' : s);
+    var c = t.charCodeAt(t.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return t + '으로';
+    var jong = (c - 0xAC00) % 28;
+    return t + ((jong === 0 || jong === 8) ? '로' : '으로');
+  }
   function paintMapBack() {
     var old = document.getElementById('shMapBack');
     if (old) old.parentNode.removeChild(old);
@@ -621,13 +632,13 @@
     b.type = 'button';
     b.id = 'shMapBack';
     b.className = 'sh-mapback';
-    b.textContent = '← ' + (MAP_BACK_LABEL[MAPCTX.view] || '목록') + '으로';
+    b.textContent = '← ' + roLabel(MAPCTX.backLabel || MAP_BACK_LABEL[MAPCTX.view] || '목록');
     b.addEventListener('click', backFromMap);
     area.appendChild(b);
   }
   function backFromMap() {
     if (!MAPCTX) return;
-    var v = MAPCTX.view, y = MAPCTX.scroll;
+    var v = MAPCTX.backView || MAPCTX.view, y = MAPCTX.scroll;
     MAPCTX = null;
     var b = document.getElementById('shMapBack');
     if (b) b.parentNode.removeChild(b);
@@ -650,6 +661,80 @@
     dock.innerHTML = inlineDetail(a);
     DETAIL.id = id;
   }
+
+  /* ── 다른 화면(홈 · 자문사 딜 · 관리자 목록)도 같은 인라인 상세를 씁니다 (2026-12-09) ──
+     목록 칸을 누르면 그 자리에서 내용을 펼치고, 지도는 상세 안의 [🗺️ 지도에서 찾기]로만 갑니다.
+     모양·닫기(X)는 shell.js 의 inlineDetail 하나만 씁니다 — 새 패턴을 만들지 않습니다. */
+  var EXT = null;
+  function extTarget(row) {
+    if (!row || !row.closest) return null;
+    if (row.tagName === 'TR') return row;
+    var tr = row.closest('tr');
+    if (tr) return tr;                              /* 표 안의 버튼 → 그 행 아래에 펼침 */
+    var cr = row.closest('.cards-row');
+    if (cr) return cr;                              /* 가로 카드 줄 → 줄 전체 아래에 펼침 */
+    var par = row.parentNode;
+    if (par && par.nodeType === 1) {
+      var disp = '';
+      try { disp = (window.getComputedStyle(par).display || ''); } catch (er) { disp = ''; }
+      if (disp === 'grid' || disp === 'inline-grid') return par;   /* 카드 격자 → 격자 아래에 펼침 */
+    }
+    return row;
+  }
+  function closeExtDetail() {
+    if (EXT && EXT.box && EXT.box.parentNode) EXT.box.parentNode.removeChild(EXT.box);
+    if (EXT && EXT.anchor && EXT.anchor.classList) EXT.anchor.classList.remove('is-open');
+    EXT = null;
+  }
+  function openExtDetail(row, id, opts) {
+    opts = opts || {};
+    var s = st();
+    var a = s && s.index && s.index[id];
+    if (!a || !row) return false;
+    var target = extTarget(row);
+    if (!target || !target.parentNode) return false;
+    if (EXT && EXT.id === id && EXT.anchor === row) { closeExtDetail(); return true; }  /* 같은 칸 다시 누르면 접기 */
+    closeExtDetail();
+    var box = null;
+    if (target.tagName === 'TR') {
+      var tr = document.createElement('tr');
+      tr.className = 'shd-tr';
+      var td = document.createElement('td');
+      td.colSpan = target.children.length || 1;
+      td.innerHTML = inlineDetail(a);
+      tr.appendChild(td);
+      target.parentNode.insertBefore(tr, target.nextSibling);
+      box = td;
+    } else {
+      target.insertAdjacentHTML('afterend', inlineDetail(a));
+      box = target.nextElementSibling;
+    }
+    if (!box) return false;
+    EXT = { box: box, anchor: row, id: id };
+    row.classList.add('is-open');
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-detail-close]')) { closeExtDetail(); return; }
+      var am = e.target.closest('[data-asset-map]');
+      if (!am) return;
+      var goId = am.getAttribute('data-asset-map');
+      var before = opts.beforeMap;
+      closeExtDetail();
+      if (before) { try { before(); } catch (er) { /* noop */ } }
+      openMapAsset(goId, { backView: opts.backView || '', backLabel: opts.backLabel || '' });
+    });
+    if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest' }); } catch (er) { /* noop */ } }
+    return true;
+  }
+  /* ESC · 바깥 클릭으로 닫기 — 지도 상세 패널(hotfix/panel-close)과 같은 규칙 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && EXT) closeExtDetail();
+  });
+  document.addEventListener('click', function (e) {
+    if (!EXT) return;
+    if (EXT.box.contains(e.target)) return;
+    if (EXT.anchor === e.target || (EXT.anchor.contains && EXT.anchor.contains(e.target))) return;
+    closeExtDetail();
+  });
 
   /* ─────────────────────────── 8. 대분류 화면들 ─────────────────────────── */
 
@@ -2787,11 +2872,19 @@
       go('sectorlist');
     },
     tabs: NAV,
+    /* 🗂️ 다른 화면에서 같은 인라인 상세 펼치기 — open(칸, 물건ID, {backView, backLabel, beforeMap}) */
+    detail: openExtDetail,
+    detailClose: closeExtDetail,
     /* 🧩 파트너 매칭 — 테스트·딥링크용 (assetId 없이 부르면 종류부터 고르는 요청서) */
     openPartner: openPartnerModal,
     partnerCategory: function (key) { if (key === undefined) return PH.sel; PH.sel = key || ''; return PH.sel; },
     partnerReqs: partnerReqs
   };
+  /* 다른 파일(home·advisor·nai …)에서 window.NAI_DETAIL.open(...) 으로 같은 상세를 씁니다 */
+  window.NAI_DETAIL = { open: openExtDetail, close: closeExtDetail, html: function (id) {
+    var s = st(), a = s && s.index && s.index[id];
+    return a ? inlineDetail(a) : '';
+  } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

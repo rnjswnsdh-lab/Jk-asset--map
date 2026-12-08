@@ -244,6 +244,11 @@
       var op = e.target.closest('[data-tft-open]');
       if (op) {
         var id = op.getAttribute('data-tft-open');
+        /* 모달 안에서 내용부터 펼침 — 지도는 상세 안 버튼으로만 (2026-12-09) */
+        if (window.NAI_DETAIL && window.NAI_DETAIL.open(op, id, { beforeMap: function () {
+            var mm = $('#tftModal'); if (mm) mm.classList.add('hidden');
+          }, backView: (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() === 'auction') ? 'auc-home' : 'home',
+             backLabel: 'TFT 목록' })) return;
         var m = $('#tftModal'); if (m) m.classList.add('hidden');
         if (window.naiShowView) window.naiShowView('map');
         setTimeout(function () { if (window.naiMap) window.naiMap.select(id); }, 80);

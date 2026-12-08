@@ -364,7 +364,7 @@
     var linked = !!d.asset_id;
     return '<article class="adx-card' + (linked ? ' is-linked' : '') + (S.highlight === d.id ? ' is-focus' : '') + '"' +
       ' style="--adx-c:' + esc(st.color || '#64748b') + '"' +
-      (linked ? ' data-deal="' + esc(d.id) + '" tabindex="0" role="button" title="지도에서 이 물건의 상세 보기"' : '') + '>' +
+      (linked ? ' data-deal="' + esc(d.id) + '" tabindex="0" role="button" title="이 물건의 내용 보기"' : '') + '>' +
       '<div class="adx-card-top">' +
         '<div class="adx-sec">' + (sec.icon ? sec.icon + ' ' : '') + esc(sec.label) + '</div>' +
         '<div class="adx-region">' + esc(d.region || '') + '</div>' +
@@ -381,7 +381,7 @@
         '<dt>포인트</dt><dd>' + esc(d.point || '') + '</dd>' +
       '</dl>' +
       '<div class="adx-foot"><span class="adx-date">' + esc(d.asOf || '') + ' 기준</span>' +
-        (linked ? '<span class="adx-goto">📍 물건 상세·지도</span>' : '') +
+        (linked ? '<span class="adx-goto">📍 물건 내용 보기</span>' : '') +
         '<span class="adx-srcs">' + srcLinks(d) + '</span></div>' +
       '</article>';
   }
@@ -392,7 +392,7 @@
       '</tr></thead><tbody>' + list.map(function (d) {
         var sec = SECTOR[d.sector] || { label: d.sector, icon: '' };
         return '<tr' + (d.asset_id ? ' class="is-linked"' : '') + (S.highlight === d.id ? ' is-focus' : '') +
-          (d.asset_id ? ' data-deal="' + esc(d.id) + '" title="지도에서 이 물건의 상세 보기"' : '') + '>' +
+          (d.asset_id ? ' data-deal="' + esc(d.id) + '" title="이 물건의 내용 보기"' : '') + '>' +
           '<td class="nowrap">' + stagePill(d.stage) + '</td>' +
           '<td class="adx-t-name"><b>' + esc(d.name) + (d.asset_id ? ' <span class="adx-goto-mini">📍</span>' : '') + '</b>' +
             naiBadge(d) + '<span>' + esc(d.where || '') + '</span></td>' +
@@ -1100,10 +1100,11 @@
       }
       var ins = e.target.closest('[data-adx-instage]');
       if (ins) { IN.stage = ins.getAttribute('data-adx-instage'); paintIntake(); return; }
-      /* 딜 카드·행 → 물건 상세(지도) — asset_id 가 있는 건만 */
+      /* 딜 카드·행 → 이 물건의 내용을 그 자리에서 펼침 — 지도는 상세 안 버튼으로만 (2026-12-09) */
       var card = e.target.closest('[data-deal]');
       if (card) {
         if (e.target.closest('a')) return;   /* 출처 링크는 그대로 엽니다 */
+        if (openAssetInline(card, card.getAttribute('data-deal'))) return;
         openAsset(card.getAttribute('data-deal'));
         return;
       }
@@ -1122,7 +1123,10 @@
       if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
       if (e.target && e.target.id === 'adxQ') { e.preventDefault(); S.q = e.target.value; paintBody(); return; }
       var card = e.target.closest && e.target.closest('[data-deal]');
-      if (card && (e.target === card)) { e.preventDefault(); openAsset(card.getAttribute('data-deal')); }
+      if (card && (e.target === card)) {
+        e.preventDefault();
+        if (!openAssetInline(card, card.getAttribute('data-deal'))) openAsset(card.getAttribute('data-deal'));
+      }
     });
     host.addEventListener('toggle', function (e) {
       if (e.target && e.target.id === 'adxIntake' && e.target.open && !IN.loaded) loadIntake(false);
@@ -1169,8 +1173,16 @@
     if (sel) sel.value = S.seller || '';
   }
 
+  /** 딜 카드·행 → 인라인 상세(물건 내용) — 지도로 바로 넘기지 않습니다 (2026-12-09) */
+  function openAssetInline(el, dealId) {
+    var d = dealOf(dealId);
+    if (!d || !d.asset_id || !el) return false;
+    if (!(window.NAI_DETAIL && window.NAI_DETAIL.open)) return false;
+    return window.NAI_DETAIL.open(el, d.asset_id,
+      { backView: 'advise', backLabel: '자문사 딜' });
+  }
   /* ═════════ 딜 ↔ 물건 DB 양방향 연결 (2026-11-29) ═════════ */
-  /** 딜 카드·행 → 지도 탭의 해당 물건 상세. asset_id 가 없거나 DB에 없으면 아무 일도 하지 않음. */
+  /** 딜 카드·행 → 지도 탭의 해당 물건 상세(인라인 상세를 쓸 수 없을 때만). */
   function openAsset(dealId) {
     var d = dealOf(dealId);
     if (!d || !d.asset_id) return;

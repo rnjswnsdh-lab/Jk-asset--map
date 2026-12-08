@@ -623,6 +623,9 @@
       var as = e.target.closest('[data-hq-asset]');
       if (as) {
         var id = as.getAttribute('data-hq-asset');
+        /* 회의록·행정 목록의 물건 — 지도로 바로 가지 않고 그 자리에서 내용부터 (2026-12-09) */
+        if (window.NAI_DETAIL && window.NAI_DETAIL.open(as, id,
+            { backView: 'adminhq', backLabel: '행정' })) return;
         if (window.naiShowView) window.naiShowView('map');
         if (window.naiMap && window.naiMap.select) window.naiMap.select(id);
       }

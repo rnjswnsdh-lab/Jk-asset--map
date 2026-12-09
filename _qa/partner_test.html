@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QA — 🧩 파트너 매칭 종류별 카드 (임시 검증 페이지)</title>
+<title>QA — 🤝 파트너 매칭 쌍방 등록 · 자동 매칭 (임시 검증 페이지)</title>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../shell.css">
 <style>
@@ -12,19 +12,21 @@
   .qa-ok { color: #7ee2a8; font-weight: 700; }
   .qa-no { color: #ff9b93; font-weight: 700; }
   .qa-head { padding: 6px 0; font-weight: 800; color: #9fd0ff; }
-  .ph-card { cursor: default; }
   .qa-sec { margin: 18px 0 6px; font-size: 14px; font-weight: 800; color: var(--navy, #0b2a4a); }
 </style>
 </head>
 <body>
 
-<h3 style="margin:0 0 10px">QA — 🧩 파트너 매칭 (종류별 카드·호텔 운영사 · 배포 후 남겨 두는 내부 점검용)</h3>
+<h3 style="margin:0 0 10px">QA — 🤝 파트너 매칭 (6축 · 쌍방 등록 · 자동 매칭 · 연락처 게이트 — 배포 후 남겨 두는 내부 점검용)</h3>
 <div id="log">검사 준비…</div>
 
-<div class="qa-sec">① 카드 그리드(실제 화면과 같은 클래스로 미리보기)</div>
+<div class="qa-sec">① 6개 축 카드(실제 화면과 같은 클래스로 미리보기)</div>
 <div class="ph-grid" id="qaGrid"></div>
 
-<div class="qa-sec">② 호텔 운영사 표</div>
+<div class="qa-sec">② 자동 매칭 결과(요청 1 ↔ 제공 1)</div>
+<div class="sh-list" id="qaMatch"></div>
+
+<div class="qa-sec">③ 호텔 운영사 참고표</div>
 <div class="ph-tblwrap" id="qaTable"></div>
 
 <script src="../partners-data.js"></script>
@@ -41,66 +43,98 @@
   }
   function head(t) { out.push('\n<span class="qa-head">' + t + '</span>'); }
 
-  /* ── 1. 카테고리 8개 ── */
-  head('카테고리');
+  /* ── 1. 6개 축 ── */
+  head('6개 축');
   var cats = P.categories || [];
-  line('카테고리 8개', cats.length === 8, String(cats.length));
-  var want = ['금융', '보험 견적', '전문가', '호텔 운영사', '물류 운영사', '설계·CM·시공', '중개·자문', '기타 파트너'];
+  line('카테고리 6개', cats.length === 6, String(cats.length));
+  var want = ['자문사', '법무법인', '증권사', '보험', '감정평가법인', '개인 전문가'];
   var labels = cats.map(function (c) { return c.label; });
-  var missing = want.filter(function (w) { return labels.indexOf(w) < 0; });
-  line('이름 8종 일치', !missing.length, '없음: ' + missing.join(', '));
+  line('이름 6종 일치', want.every(function (w) { return labels.indexOf(w) >= 0; }), labels.join(' · '));
   var bad = [];
   cats.forEach(function (c) {
     if (!c.key || !c.icon || !c.line || !c.wants) bad.push(c.label + ': 기본값');
-    if (!(c.items || []).length) bad.push(c.label + ': 요청 항목 없음');
+    if (!(c.services || []).length) bad.push(c.label + ': 서비스 없음');
     if (!(c.guides || []).length) bad.push(c.label + ': 확인 항목 없음');
-    if (c.key !== 'hotel' && c.key !== 'broker' && !(c.pool || []).length) bad.push(c.label + ': 파트너 풀 없음');
   });
   line('카드·상세 내용 비어 있지 않음', !bad.length, bad.slice(0, 4).join(' / '));
   line('카테고리 키 중복 없음', new Set(cats.map(function (c) { return c.key; })).size === cats.length, '');
+  var dupSvc = [];
+  cats.forEach(function (c) {
+    var ks = (c.services || []).map(function (s) { return s.k; });
+    ks.forEach(function (k, i) { if (ks.indexOf(k) !== i) dupSvc.push(c.label + ':' + k); });
+  });
+  line('축 안에서 서비스 키 중복 없음', dupSvc.length === 0, dupSvc.slice(0, 5).join(', '));
 
-  /* ── 2. 호텔 운영사 ── */
-  head('호텔 운영사');
+  /* ── 2. 지역·섹터 ── */
+  head('지역·섹터');
+  line('지역 18개(전국 포함)', (P.regions || []).length === 18 && P.regions.indexOf('전국') >= 0, (P.regions || []).join('·'));
+  line('섹터 8종', (P.sectors || []).length === 8, (P.sectors || []).map(function (s) { return s.label; }).join('·'));
+
+  /* ── 3. 호텔 운영사 참고표 ── */
+  head('호텔 운영사 참고표');
   var ops = P.hotelOperators || [];
   line('운영사 14곳', ops.length === 14, String(ops.length));
-  var need = ['메리어트', '힐튼', 'IHG', '아코르', '하얏트', '롯데호텔', '호텔신라', '조선호텔', '한화호텔', '이랜드파크', '파르나스', '소노'];
-  var names = ops.map(function (o) { return o.name; }).join('|');
-  var noName = need.filter(function (n) { return names.indexOf(n) < 0; });
-  line('요청받은 운영사 12곳 포함', !noName.length, '없음: ' + noName.join(', '));
-  var holes = ops.filter(function (o) { return !o.brands || !o.model || !o.note || !o.fee || !o.src; })
-    .map(function (o) { return o.name; });
+  var holes = ops.filter(function (o) { return !o.brands || !o.model || !o.note || !o.fee || !o.src; }).map(function (o) { return o.name; });
   line('모든 행에 브랜드·방식·특징·수수료·근거', !holes.length, holes.join(', '));
-  line('글로벌/국내 구분', ops.filter(function (o) { return o.g === '글로벌'; }).length >= 5 &&
-    ops.filter(function (o) { return o.g === '국내'; }).length >= 6,
-    '글로벌 ' + ops.filter(function (o) { return o.g === '글로벌'; }).length +
-    ' · 국내 ' + ops.filter(function (o) { return o.g === '국내'; }).length);
   line('계약 구조 6가지', (P.hotelContracts || []).length === 6, String((P.hotelContracts || []).length));
 
-  /* ── 3. 요청 저장소 ── */
-  head('요청 저장소(localStorage + 서버 어댑터)');
-  line('store 노출', !!(P.store && P.store.list && P.store.add && P.store.sync), '');
-  var before = P.store.count('finance');
-  /* 이 페이지를 앱과 같은 브라우저로 열어도 기존 요청이 지워지지 않게 — 전후로 되돌립니다 */
-  var LKEY = 'nai-map:partner-req:v2';
-  var backup = null;
-  try { backup = localStorage.getItem(LKEY); } catch (e0) { /* noop */ }
-  var rec = P.store.add({ at: '2026-12-08T09:00:00.000Z', cat: 'finance', assetId: 'qa-1', name: 'QA 물건',
-    sector: 'office', items: ['개발 PF'], note: 'QA 저장' });
-  line('요청 1건 저장', P.store.count('finance') === before + 1, rec && rec.id);
-  line('카테고리별 집계', P.store.list('finance').some(function (r) { return r.id === rec.id; }), '');
-  line('다른 카테고리에는 안 섞임', !P.store.list('hotel').some(function (r) { return r.id === rec.id; }), '');
+  /* ── 4. 쌍방 등록 + 자동 매칭 ── */
+  head('쌍방 등록 · 자동 매칭');
+  var K1 = 'nai-map:partner-need:v3', K2 = 'nai-map:partner-conn:v3';
+  var b1 = null, b2 = null;
+  try { b1 = localStorage.getItem(K1); b2 = localStorage.getItem(K2); localStorage.removeItem(K1); localStorage.removeItem(K2); } catch (e0) { /* noop */ }
+  line('store API — 니즈·연결·매칭', !!(P.store && P.store.addNeed && P.store.needs && P.store.setConn && P.match && P.match.all), '');
+
+  var d1 = P.store.addNeed({ side: 'demand', cat: 'legal', title: 'QA — 본계약 검토', services: ['contract', 'rights'],
+    region: '서울', sector: 'office', scale: 300, timing: '즉시', contact: { name: 'QA 수요자', phone: '010-0000-0001' }, owner: 'qa-user' });
+  var s1 = P.store.addNeed({ side: 'supply', cat: 'legal', org: 'QA 법무법인', services: ['contract'],
+    regions: ['서울'], scaleMin: 100, scaleMax: 500, careers: '부동산 15년', fee: '착수금 별도',
+    contact: { name: 'QA 변호사', phone: '010-0000-0002' }, owner: 'qa-user' });
+  line('요청 1건 저장', !!d1 && P.store.needs({ side: 'demand' }).some(function (n) { return n.id === d1.id; }), d1 && d1.id);
+  line('제공 1건 저장', !!s1 && P.store.needs({ side: 'supply' }).some(function (n) { return n.id === s1.id; }), s1 && s1.id);
+  var sc = P.match.score(d1, s1);
+  line('같은 축·서비스 겹침 → 매칭 점수', !!sc && sc.score >= 45, sc && sc.score);
+  line('점수 = 서비스+지역+규모+검증 합', !!sc && sc.score === (sc.parts.service.score + sc.parts.region.score + sc.parts.scale.score + sc.parts.extra.score), sc && JSON.stringify(sc.parts));
+  var pairs = P.match.all();
+  line('자동 매칭 목록에 1쌍', pairs.length === 1, String(pairs.length));
+  var d2 = P.store.addNeed({ side: 'demand', cat: 'insurance', title: 'QA — 보험 견적', services: ['property'], region: '부산', scale: 100, owner: 'qa-user' });
+  line('다른 축은 매칭되지 않음', P.match.score(d2, s1) === null, '');
+  var s2 = P.store.addNeed({ side: 'supply', cat: 'legal', org: 'QA 다른 법무', services: ['dispute'], regions: ['전국'], owner: 'qa-user' });
+  line('서비스가 겹치지 않으면 매칭 없음', P.match.score(d2, s2) === null && P.match.score(d1, s2) === null, '');
+  line('전국 제공 + 같은 축이면 지역 점수 22', P.match.score(d2, P.store.addNeed({ side: 'supply', cat: 'insurance', org: 'QA 보험', services: ['property'], regions: ['전국'], owner: 'qa-user' })).parts.region.score === 22, '');
+
+  /* ── 5. 연락처 게이트 ── */
+  head('연락처 게이트 — 성립 후에만');
+  var pub = P.privacy.publicNeed(d1);
+  line('공개용 객체에 연락처 없음', !('contact' in pub) && JSON.stringify(pub).indexOf('010-0000-0001') < 0, Object.keys(pub).join(','));
+  line('수요자 기본 표시는 익명(수요자 지역)', String(pub.display).indexOf('수요자') === 0, pub.display);
+  line('연결 전 — 연락처 비공개', P.privacy.canSeeContact(d1.id, s1.id) === false, '');
+  P.store.setConn(d1.id, s1.id, '요청', 'qa-user');
+  line('연결 요청 상태 — 아직 비공개', P.store.connStatus(d1.id, s1.id) === '요청' && P.privacy.canSeeContact(d1.id, s1.id) === false, '');
+  P.store.setConn(d1.id, s1.id, '성립', 'qa-user');
+  line('성립 후 — 당사자 연락처 공개', P.privacy.canSeeContact(d1.id, s1.id) === true && P.privacy.contactOf(s1).phone === '010-0000-0002', '');
+
+  /* 정리 — 앱과 같은 브라우저로 열어도 기존 기록이 지워지지 않게 되돌립니다 */
   try {
-    if (backup === null) localStorage.removeItem(LKEY); else localStorage.setItem(LKEY, backup);
+    if (b1 === null) localStorage.removeItem(K1); else localStorage.setItem(K1, b1);
+    if (b2 === null) localStorage.removeItem(K2); else localStorage.setItem(K2, b2);
   } catch (e) { /* noop */ }
 
-  /* ── 미리보기 렌더 ── */
+  /* 미리보기 */
   var grid = document.getElementById('qaGrid');
   grid.innerHTML = cats.map(function (c) {
     return '<div class="ph-card"><span class="ph-ico">' + c.icon + '</span>' +
       '<span class="ph-body"><b class="ph-name">' + c.label + '</b>' +
-      '<span class="ph-line">' + c.line + '</span></span>' +
-      '<span class="ph-badge"><b>0</b> 진행</span></div>';
+      '<span class="ph-line">' + c.line + '</span>' +
+      '<span class="pw-card-n">요청 0 · 제공 0 · 매칭 0</span></span></div>';
   }).join('');
+  document.getElementById('qaMatch').innerHTML =
+    '<div class="sh-row static pw-pair"><span class="pw-score lv-hi"><b>' + (sc ? sc.score : 0) + '</b><small>점</small></span>' +
+    '<span class="shr-main"><b>QA 법무법인 <span class="sh-chip">자동 매칭</span></b>' +
+    '<span class="shr-sub">⚖️ 법무법인 · 계약서 작성·검토</span>' +
+    '<span class="pw-bars"><span class="pw-bar">' + (sc ? sc.parts.service.label : '') + ' <b>' + (sc ? sc.parts.service.score : 0) + '</b></span>' +
+    '<span class="pw-bar">' + (sc ? sc.parts.region.label : '') + ' <b>' + (sc ? sc.parts.region.score : 0) + '</b></span>' +
+    '<span class="pw-bar">' + (sc ? sc.parts.scale.label : '') + ' <b>' + (sc ? sc.parts.scale.score : 0) + '</b></span></span></span></div>';
   var tbl = document.getElementById('qaTable');
   var rows = '', lastG = '';
   ops.forEach(function (o) {

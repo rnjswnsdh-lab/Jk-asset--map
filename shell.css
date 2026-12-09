@@ -740,3 +740,90 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
 .shd-rent-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 10.8px; color: #64748b; margin: 0 0 6px; }
 .shd-kind { background: #f1f5f9; color: #475569; border-radius: 999px; padding: 1px 7px; font-weight: 600; }
 .shd-kind b { color: #0b4f9c; margin-left: 2px; }
+
+/* ─────────── 🤝 파트너 매칭 — 쌍방 등록 · 자동 매칭 (2026-12-10) ─────────── */
+.pw-page .sh-note { line-height: 1.65; }
+.pw-grid .ph-card { min-height: 128px; }
+.pw-card-n { position: absolute; left: 14px; bottom: 9px; font-size: 10.4px; color: #64748b; font-weight: 600; }
+.pw-ref { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pw-foot { line-height: 1.6; }
+
+.sh-row.pw-need { align-items: center; }
+.pw-side { flex: 0 0 auto; font-size: 10.4px; font-weight: 800; border-radius: 7px; padding: 4px 7px; }
+.pw-side.dem { background: #e8f1ff; color: #0b4f9c; }
+.pw-side.sup { background: #e9f8ef; color: #0f7a43; }
+.pw-date { display: block; font-size: 10px; color: #94a3b8; margin-top: 3px; text-align: right; }
+
+.sh-row.pw-pair { align-items: flex-start; }
+.pw-score {
+  flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1; background: #f1f5f9; color: #334155;
+}
+.pw-score b { font-size: 17px; letter-spacing: -.03em; }
+.pw-score small { font-size: 9px; margin-top: 2px; color: #64748b; }
+.pw-score.lv-hi { background: #0b4f9c; color: #fff; }
+.pw-score.lv-hi small { color: #cfe3fb; }
+.pw-score.lv-mid { background: #e8f1ff; color: #0b4f9c; }
+.pw-score.lv-lo { background: #f1f5f9; color: #64748b; }
+.pw-bars { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.pw-bar { font-size: 10.2px; color: #475569; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 999px; padding: 1px 7px; }
+.pw-bar b { color: #0b4f9c; margin-left: 2px; }
+.sh-mini.pw-connect { background: #0b4f9c; color: #fff; border-color: #0b4f9c; }
+
+/* 등록 마법사 */
+.pw-side-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.pw-side-btn { text-align: left; background: #fff; border: 1px solid #dde5ee; border-radius: 12px; padding: 11px 13px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.pw-side-btn b { font-size: 13.5px; color: #0b2a4a; }
+.pw-side-btn span { font-size: 11px; color: #64748b; line-height: 1.45; }
+.pw-side-btn.on { border-color: #0b6bcb; background: #f4f9ff; box-shadow: inset 0 0 0 1px #0b6bcb; }
+.pw-form { display: flex; flex-direction: column; gap: 9px; margin: 10px 0 0; }
+.pw-form > label { display: flex; flex-direction: column; gap: 4px; font-size: 11.6px; color: #334155; font-weight: 700; }
+.pw-form input[type=text], .pw-form input[type=number], .pw-form select, .pw-form textarea {
+  width: 100%; border: 1px solid #dde5ee; border-radius: 8px; padding: 8px 9px; font: inherit; font-size: 12.4px; font-weight: 400; color: #0f172a; background: #fff;
+}
+.pw-form textarea { resize: vertical; }
+.pw-f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pw-f3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.pw-f3 input { font-weight: 400; }
+.pw-hint { font-size: 10.4px; color: #94a3b8; font-weight: 500; }
+.pw-regions { max-height: 132px; overflow-y: auto; }
+.pw-contact-in { background: #f8fafc; border: 1px dashed #dbe3ee; border-radius: 10px; padding: 9px 10px; }
+
+/* 매칭 상세 */
+.pw-pair-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pw-pair-head > div { display: flex; flex-direction: column; gap: 2px; }
+.pw-pair-head b { font-size: 14px; color: #0b2a4a; }
+.pw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pw-box { background: #fff; border: 1px solid #eef2f7; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.pw-box h4 { margin: 0 0 3px; font-size: 11.6px; color: #475569; }
+.pw-box b { font-size: 13px; color: #0b2a4a; }
+.pw-box span { font-size: 11.4px; color: #475569; line-height: 1.45; }
+.pw-box p { margin: 4px 0 0; font-size: 11.4px; color: #334155; line-height: 1.55; }
+.pw-score-tbl { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.pw-sc { display: grid; grid-template-columns: 78px 1fr 46px; gap: 8px; align-items: center; }
+.pw-sc-k { font-size: 11.4px; font-weight: 700; color: #334155; }
+.pw-sc-bar { height: 7px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+.pw-sc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0b6bcb, #6aa9ea); }
+.pw-sc-v { font-size: 10.8px; color: #0b4f9c; font-weight: 700; text-align: right; }
+.pw-sc-d { grid-column: 1 / -1; font-size: 10.4px; color: #94a3b8; margin: -2px 0 3px; }
+.pw-conn { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.pw-ok { width: 100%; background: #e9f8ef; color: #0f7a43; border-radius: 9px; padding: 8px 10px; font-size: 12px; font-weight: 700; }
+.pw-wait { width: 100%; background: #fff7ed; color: #9a3412; border-radius: 9px; padding: 8px 10px; font-size: 11.8px; line-height: 1.55; }
+.pw-contact-card { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 1px solid #dbe6f2; border-radius: 10px; padding: 9px 11px; }
+.pw-contact-card b { font-size: 13px; color: #0b2a4a; }
+.pw-contact-card span { font-size: 11.6px; color: #475569; }
+.pw-contact-card a { font-size: 12px; color: #0b4f9c; font-weight: 700; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .pw-two { grid-template-columns: 1fr; }
+  .pw-f2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .pw-side-pick { grid-template-columns: 1fr; }
+  .pw-f3 { grid-template-columns: 1fr; }
+  .pw-grid .ph-card { min-height: 104px; }
+  .pw-score { width: 40px; height: 40px; }
+  .pw-score b { font-size: 15px; }
+  .sh-row.pw-pair { flex-wrap: wrap; }
+  .sh-row.pw-pair .shr-x { width: 100%; text-align: right; }
+}

@@ -783,8 +783,7 @@
     'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
     'demand',                                     /* 화주 수요 */
     'requests',                                   /* TR 접수 리스트(요청자·연락처는 서버가 가림) */
-    'auc-home', 'auc-rights', 'auc-board',        /* 일반 공개 범위(경·공매 홈·지수) */
-    'gangnam18'                                   /* 📍 강남 18개 블록 — 공개 정보만 (2026-12-09) */
+    'auc-home', 'auc-rights', 'auc-board'         /* 일반 공개 범위(경·공매 홈·지수) */
   ];
   function isLogiTft() {
     if (state.previewPublic) return false;
@@ -795,7 +794,9 @@
      홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
      밸류에이션·딜 매칭·RFP·자문사 딜 현황·VDR·문서작성·SI/화주/FI/투자자 풀·사용 제한 자료(팀장 회의록 등)·관리자는
      사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
-  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board', 'gangnam18'];   /* gangnam18 — 실명·가격을 뺀 18블록 카드만 공개 (2026-12-09) */
+  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board'];
+  /* 📍 강남 18개 블록(gangnam18)은 공개 범위에 넣지 않습니다 — 일반 접속자에게는 지도 핀(가린 값)만 보이고,
+     블록 목록·개발 가정 매각가는 권한 게이트 안에서만 봅니다 (2026-12-09) */
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;

@@ -129,7 +129,7 @@
   var USE_LABEL = { retail: '리테일', lobby: '로비·부대', office: '오피스', hotel: '객실', residential: '주거', logistics: '창고', dc: '전산·기계', parking: '주차·기계' };
 
   var DEFAULTS = {
-    siteM2: 5000, unit: 'm2', zone: 'gen_com', bcr: 60, far: 600, use: 'office',
+    siteM2: 5000, unit: 'py', zone: 'gen_com', bcr: 60, far: 600, use: 'office',
     basement: 3, eff: 65, fh: 4.0, tr: 0.62, donation: 0, parkRegime: 'seoul',
     avgUnitM2: 84, aspect: 1.0, view: 'iso',
     siteW: 0, siteD: 0,                       /* 대지 가로·세로(m). 0이면 면적·비율로 계산 */
@@ -610,7 +610,16 @@
     h += '<div class="ms-unit"><span class="ms-unit-t">' + (isM2 ? '㎡' : '평') + '</span>';
     h += '<input id="msSite" data-k="site" type="number" inputmode="decimal" step="' + (isM2 ? '10' : '1') + '" value="' + esc(siteShown) + '">';
     h += '<button type="button" class="ms-unit-btn" data-unit="' + (isM2 ? 'py' : 'm2') + '" title="단위 전환">' + (isM2 ? '평으로' : '㎡로') + '</button></div></div>';
-    h += '<p class="ms-hint">' + (isM2 ? n0(i.siteM2 / PY) + '평' : n0(i.siteM2) + '㎡') + ' · 기부채납 ' + n1(i.donation) + '% 차감 시 ' + n0(i.siteM2 * (1 - i.donation / 100)) + '㎡</p>';
+    h += '<p class="ms-hint ms-area-ref">' + '<b>' + n1(i.siteM2 / PY) + '평</b> · ' + n0(i.siteM2) + '㎡' +
+      (!S.asset
+        ? ' — <b>물건 미선택 · 임의 기본값</b> (물건을 고르면 그 면적이 들어옵니다)'
+        : (S.assetAreaM2 > 0
+          ? ' — 물건 면적 <b>' + n1(S.assetAreaM2 / PY) + '평</b>(' + n0(S.assetAreaM2) + '㎡) 그대로'
+          : ' — <b>물건 면적 미확인(임의 기본값)</b>')) +
+      ' · 기부채납 ' + n1(i.donation) + '% 차감 시 ' + n0(i.siteM2 * (1 - i.donation / 100)) + '㎡</p>';
+    if (i._areaUnknown || (!(S.assetAreaM2 > 0) && S.asset)) {
+      h += '<p class="ms-warnline">⚠️ 이 물건의 대지면적을 시트에서 찾지 못했습니다 — 아래 5,000㎡는 <b>임의 기본값</b>입니다. 대지면적을 직접 입력하세요.</p>';
+    }
 
     /* ── 대지 형상 (가로×세로) ── */
     h += '<div class="ms-sub-h">대지 형상 <span>가로×세로가 3D·배치도에 그대로 반영</span></div>';
@@ -881,8 +890,9 @@
 
     /* 액션 */
     h += '<div class="ms-acts">';
-    h += '<button type="button" class="ms-btn main" id="msToRlv">📊 개발수지(RLV)로 전달</button>';
-    h += '<button type="button" class="ms-btn" id="msToInc">💰 수익형 밸류에이션으로</button>';
+    h += '<button type="button" class="ms-btn main" id="msToCase">📊 사업수지(IRR·역산 매입가)로</button>';
+    if (d.inp.use === 'mixed') h += '<button type="button" class="ms-btn" id="msToRlv" title="공동주택 분양형만 쓰는 RLV(감당 지가) 화면입니다">🏗 공동주택 분양 RLV</button>';
+    h += '<button type="button" class="ms-btn" id="msToInc">💰 운영 수익형(밸류에이션)</button>';
     h += '<button type="button" class="ms-btn" id="msAiText">🤖 AI HBU 대안 비교표</button>';
     h += '<button type="button" class="ms-btn" id="msAiImg">🖼 AI 조감도·투시도</button>';
     h += '</div>';
@@ -1542,8 +1552,8 @@
     ctx.fillText(String(nm).slice(0, 40) + ' · ' + d.use.n, 14, 19);
     ctx.fillStyle = '#6b7c91';
     ctx.font = '500 10.6px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
-    ctx.fillText(d.zone.n + ' · 대지 ' + n0(d.siteM2) + '㎡ · 건폐율 ' + n1(d.bcr) + '% · 용적률 ' + n0(d.far) +
-      '% · 연면적 ' + n0(d.totalGfa) + '㎡', 14, 33);
+    ctx.fillText(d.zone.n + ' · 대지 ' + n1(d.siteM2 / PY) + '평(' + n0(d.siteM2) + '㎡) · 건폐율 ' + n1(d.bcr) + '% · 용적률 ' + n0(d.far) +
+      '% · 연면적 ' + n0(d.totalGfa / PY) + '평(' + n0(d.totalGfa) + '㎡)', 14, 33);
 
     /* 캡션(다운로드 파일에 각인) */
     ctx.fillStyle = 'rgba(248,251,255,.92)';
@@ -1875,6 +1885,8 @@
     var shot = $('#msShot');
     if (shot) shot.addEventListener('click', function () { aiImagePane({ auto: false }); });
 
+    var toCase = $('#msToCase');
+    if (toCase) toCase.addEventListener('click', toCaseStudy);
     var toRlv = $('#msToRlv');
     if (toRlv) toRlv.addEventListener('click', toRLV);
     var toInc = $('#msToInc');
@@ -1984,6 +1996,19 @@
     }, 80);
   }
 
+  /* ── 개략설계 → 사업수지(IRR·역산 매입가) — 2026-12-10 새 연결 고리
+     대지면적·용도지역·개발유형·용적률·객실/층수를 그대로 넘겨, 사업수지가 같은 기준으로 계산됩니다. */
+  function toCaseStudy() {
+    var d = S.calc || calc();
+    if (!window.NAI_DEVCASE) { toast('사업수지 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.', true); return; }
+    if (S.asset && !(S.assetAreaM2 > 0)) {
+      toast('물건 대지면적을 시트에서 찾지 못했습니다 — 사업수지에서 면적을 먼저 확인하세요.', true);
+    }
+    var payload = { asset: S.asset, inp: S.inp, calc: d };
+    close();
+    try { window.NAI_DEVCASE.open(payload); } catch (e) { toast('사업수지를 열지 못했습니다.', true); }
+  }
+
   function toIncome() {
     var d = S.calc || calc();
     if (!window.NAI_VAL || !window.NAI_VAL.state || !window.naiShowView) { toast('밸류에이션 모듈을 찾지 못했습니다.', true); return; }
@@ -1995,7 +2020,8 @@
       mode: 'income', name: ((S.asset && S.asset.name) || d.inp.name || '개략 가설계') + ' · 매스 전달',
       sector: sec, area_py: Math.round(d.effArea / PY),
       hold_years: 5, anchor: 'price',
-      price_eok: (S.asset && assetPriceEok(S.asset)) || 1000,
+      /* 매입가를 임의 기본값(1,000억)으로 채우지 않습니다 — 물건 값이 없으면 0(미입력)으로 두고 화면에서 입력합니다. */
+      price_eok: (S.asset && assetPriceEok(S.asset)) || 0,
       entry_cap: 0, acq_cost_pct: sec === 'logistics' ? 4.6 : 6.4, exit_cost_pct: 0.5,
       exit_cap_pct: sec === 'office' ? 4.5 : 5.5,
       rent_mode: 'pyeong', rent_annual: 0,
@@ -2395,13 +2421,29 @@
     S.massShot = '';
     S.key = (asset && asset.id) ? String(asset.id) : '__free';
     var saved = STORE.byId[S.key];
+    /* ① 다른 물건의 입력값이 따라오지 않게 — 저장값의 물건 ID 가 다르면 버립니다 */
+    if (saved && asset && String(saved._assetId || '') !== String(asset.id)) saved = null;
+    var ar = asset ? assetAreaPy(asset) : 0;
     if (saved) {
       S.inp = mergeInp(saved);
+      /* ② 시트 면적이 정본 — 물건에서 자동으로 넣은 값(_autoArea)은 열 때마다 다시 맞춥니다 */
+      if (asset && saved._autoArea && ar > 50) {
+        S.inp.siteM2 = ar * PY;
+        S.assetAreaM2 = Math.round(S.inp.siteM2 * 10) / 10;
+      }
     } else if (asset) {
       var base = mergeInp({});
       base.name = txt(asset.name) || base.name;
-      var ar = assetAreaPy(asset);
-      if (ar > 50) { base.siteM2 = ar * PY; S.assetAreaM2 = Math.round(base.siteM2 * 10) / 10; }
+      base._assetId = String(asset.id);
+      if (ar > 50) {
+        base.siteM2 = ar * PY;
+        base._autoArea = true;
+        S.assetAreaM2 = Math.round(base.siteM2 * 10) / 10;
+      } else {
+        /* 물건에서 대지면적을 못 찾았습니다 — 5,000㎡ 프리셋을 물건 면적인 것처럼 쓰지 않습니다 */
+        base._autoArea = false;
+        base._areaUnknown = true;
+      }
       var z = guessZone(asset);
       if (z) { base.zone = z; base.bcr = zoneOf(z).bcr; base.far = zoneOf(z).far; }
       base._zonePrev = base.zone;
@@ -2544,6 +2586,10 @@
     calc: calc,
     toRLV: toRLV,
     toIncome: toIncome,
+    toCase: toCaseStudy,
+    areaPy: assetAreaPy,
+    guessZone: guessZone,
+    guessUse: guessUse,
     render: render,
     draw: draw,
     png: exportPNG,

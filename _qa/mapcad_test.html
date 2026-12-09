@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA — 지적도 레이어(mapcad.js) 토글 동작</title>
+<style>
+  body { padding: 16px; font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+  .map-tools { position: static; display: flex; flex-direction: column; gap: 6px; width: 220px; padding: 8px;
+               border: 1px dashed #c7d2de; border-radius: 10px; margin-bottom: 14px; }
+  .seg-mini { display: inline-flex; gap: 3px; border: 1px solid #ccc; border-radius: 8px; padding: 2px; }
+  .map-btn { border: 1px solid #ccc; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+  .map-btn.cad-layer.on { background: #0b2a4a; color: #fff; border-color: #0b2a4a; }
+  #log { background: #0b2a4a; color: #fff; padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+  #summary { font-size: 16px; }
+  .toast { position: fixed; bottom: 16px; left: 16px; background: #111827; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h3>QA — 🗺️ 지적도(카카오 지적편집도) 레이어 토글</h3>
+<p style="font-size:12px;color:#4b5563;margin:0 0 10px">
+  카카오 SDK 없이 <code>window.kakao</code>·<code>window.naiMap</code>을 스텁으로 대체해 <code>../mapcad.js</code>를 실제로 불러 검증합니다.
+  (지도 렌더링 자체는 실서비스에서 확인 — 이 페이지는 토글·저장·지도 재생성 대응 로직만 봅니다.)
+</p>
+
+<div class="map-tools">
+  <div class="seg-mini map-type-seg" id="mapTypeSeg">
+    <button id="btnMapRoad" class="on">일반</button>
+    <button id="btnMapSat">🛰️ 위성</button>
+  </div>
+  <button id="btnFit" class="map-btn">전체 보기</button>
+  <button id="btnLocate" class="map-btn">서울</button>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<h2 id="summary">running…</h2>
+<pre id="log"></pre>
+
+<script>
+  /* ── 스텁: 카카오 지도 대신 호출을 기록하는 가짜 지도 ── */
+  var calls = [];
+  function FakeMap(name) { this.name = name; this.level = 8; this.overlays = []; }
+  FakeMap.prototype.addOverlayMapTypeId = function (id) { calls.push([this.name, 'add', id]); this.overlays.push(id); };
+  FakeMap.prototype.removeOverlayMapTypeId = function (id) {
+    calls.push([this.name, 'remove', id]);
+    this.overlays = this.overlays.filter(function (x) { return x !== id; });
+  };
+  FakeMap.prototype.setMapTypeId = function (t) { calls.push([this.name, 'base', t]); };
+
+  window.kakao = { maps: { MapTypeId: { ROADMAP: 'ROADMAP', HYBRID: 'HYBRID', USE_DISTRICT: 'USE_DISTRICT' } } };
+  window.__calls = calls;
+  window.naiMap = { state: { mapReady: true, map: new FakeMap('m1') } };
+
+  /* ?saved=1 이면 '켠 적 있음' 상태로 복원되는지 확인 */
+  try {
+    if (/[?&]saved=1/.test(location.search)) localStorage.setItem('nai-map:cad-layer:v1', '1');
+    else localStorage.removeItem('nai-map:cad-layer:v1');
+  } catch (e) { /* noop */ }
+</script>
+<script src="../mapcad.js"></script>
+<script>
+  var log = [], pass = 0, total = 0;
+  function ok(name, cond, extra) {
+    total++;
+    if (cond) pass++;
+    log.push((cond ? '✅ ' : '❌ ') + name + (extra ? '  — ' + extra : ''));
+    render();
+  }
+  function render() {
+    document.getElementById('log').textContent = log.join('\n');
+    document.getElementById('summary').textContent =
+      (pass === total ? 'PASS ' : 'FAIL ') + pass + '/' + total + (total && pass === total ? ' — 모두 통과' : '');
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function n(kind, id) {
+    return calls.filter(function (c) { return c[1] === kind && (!id || c[2] === id); }).length;
+  }
+  function store() { try { return localStorage.getItem('nai-map:cad-layer:v1'); } catch (e) { return null; } }
+
+  (async function () {
+    await wait(250);
+    var btn = document.getElementById('btnCadLayer');
+    ok('버튼이 .map-tools 에 마운트됨', !!btn);
+    ok('지도 종류 세그 바로 뒤에 삽입', !!(btn && btn.previousElementSibling && btn.previousElementSibling.id === 'mapTypeSeg'));
+    ok('기본값 꺼짐 (aria-pressed=false)', !!(btn && btn.getAttribute('aria-pressed') === 'false'));
+    ok('버튼 라벨', !!(btn && /지적도/.test(btn.textContent)), btn ? btn.textContent : '');
+
+    await wait(1700);
+    ok('기본값에서는 오버레이를 켜지 않음', n('add', 'USE_DISTRICT') === 0, 'add=' + n('add', 'USE_DISTRICT'));
+
+    btn.click();
+    ok('켜면 addOverlayMapTypeId(USE_DISTRICT)', n('add', 'USE_DISTRICT') === 1, 'add=' + n('add', 'USE_DISTRICT'));
+    ok('버튼 활성 표시(.on)', btn.classList.contains('on'));
+    ok('aria-pressed=true', btn.getAttribute('aria-pressed') === 'true');
+    ok('선택 저장(1)', store() === '1', 'store=' + store());
+    ok('켤 때 참고용 안내 토스트', /지적도/.test(document.getElementById('toast').textContent));
+
+    /* 위성(베이스 타입) 전환 — 오버레이는 건드리지 않아야 함 */
+    window.naiMap.state.map.setMapTypeId('HYBRID');
+    await wait(200);
+    ok('위성 전환 시 오버레이 제거 호출 없음', n('remove', 'USE_DISTRICT') === 0, 'remove=' + n('remove', 'USE_DISTRICT'));
+    ok('위성 전환 뒤에도 켜짐 유지', btn.getAttribute('aria-pressed') === 'true');
+
+    /* 지도 재생성 — 새 인스턴스에 다시 붙어야 함 */
+    var m2 = new FakeMap('m2');
+    window.naiMap.state.map = m2;
+    await wait(1800);
+    ok('지도가 다시 만들어지면 새 지도에 재적용', calls.some(function (c) { return c[0] === 'm2' && c[1] === 'add' && c[2] === 'USE_DISTRICT'; }));
+
+    m2 = null;
+    btn.click();
+    ok('끄면 removeOverlayMapTypeId', calls.some(function (c) { return c[0] === 'm2' && c[1] === 'remove' && c[2] === 'USE_DISTRICT'; }));
+    ok('aria-pressed=false', btn.getAttribute('aria-pressed') === 'false');
+    ok('선택 저장(0)', store() === '0', 'store=' + store());
+
+    /* 지도 없음(미리보기·로딩 전) — 예외 없이 안내 */
+    window.naiMap.state.mapReady = false;
+    window.naiMap.state.map = null;
+    var threw = false;
+    try { btn.click(); } catch (e) { threw = true; }
+    ok('지도가 없을 때 예외 없음', !threw);
+    ok('지도가 없을 때 안내 토스트', /카카오 지도/.test(document.getElementById('toast').textContent),
+       document.getElementById('toast').textContent);
+
+    render();
+  })();
+</script>
+</body>
+</html>

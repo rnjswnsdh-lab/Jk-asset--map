@@ -48,6 +48,74 @@
 </head>
 <body>
 
+<script>
+/* =========================================================================
+   🛟 백지 방지 워치독 (2026-12-10)
+   어떤 이유로든(스크립트 오류 · 옛 HTML 캐시 · CDN 장애 · 응답 잘림) 홈 본문이
+   그려지지 않으면 복구 카드를 띄웁니다. 본문 맨 앞에 있어 문서가 잘려도 살아납니다.
+   ========================================================================= */
+(function () {
+  window.__DB_BUILD = '20261210a';
+  function gateOpen() {
+    var g = document.getElementById('gate');
+    return !!(g && !g.classList.contains('hidden'));
+  }
+  function stillConnecting() {
+    var c = document.getElementById('syncStatus');
+    if (!c || c.classList.contains('hidden')) return false;
+    return /연결 중|연결중|불러오는 중/.test(c.textContent || '');
+  }
+  function homeBlank() {
+    var h = document.getElementById('homeView');
+    if (!h) return true;
+    if (h.dataset && h.dataset.ready) return false;
+    if ((h.innerHTML || '').length >= 400) return false;
+    /* 지도·Pool 등 다른 화면으로 바로 들어온 경우는 백지가 아닙니다 */
+    if (h.classList.contains('hidden')) {
+      var ids = ['naiView', 'poolView', 'shellView', 'dcView', 'demandView', 'adminView', 'adminHqView',
+        'matchView', 'valView', 'finView', 'vdrView', 'adviseView', 'rfpView', 'portalView', 'insuranceView'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && !el.classList.contains('hidden') && el.offsetHeight > 0) return false;
+      }
+    }
+    return true;
+  }
+  function showRecovery() {
+    if (!document.body) return;
+    if (gateOpen() || stillConnecting()) return;   /* 정상 흐름(접속 게이트·로딩 중)은 건드리지 않습니다 */
+    if (!homeBlank()) return;
+    if (document.getElementById('dbBootRecover')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'dbBootRecover';
+    wrap.setAttribute('role', 'alert');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(15,22,36,.35);padding:16px;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif';
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:460px;width:100%;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:24px 26px;text-align:center;color:#1f2430';
+    card.innerHTML = '<div style="font-size:34px;line-height:1">🛟</div>' +
+      '<h2 style="margin:10px 0 6px;font-size:17px">화면을 불러오지 못했습니다</h2>' +
+      '<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#5b6270">예전 캐시나 일시적인 오류 때문일 수 있습니다. 아래 버튼으로 최신 화면을 다시 받아오세요.</p>' +
+      '<button type="button" id="dbBootRecoverBtn" style="display:block;width:100%;padding:12px 14px;border:0;border-radius:10px;background:#0b2a4a;color:#fff;font-size:14px;font-weight:700;cursor:pointer">최신 화면으로 새로고침</button>' +
+      '<button type="button" id="dbBootRetryBtn" style="display:block;width:100%;margin-top:8px;padding:10px 14px;border:1px solid #d9dde3;border-radius:10px;background:#fff;color:#414855;font-size:13px;cursor:pointer">다시 시도</button>';
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    var b1 = document.getElementById('dbBootRecoverBtn');
+    if (b1) b1.addEventListener('click', function () {
+      location.replace(location.pathname + '?v=' + Date.now() + (location.hash || '#home'));
+    });
+    var b2 = document.getElementById('dbBootRetryBtn');
+    if (b2) b2.addEventListener('click', function () {
+      var w = document.getElementById('dbBootRecover'); if (w) w.remove();
+      try { if (window.NAI_HOME && window.NAI_HOME.show) window.NAI_HOME.show(); } catch (e) { /* noop */ }
+      setTimeout(showRecovery, 5000);
+    });
+    try { console.warn('[boot] 홈 본문이 비어 복구 카드를 표시했습니다'); } catch (e) { /* noop */ }
+  }
+  function arm() { setTimeout(showRecovery, 8000); setTimeout(showRecovery, 20000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+})();
+</script>
+
 <header class="app-header">
   <button id="btnMenu" class="icon-btn only-mobile" aria-label="필터·목록 열기" aria-expanded="false">☰</button>
 
@@ -563,18 +631,36 @@ window.__errs = [];
 window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
 window.addEventListener('unhandledrejection', function (e) { window.__errs.push('rejection: ' + String(e && e.reason)); });
 </script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<!-- 📥 엑셀(.xlsx) 내보내기용 SheetJS — 선택 기능. CDN이 죽어도 홈·화면은 그대로 뜹니다 (2026-12-10)
+     1차 cdn.sheetjs.com(0.20.3) → 실패하면 jsdelivr(0.18.5) → 그래도 실패하면 엑셀 버튼만 CSV 로 대체 -->
+<script>
+(function () {
+  var SRC = [
+    'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+  function load(i) {
+    if (i >= SRC.length || window.XLSX) return;
+    var s = document.createElement('script');
+    s.src = SRC[i];
+    s.async = true;
+    s.onerror = function () { load(i + 1); };
+    document.head.appendChild(s);
+  }
+  window.addEventListener('load', function () { load(0); });
+})();
+</script>
 <script src="config.js?v=20261208a"></script>
 <script src="auction_bid_dates.js?v=20261209a"></script>
 <script src="ai.js?v=20261129x"></script>
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="app.js?v=20261209b"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261209k"></script>
+<script src="investors.js?v=20261210a"></script>
 <script src="valsec.js?v=20261129f"></script>
 <script src="valuation.js?v=20261210a"></script>
 <script src="modalgrow.js?v=20261129f"></script>
-<script src="home.js?v=20261209j"></script>
+<script src="home.js?v=20261210a"></script>
 <script src="advisordata.js?v=20261210a"></script>
 <script src="home-bid.js?v=20261209b"></script>
 <script src="advisor.js?v=20261209b"></script>

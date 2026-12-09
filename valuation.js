@@ -1964,8 +1964,10 @@
       var sec = (a.sector === 'office' || a.sector === 'logistics' || a.sector === 'datacenter' || a.sector === 'hotel') ? a.sector : 'office';
       S.presetId = '';
       S.inp = {
-        name: a.name || '물건', sector: sec, area_py: area || 10000, hold_years: 5,
-        anchor: 'price', price_eok: price || 1000, entry_cap: 0, acq_cost_pct: sec === 'logistics' ? 4.6 : 6.4,
+        /* 면적·매입가를 임의 기본값(10,000평·1,000억)으로 채우지 않습니다 (2026-12-10).
+           물건에서 못 읽으면 0(미입력)으로 두고, 화면에서 직접 넣게 합니다. */
+        name: a.name || '물건', sector: sec, area_py: area || 0, hold_years: 5,
+        anchor: 'price', price_eok: price || 0, entry_cap: 0, acq_cost_pct: sec === 'logistics' ? 4.6 : 6.4,
         exit_cost_pct: 0.5, exit_cap_pct: sec === 'office' ? 4.5 : 5.5,
         rent_mode: 'pyeong', rent_annual: 0, rent_per_py_month: sec === 'office' ? 95000 : 45000,
         rf_months: 2.0, other_income: 0, vacancy_pct: 3, rent_growth_pct: 2.0,

@@ -2047,7 +2047,9 @@
     if (hv) hv.classList.toggle('hidden', !home);
     var nv = $('#naiView');
     if (nv) nv.classList.toggle('hidden', !nai);
-    $('#poolView').classList.toggle('hidden', !poolLike);
+    /* 옛 HTML 캐시로 이 노드가 없어도 화면 전환 전체가 죽지 않도록 가드 (2026-12-10, 홈 빈 화면 제보) */
+    var pv = $('#poolView');
+    if (pv) pv.classList.toggle('hidden', !poolLike);
     var vv = $('#valView');
     if (vv) vv.classList.toggle('hidden', !val);
     var dcv = $('#dcView');

@@ -2433,18 +2433,49 @@
   }
 
   /* ─────────────────── 공개 인터페이스 ─────────────────── */
+  /* 🛟 홈 렌더가 어떤 이유로 실패해도(옛 HTML 캐시·데이터 이상) 화면을 백지로 두지 않습니다 (2026-12-10) */
+  function renderFallback(err) {
+    var host = $('#homeView');
+    if (!host) return;
+    var msg = String((err && err.message) || err || '알 수 없는 오류');
+    try { if (window.__errs && window.__errs.push) window.__errs.push('home-render: ' + msg); } catch (e0) { /* noop */ }
+    host.dataset.ready = '';
+    host.innerHTML =
+      '<div class="hm-card" style="margin:48px auto;max-width:520px;padding:24px 26px;border:1px solid #e3e6ea;border-radius:14px;background:#fff;text-align:center">' +
+      '<div style="font-size:30px;line-height:1">🛟</div>' +
+      '<b style="display:block;margin:10px 0 6px;font-size:16px">홈 화면을 그리지 못했습니다</b>' +
+      '<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#5b6270">캐시된 예전 파일이나 일시적인 오류일 수 있습니다. 아래 버튼으로 최신 화면을 다시 받아오세요.</p>' +
+      '<button type="button" class="btn btn-solid" id="homeFallbackReload">최신 화면으로 새로고침</button>' +
+      '<p style="margin:12px 0 0;font-size:11px;color:#98a0ad">' + esc(msg) + '</p></div>';
+    var b = $('#homeFallbackReload');
+    if (b) b.addEventListener('click', function () {
+      location.replace(location.pathname + '?v=' + Date.now() + (location.hash || '#home'));
+    });
+  }
   function show() {
     var host = $('#homeView');
     if (!host) return;
-    if (!host.dataset.ready) { renderShell(); host.dataset.ready = '1'; }
-    else if (host.dataset.count !== String(assets().length)) { renderShell(); }
-    else { renderDealStrip(); }
-    loadContent(false);
+    try {
+      if (!host.dataset.ready) { renderShell(); host.dataset.ready = '1'; }
+      else if (host.dataset.count !== String(assets().length)) { renderShell(); }
+      else { renderDealStrip(); }
+    } catch (err) {
+      console.error('[home] 홈 렌더 실패', err);
+      renderFallback(err);
+    }
+    try { loadContent(false); } catch (e2) { console.warn('[home] 콘텐츠 로딩 실패', e2); }
   }
   function autoOpen() {
     if (BOOT.homeOpened) return;
     BOOT.homeOpened = true;
-    if (window.naiShowView) window.naiShowView('home');
+    /* 화면 전환(naiShowView)이 실패해도 홈 본문은 반드시 그립니다 — 다른 화면의 DOM 하나가
+       빠졌다는 이유로 홈 전체가 백지가 되면 안 됩니다 (2026-12-10, 빈 화면 제보) */
+    try { if (window.naiShowView) window.naiShowView('home'); }
+    catch (e) {
+      console.error('[home] 화면 전환 실패 — 홈을 직접 엽니다', e);
+      try { if (window.__errs && window.__errs.push) window.__errs.push('show-view: ' + String((e && e.message) || e)); } catch (e1) { /* noop */ }
+      var hv = $('#homeView'); if (hv) hv.classList.remove('hidden');
+    }
     show();
   }
   function refresh() {

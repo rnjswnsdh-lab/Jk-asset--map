@@ -1,0 +1,65 @@
+/* 📍 강남 18개 블록 (ownpo.js) — 2026-12-09
+   기존 셸 클래스(.sh-page · .sh-head · .sh-kpi · .sh-note)를 그대로 쓰고,
+   블록 카드 격자만 이 파일에서 정의합니다. */
+
+.ownpo .opg { margin: 18px 0 6px; }
+.ownpo .opg-h {
+  display: flex; align-items: baseline; gap: 8px;
+  margin: 0 0 10px; font-size: 15px; font-weight: 800; color: #0f172a;
+}
+.ownpo .opg-h .opg-s { font-size: 12px; font-weight: 600; color: #64748b; }
+
+.ownpo .opc-grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+}
+
+.ownpo .opc {
+  display: flex; flex-direction: column; gap: 6px;
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 12px 13px; border: 1px solid #e2e8f0; border-radius: 12px;
+  background: #fff; font: inherit; color: inherit;
+  transition: border-color .12s, box-shadow .12s, transform .12s;
+}
+.ownpo .opc:hover { border-color: #94a3b8; box-shadow: 0 2px 10px rgba(15, 23, 42, .08); }
+.ownpo .opc.is-open { border-color: #65a30d; box-shadow: 0 0 0 2px rgba(101, 163, 13, .18); }
+
+.ownpo .opc-h { display: flex; align-items: center; gap: 7px; }
+.ownpo .opc-no {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 7px;
+  background: #ecfccb; color: #3f6212; font-size: 11px; font-weight: 800;
+}
+.ownpo .opc-n {
+  flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 800; color: #0f172a;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ownpo .opc-trk {
+  flex: 0 0 auto; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+  background: #f1f5f9; color: #475569;
+}
+.ownpo .opc-trk.ok { background: #dcfce7; color: #166534; }
+.ownpo .opc-trk.cond { background: #fef3c7; color: #92400e; }
+.ownpo .opc-trk.hold { background: #fee2e2; color: #991b1b; }
+
+.ownpo .opc-f { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 12px; color: #334155; }
+.ownpo .opc-f > span { display: flex; gap: 5px; min-width: 0; }
+.ownpo .opc-f i { flex: 0 0 auto; font-style: normal; color: #94a3b8; }
+.ownpo .opc-f em { font-style: normal; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ownpo .opc-l {
+  display: block; font-size: 12px; color: #334155; line-height: 1.45;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.ownpo .opc-l i { font-style: normal; color: #94a3b8; margin-right: 5px; }
+
+.ownpo .opc-p {
+  margin-top: 2px; padding-top: 7px; border-top: 1px dashed #e2e8f0;
+  font-size: 12px; color: #475569;
+}
+.ownpo .opc-p b { color: #0f172a; font-size: 13px; }
+
+@media (max-width: 560px) {
+  .ownpo .opc-grid { grid-template-columns: 1fr; }
+}

@@ -733,7 +733,9 @@
     sector: 'map', sectorlist: 'map', pipeline: 'map', 'auc-home': 'map', 'auc-rights': 'map', 'auc-board': 'map',
     'owner-holdings': 'rfp', 'owner-lease': 'rfp', 'owner-docs': 'rfp', 'contracts': 'rfp', 'dealcycle': 'rfp',
     partners: 'pool', bidroom: 'vdr', 'dealroom-nai': 'advise',
-    'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation'
+    'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation',
+    /* 📍 강남 18개 블록(임시 등록) — 공개 범위(물건 지도)와 같은 권한 경계를 씁니다 (2026-12-09) */
+    gangnam18: 'map'
   };
   function hasScope(k) {
     if (curRole() === 'admin') return true;
@@ -781,7 +783,8 @@
     'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
     'demand',                                     /* 화주 수요 */
     'requests',                                   /* TR 접수 리스트(요청자·연락처는 서버가 가림) */
-    'auc-home', 'auc-rights', 'auc-board'         /* 일반 공개 범위(경·공매 홈·지수) */
+    'auc-home', 'auc-rights', 'auc-board',        /* 일반 공개 범위(경·공매 홈·지수) */
+    'gangnam18'                                   /* 📍 강남 18개 블록 — 공개 정보만 (2026-12-09) */
   ];
   function isLogiTft() {
     if (state.previewPublic) return false;
@@ -792,7 +795,7 @@
      홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
      밸류에이션·딜 매칭·RFP·자문사 딜 현황·VDR·문서작성·SI/화주/FI/투자자 풀·사용 제한 자료(팀장 회의록 등)·관리자는
      사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
-  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board'];
+  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board', 'gangnam18'];   /* gangnam18 — 실명·가격을 뺀 18블록 카드만 공개 (2026-12-09) */
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;
@@ -1351,6 +1354,8 @@
         if (f.dealType === 'naiSale' && !(nai && (naiKindOf(a) === '매각·LM' || !isLeaseTrack(a)))) return false;
         if (f.dealType === 'naiLm' && !isLeaseTrack(a)) return false;
         if (f.dealType === 'general' && (au || nai || isLeaseTrack(a) || a._tr)) return false;      }
+      /* 📍 강남 18개 블록만 보기 — 목록에서 특정 물건만 남기는 필터 (2026-12-09). 필터 초기화·섹터 이동 시 풀립니다. */
+      if (f.ids && f.ids.length && f.ids.indexOf(a.id) < 0) return false;
       if (f.sectors[a.sector] === false) return false;
       if (f.statuses[a.status_group] === false) return false;
       if (f.region !== 'ALL' && a.region !== f.region) return false;
@@ -1379,7 +1384,9 @@
   function updateResultCount() {
     var n = state.filtered.length;
     var withCoord = state.filtered.filter(function (a) { return a.lat && a.lng; }).length;
-    $('#resultCount').textContent = n + '건' + (withCoord < n ? ' (지도 표시 ' + withCoord + ')' : '');
+    var idsOnly = (state.filters.ids && state.filters.ids.length) ? state.filters.ids.length : 0;
+    $('#resultCount').textContent = n + '건' + (withCoord < n ? ' (지도 표시 ' + withCoord + ')' : '') +
+      (idsOnly ? ' · 18블록만' : '');
   }
 
   /* ────────────────────────────── 목록 ────────────────────────────── */
@@ -4149,6 +4156,21 @@
       applyFilters();
     },
     refreshFilters: function () { initFilters(); applyFilters(); },
+    /* 📍 강남 18개 블록 — 그 18건만 지도에 남기고 화면을 맞춥니다. [필터 초기화] 로 풀립니다 (2026-12-09) */
+    focusIds: function (ids) {
+      state.filters.ids = (Array.isArray(ids) ? ids.slice() : []);
+      state.filters.query = '';
+      state.filters.trade = '';
+      state.filters.region = 'ALL';
+      state.filters.subType = 'ALL';
+      var sr = $('#searchInput'); if (sr) sr.value = '';
+      var cb = $('#btnClearSearch'); if (cb) cb.classList.add('hidden');
+      initFilters();
+      applyFilters();
+      state._pendingFit = true;
+      setTimeout(function () { try { if (state.map) state.map.relayout(); } catch (e) { /* noop */ } }, 120);
+      setTimeout(function () { if (state.filtered.length) fitBounds(); }, 280);
+    },
     sync: { connect: connect, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },
     select: function (id) { selectAsset(id, { pan: true }); },

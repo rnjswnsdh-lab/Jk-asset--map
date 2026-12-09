@@ -75,6 +75,8 @@
         id: 'search', label: '🔍 물건검색', view: 'map', subs: [
           { id: 'map', label: '🗺️ 지도찾기', view: 'map' },
           { id: 'sector', label: '🏷️ 섹터별 물건정보', view: 'sector', alias: ['sectorlist'] },
+          /* 📍 개인 소유 강남 18개 블록 — 임시 등록 (2026-12-09). 카드·권역 클러스터는 ownpo.js */
+          { id: 'gangnam18', label: '📍 강남 18개 블록', view: 'gangnam18' },
           { id: 'pipeline', label: '📅 27년 딜현황·예정', view: 'pipeline' },
           { id: 'dc', label: '⚡ DC 후보지·변전소', view: 'dc' }
         ]
@@ -1029,6 +1031,29 @@
       '<button type="button" class="sh-btn" data-go="sector">← 섹터 목록</button>' +
       '<button type="button" class="sh-btn primary" data-sector-go="' + esc(k) + '">🗺️ 지도에서 보기 →</button>');
     return head + body;
+  }
+
+  /* 8-1c. 📍 강남 18개 블록 (임시 등록) — 카드·권역 클러스터는 ownpo.js 가 그립니다.
+     여기서는 화면만 붙이고, 지도로 넘기는 [🗺️ 지도에서 18블록 보기] 를 이어 줍니다 (2026-12-09) */
+  function viewGangnam18() {
+    if (window.NAI_OWNPO && window.NAI_OWNPO.render) {
+      try { return window.NAI_OWNPO.render(); } catch (e) { return emptyBox('블록 화면을 그리지 못했습니다. 새로고침해 주세요.'); }
+    }
+    return emptyBox('블록 화면(ownpo.js)을 불러오지 못했습니다. 새로고침해 주세요.');
+  }
+  /* 18블록만 지도에 남기기 — 다른 화면에서 부른 지도처럼 [← 블록 목록] 을 함께 붙입니다 */
+  function focusGangnam() {
+    var ids = (window.NAI_OWNPO && window.NAI_OWNPO.ids) ? window.NAI_OWNPO.ids() : [];
+    if (!ids.length) { toast('블록 자료를 불러오지 못했습니다.', true); return; }
+    var s = st();
+    var host = $('#shellView');
+    MAPCTX = { view: 'gangnam18', scroll: (host ? host.scrollTop : 0), id: '', backView: 'gangnam18', backLabel: '강남 18개 블록' };
+    go('map');
+    setTimeout(function () {
+      if (window.naiMap && window.naiMap.focusIds) { try { window.naiMap.focusIds(ids); } catch (e) { /* noop */ } }
+      if (s && s.map && s.map.relayout) { try { s.map.relayout(); } catch (e2) { /* noop */ } }
+    }, 140);
+    paintMapBack();
   }
 
   /* 8-2. 섹터별 딜현황 및 예정 물건 — 연도는 하드코딩하지 않고 매년 자동 계산 */
@@ -2626,6 +2651,7 @@
   var RENDER = {
     'sector': viewSector,
     'sectorlist': viewSectorList,
+    'gangnam18': viewGangnam18,
     'pipeline': viewPipeline,
     'owner-holdings': viewOwnerHoldings,
     'owner-lease': viewOwnerLease,
@@ -2957,6 +2983,8 @@
   function applySectorContext(k) {
     var s = st();
     if (!s) return;
+    /* 섹터를 고르면 '18블록만 보기' 같은 물건 한정 필터는 풉니다 — 모집단이 엉키지 않게 */
+    if (s.filters) s.filters.ids = [];
     var keep = sectorLayerKeys(k);
     Object.keys(s.filters.sectors || {}).forEach(function (x) { s.filters.sectors[x] = (keep.indexOf(x) >= 0); });
     keep.forEach(function (x) { s.filters.sectors[x] = true; });
@@ -3177,6 +3205,8 @@
     /* 🧩 파트너 매칭 — 테스트·딥링크용 (assetId 없이 부르면 종류부터 고르는 요청서) */
     openPartner: openPartnerModal,
     partnerCategory: function (key) { if (key === undefined) return PH.sel; PH.sel = key || ''; return PH.sel; },
+    /* 📍 강남 18개 블록 — 카드에서 [지도에서 18블록 보기] */
+    gangnamMap: focusGangnam,
     partnerReqs: partnerReqs
   };
   /* 다른 파일(home·advisor·nai …)에서 window.NAI_DETAIL.open(...) 으로 같은 상세를 씁니다 */

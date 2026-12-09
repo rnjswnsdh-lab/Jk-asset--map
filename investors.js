@@ -1942,11 +1942,14 @@
     /* 🧭 2모드·8탭 골격에서 새로 생긴 대분류 화면 — 실제 그리기는 shell.js (2026-12-08) */
     'sector', 'sectorlist', 'pipeline', 'owner-holdings', 'owner-lease', 'owner-docs', 'partners', 'bidroom',
     'analysis-rights', 'analysis-tenant', 'analysis-market', 'analysis-design',
-    'auc-home', 'auc-rights', 'auc-board', 'contracts', 'dealcycle', 'dealroom-nai'];
+    'auc-home', 'auc-rights', 'auc-board', 'contracts', 'dealcycle', 'dealroom-nai',
+    /* 📍 강남 18개 블록 — 임시 등록 (2026-12-09) */
+    'gangnam18'];
   var SHELL_VIEWS = {
     'sector': 1, 'sectorlist': 1, 'pipeline': 1, 'owner-holdings': 1, 'owner-lease': 1, 'owner-docs': 1, 'partners': 1, 'bidroom': 1,
     'analysis-rights': 1, 'analysis-tenant': 1, 'analysis-market': 1, 'analysis-design': 1,
-    'auc-home': 1, 'auc-rights': 1, 'auc-board': 1, 'contracts': 1, 'dealcycle': 1, 'dealroom-nai': 1
+    'auc-home': 1, 'auc-rights': 1, 'auc-board': 1, 'contracts': 1, 'dealcycle': 1, 'dealroom-nai': 1,
+    'gangnam18': 1
   };
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
@@ -2103,7 +2106,8 @@
         sector: '물건검색 · 섹터별', sectorlist: '물건검색 · 섹터 물건목록', pipeline: '물건검색 · 연도별 딜현황', 'owner-holdings': '매도인 · 보유 리스트', 'owner-lease': '매도인 · 임대차 현황', 'owner-docs': '매도인 · 서류 제출함', partners: '파트너 매칭 · 전문가', bidroom: '자문사 딜룸 · 입찰·평가',
         contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
-        'auc-home': '경·공매 홈', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표' };
+        'auc-home': '경·공매 홈', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표',
+        'gangnam18': '물건검색 · 강남 18개 블록' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {

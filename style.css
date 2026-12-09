@@ -340,6 +340,9 @@ button { font-family: inherit; }
 .map-tools .map-type-seg button { padding: 6px 9px; font-size: 11.5px; font-weight: 600; }
 .map-tools .map-type-seg button.on { background: var(--navy); color: #fff; }
 
+/* 🗺️ 지적도(카카오 지적편집도) 토글 — .map-tools 안. 켜짐 = 남색. 2026-12-10 */
+.map-btn.cad-layer.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
 .legend {
   position: absolute; left: 12px; bottom: 16px; z-index: 5;
   display: flex; flex-wrap: wrap; gap: 4px 10px;

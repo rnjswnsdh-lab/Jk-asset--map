@@ -2207,6 +2207,9 @@
       var act = btn.getAttribute('data-home');
       if (act === 'open-asset') {
         var id = btn.getAttribute('data-id');
+        /* 목록에서 누르면 그 자리에서 내용(인라인 상세)부터 — 지도는 상세 안 버튼으로만 (2026-12-09) */
+        if (window.NAI_DETAIL && window.NAI_DETAIL.open(btn, id,
+            { beforeMap: closeModal, backView: 'home', backLabel: '홈' })) return;
         if (window.naiShowView) window.naiShowView('map');
         setTimeout(function () { if (window.naiMap) window.naiMap.select(id); }, 60);
         return;

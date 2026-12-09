@@ -407,7 +407,14 @@
       if (tr) { openTR({}); return; }
       /* #mtPickle 로그·프롬프트 복사는 ai.js 가 위임 처리합니다 (2026-11-28) */
       var go = e.target.closest('[data-mt-open]');
-      if (go) { var id = go.getAttribute('data-mt-open'); window.naiShowView('map'); if (window.naiMap) window.naiMap.select(id); return; }
+      if (go) {
+        var id = go.getAttribute('data-mt-open');
+        var card = go.closest('.mt-card') || go;
+        /* 결과 카드는 내용부터 — 지도는 상세 안 버튼으로만 (2026-12-09) */
+        if (window.NAI_DETAIL && window.NAI_DETAIL.open(card, id,
+            { backView: 'match', backLabel: 'AI 매칭' })) return;
+        window.naiShowView('map'); if (window.naiMap) window.naiMap.select(id); return;
+      }
       var vl = e.target.closest('[data-mt-val]');
       if (vl) {
         var a = assets().filter(function (x) { return x.id === vl.getAttribute('data-mt-val'); })[0];
@@ -499,7 +506,7 @@
       html += '<div class="mt-addr">' + esc(a.address || '') + '</div>';
       html += '</div>';
       html += '<div class="mt-acts">' +
-        '<button type="button" class="mini-btn" data-mt-open="' + esc(a.id) + '">지도·상세</button>' +
+        '<button type="button" class="mini-btn" data-mt-open="' + esc(a.id) + '">📄 내용 보기</button>' +
         '<button type="button" class="mini-btn" data-mt-val="' + esc(a.id) + '">📊 밸류에이션</button>' +
         '<button type="button" class="mini-btn" data-mt-tr="' + esc(a.id) + '">📋 TR</button>' +
         '</div>';

@@ -273,9 +273,9 @@
       var mp = e.target.closest('[data-nai-map]');
       if (mp) { gotoMap(mp.getAttribute('data-nai-map')); return; }
       var op = e.target.closest('[data-nai-open]');
-      if (op) { gotoDetail(op.getAttribute('data-nai-open')); return; }
+      if (op) { if (openInline(op, op.getAttribute('data-nai-open'))) return; gotoDetail(op.getAttribute('data-nai-open')); return; }
       var card = e.target.closest('[data-nai-card]');
-      if (card) { gotoDetail(card.getAttribute('data-nai-card')); }
+      if (card) { if (openInline(card, card.getAttribute('data-nai-card'))) return; gotoDetail(card.getAttribute('data-nai-card')); }
     });
     var modal = $('#poolModal');
     if (modal && !modal._naiBound) {
@@ -298,11 +298,18 @@
     if (window.NAI_HOME && window.NAI_HOME.brief) window.NAI_HOME.brief(a.id, 'IM');
     else toast('IM 미리보기를 불러오지 못했습니다.', true);
   }
+  /* 카드·상세 버튼 → 그 자리에서 인라인 상세 — 지도는 상세 안 [🗺️ 지도에서 찾기]로만 (2026-12-09) */
+  function openInline(el, id) {
+    if (!(window.NAI_DETAIL && window.NAI_DETAIL.open) || !el) return false;
+    var card = (el.closest && el.closest('[data-nai-card]')) || el;
+    return window.NAI_DETAIL.open(card, id,
+      { backView: 'nai', backLabel: S.mode === 'lm' ? 'NAI 임대' : 'NAI 매각' });
+  }
   function gotoMap(id) {
     if (window.naiShowView) window.naiShowView('map');
     if (window.naiMap && window.naiMap.select) window.naiMap.select(id);
   }
-  function gotoDetail(id) { gotoMap(id); }
+  function gotoDetail(id) { gotoMap(id); }   /* 인라인 상세를 못 쓸 때만 쓰는 예비 경로 */
 
   function setMode(mode) {
     S.mode = (mode === 'lm') ? 'lm' : 'sale';

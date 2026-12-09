@@ -169,6 +169,11 @@ body.db-shell .app-tabs { display: none; }
 .shd-src { font-size: 10.4px; color: #94a3b8; margin: 6px 0 0; }
 .shd-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 9px; }
 .shd-acts .sh-btn { padding: 5px 10px; font-size: 11.4px; }
+/* 표 행 아래 펼친 인라인 상세 — 다른 화면(자문사 딜·행정·감사로그)에서 같은 상세를 씁니다 */
+.shd-tr > td { padding: 0 0 8px !important; border: 0 !important; background: transparent !important; }
+.shd-tr .sh-detail { margin: 0 0 2px; }
+/* 가로 카드 줄 아래 펼친 인라인 상세 — 홈 매각·임대 카드 */
+.cards-row + .sh-detail { margin: 8px 0 2px; }
 
 /* 지도로 넘어간 뒤 돌아오는 버튼 — 클릭한 목록·스크롤 위치로 복귀 */
 .sh-mapback {

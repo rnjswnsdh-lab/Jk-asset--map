@@ -412,6 +412,9 @@
     var openAsset = e.target.closest('[data-ad-open]');
     if (openAsset) {
       var id = openAsset.getAttribute('data-ad-open');
+      /* 목록·행에서 누르면 그 자리에서 내용부터 — 지도는 상세 안 버튼으로만 (2026-12-09) */
+      if (window.NAI_DETAIL && window.NAI_DETAIL.open(openAsset, id,
+          { backView: 'admin', backLabel: '시스템·권한' })) return;
       if (window.naiShowView) window.naiShowView('map');
       if (window.naiMap && window.naiMap.select) window.naiMap.select(id);
       return;
@@ -531,7 +534,7 @@
             '<td><span class="ad-act">' + esc(ACT_LABEL[it.act] || it.act || '상세') + '</span></td></tr>';
         });
         html += '</tbody></table>' +
-          (a.id ? '<div class="ad-drow"><button type="button" class="mini-btn" data-ad-open="' + esc(a.id) + '">🗺️ 지도·상세 열기</button></div>' : '') +
+          (a.id ? '<div class="ad-drow"><button type="button" class="mini-btn" data-ad-open="' + esc(a.id) + '">📄 물건 내용 보기</button></div>' : '') +
           '</div>';
       }
       html += '</div>';

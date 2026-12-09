@@ -14,7 +14,7 @@
 (function () {
   var CFG = window.NAI_MAP_CONFIG || {};
   var STORE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':cad-layer:v1';
-  var S = { on: false, map: null, btn: null, told: false };
+  var S = { on: false, map: null, btn: null, told: false, added: false };
 
   function $(sel) { return document.querySelector(sel); }
 
@@ -58,14 +58,20 @@
     try { return localStorage.getItem(STORE_KEY) === '1'; } catch (e) { return false; }
   }
 
-  /* 지도 인스턴스에 현재 상태를 반영합니다. 지도가 다시 만들어졌으면 새 지도에 다시 붙입니다. */
+  /* 지도 인스턴스에 현재 상태를 반영합니다. 지도가 다시 만들어졌으면 새 지도에 다시 붙입니다.
+     꺼짐 상태에서는 아무것도 호출하지 않습니다(켠 적 있을 때만 걷어냅니다) — 첫 로딩에
+     불필요한 오버레이 조작이 없도록. */
   function apply() {
     var map = currentMap();
     if (!map || !hasKakao()) { S.map = map; paint(); return; }
-    S.map = map;
+    if (map !== S.map) { S.map = map; S.added = false; }
     try {
-      if (S.on) map.addOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT);
-      else map.removeOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT);
+      if (S.on) {
+        if (!S.added) { map.addOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT); S.added = true; }
+      } else if (S.added) {
+        map.removeOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT);
+        S.added = false;
+      }
     } catch (e) { /* SDK 미지원·지도 소멸 — 조용히 무시하고 다음 동기화에서 재시도 */ }
     paint();
   }

@@ -88,6 +88,7 @@
 
     await wait(1700);
     ok('기본값에서는 오버레이를 켜지 않음', n('add', 'USE_DISTRICT') === 0, 'add=' + n('add', 'USE_DISTRICT'));
+    ok('기본값에서는 제거 호출도 없음(불필요한 지도 조작 없음)', n('remove', 'USE_DISTRICT') === 0, 'remove=' + n('remove', 'USE_DISTRICT'));
 
     btn.click();
     ok('켜면 addOverlayMapTypeId(USE_DISTRICT)', n('add', 'USE_DISTRICT') === 1, 'add=' + n('add', 'USE_DISTRICT'));

@@ -1900,7 +1900,7 @@
       '<tr><td><b>asset_id</b></td><td>' + esc(a.id) + '</td></tr>' +
       '<tr><td><b>deal_id</b></td><td>' + esc(deal ? deal.id : '— (자문사 딜 미연결)') + '</td></tr>' +
       '<tr><td><b>거래 경로</b></td><td>' + (direct ? '직거래 (자문사 미경유)' : '자문사 경유') + '</td></tr>' +
-      '<tr><td><b>파트너 요청</b></td><td>' + (reqs.length ? cnt(reqs.length) + '건 — ' + esc(reqs[0].types.join(', ')) : '—') + '</td></tr>' +
+      '<tr><td><b>파트너 요청</b></td><td>' + (reqs.length ? cnt(reqs.length) + '건 — ' + esc((reqs[0].services || reqs[0].types || []).join(', ')) : '—') + '</td></tr>' +
       '</tbody></table></div>';
 
     body += '<div class="sh-note">세 주체(매도인·자문사·매수인)가 같은 <b>asset_id</b>로 이어지고, 자문사 단계는 <b>deal_id</b>로 붙습니다. 직거래 토글은 일단 이 브라우저에만 저장되며, 서버 딜 테이블(rfp/deal_contracts)이 확장되면 그 값을 그대로 읽도록 바꿉니다.</div>';

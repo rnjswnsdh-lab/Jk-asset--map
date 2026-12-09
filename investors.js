@@ -813,12 +813,17 @@
         applyRole();
         renderChips();
         render();
-        if (getToken()) load(true);
+        /* 2026-12-09 — 권한이 바뀌어도 풀 목록은 **풀 화면을 열 때** 받습니다.
+           홈 진입(로그인) 때 이 2,982행 호출이 아티클 호출과 겹져 아티클 타임아웃을 만들었습니다. */
+        if (getToken() && document.body.classList.contains('view-pool')) load(true);
       }
     } catch (e) { /* noop */ }
   }
   window.NAI_POOL_ROLE_SYNC = function () { syncRoleFromApp(); };
-  /** 접속(로그인) 직후: 권한이 같아도 지금 세션의 권한으로 풀 목록을 다시 받아옵니다. */
+  /** 접속(로그인) 직후: 권한이 같아도 지금 세션의 권한으로 풀 목록을 다시 받아옵니다.
+   *  2026-12-09 — 목록(2,982행·56~72초)을 접속 즉시 받지 않고 **풀 화면을 열 때** 받습니다.
+   *  홈 진입 때 이 호출과 아티클 호출이 겹쳐 『오늘 아티클』이 30초 타임아웃으로 실패했습니다.
+   *  권한이 바뀌었을 때 예전 권한 목록을 쓰지 않는 원칙은 그대로 — 행을 먼저 비웁니다. */
   window.NAI_POOL_FORCE_RELOAD = function () {
     state.loaded = false;
     state.rows = [];
@@ -830,7 +835,9 @@
     applyRole();
     renderChips();
     render();
-    if (getToken()) load(true);
+    if (!getToken()) return;
+    /* 풀 화면을 보고 있을 때만 바로 받습니다 — 그 밖에는 showView('pool') 의 load() 가 이어받습니다 */
+    if (document.body.classList.contains('view-pool')) load(true);
   };
 
   /* ─────────────── 필터 ─────────────── */

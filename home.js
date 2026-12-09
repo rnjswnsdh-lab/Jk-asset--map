@@ -13,8 +13,16 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var BOOT = { homeOpened: false, articles: [], notices: [], loaded: false, loading: false, started: false, slow: false, artErr: '', noticeErr: '', pending: null, subs: {}, artShown: 0, artQ: '', homeSector: 'ALL' };
+  var BOOT = { homeOpened: false, articles: [], notices: [], loaded: false, loading: false, started: false, slow: false, artErr: '', noticeErr: '', pending: null, subs: {}, artShown: 0, artQ: '', homeSector: 'ALL', cachedAt: 0 };
   var ART_INIT = 20, ART_STEP = 30;   /* 아티클: 첫 표시 20건 · 더 보기 +30건 */
+  /* ⏱ 요청 제한 시간 — 아티클 응답은 1.3~1.8MB라 다른 서버 호출(투자자 풀·물건 동기화)과
+     겹치면 30초를 넘깁니다. 2026-12-09 『오늘 아티클』 30,000ms 타임아웃 제보로 아티클만 늘렸습니다. */
+  var ART_TIMEOUT_MS = 90000, API_TIMEOUT_MS = 30000;
+  var ART_TRIES = 2, ART_RETRY_GAP = 3000;   /* 한 번 끊기면 3초 뒤 한 번만 더 */
+  /* 🗄 아티클 목록 저장(SWR) — 서버가 늦어도 '오늘 아티클'이 빈 화면·오류로 남지 않게.
+     본문(body)은 최신 ART_CACHE_BODIES 건만 담고 나머지는 목록 정보만 저장합니다(약 300~400KB). */
+  var ART_CACHE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':home:articles:v1';
+  var ART_CACHE_BODIES = 5;
 
   /* ─── 거래 상태 · 표기 정리 (2026-11-27) ─── */
   function tradeStateOf(a) {
@@ -150,13 +158,46 @@
     }
     var url = base + (base.indexOf('?') < 0 ? '?' : '&') + 'type=' + encodeURIComponent(type) + '&token=' + encodeURIComponent(getToken());
     /* 서버(Apps Script)가 콜드 스타트로 오래 걸리면 화면이 '불러오는 중…'에 멈춘 것처럼 보입니다.
-       20초가 지나면 요청을 끊고 '다시 시도'를 내보냅니다 (2026-12-02). */
+       끊을 때가 되면 요청을 중단하고 '다시 시도'를 내보냅니다 (2026-12-02).
+       아티클은 응답 크기가 커서 다른 호출과 겹칠 때 30초로는 모자랍니다 — 아티클만 90초 (2026-12-09). */
+    var isArt = (type === 'articles' || type === 'public_articles');
     var ctl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) { /* noop */ } } }, 30000);
+    var timer = setTimeout(function () { if (ctl) { try { ctl.abort(); } catch (e) { /* noop */ } } }, isArt ? ART_TIMEOUT_MS : API_TIMEOUT_MS);
     return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.json(); })
       .then(function (j) { clearTimeout(timer); return j; })
       .catch(function (e) { clearTimeout(timer); throw e; });
+  }
+  /** 아티클 한 종류를 최대 ART_TRIES 번까지 — 첫 시도가 적체로 끊기면 잠깐 쉬었다 다시 겁니다 */
+  function apiGetArticles(n) {
+    n = n || ART_TRIES;
+    return apiGet('articles').catch(function (err) {
+      if (n <= 1) throw err;
+      return new Promise(function (res) { setTimeout(res, ART_RETRY_GAP); })
+        .then(function () { return apiGetArticles(n - 1); });
+    });
+  }
+  /* 🗄 저장된 아티클 목록 — 본문은 최신 몇 건만 담습니다(용량). 실패는 조용히 넘어갑니다. */
+  function artCacheSave(items) {
+    try {
+      var slim = (items || []).map(function (a, i) {
+        var o = {};
+        for (var k in a) {
+          if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
+          if (k === 'body' && i >= ART_CACHE_BODIES) continue;
+          o[k] = a[k];
+        }
+        return o;
+      });
+      localStorage.setItem(ART_CACHE_KEY, JSON.stringify({ at: Date.now(), items: slim }));
+    } catch (e) { /* 용량 초과 등 — 캐시는 없어도 됩니다 */ }
+  }
+  function artCacheRead() {
+    try {
+      var o = JSON.parse(localStorage.getItem(ART_CACHE_KEY) || 'null');
+      if (o && o.items && o.items.length) return o;
+    } catch (e) { /* noop */ }
+    return null;
   }
   function apiPost(payload) {
     var base = CFG.SYNC_URL;
@@ -983,7 +1024,9 @@
     if (!foot) return;
     if (!BOOT.loaded || !BOOT.articles.length) { foot.innerHTML = ''; return; }
     var total = BOOT.articles.length, shown = artShownCount(), rest = total - shown;
-    var h = '<span class="art-count">' + total.toLocaleString('ko-KR') + '건 · 최신순' + (rest > 0 ? ' · ' + shown + '건 표시' : '') + '</span>' +
+    /* 저장된 목록을 먼저 보여 주는 중이면 그 사실을 밝힙니다 — 갱신 실패도 숨기지 않습니다 (2026-12-09) */
+    var cached = BOOT.cachedAt ? (BOOT.artErr ? ' · 저장된 목록(갱신 실패)' : (BOOT.loading ? ' · 저장된 목록(갱신 중)' : ' · 저장된 목록')) : '';
+    var h = '<span class="art-count">' + total.toLocaleString('ko-KR') + '건 · 최신순' + (rest > 0 ? ' · ' + shown + '건 표시' : '') + cached + '</span>' +
       '<span class="art-btns">';
     if (rest > 0) h += '<button type="button" class="mini-btn" data-home="art-more">더 보기 (+' + Math.min(ART_STEP, rest) + '건)</button>';
     h += '<button type="button" class="mini-btn art-all-btn" data-home="art-all">🔎 전체 아티클 보기 (검색)</button>';
@@ -1041,6 +1084,8 @@
   function renderNotices() {
     var host = $('#notiList');
     if (!host) return;
+    if (!BOOT.started) { host.innerHTML = '<p class="hs-empty">불러오는 중…</p>'; return; }
+    if (BOOT.loading && !BOOT.notices.length) { host.innerHTML = '<p class="hs-empty">불러오는 중…</p>'; return; }
     if (!BOOT.loaded) { host.innerHTML = '<p class="hs-empty">' + ((BOOT.started && BOOT.noticeErr) ? '공지를 불러오지 못했습니다.' : '불러오는 중…') + '</p>'; return; }
     var list = BOOT.notices.slice(0, 6);
     if (!list.length) { host.innerHTML = '<p class="hs-empty">등록된 공지가 없습니다.</p>'; return; }
@@ -1071,7 +1116,7 @@
     if (!host) return;
     var v = host.querySelector('.tr-v');
     if (!v) return;
-    if (BOOT.loading || !BOOT.started) { v.innerHTML = '<span class="tr-empty">' + (BOOT.slow ? '불러오는 중… (서버 응답이 늦습니다)' : '불러오는 중…') + '</span>'; return; }
+    if (!BOOT.started || (BOOT.loading && !BOOT.articles.length)) { v.innerHTML = '<span class="tr-empty">' + (BOOT.slow ? '불러오는 중… (서버 응답이 늦습니다)' : '불러오는 중…') + '</span>'; return; }
     if (!BOOT.loaded) { v.innerHTML = artErrHTML(); return; }
     var today = todayStr();
     var todayList = BOOT.articles.filter(function (a) { return String(a.date || '').slice(0, 10) === today; });
@@ -1085,14 +1130,16 @@
         '<span class="ta-t">' + esc(noNai(a.title || '(제목 없음)')) + '</span>' +
         (fallback ? '<em class="ta-d">최근 ' + esc(a.date || '') + '</em>' : (isDaily(a) ? '<em class="ta-d">데일리</em>' : '')) +
         '</button>';
-    }).join('<span class="tr-dot">·</span>');
+    }).join('<span class="tr-dot">·</span>') +
+      /* 저장된 목록을 먼저 보여 주는 중임을 밝힙니다 — 갱신 실패도 숨기지 않습니다 (2026-12-09) */
+      (BOOT.cachedAt ? ' <em class="ta-d">' + (BOOT.artErr ? '저장된 목록 · 갱신 실패' : '저장된 목록') + '</em>' : '');
   }
   function renderTodayNotices() {
     var host = $('#hrNoti');
     if (!host) return;
     var v = host.querySelector('.tr-v');
     if (!v) return;
-    if (BOOT.loading || !BOOT.started) { v.innerHTML = '<span class="tr-empty">불러오는 중…</span>'; return; }
+    if (!BOOT.started || (BOOT.loading && !BOOT.notices.length)) { v.innerHTML = '<span class="tr-empty">불러오는 중…</span>'; return; }
     if (!BOOT.loaded) { v.innerHTML = '<span class="tr-empty">불러오지 못했습니다.</span>'; return; }
     var list = BOOT.notices.slice(0, 3);
     if (!list.length) {
@@ -1263,11 +1310,23 @@
   function loadContent(force) {
     if (BOOT.loaded && !force) return Promise.resolve();
     if (BOOT.loading) return BOOT.pending || Promise.resolve();
+    /* 🗄 지난번에 받아 둔 목록이 있으면 먼저 그립니다 — 서버가 늦어도 화면이 비지 않습니다 (2026-12-09) */
+    if (!BOOT.articles.length) {
+      var cached = artCacheRead();
+      if (cached) {
+        BOOT.articles = sortArticles(cached.items || []);
+        BOOT.cachedAt = cached.at || 0;
+        BOOT.loaded = true;
+        if (!BOOT.artShown) BOOT.artShown = ART_INIT;
+      }
+    }
     BOOT.loading = true;
     BOOT.started = true;
     BOOT.slow = false;
     BOOT.artErr = ''; BOOT.noticeErr = '';
     renderToday();
+    renderArticles();
+    renderNotices();
     renderArtFoot();
     if (document.getElementById('artAllList')) renderArtAll();
     /* 8초가 지나도 응답이 없으면 '지연'을 알려 줍니다(앱스 스크립트 콜드 스타트). */
@@ -1277,7 +1336,7 @@
       if (document.getElementById('artAllList')) renderArtAll();
     }, 8000);
     BOOT.pending = Promise.all([
-      apiGet('articles').catch(function () { BOOT.artErr = 'net'; return null; }),
+      apiGetArticles().catch(function () { BOOT.artErr = 'net'; return null; }),
       apiGet('notices').catch(function () { BOOT.noticeErr = 'net'; return null; })
     ]).then(function (res) {
       var artRes = res[0], notiRes = res[1];
@@ -1305,6 +1364,15 @@
       BOOT.loading = false;
       BOOT.slow = false;
       BOOT.pending = null;
+      if (BOOT.articles.length) { BOOT.cachedAt = 0; artCacheSave(BOOT.articles); }
+      /* 저장된 목록 때문에 본문 없이 열려 있던 아티클은 새로 받은 본문으로 다시 그립니다 */
+      if (BOOT.openArtIdx != null && modalEl) {
+        var oi = BOOT.openArtIdx;
+        if (BOOT.articles[oi] && String(BOOT.articles[oi].body || '').trim()) {
+          BOOT.openArtIdx = null;
+          openArticle(oi, !!document.getElementById('artAllList'));
+        }
+      }
       renderToday();
       renderArticles();
       renderNotices();
@@ -1352,6 +1420,7 @@
   function closeModal() {
     if (modalEl && modalEl.parentNode) modalEl.parentNode.removeChild(modalEl);
     modalEl = null;
+    BOOT.openArtIdx = null;
   }
 
   /* 물건 선택 (datalist) */
@@ -1974,11 +2043,17 @@
   function openArticle(idx, fromList) {
     var a = BOOT.articles[idx];
     if (!a) return;
+    /* 저장된 목록에는 최신 몇 건만 본문이 들어 있습니다 — 본문이 없으면 서버에서 다시 받습니다 (2026-12-09) */
+    var noBody = !String(a.body || '').trim();
+    var keepIdx = (noBody && BOOT.cachedAt) ? idx : null;
+    if (noBody && BOOT.cachedAt && !BOOT.loading) reloadContent();
     var body = (fromList ? '<div class="read-top"><button type="button" class="mini-btn" data-home="art-list">← 아티클 목록</button></div>' : '') +
       '<div class="read-meta">' + esc(a.date || '') + (a.source ? ' · ' + esc(noNai(a.source)) : '') + '</div>' +
       '<h2 class="read-title">' + esc(noNai(a.title || '')) + '</h2>' +
       (a.summary ? '<p class="read-sum">' + esc(noNai(a.summary)) + '</p>' : '') +
-      '<div class="read-body">' + articleBody(noNai(a.body || '')) + '</div>' +
+      '<div class="read-body">' + ((noBody && BOOT.cachedAt)
+        ? '<p class="hs-empty">저장된 목록이라 본문이 없습니다. 서버에서 다시 받는 중입니다 — 잠시 뒤 다시 열거나 <button type="button" class="mini-btn" data-home="art-reload">다시 시도</button>를 눌러 주세요.</p>'
+        : articleBody(noNai(a.body || ''))) + '</div>' +
       (function () {
         var links = [];
         (a.tags || '').split(',').forEach(function (t) { if (t.trim()) links.push('<span class="rd-tag">#' + esc(t.trim()) + '</span>'); });
@@ -1987,6 +2062,7 @@
       (isAdmin() ? '<div class="read-tools"><button type="button" class="mini-btn" data-home="art-edit" data-id="' + esc(a.id || '') + '">✏️ 수정</button>' +
         '<button type="button" class="mini-btn danger" data-home="art-del" data-id="' + esc(a.id || '') + '">🗑 삭제</button></div>' : '');
     openModal('📰 ' + noNai(a.title || '아티클'), body, { wide: true });
+    BOOT.openArtIdx = keepIdx;   /* openModal → closeModal 이 이 값을 지우므로 연 뒤에 설정 */
   }
   function articleBody(text) {
     var t = String(text || '');

@@ -639,3 +639,104 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
   .mk-charts { grid-template-columns: 1fr; }
   .mk-sum-body { grid-template-columns: 1fr; }
 }
+
+/* ═════ 🏢 매도인 · 보유·운용 리스트 개편 (2026-12-09) ═════
+   ① 회사명 검색 ② 카드 안 섹터 드릴다운 ③ 인라인 상세의 임대차 현황(렌트롤) + 만기 분포
+   기존 .sh-* 토큰(--line, --line-2, --navy, --muted 등)만 씁니다. */
+.ow-search { gap: 6px; }
+.ow-search .ow-q {
+  flex: 1 1 320px; min-width: 0; max-width: 460px;
+  border: 1px solid var(--line, #dde5ee); border-radius: 9px;
+  padding: 7px 11px; font: inherit; font-size: 12.4px; color: var(--text, #0f172a);
+  background: #fff;
+}
+.ow-search .ow-q:focus { outline: none; border-color: #0b6bcb; box-shadow: 0 0 0 3px rgba(11,107,203,.12); }
+.ow-search .ow-q::-webkit-search-cancel-button { display: none; }
+.ow-hit > .sh-grp-head .sh-h3 { color: #0b4f9c; }
+
+/* 카드 안 섹터 버튼 */
+.so-secs { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.so-sec {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--line, #dde5ee); background: #fbfcfe; color: #475569;
+  font-size: 10.9px; font-weight: 650; border-radius: 999px; padding: 3px 9px; cursor: pointer;
+}
+.so-sec i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.so-sec b { color: #0b4f9c; font-weight: 800; }
+.so-sec:hover { background: #eef4fb; border-color: #c7d8ec; color: #0b4f9c; }
+.so-sec.on { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+.so-sec.on b { color: #fff; }
+.so-secbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: #f4f9ff; border: 1px solid #d6e6f8; border-radius: 8px;
+  padding: 5px 9px; margin: 6px 0 4px; font-size: 11.4px; color: #334155;
+}
+.so-secbar b { color: #0b2a4a; }
+.so-secbar .sh-mini { margin-left: auto; }
+.so-rfp { margin-left: auto; }
+.sh-owner .so-badges { align-items: center; }
+
+/* ── 인라인 상세: 임차인 현황(렌트롤) ── */
+.shd-rent { margin: 10px 0 0; border-top: 1px dashed #e2e8f0; padding-top: 9px; }
+.shd-rent-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.shd-rent-h b { font-size: 12.6px; color: var(--navy, #0b2a4a); }
+.shd-rent-h .sh-sub2 { font-size: 10.6px; }
+.shd-rent-empty {
+  font-size: 11.6px; color: #64748b; background: #f8fafc; border: 1px dashed #e2e8f0;
+  border-radius: 8px; padding: 8px 11px; margin: 0 0 6px; line-height: 1.6;
+}
+.shd-rent-empty b { color: #1e3a5f; }
+.shd-rent-kpis { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 6px; }
+.shd-rk {
+  display: inline-flex; align-items: baseline; gap: 4px; background: #f5f8fc;
+  border-radius: 7px; padding: 3px 8px; font-size: 10.9px; color: #475569;
+}
+.shd-rk i { font-style: normal; color: #94a3b8; font-weight: 600; }
+.shd-rk b { color: #0b2a4a; font-weight: 800; }
+.shd-rent-op { font-size: 11.2px; color: #475569; margin: 0 0 6px; }
+.shd-rent-scroll { overflow-x: auto; border: 1px solid var(--line-2, #eef2f7); border-radius: 9px; background: #fff; }
+.shd-rent-t { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 11.2px; }
+.shd-rent-t th {
+  background: #f8fafc; color: #64748b; font-size: 10.4px; font-weight: 800; text-align: left;
+  padding: 6px 8px; border-bottom: 1px solid #eef2f7; white-space: nowrap;
+}
+.shd-rent-t td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; color: #1f2937; vertical-align: top; line-height: 1.5; }
+.shd-rent-t tr:last-child td { border-bottom: 0; }
+.shd-rent-t td b { color: #0f172a; font-size: 11.4px; }
+.shd-rent-t tr.is-vac td { background: #fffcf3; color: #92400e; }
+.shdr-unit { font-size: 9.8px; color: #94a3b8; }
+.shdr-op { font-size: 10.6px; color: #0b6bcb; }
+
+/* 만기 분포(Staggering) */
+.shd-stag { margin-top: 8px; background: #fbfdff; border: 1px solid var(--line-2, #eef2f7); border-radius: 9px; padding: 8px 10px; }
+.shd-stag-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.shd-stag-h b { font-size: 12px; color: var(--navy, #0b2a4a); }
+.shd-stag-h .sh-sub2 { font-size: 10.2px; color: #94a3b8; }
+.shd-stag-row { display: grid; grid-template-columns: 64px minmax(60px, 1fr) 150px 150px; align-items: center; gap: 8px; padding: 2px 0; }
+.shdr-y { font-size: 11px; font-weight: 800; color: #334155; }
+.shdr-bar { display: block; background: #eef2f7; border-radius: 999px; height: 9px; overflow: hidden; }
+.shdr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0b6bcb, #4b96e6); border-radius: 999px; }
+.shdr-n { font-size: 10.6px; color: #475569; }
+.shdr-r { font-size: 10.6px; color: #64748b; text-align: right; }
+.shd-rent-src { font-size: 10.2px; color: #94a3b8; margin: 6px 0 0; line-height: 1.5; }
+.ow-rfp-pick { max-height: 56vh; overflow-y: auto; }
+
+@media (max-width: 900px) {
+  .shd-stag-row { grid-template-columns: 56px minmax(50px, 1fr) 120px 120px; }
+  .shd-rent-t { min-width: 620px; }
+}
+@media (max-width: 560px) {
+  .ow-search .ow-q { flex: 1 1 100%; max-width: none; }
+  .shd-stag-row { grid-template-columns: 48px 1fr; row-gap: 1px; }
+  .shdr-n, .shdr-r { grid-column: 2; text-align: left; }
+  .shd-rent-t { min-width: 560px; }
+  .shd-rent-t th, .shd-rent-t td { padding: 5px 7px; font-size: 10.8px; }
+  .shd-rent-kpis .shd-rk { font-size: 10.4px; }
+  .so-sec { font-size: 10.4px; padding: 3px 7px; }
+}
+/* 표 안내 — 좁은 화면에서만 */
+.shd-rent-hint { display: none; font-size: 10px; color: #94a3b8; margin: 3px 0 0; }
+@media (max-width: 900px) { .shd-rent-hint { display: block; } }
+.shd-rent-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 10.8px; color: #64748b; margin: 0 0 6px; }
+.shd-kind { background: #f1f5f9; color: #475569; border-radius: 999px; padding: 1px 7px; font-weight: 600; }
+.shd-kind b { color: #0b4f9c; margin-left: 2px; }

@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — advisordata.js
-   자문사별 매각 자문 진행현황판 데이터 (2026-12-08 기준)
+   자문사별 매각 자문 진행현황판 데이터 (2026-12-11 기준)
    -------------------------------------------------------------------------
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
@@ -28,7 +28,7 @@
      원문에 없는 값은 만들지 않고 null 로 둡니다. 연도는 asOf 기준입니다.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-08',
+  asOf: '2026-12-11',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -206,6 +206,41 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-12-10',
       bid: { date: null, when: null, bidders: null, winner: null, src: '서울경제SPI 2026-12-10', note: '매각 추진 보도 · 자문사·입찰 일정 미확인' },
       src: [ { label: '서울경제SPI 2026-12-10', url: 'https://seoulpi.io/article/00626914902360465408' } ] },
+    { id: 'fastfive-tower', asset_id: 'off-063', name: '다동 패스트파이브타워', sector: 'office', region: 'CBD',
+      where: '서울 중구 다동 140 (을지로입구역 도보 2분)', size: '지하6~지상12층 / 연면적 1만5,113㎡(4,570평) / 1994-12 준공',
+      price: '2024-07 공매 낙찰 1,200억원 · 우협 제시 3.3㎡당 3,200만원 → 1,460억원 안팎', val: 1460, est: true,
+      advisors: ['etc'], stage: 'ex', seller: '신한리츠운용(신한중소형오피스밸류애드리츠)',
+      point: '9/16 입찰 → 12/1~2 HDC자산운용 우협 선정(자문 알스퀘어·에이커트리). 제시가 3.3㎡당 3,200만원은 2024년 공매 낙찰가(1,200억·3.3㎡당 2,630만원) 대비 +260억으로 서울스퀘어와 같은 단가. 매도 측은 증축(용적률 880%·연면적 2만1,400㎡)과 호텔 250~300실 전환 두 안을 제시. 5~12층은 패스트파이브 매출 51% 연동 임대 구조.',
+      asOf: '2026-12-11',
+      bid: { date: '2026-09-16', when: null, bidders: null, winner: 'HDC자산운용', winnerKind: '매수', winnerDate: '2026-12-02', src: '빌딩로그인 2026-12-11', note: '9/16 입찰 → 12/1~2 우협 선정 · 매매계약 전(실사·가격협상 변수)' },
+      src: [ { label: '빌딩로그인 2026-12-11', url: 'https://bdlogin.co.kr/insight/fastfive-tower-dadong-hdc-sale-2026' },
+             { label: '코어비트 2026-12-11', url: 'https://www.corebeat.co.kr/article/4374' } ] },
+    { id: 'esr-ks-three', name: 'ESR켄달스퀘어리츠 물류 3개동 (용인·이천·안성)', sector: 'logistics', region: '수도권',
+      where: '경기 용인·이천·안성', size: '3개동 (개별 스펙 미공개)',
+      price: '취득 장부가 3,300억원 규모', val: 3300, est: true,
+      advisors: ['cbre'], stage: 'tf', seller: 'ESR켄달스퀘어리츠(켄달스퀘어리츠운용)',
+      point: '12/11 주주서한·공정공시로 3,300억원(장부가) 자산 매각 추진 공표, CBRE 자문. 대금 전액 차입상환 → LTV 53%→50% 미만 목표. 같은 날 제15기 주당배당 139원→110원(-20.9%), 제15·16기 운용보수 20% 감면 공시.',
+      asOf: '2026-12-11',
+      bid: { date: null, when: null, bidders: null, winner: 'CBRE코리아', winnerKind: '자문', winnerDate: null, src: '서울경제SPI 2026-12-11', note: '자문 CBRE 선정 · 매각 공고·입찰 일정 미공개' },
+      src: [ { label: '서울경제SPI 2026-12-11', url: 'https://seoulpi.io/article/00628158624079290368' },
+             { label: '딜북뉴스 2026-12-11', url: 'https://www.dealbook.co.kr/news/' } ] },
+    { id: 'namkyung-center', name: '남경센타 (선릉역)', sector: 'office', region: 'GBD',
+      where: '서울 강남구 테헤란로 (선릉역 인근)', size: '미공개',
+      price: '추진가 3.3㎡당 3,850만원 수준 · 매각가 미공개', val: null,
+      advisors: ['jll'], stage: 'rfp', seller: '미공개(매각자문 JLL코리아)',
+      point: '이화자산운용이 3.3㎡당 3,850만원 수준으로 인수 추진했으나 공동투자자 에버딘 협의 결렬로 무산, 하드디파짓 6억원 몰취. JLL코리아가 2027년 1월 중순 재입찰 예정.',
+      asOf: '2026-12-11',
+      bid: { date: null, when: '2027-01 중순', bidders: null, winner: null, src: '서울경제SPI 2026-12-11', note: '기존 우협(이화자산운용) 무산 → 2027-01 중순 재입찰' },
+      src: [ { label: '서울경제SPI 2026-12-11', url: 'https://seoulpi.io/article/00627784492246376448' } ] },
+    { id: 'mighty-building', name: '명동 마이티빌딩', sector: 'hotel', region: 'CBD',
+      where: '서울 중구 명동', size: '호텔+리테일 (연면적 미공개)',
+      price: '700억원', val: 700,
+      advisors: ['savills'], stage: 'done', seller: 'TPG안젤로고든·마스턴투자운용',
+      point: '12/10 매각 완료, 인수자는 개인 고액자산가. 2025년 말 JB자산운용-외국계 공동 인수 추진 무산 후 세빌스코리아 자문으로 재추진, 10월 우협 선정 뒤 약 2개월 만에 종결. 외국인 방문객 증가에 따른 명동 상권 회복이 배경.',
+      asOf: '2026-12-11',
+      bid: { date: null, when: '2026-10', bidders: null, winner: '개인 고액자산가', winnerKind: '매수', winnerDate: null, src: '서울경제SPI 2026-12-11', note: '10월 우협 → 12/10 종결' },
+      src: [ { label: '서울경제SPI 2026-12-11 07:50', url: 'https://seoulpi.io/article/00627980697148596224' },
+             { label: '코어비트 2026-12-11', url: 'https://www.corebeat.co.kr/article/4374' } ] },
     { id: 'ire-building', asset_id: 'off-049', /* 본관·신관·교보자산신탁 일치 → 실주소 영등포구 선유동2로 57(당산)로 권역 정정 2026-12-03 */ name: '이레빌딩', sector: 'office', region: 'YBD',
       where: '서울 영등포구 선유동2로 57 (당산, 본관·신관)', size: '—',
       price: '미공개', val: null,
@@ -338,10 +373,10 @@ window.NAI_ADVISOR_DATA = {
     { id: 'cbreim-portfolio', name: '김포·용인·이천 물류 5개 포트폴리오', sector: 'logistics', region: '수도권',
       where: '김포 고촌·용인 2곳·이천·SLX2', size: '4~5개 자산',
       price: '약 3억 달러(4,000억원대) 거론', val: 4000, est: true,
-      advisors: ['cbre'], stage: 'ex', seller: 'CBRE IM(CBRE투자운용)',
-      point: '7/16 와이드크릭-하인즈 컨소시엄 우협(MOU), 실사·하드디파짓 전환. 인천 도화는 제외하고 5개 우선 매각.',
-      asOf: '2026-07-16',
-      bid: { date: null, when: null, bidders: null, winner: '와이드크릭-하인즈 컨소시엄', winnerKind: '매수', winnerDate: '2026-07-16', src: 'SPI 2026-04-02', note: '7/16 우협(MOU) · 실사·하드디파짓 전환' },
+      advisors: ['cbre'], stage: 'done', seller: 'CBRE IM(CBRE투자운용)',
+      point: '7/16 와이드크릭-하인즈 컨소시엄 우협(MOU) → 12/10 인수 완료. 5개동 총 연면적 20만3,989.6㎡(약 6만1,700평), 용인국제·JK로지스·SLX2·다코넷·김포. 인천 도화는 제외하고 5개 우선 매각.',
+      asOf: '2026-12-10',
+      bid: { date: null, when: null, bidders: null, winner: '와이드크릭-하인즈 컨소시엄', winnerKind: '매수', winnerDate: '2026-07-16', src: 'SPI 2026-12-11', note: '7/16 우협(MOU) → 12/10 인수 완료 · 거래가 미공개(약 3억 달러 거론)' },
       src: [ { label: 'SPI 2026-04-02', url: 'https://seoulpi.io/article/00536323432964710400' },
              { label: '딜브릿지 자산 DB log-092', url: '' } ] },
     { id: 'arenas-yangji', asset_id: 'log-023', /* 2026-12-08 매도자 이지스 기록(log-034)을 이 행으로 병합 */ name: '아레나스 양지 물류센터', sector: 'logistics', region: '수도권',

@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — advisordata.js
-   자문사별 매각 자문 진행현황판 데이터 (2026-12-11 기준)
+   자문사별 매각 자문 진행현황판 데이터 (2026-12-12 기준)
    -------------------------------------------------------------------------
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
@@ -28,7 +28,7 @@
      원문에 없는 값은 만들지 않고 null 로 둡니다. 연도는 asOf 기준입니다.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-11',
+  asOf: '2026-12-12',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -165,15 +165,16 @@ window.NAI_ADVISOR_DATA = {
       bid: { date: null, when: '2026-07', bidders: null, winner: '베스타스자산운용', winnerKind: '매수', winnerDate: '2026-10-29', src: 'SPI 2026-10-29', note: '7월 입찰(일자 미공개) → 10/29 우협' },
       src: [ { label: 'SPI 2026-10-29', url: 'https://seoulpi.io/article/00612497115558719488' },
              { label: '매일경제 2026-06-04', url: 'https://www.mk.co.kr/news/stock/12065674' } ] },
-    { id: 'woori-digital', name: '우리금융 디지털타워', sector: 'office', region: 'CBD',
-      where: '서울 중구 회현동', size: '연면적 3만3,000㎡ / 지하6~지상24층',
-      price: '4,500억~5,000억원 추정', val: 5000, est: true,
-      advisors: ['zenstar', 'pwc'], stage: 'spa', seller: '우리금융그룹',
-      point: '4/1 젠스타·삼일PwC 선정 → 7월 그래비티자산운용 우협·MOU. 세일즈앤리스백 구조, 3년간 48개 부동산 매각 로드맵의 핵심.',
-      asOf: '2026-07-30',
-      bid: { date: null, when: '2026-07', bidders: null, winner: '그래비티자산운용', winnerKind: '매수', winnerDate: null, src: '연합뉴스 2026-07-30', note: '7월 우협·MOU(선정일 미공개)' },
-      src: [ { label: '이투데이 2026-04-01', url: 'https://www.etoday.co.kr/news/view/2571616' },
-             { label: '연합뉴스 2026-07-30', url: 'https://www.yna.co.kr/view/AKR20260730124800008' } ] },
+    { id: 'woori-digital', asset_id: 'off-woori-dt', name: '우리금융 디지털타워', sector: 'office', region: 'CBD',
+      where: '서울 중구 소공로 48 (회현동3가, 우리은행 본점 맞은편)', size: '연면적 3만3,022㎡(9,989평) / 지하2~지상22층 / 1973년 준공',
+      price: '희망 3,100억원 안팎(3.3㎡당 3,100만원)', val: 3100,
+      advisors: ['zenstar', 'pwc'], stage: 'ex', seller: '우리은행(우리금융그룹)',
+      point: '4/1 젠스타·삼일PwC 선정 → 6/24 입찰 5곳 → 7/3 그래비티자산운용 우협. 다섯 달째 본계약 미체결·하드디파짓 전환 기한 2회 이상 연장, GIC 초기 인수검토 중단으로 조달 불확실. 희망가 3,100억원은 2019년 매입 2,198억 대비 +902억(+41%), 업계 기대(4,500~5,000억)에는 미달. 매수 측은 호텔 전환(UHC) 구상.',
+      asOf: '2026-12-12',
+      bid: { date: '2026-06-24', when: null, bidders: 5, winner: '그래비티자산운용', winnerKind: '매수', winnerDate: '2026-07-03', src: '빌딩로그인 2026-12-12', note: '6/24 입찰 5곳 → 7/3 우협 · 12월 현재 본계약 미체결' },
+      src: [ { label: '빌딩로그인 2026-12-12', url: 'https://bdlogin.co.kr/insight/woori-financial-digital-tower-myeongdong-sale-2026' },
+             { label: '프론트레인지리얼티 2026-12-11', url: 'https://www.frontrange.co.kr/bbs/board.php?bo_table=table43&wr_id=70' },
+             { label: 'AP신문 2026-07-06', url: 'https://www.apnews.kr/news/articleView.html?idxno=3049530' } ] },
     { id: 'jongno-boryeong', asset_id: 'off-rst-041', name: '종로보령빌딩', sector: 'office', region: 'CBD',
       where: '서울 종로구 창경궁로 136', size: '연면적 3만600㎡ / 지하7~지상18층',
       price: '약 2,000억원 거론(8월 IM 배포)', val: 2000, est: true,
@@ -232,14 +233,15 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-12-11',
       bid: { date: null, when: '2027-01 중순', bidders: null, winner: null, src: '서울경제SPI 2026-12-11', note: '기존 우협(이화자산운용) 무산 → 2027-01 중순 재입찰' },
       src: [ { label: '서울경제SPI 2026-12-11', url: 'https://seoulpi.io/article/00627784492246376448' } ] },
-    { id: 'mighty-building', name: '명동 마이티빌딩', sector: 'hotel', region: 'CBD',
-      where: '서울 중구 명동', size: '호텔+리테일 (연면적 미공개)',
-      price: '700억원', val: 700,
+    { id: 'mighty-building', asset_id: 'hotel-mighty-myeongdong', name: '명동 마이티빌딩', sector: 'hotel', region: 'CBD',
+      where: '서울 중구 을지로2가 199-13', size: '연면적 4,384.45㎡(1,326평) / 지하2~지상9층 / 2018-05-04 사용승인',
+      price: '700억원 (실거래 신고 · 대지 평당 4억6,663만원)', val: 700,
       advisors: ['savills'], stage: 'done', seller: 'TPG안젤로고든·마스턴투자운용',
-      point: '12/10 매각 완료, 인수자는 개인 고액자산가. 2025년 말 JB자산운용-외국계 공동 인수 추진 무산 후 세빌스코리아 자문으로 재추진, 10월 우협 선정 뒤 약 2개월 만에 종결. 외국인 방문객 증가에 따른 명동 상권 회복이 배경.',
-      asOf: '2026-12-11',
+      point: '12/10 매각 완료, 인수자는 개인 고액자산가. 2025년 말 JB자산운용-외국계 공동 인수 추진 무산 후 세빌스코리아 자문으로 재추진, 10월 우협 선정 뒤 약 2개월 만에 종결. 12/11 국토부 실거래에 계약 2026-11-23·700억원·매도 법인/매수 개인 직거래로 신고 — 대지 평당 4억6,663만원(공시지가의 4.8배), 연면적 3.3㎡당 약 5,280만원.',
+      asOf: '2026-12-12',
       bid: { date: null, when: '2026-10', bidders: null, winner: '개인 고액자산가', winnerKind: '매수', winnerDate: null, src: '서울경제SPI 2026-12-11', note: '10월 우협 → 12/10 종결' },
       src: [ { label: '서울경제SPI 2026-12-11 07:50', url: 'https://seoulpi.io/article/00627980697148596224' },
+             { label: '국토교통부 실거래 2026-12-11', url: 'https://www.bubigter.com/realtrade/view/68485' },
              { label: '코어비트 2026-12-11', url: 'https://www.corebeat.co.kr/article/4374' } ] },
     { id: 'ire-building', asset_id: 'off-049', /* 본관·신관·교보자산신탁 일치 → 실주소 영등포구 선유동2로 57(당산)로 권역 정정 2026-12-03 */ name: '이레빌딩', sector: 'office', region: 'YBD',
       where: '서울 영등포구 선유동2로 57 (당산, 본관·신관)', size: '—',

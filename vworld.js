@@ -30,24 +30,24 @@
   var DEFS = [
     {
       id: 'cad', label: '🏞️ 지적(정밀)',
-      title: '브이월드 연속지적도 — 필지 경계를 정밀 도형으로 표시합니다 (지도 4단계 이상 확대)',
+      title: '브이월드 연속지적도 — 필지 경계를 정밀 도형으로 표시합니다 (지도 3단계 이하 확대)',
       layers: ['lp_pa_cbnd_bonbun', 'lp_pa_cbnd_bubun'],
       styles: ['lp_pa_cbnd_bonbun_line', 'lp_pa_cbnd_bubun_line'],
-      maxLevel: 4, opacity: 0.95
+      minLevel: 0, maxLevel: 3, opacity: 0.95
     },
     {
       id: 'zone', label: '🎨 용도지역',
-      title: '브이월드 용도지역 — 도시·관리·농림·자연환경보전지역 (지도 8단계 이하)',
+      title: '브이월드 용도지역 — 도시·관리·농림·자연환경보전지역 (지도 4~8단계)',
       layers: ['lt_c_uq111', 'lt_c_uq112', 'lt_c_uq113', 'lt_c_uq114'],
       styles: ['lt_c_uq111', 'lt_c_uq112', 'lt_c_uq113', 'lt_c_uq114'],
-      maxLevel: 8, opacity: 0.45
+      minLevel: 4, maxLevel: 8, opacity: 0.45
     },
     {
       id: 'dist', label: '📐 용도지구·구역',
-      title: '브이월드 용도지구·구역 — 지구단위계획·개발제한·경관·고도지구 (지도 8단계 이하)',
+      title: '브이월드 용도지구·구역 — 지구단위계획·개발제한·경관·고도지구 (지도 4~8단계)',
       layers: ['lt_c_upisuq161', 'lt_c_ud801', 'lt_c_uq121', 'lt_c_uq123'],
       styles: ['lt_c_upisuq161', 'lt_c_ud801', 'lt_c_uq121', 'lt_c_uq123'],
-      maxLevel: 8, opacity: 0.5
+      minLevel: 4, maxLevel: 8, opacity: 0.5
     }
   ];
 
@@ -160,12 +160,16 @@
     });
   }
 
+  function inRange(def, level) {
+    return level >= (def.minLevel || 0) && level <= def.maxLevel;
+  }
+
   function refreshLayer(def) {
     var L = S.defs[def.id];
     if (!L) return;
     var map = liveMap();
     if (!L.on || !map || !hasKakao()) { clearTiles(L); return; }
-    if (map.getLevel() > def.maxLevel) { clearTiles(L); return; }
+    if (!inRange(def, map.getLevel())) { clearTiles(L); return; }
     try { draw(def, L, map); } catch (e) { /* SDK 미지원·지도 소멸 — 다음 동기화에서 재시도 */ }
   }
 
@@ -185,12 +189,12 @@
     var L = S.defs[def.id];
     if (!L || !L.btn) return;
     var map = liveMap();
-    var locked = !!(L.on && map && map.getLevel() > def.maxLevel);
+    var locked = !!(L.on && map && !inRange(def, map.getLevel()));
     L.btn.classList.toggle('on', !!L.on);
     L.btn.classList.toggle('zoom-lock', locked);
     L.btn.setAttribute('aria-pressed', String(!!L.on));
     L.btn.title = L.on
-      ? def.title + (locked ? ' — 지금은 축척이 맞지 않아 표시되지 않습니다. 확대/축소해 보세요.' : '') + ' · 눌러서 끄기'
+      ? def.title + (locked ? ' — 지금 축척에서는 브이월드가 빈 타일을 주어 표시하지 않습니다. 확대/축소해 보세요.' : '') + ' · 눌러서 끄기'
       : def.title;
   }
   function paintAll() { DEFS.forEach(paintBtn); }
@@ -231,11 +235,10 @@
     updateAttrib();
     if (!L.on) return;
     var level = map.getLevel();
-    var zoomWord = def.id === 'cad' ? '확대' : '축소';
-    if (level > def.maxLevel) {
+    if (!inRange(def, level)) {
       toast(def.id === 'cad'
-        ? '지적(정밀)은 지도 4단계 이상 확대하면 표시됩니다 — 지도를 확대해 보세요.'
-        : '용도지역·용도지구는 지도 8단계 이하에서 표시됩니다 — 지도를 ' + zoomWord + '해 보세요.');
+        ? '지적(정밀)은 지도 3단계 이하로 확대하면 표시됩니다 — 지도를 확대해 보세요.'
+        : '용도지역·용도지구는 지도 4~8단계에서 표시됩니다 — 확대/축소해 보세요.');
     } else {
       toast(def.label.replace(/^\S+\s/, '') + ' 레이어를 켰습니다 — 참고용이며, 정확한 지적·용도지역은 공부 열람으로 확인하세요.');
     }

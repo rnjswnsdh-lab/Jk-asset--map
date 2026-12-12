@@ -70,6 +70,10 @@
 .cm-num, .cm-tbl .c-num { text-align: right; white-space: nowrap; }
 .cm-tbl .c-when { white-space: nowrap; }
 .cm-tbl .c-sec { text-align: center; }
+.cm-tbl .c-name { min-width: 210px; }
+.cm-tbl .c-name b { white-space: normal; line-height: 1.35; }
+.cm-tbl .c-num span { display: inline-block; max-width: 158px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.cm-tbl .c-tags { min-width: 150px; }
 .cm-name b, .cm-tbl .c-name b { display: block; color: #0b2a4a; font-size: 12.5px; }
 .cm-tbl .c-name span { display: block; font-size: 11px; color: #8494a8; margin-top: 2px; }
 .cm-dotlbl { font-size: 13px; }

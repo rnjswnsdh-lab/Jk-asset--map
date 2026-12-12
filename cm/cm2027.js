@@ -743,7 +743,11 @@
     else if (S.tab === 'board') b.innerHTML = boardHtml();
     else if (S.tab === 'news') b.innerHTML = newsHtml();
     else b.innerHTML = basisHtml();
-    $$('.cm-tab').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-cmtab') === S.tab); });
+    $$('.cm-tab').forEach(function (x) {
+      var on = x.getAttribute('data-cmtab') === S.tab;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-selected', on ? 'true' : 'false');   /* 해시로 탭이 바뀌어도 스크린리더가 따라오게 */
+    });
     /* 기업 바이사이드 탭 인원수는 투자자 DB 로드 뒤에 확정됩니다 */
     var bsTab = document.querySelector('.cm-tab[data-cmtab="corp"]');
     if (bsTab && S.inv && S.inv.length) {

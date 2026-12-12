@@ -1944,12 +1944,15 @@
     'analysis-rights', 'analysis-tenant', 'analysis-market', 'analysis-design',
     'auc-home', 'auc-rights', 'auc-board', 'contracts', 'dealcycle', 'dealroom-nai',
     /* 📍 강남 18개 블록 — 임시 등록 (2026-12-09) */
-    'gangnam18'];
+    'gangnam18',
+    /* 🏙️ 캐피탈마켓 · 사전 마케팅 (2026-12-12) */
+    'cm'];
   var SHELL_VIEWS = {
     'sector': 1, 'sectorlist': 1, 'pipeline': 1, 'owner-holdings': 1, 'owner-lease': 1, 'owner-docs': 1, 'partners': 1, 'bidroom': 1,
     'analysis-rights': 1, 'analysis-tenant': 1, 'analysis-market': 1, 'analysis-design': 1,
     'auc-home': 1, 'auc-rights': 1, 'auc-board': 1, 'contracts': 1, 'dealcycle': 1, 'dealroom-nai': 1,
-    'gangnam18': 1
+    'gangnam18': 1,
+    'cm': 1
   };
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
@@ -2109,7 +2112,7 @@
         contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
         'auc-home': '경·공매 홈', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표',
-        'gangnam18': '물건검색 · 강남 18개 블록' };
+        'gangnam18': '물건검색 · 강남 18개 블록', cm: '캐피탈마켓 · 사전 마케팅' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
@@ -2117,7 +2120,7 @@
         sector: '#sector', sectorlist: '#sector-list', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
         'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
         'auc-home': '#auction', 'auc-rights': '#auction-rights', 'auc-board': '#auction-board',
-        contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai' };
+        contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai', cm: '#cm' };
       /* history.state 는 보존합니다 — 뒤로가기 처리(backnav.js)가 상태 표시를 씁니다 */
       history.replaceState(history.state, '', HASHES[view] || (location.pathname + location.search));
     } catch (e) { /* noop */ }

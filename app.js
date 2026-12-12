@@ -735,7 +735,9 @@
     partners: 'pool', bidroom: 'vdr', 'dealroom-nai': 'advise',
     'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation',
     /* 📍 강남 18개 블록(임시 등록) — 공개 범위(물건 지도)와 같은 권한 경계를 씁니다 (2026-12-09) */
-    gangnam18: 'map'
+    gangnam18: 'map',
+    /* 🏙️ 캐피탈마켓 · 사전 마케팅 — 관리자·CM팀(내부) 전용 (2026-12-12) */
+    cm: 'cm'
   };
   function hasScope(k) {
     if (curRole() === 'admin') return true;
@@ -1738,7 +1740,7 @@
 
     if (a.facts && a.facts.length) {
       var aucLabels = aucInfo ? ['경매구분', '감정가', '최저입찰가', '할인율', '유찰횟수', '입찰일·방식', '진행기관', '물건용도'] : [];
-      var restFacts = a.facts.filter(function (f) { return aucLabels.indexOf(String(f.label || '')) === -1 && String(f.label || '') !== DISC_LABEL; });
+      var restFacts = a.facts.filter(function (f) { return aucLabels.indexOf(String(f.label || '')) === -1 && String(f.label || '') !== DISC_LABEL && String(f.label || '').indexOf('CM·') !== 0; });
       /* 🏭 물류TFT — 담당자·연락처·출처 성격의 스펙 항목은 행 자체를 빼냩니다 */
       if (isLogiTft()) restFacts = restFacts.filter(function (f) { return !tftContactLabel(f && f.label); });
       if (restFacts.length) {

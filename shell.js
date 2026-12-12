@@ -82,6 +82,8 @@
         ]
       },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
+      /* 🏙️ 캐피탈마켓 · 사전 마케팅 (2026-12-12) — 관리자·CM팀 전용. 그리기는 cm.js */
+      { id: 'capital', label: '🏙️ 캐피탈마켓', view: 'cm' },
       {
         /* 2026-12-09 — 보유·운용 리스트가 먼저, RFP 발주·관리는 그다음 (준오님 지시) */
         id: 'seller', label: '🏢 매도인(임대인)', view: 'owner-holdings', subs: [
@@ -2396,6 +2398,7 @@
 
   /* ─────────────────────────── 9. 화면 라우터 ─────────────────────────── */
   var RENDER = {
+    'cm': viewCm,
     'sector': viewSector,
     'sectorlist': viewSectorList,
     'gangnam18': viewGangnam18,
@@ -2417,6 +2420,11 @@
     'auc-board': viewAucBoard
   };
 
+  /* 🏙️ 캐피탈마켓 — 호스트만 만들고 실제 그리기는 cm.js(NAI_CM.mount)가 합니다 */
+  function viewCm() {
+    return '<div id="cmHost" class="cm-host"></div>';
+  }
+
   var LAST_VIEW = '';
   function render(view) {
     var host = $('#shellView');
@@ -2429,6 +2437,9 @@
     } catch (e) {
       host.innerHTML = '<div class="sh-empty">화면을 그리지 못했습니다. 새로고침해 주세요.<br><code>' + esc(String(e && e.message || e)) + '</span></div>';
       return;
+    }
+    if (view === 'cm' && window.NAI_CM && window.NAI_CM.mount) {
+      try { window.NAI_CM.mount($('#cmHost', host)); } catch (eCm) { host.innerHTML = emptyBox('캐피탈마켓 화면을 그리지 못했습니다. 새로고침해 주세요.'); return; }
     }
     if (view === 'auc-board') {
       var b1 = $('#shStats', host), b2 = $('#shAucArt', host), b3 = $('#shDrafts', host);

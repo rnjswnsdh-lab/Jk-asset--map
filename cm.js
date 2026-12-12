@@ -101,6 +101,10 @@
     scale: 'ALL',         // ALL | S(<300억) | M(300~1000) | L(1000~3000) | XL(3000+)
     tags: [],
     psq: 'ALL',           // ALL | core | pri | ref | out | unv (물류 평당 3단)
+    bsRole: 'ALL',        // 기업 바이사이드 — 매수 관점 필터
+    bsG: 'ALL',           // 기업 바이사이드 — 매출 성장률 구간
+    bsCt: 'ALL',          // ALL | HAS | NONE(컨택 미보유 = 발굴 대상)
+    bsSel: null,
     q: '',
     onlyMain: false,
     sort: 'main',
@@ -619,7 +623,7 @@
       '<div class="cm-wrap">' +
       '<header class="cm-head">' +
       '<div class="cm-h-l"><h1>🏙️ 캐피탈마켓 · 사전 마케팅</h1>' +
-      '<p>2026 사업계획 AMC·리츠·오너 보유 자산 → 매각 자문사 미선정·셀러블 우선. 기준일 ' + BASIS_DATE + ' · 데이터 단일 소스 = 딜브릿지 비공개 시트(assets·investors·articles)</p></div>' +
+      '<p>2026 사업계획 AMC·리츠·오너 보유 자산 → 매각 자문사 미선정·셀러블 우선. 기준일 ' + BASIS_DATE + ' · 데이터 단일 소스 = 딜브릿지 비공개 시트(assets·investors·articles) · <b>셀사이드(매각 후보)와 바이사이드(성장 기업의 매수 수요)를 따로 봅니다</b></p></div>' +
       '<div class="cm-kpis">' +
       '<div class="cm-kpi"><b>' + t.length + '</b><span>사전 마케팅 대상</span></div>' +
       '<div class="cm-kpi"><b>' + (isAdmin() ? mainN : '—') + '</b><span>메인 타겟' + (isAdmin() ? '' : ' (관리자 전용)') + '</span></div>' +
@@ -630,6 +634,7 @@
       '<nav class="cm-tabs" role="tablist">' +
       tabBtn('targets', '🎯 사전 마케팅 대상', t.length) +
       tabBtn('buyers', '🏦 고객사(매수자) 타겟', '') +
+      tabBtn('corp', '🏢 기업 바이사이드', corpCount()) +
       tabBtn('si', '🏭 SI 3분류', '') +
       tabBtn('news', '📰 아티클 연계', '') +
       tabBtn('basis', 'ℹ️ 기준·제외', '') +
@@ -647,12 +652,13 @@
     if (!b) return;
     if (S.tab === 'targets') b.innerHTML = targetsHtml();
     else if (S.tab === 'buyers') b.innerHTML = buyersHtml();
+    else if (S.tab === 'corp') b.innerHTML = corpHtml();
     else if (S.tab === 'si') b.innerHTML = siHtml();
     else if (S.tab === 'news') b.innerHTML = newsHtml();
     else b.innerHTML = basisHtml();
     $$('.cm-tab').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-cmtab') === S.tab); });
     if (S.tab === 'targets') { drawMap(filtered()); }
-    if ((S.tab === 'buyers' || S.tab === 'si') && (!S.inv || !S.inv.length)) loadInvestors(true);
+    if ((S.tab === 'buyers' || S.tab === 'corp' || S.tab === 'si') && (!S.inv || !S.inv.length)) loadInvestors(true);
     if (S.tab === 'news' && !S.arts) loadArticles();
   }
 
@@ -933,6 +939,172 @@
       (g.etc.length ? '<p class="cm-more">분류 미확정 ' + g.etc.length + '곳 — 업종·보유 부동산 확인 후 배정</p>' : '');
   }
 
+  /* ⑦-3b 기업 바이사이드 — 성장·매출 성장 축 (2026-12-12 통화)
+     “산업 성장이 좀 무섭고, 매출이 늘어나고 있는 기업” — 성장·매출이 늘면 인원·물동량·설비가
+     따라 늘어 사옥·물류·공장·DC가 필요해지고, 임차에서 자가로 넘어갈 여력도 생긴다.
+     ※ 부동산을 많이 보유한 기업은 **셀사이드**(매각 후보, SI ② 부동산 다보유)입니다 —
+       바이사이드 선정 이유로 삼지 않고, 겹치면 크로스셀 표시만 합니다. */
+  var BS_ROLES = [
+    { k: '사옥 이전·자가 취득', h: '임차→자가 전환·신사옥' },
+    { k: '생산·물류 거점 확충', h: '공장·물류센터 증설' },
+    { k: 'R&D·DC 확충', h: '연구소·데이터센터' },
+    { k: '성장 여력·사옥 검토', h: '부동산 계획 미확보' }
+  ];
+  var BS_G = [
+    { k: 'G50', label: '50% 이상', min: 50 },
+    { k: 'G30', label: '30~50%', min: 30, max: 50 },
+    { k: 'G10', label: '10~30%', min: 10, max: 30 },
+    { k: 'G0', label: '10% 미만', min: -999, max: 10 },
+    { k: 'GN', label: '미확보', min: null }
+  ];
+  function growthOf(d) {
+    var m = /\(\s*([+-]?[\d.]+)\s*%\s*YoY/.exec(String(d.case_info || ''));
+    if (!m) m = /매출[^()]{0,40}\(\s*([+-]?[\d.]+)\s*%/.exec(String(d.case_info || ''));
+    return m ? parseFloat(m[1]) : null;
+  }
+  function isCorpRow(d) {
+    return String(d.kind || '') === 'corp_bid' || String(d.temp || '') === '기업바이사이드';
+  }
+  function corpRows() {
+    var inv = S.inv || [];
+    /* 컨택은 같은 회사의 다른 행(inv-off·inv-rem 등)에 있을 수 있어 회사 단위로 모아 봅니다 */
+    var ct = {};
+    inv.forEach(function (d) {
+      var ck = coKey(d.company); if (!ck) return;
+      var has = !!(d.contact || d.email || realPhone(d.phone));
+      if (!ct[ck] || (!ct[ck].has && has)) ct[ck] = { has: has, who: d.contact || (has ? (d.email || '') : ''), id: d.id };
+    });
+    var tg = targets();
+    var si = [];
+    try { si = siList(); } catch (e) { si = []; }
+    var out = [];
+    inv.forEach(function (d) {
+      if (!isCorpRow(d)) return;
+      var ck = coKey(d.company);
+      var c = ct[ck] || { has: false };
+      var sell = null;
+      for (var i = 0; i < si.length; i++) {
+        if (coKey(si[i].company) === ck && si[i].cls === 'holding') { sell = si[i]; break; }
+      }
+      var own = null, ten = null;
+      tg.forEach(function (t) {
+        if (!own && t.owner && String(t.owner).indexOf(d.company) >= 0) own = t;
+        if (!ten && String((t.a && t.a.tenants) || '').indexOf(d.company) >= 0) ten = t;
+      });
+      out.push({
+        id: d.id, company: d.company || '', industry: d.industry || '', region: d.region || '',
+        role: d.role || '미지정', growth: growthOf(d), caseInfo: d.case_info || '',
+        expansion: d.expansion || '미확보', amount: d.amount || '미확보', notes: d.notes || '',
+        links: String(d.source || '').split(/\s+/).filter(function (u) { return /^https?:\/\//.test(u); }),
+        hasContact: !!c.has, contactWho: c.who || '', contactRef: (c.has && c.id !== d.id) ? c.id : '',
+        sell: sell ? sell.company : '', sellCase: sell ? String(sell.caseInfo || '') : '',
+        ownerHit: own, tenantHit: ten,
+        upd: d.updated_at || ''
+      });
+    });
+    out.sort(function (x, y) {
+      var gx = x.growth == null ? -999 : x.growth, gy = y.growth == null ? -999 : y.growth;
+      if (gy !== gx) return gy - gx;
+      return String(x.company).localeCompare(String(y.company));
+    });
+    return out;
+  }
+  function corpCount() { try { return corpRows().length; } catch (e) { return 0; } }
+  function bsGrowthBand(g) {
+    if (g == null) return 'GN';
+    if (g >= 50) return 'G50'; if (g >= 30) return 'G30'; if (g >= 10) return 'G10'; return 'G0';
+  }
+  function bsFiltered() {
+    var q = String(S.bsQ || '').trim().toLowerCase();
+    return corpRows().filter(function (r) {
+      if (S.bsRole !== 'ALL' && r.role !== S.bsRole) return false;
+      if (S.bsG !== 'ALL' && bsGrowthBand(r.growth) !== S.bsG) return false;
+      if (S.bsCt === 'HAS' && !r.hasContact) return false;
+      if (S.bsCt === 'NONE' && r.hasContact) return false;
+      if (q) {
+        var hay = [r.company, r.industry, r.region, r.role, r.caseInfo, r.expansion, r.notes].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function gPct(v) { return v == null ? '미확보' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; }
+  function gCls(v) { return v == null ? 'g-n' : v >= 50 ? 'g-50' : v >= 30 ? 'g-30' : v >= 10 ? 'g-10' : 'g-0'; }
+  function corpHtml() {
+    if (!S.inv || !S.inv.length) { loadInvestors(true); return loadBox('기업 바이사이드 풀(investors 시트 corp_bid)을 불러오는 중…', S.invErr); }
+    var all = corpRows();
+    var rows = bsFiltered();
+    var hi = all.filter(function (r) { return r.growth != null && r.growth >= 30; }).length;
+    var ev = all.filter(function (r) { return r.expansion && r.expansion !== '미확보'; }).length;
+    var nc = all.filter(function (r) { return !r.hasContact; }).length;
+    var cross = all.filter(function (r) { return !!(r.sell || r.ownerHit || r.tenantHit); }).length;
+    var roleN = {};
+    all.forEach(function (r) { roleN[r.role] = (roleN[r.role] || 0) + 1; });
+    var gN = {};
+    all.forEach(function (r) { var b = bsGrowthBand(r.growth); gN[b] = (gN[b] || 0) + 1; });
+    return '' +
+      '<div class="cm-note"><b>1순위 축 = 산업 성장 + 매출 성장</b>입니다 — 매출이 늘면 인원·물동량·설비가 따라 늘어 사옥·물류·공장·DC 수요가 생기고, 임차에서 자가로 넘어갈 여력도 생깁니다. ' +
+      '반대로 <b>부동산을 많이 보유한 기업은 셀사이드</b>(매각 후보 · 🏭 SI 3분류 ②)로 봅니다 — 겹치면 아래 표에 <b>크로스셀</b>로만 표시하고, 선정 이유로 삼지 않았습니다. ' +
+      '매출·성장률은 공시 결산(DART) 기준이며, 확보하지 못한 값은 <b>미확보</b>로 두었습니다.</div>' +
+      '<div class="cm-cards">' +
+      '<div class="cm-card"><b>' + all.length + '</b><span>기업 바이사이드</span></div>' +
+      '<div class="cm-card"><b>' + hi + '</b><span>매출 성장 30% 이상</span></div>' +
+      '<div class="cm-card"><b>' + ev + '</b><span>부동산 수요 근거 보유</span></div>' +
+      '<div class="cm-card"><b>' + nc + '</b><span>컨택 미보유(발굴 대상)</span></div>' +
+      '<div class="cm-card"><b>' + cross + '</b><span>셀사이드·자산 겹침(크로스셀)</span></div>' +
+      '</div>' +
+      '<div class="cm-filters"><div class="cm-frow"><div class="cm-chips" role="group" aria-label="매수 관점">' +
+      '<button class="cm-chip' + (S.bsRole === 'ALL' ? ' is-on' : '') + '" data-bsrole="ALL">전체 <em>' + all.length + '</em></button>' +
+      BS_ROLES.map(function (x) {
+        var n = roleN[x.k] || 0; if (!n) return '';
+        return '<button class="cm-chip' + (S.bsRole === x.k ? ' is-on' : '') + '" data-bsrole="' + esc(x.k) + '" title="' + esc(x.h) + '">' + esc(x.k) + ' <em>' + n + '</em></button>';
+      }).join('') + '</div>' +
+      '<div class="cm-fright">' +
+      '<label class="cm-f">성장률<select id="bsG"><option value="ALL">전체</option>' +
+      BS_G.map(function (x) { return '<option value="' + x.k + '"' + (S.bsG === x.k ? ' selected' : '') + '>' + x.label + (gN[x.k] ? ' (' + gN[x.k] + ')' : '') + '</option>'; }).join('') +
+      '</select></label>' +
+      '<label class="cm-f">컨택<select id="bsCt"><option value="ALL">전체</option><option value="HAS"' + (S.bsCt === 'HAS' ? ' selected' : '') + '>보유</option><option value="NONE"' + (S.bsCt === 'NONE' ? ' selected' : '') + '>미보유(발굴)</option></select></label>' +
+      '<input id="bsQ" class="cm-search" type="search" placeholder="회사 · 업종 · 근거 검색" value="' + esc(S.bsQ || '') + '">' +
+      '</div></div></div>' +
+      '<div class="cm-listhead"><b>' + rows.length + '곳</b><span>성장률 큰 순 · 매출은 결산(DART) 기준 · 예상 매수 규모는 공개된 금액만</span></div>' +
+      (rows.length ? '<table class="cm-tbl cm-tbl-bs"><thead><tr><th>회사</th><th class="c-bs-rev">매출·성장률</th><th class="c-bs-role">매수 관점</th><th class="c-bs-move">부동산 움직임</th><th class="c-num">예상 매수 규모</th><th class="c-ct">컨택</th><th class="c-bs-cross">크로스셀</th></tr></thead><tbody>' +
+        rows.map(bsRow).join('') + '</tbody></table>' : '<p class="cm-empty">조건에 맞는 기업이 없습니다. 필터를 풀어 보세요.</p>');
+  }
+  function bsRow(r) {
+    return '<tr class="cm-row' + (S.bsSel === r.id ? ' is-sel' : '') + '" data-bsid="' + esc(r.id) + '">' +
+      '<td class="c-name"><b>' + esc(r.company) + '</b><span>' + esc(r.industry) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
+      '<td class="c-bs-rev"><b class="cm-gr ' + gCls(r.growth) + '">' + esc(gPct(r.growth)) + '</b><span>' + esc(String(r.caseInfo).split('·')[0].trim()) + '</span></td>' +
+      '<td class="c-bs-role"><span class="cm-badge">' + esc(r.role) + '</span></td>' +
+      '<td class="c-bs-move">' + esc(String(r.expansion).length > 64 ? String(r.expansion).slice(0, 63) + '…' : r.expansion) + '</td>' +
+      '<td class="c-num">' + esc(String(r.amount).length > 30 ? String(r.amount).slice(0, 29) + '…' : r.amount) + '</td>' +
+      '<td class="c-ct">' + (r.hasContact ? '<span class="cm-ok">' + esc(r.contactWho || '보유') + '</span>' : '<span class="cm-no">미보유</span>') + '</td>' +
+      '<td class="c-bs-cross">' + (r.sell ? '<span class="cm-cross" title="SI 3분류 ② 부동산 다보유(셀사이드)에도 있습니다">셀사이드 겸함</span>' : '') +
+      (r.tenantHit ? '<span class="cm-cross" title="사전 마케팅 대상 자산의 임차인입니다">임차 자산</span>' : '') +
+      (r.ownerHit ? '<span class="cm-cross" title="사전 마케팅 대상 자산의 보유 주체입니다">자산 보유</span>' : '') +
+      (!r.sell && !r.tenantHit && !r.ownerHit ? '<span class="cm-via">—</span>' : '') + '</td></tr>' +
+      (S.bsSel === r.id ? bsDetail(r) : '');
+  }
+  function bsDetail(r) {
+    var links = r.links.map(function (u) { return '<a class="cm-src" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(hostOf(u)) + '</a>'; }).join('');
+    return '<tr class="cm-detail"><td colspan="7"><div class="cm-dbox">' +
+      '<div class="cm-dgrid">' +
+      '<div><span>업종·권역</span><b>' + esc(r.industry) + ' · ' + esc(r.region || '미기재') + '</b></div>' +
+      '<div><span>매출 성장률(결산)</span><b class="cm-gr ' + gCls(r.growth) + '">' + esc(gPct(r.growth)) + '</b></div>' +
+      '<div><span>매수 관점</span><b>' + esc(r.role) + '</b></div>' +
+      '<div><span>예상 매수 규모</span><b>' + esc(r.amount) + '</b></div>' +
+      '<div><span>컨택</span><b>' + (r.hasContact ? '보유' + (r.contactWho ? ' · ' + esc(r.contactWho) : '') + (r.contactRef ? ' (' + esc(r.contactRef) + ')' : '') : '미보유 · 발굴 대상') + '</b></div>' +
+      '</div>' +
+      '<p class="cm-dreason"><b>성장 근거</b> ' + esc(r.caseInfo) + '</p>' +
+      '<p class="cm-dreason"><b>부동산 수요·확장 계획</b> ' + esc(r.expansion) + '</p>' +
+      (r.notes ? '<p class="cm-dnote">' + esc(r.notes) + '</p>' : '') +
+      (r.sell ? '<p class="cm-crossline"><b>크로스셀</b> 🏭 SI 3분류 ② 부동산 다보유(셀사이드)에도 있는 기업입니다 — 시장이 어려워지면 매각 후보, 지금은 매수 여력도 있는 양면 후보. <button class="cm-link" data-bsact="si">SI 3분류에서 보기</button></p>' : '') +
+      (r.tenantHit ? '<p class="cm-crossline"><b>매칭</b> 사전 마케팅 대상 <b>' + esc(r.tenantHit.name) + '</b>의 임차인입니다 — 임차 만기·매입 협상 여지. <button class="cm-link" data-bsact="asset" data-id="' + esc(r.tenantHit.id) + '">대상에서 보기</button></p>' : '') +
+      (r.ownerHit ? '<p class="cm-crossline"><b>매칭</b> 사전 마케팅 대상 <b>' + esc(r.ownerHit.name) + '</b>의 보유 주체로 잡혀 있습니다. <button class="cm-link" data-bsact="asset" data-id="' + esc(r.ownerHit.id) + '">대상에서 보기</button></p>' : '') +
+      '<div class="cm-dacts">' + (links ? '<span class="cm-srcs">근거 ' + links + '</span>' : '<span class="cm-upd">출처 미확보</span>') +
+      '<span class="cm-upd">갱신 ' + esc(r.upd || '—') + '</span></div>' +
+      '</div></td></tr>';
+  }
+
   /* ⑦-4 아티클 */
   function newsHtml() {
     if (!S.arts) return loadBox('아티클(articles 시트)을 불러오는 중…', S.artsErr);
@@ -984,6 +1156,13 @@
       '<section><b>호텔</b><ul><li>보유 자산 중 <b>만기 도래</b> 건</li><li><b>일반 기업이 보유</b>해 태핑해 볼 만한 건</li></ul></section>' +
       '<section><b>데이터센터</b><ul><li>만기 기준이 아니라 <b>현황 정리</b> — 매물·전환 후보만 대상으로 표시</li></ul></section>' +
       '<section><b>골프장</b><ul><li>올해(2026) 나온 매물 정리</li></ul></section>' +
+      '<section><b>기업 바이사이드 (매수 주체)</b><ul>' +
+      '<li><b>1순위 축</b>: 산업이 성장 중이고 <b>매출이 늘어나는 기업</b> <em>(2026-12-12 통화: “산업 성장이 좀 무섭고, 매출이 늘어나고 있는 기업”)</em></li>' +
+      '<li>매출 성장 → 인원·물동량·설비 증가 → 사옥·물류센터·공장·DC 수요, 임차→자가 전환 여력</li>' +
+      '<li>보조 관점: 사옥 이전·자가 취득 / 생산·물류 거점 확충 / R&amp;D·DC 확충 / 전략적 투자(SI)·출자 / 교환·재투자</li>' +
+      '<li><b>부동산 다보유는 바이사이드가 아니라 셀사이드</b> <em>(같은 통화: “부동산 많이 갖고 있는 기업은 셀사이드고”)</em> — SI 3분류 ②가 그 축이며, 겹치는 기업은 크로스셀로만 표시</li>' +
+      '<li>성장률·매출은 <b>결산(DART) 기준</b>으로 연도·출처를 병기, 분기·연간 수치를 섞지 않음. 확보 못 한 값은 <b>미확보</b></li>' +
+      '<li>비상장사(AI 클라우드 등)는 매출 성장률 검증 수단이 없어 이번 풀에서 제외 — 다음 차수에 별도 발굴</li></ul></section>' +
       '<section><b>표기 원칙</b><ul><li>수치·금액은 단위 생략 없이(평당 500만원, 15,000평, 대지 평당 2,846만원, NOC %)</li>' +
       '<li>물류 평당은 <b>매입 시점 평당가</b>(DB)이며, 현재 호가·감정가가 확인된 건은 근거에 병기 — 둘을 섮지 않습니다</li>' +
       '<li>확인되지 않은 값(대지면적·용적률·용도지역·공사비)은 <b>추정으로 메우지 않고 “미확보”</b></li>' +
@@ -1112,8 +1291,15 @@
     if (!host || host.__bound) return;
     host.__bound = true;
     host.addEventListener('click', function (ev) {
-      var t = ev.target.closest ? ev.target.closest('[data-cmtab],[data-cmsec],[data-cmtag],[data-cmact],[data-cmpsq],[data-cmgrp],[data-id]') : null;
+      var t = ev.target.closest ? ev.target.closest('[data-cmtab],[data-cmsec],[data-cmtag],[data-cmact],[data-cmpsq],[data-cmgrp],[data-id],[data-bsrole],[data-bsid],[data-bsact]') : null;
       if (!t) return;
+      var bsact = t.getAttribute('data-bsact');
+      if (bsact === 'si') { S.tab = 'si'; S.page = 1; paint(); return; }
+      if (bsact === 'asset') { S.tab = 'targets'; S.sel = t.getAttribute('data-id'); paint(); return; }
+      var bsrole = t.getAttribute('data-bsrole');
+      if (bsrole) { S.bsRole = bsrole; S.bsSel = null; paint(); return; }
+      var bsid = t.getAttribute('data-bsid');
+      if (bsid) { S.bsSel = (S.bsSel === bsid) ? null : bsid; paint(); return; }
       var tab = t.getAttribute('data-cmtab');
       if (tab) { S.tab = tab; S.page = 1; paint(); return; }
       var sec = t.getAttribute('data-cmsec');
@@ -1151,8 +1337,20 @@
       else if (id === 'cmRegion') { S.region = ev.target.value; paint(); }
       else if (id === 'cmScale') { S.scale = ev.target.value; paint(); }
       else if (id === 'cmSort') { S.sort = ev.target.value; paint(); }
+      else if (id === 'bsG') { S.bsG = ev.target.value; paint(); }
+      else if (id === 'bsCt') { S.bsCt = ev.target.value; paint(); }
     });
     host.addEventListener('input', function (ev) {
+      if (ev.target.id === 'bsQ') {
+        S.bsQ = ev.target.value;
+        clearTimeout(host.__bqt);
+        host.__bqt = setTimeout(function () {
+          var q = document.querySelector('#bsQ'); var pos = q ? q.selectionStart : 0;
+          paint();
+          var q2 = document.querySelector('#bsQ'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) { } }
+        }, 320);
+        return;
+      }
       if (ev.target.id !== 'cmQ') return;
       S.q = ev.target.value;
       clearTimeout(host.__qt);

@@ -540,7 +540,7 @@
       (isAdmin() ? '<td class="c-main">' + (r.main ? '<span class="cm-star">★' + (r.main < 10 ? ' ' + r.main : '') + '</span>' : '') + '</td>' : '') +
       '<td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
       '<td class="c-sec"><span class="cm-dotlbl" style="--c:' + col + '">' + (SECTOR[r.sector] || {}).icon + '</span></td>' +
-      '<td class="c-num"><span title="' + esc(a.scale_info || '') + '">' + esc(shortScale(r.a.scale_info)) + '</span></td>' +
+      '<td class="c-num"><span title="' + esc((r.a && r.a.scale_info) || '') + '">' + esc(shortScale(r.a && r.a.scale_info)) + '</span></td>' +
       '<td class="c-num">' + (r.price != null ? eok(r.price) : '미확보') + '</td>' +
       '<td class="c-when">' + esc(r.when) + '</td>' +
       '<td class="c-tags">' + r.tags.map(function (t) { return '<span class="cm-tg">' + esc(t) + '</span>'; }).join('') + '</td>' +

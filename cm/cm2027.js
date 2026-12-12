@@ -1458,7 +1458,7 @@
       rows.map(function (r) {
         return '<tr class="cm-row" data-id="' + esc(r.id) + '"><td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + '</span></td>' +
           '<td>' + esc(r.zregion || '미확보') + '</td>' +
-          '<td><b>' + esc(r.zuse || '미확보') + '</b>' + (r.zdis ? '<span>' + esc(r.zdis) + '</span>' : '') + '</td>' +
+          '<td><b>' + esc(r.zuse || '미확보') + '</b>' + (r.zdis ? '<br><span>' + esc(r.zdis) + '</span>' : '') + '</td>' +
           '<td>' + esc(r.zlfar || '미확보') + '</td>' +
           '<td class="c-num">' + (r.area != null ? pyeong(r.area) : '미확보') + '</td>' +
           '<td class="c-num">' + (r.land != null ? pyeong(r.land) : '미확보') + '</td>' +

@@ -199,7 +199,7 @@
 .cm-sii-d .cm-srcs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10px; color: #7b8ca1; }
 .cm-src { font-size: 10px; font-weight: 700; color: #12507f; background: #eef4fb; border: 1px solid #dbe7f6; border-radius: 999px; padding: 1px 6px; text-decoration: none; }
 .cm-src:hover { background: #e2eefb; }
-.cm-sii p.cm-prop { color: #0b4a6f; background: #f4f9fd; border-radius: 6px; padding: 3px 6px; margin-top: 4px; }
+.cm-sii span.cm-prop { display: block; color: #0b4a6f; background: #f4f9fd; border-radius: 6px; padding: 3px 6px; margin-top: 4px; white-space: normal; }
 
 /* ── 물류 평당 3단 · 권역·용도지역 · 용적률 역산 (2026-12-12 2차) ───────── */
 .cm-psqchips { margin-top: 8px; align-items: center; }

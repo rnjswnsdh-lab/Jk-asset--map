@@ -343,6 +343,18 @@ button { font-family: inherit; }
 /* 🗺️ 지적도(카카오 지적편집도) 토글 — .map-tools 안. 켜짐 = 남색. 2026-12-10 */
 .map-btn.cad-layer.on { background: var(--navy); color: #fff; border-color: var(--navy); }
 
+/* 🏞️ 브이월드 WMS 레이어(지적 정밀·용도지역·용도지구) — .map-tools 안. 켜짐 = 청록. 2026-12-13 */
+.map-btn.vw-layer.on { background: #0f766e; color: #fff; border-color: #115e59; }
+.map-btn.vw-layer.zoom-lock { opacity: .62; }
+.vw-tile { pointer-events: none; user-select: none; -webkit-user-drag: none; display: block; }
+.vw-attrib {
+  position: absolute; right: 10px; bottom: 34px; z-index: 5;
+  background: rgba(255, 255, 255, .9); border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 7px; font-size: 10px; color: var(--text-2);
+  box-shadow: var(--shadow-sm); pointer-events: none;
+}
+.vw-attrib.hidden { display: none; }
+
 .legend {
   position: absolute; left: 12px; bottom: 16px; z-index: 5;
   display: flex; flex-wrap: wrap; gap: 4px 10px;

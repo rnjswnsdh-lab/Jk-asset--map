@@ -1516,7 +1516,15 @@
     }
     var row = assetRowWith(a, facts);
     S.jmsg = { ok: true, text: '저장 중…' }; paint();
-    postSync({ action: 'upsert', asset: row }).then(function (j) {
+    /* 1) 부분 갱신 액션(cm_judge)이 서버에 있으면 그것만 보냅니다 — 다른 열을 건드리지 않음
+        2) 없으면(unknown_action) 관리자 전용 upsert 로 전체 행을 그대로 담아 보냅니다 */
+    var tryJudge = function () { return postSync({ action: 'cm_judge', id: id, facts: facts }); };
+    var tryUpsert = function () { return postSync({ action: 'upsert', asset: row }); };
+    tryJudge().catch(function () { return { ok: false, error: 'unknown_action' }; }).then(function (j0) {
+      if (j0 && j0.ok) return j0;
+      if (j0 && (j0.error === 'unknown_action' || j0.error === 'bad_action')) return tryUpsert();
+      return j0;
+    }).then(function (j) {
       if (j && j.ok && !(j.updated === 0 && j.inserted === 0)) {
         a.facts = facts;
         S.jd = null;
@@ -1525,7 +1533,7 @@
         toast(clear ? '판단을 비웠습니다.' : '판단을 시트에 저장했습니다.');
       } else {
         var ew = (j && j.error) ? String(j.error) : '서버 응답 확인 불가';
-        S.jmsg = { ok: false, text: '저장하지 못했습니다 — ' + ew + ' (시트에 반영되지 않았습니다)' + (ew === 'readonly' ? ' · 서버가 이 세션의 자산 수정을 막고 있습니다(관리자 코드로 저장하거나 서버 권한을 열어야 합니다).' : '') };
+        S.jmsg = { ok: false, text: '저장하지 못했습니다 — ' + ew + ' (시트에 반영되지 않았습니다)' + (ew === 'readonly' ? ' · 서버가 이 세션의 자산 수정을 막고 있습니다 — 관리자 코드로 저장하거나, 서버에 cm_judge 액션을 추가해야 합니다(문서 docs/JK_캐피탈마켓_2027_단독페이지.md).' : '') };
         paint();
       }
     }).catch(function (e) {

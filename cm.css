@@ -190,9 +190,9 @@
 .cm-sii-d { padding: 0; }
 .cm-sii-d > summary { list-style: none; cursor: pointer; padding: 7px 9px; }
 .cm-sii-d > summary::-webkit-details-marker { display: none; }
-.cm-sii-d > summary::after { content: '근거·링크 ▾'; display: block; font-size: 9.5px; color: #94a3b8; margin-top: 3px; }
-.cm-sii-d[open] > summary::after { content: '근거·링크 ▴'; }
 .cm-sii-d[open] { border-color: #cfdcef; background: #fff; }
+.cm-sii-d .cm-open-hint { display: block; font-size: 9.5px; color: #94a3b8; margin-top: 3px; }
+.cm-sii-d[open] .cm-open-hint { color: #b6c2d1; }
 .cm-sii-d .cm-det { border-top: 1px dashed #e2e8f0; padding: 7px 9px 8px; }
 .cm-sii-d .cm-det p { margin: 0 0 5px; font-size: 11px; color: #42536b; line-height: 1.55; }
 .cm-sii-d .cm-via { font-size: 10px; color: #7b8ca1; }

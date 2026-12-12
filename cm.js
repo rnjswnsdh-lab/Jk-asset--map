@@ -506,8 +506,7 @@
     else b.innerHTML = basisHtml();
     $$('.cm-tab').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-cmtab') === S.tab); });
     if (S.tab === 'targets') { drawMap(filtered()); }
-    if (S.tab === 'buyers' && !S.inv) loadInvestors();
-    if (S.tab === 'si' && !S.inv) loadInvestors();
+    if ((S.tab === 'buyers' || S.tab === 'si') && (!S.inv || !S.inv.length)) loadInvestors(true);
     if (S.tab === 'news' && !S.arts) loadArticles();
   }
 
@@ -622,7 +621,7 @@
 
   /* ⑦-2 매수자 */
   function buyersHtml() {
-    if (!S.inv || !S.inv.length) { loadInvestors(); return loadBox('매수자·투자자 DB(investors 시트)를 불러오는 중…', S.invErr); }
+    if (!S.inv || !S.inv.length) { loadInvestors(true); return loadBox('매수자·투자자 DB(investors 시트)를 불러오는 중…', S.invErr); }
     var list = buyers();
     var top = list.slice(0, 40);
     var byKind = {};
@@ -652,7 +651,7 @@
     succ: { label: '③ 승계 준비·진행', hint: '경영권 승계 국면 — 지분·자산 정리 수요' }
   };
   function siHtml() {
-    if (!S.inv || !S.inv.length) { loadInvestors(); return loadBox('SI 풀(investors 시트)을 불러오는 중…', S.invErr); }
+    if (!S.inv || !S.inv.length) { loadInvestors(true); return loadBox('SI 풀(investors 시트)을 불러오는 중…', S.invErr); }
     var list = siList();
     var g = { growth: [], holding: [], succ: [], etc: [] };
     list.forEach(function (x) { (g[x.cls] || g.etc).push(x); });

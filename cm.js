@@ -64,6 +64,34 @@
     if (v <= 600) return 'ref';
     return 'out';
   }
+  /* 권역·용도지역 그룹 — 같은 평당 잣대로 재면 안 되는 자산을 분리한다(2026-12-12 통화)
+     “동남권역이면 계획관리지역이라서 … 인천이나 김포나 이런 공업지역은 사실 좀 다른 얘기” */
+  var GRP = {
+    dn: { label: '동남권·계획관리 기준', short: '동남권 3단', desc: '이천·용인·안성·여주·광주·성남 — 500↓ 코어 / 550↓ 우선 / 600↓ 참고' },
+    ind: { label: '공업지역·별도기준', short: '공업지역 별도', desc: '인천·김포·안양 등 공업지역 — 동일 평당 비교 금지, 대지 평당 용적률 역산으로 판정' },
+    unc: { label: '권역·용도 미확정', short: '미확정', desc: '권역·용도지역 미확정 — 3단 판정 보류' }
+  };
+  function grpOf(tags) {
+    var s = ' ' + (tags || []).join(' ') + ' ';
+    if (s.indexOf('동남권·계획관리') >= 0) return 'dn';
+    if (s.indexOf('공업지역·별도기준') >= 0) return 'ind';
+    if (s.indexOf('권역·용도 미확정') >= 0) return 'unc';
+    return '';
+  }
+  function grpSel() { return grpOf(S.tags); }
+  function GRP_LABELS() { return ['dn', 'ind', 'unc'].map(function (k) { return GRP[k].label; }); }
+  /* "8,082평(26,718㎡)" → 8082 / "499%" → 499 */
+  function pyOf(s) {
+    var m = /([\d,]+(?:\.\d+)?)\s*평/.exec(String(s || ''));
+    return m ? num(m[1]) : null;
+  }
+  function farOf(s) {
+    var m = /([\d]+(?:\.\d+)?)\s*%/.exec(String(s || ''));
+    return m ? num(m[1]) : null;
+  }
+  var FAR_COLS = [1.0, 1.5, 2.0, 2.5, 3.0];
+  var CAP_ROWS = [500, 550, 600];
+  function won(v) { return v == null ? '미확보' : Math.round(v).toLocaleString('ko-KR') + '만원'; }
 
   var S = {
     tab: 'targets',
@@ -127,6 +155,10 @@
       else if (L === 'CM·시점') o.when = String(x.value || '');
       else if (L === 'CM·근거') o.reason = String(x.value || '');
       else if (L === 'CM·갱신') o.upd = String(x.value || '');
+      else if (L === 'CM·권역') o.zregion = String(x.value || '');
+      else if (L === 'CM·용도') o.zuse = String(x.value || '');
+      else if (L === 'CM·대지') o.land = String(x.value || '');
+      else if (L === 'CM·용적률') o.far = String(x.value || '');
       else if (L === '평당가') o.psq = num(String(x.value || ''));
     });
     return o;
@@ -218,13 +250,24 @@
       }
       var d = adviseOf(a);
       var pv = psqValOf(a, c);
-      var tier = a.sector === 'logistics' ? psqTier(pv) : '';
+      var grp = a.sector === 'logistics' ? grpOf(c.tags) : '';
+      var tier = (a.sector === 'logistics' && grp === 'dn') ? psqTier(pv) : '';
+      var area = areaOf(a), price = priceOf(a);
+      var land = pyOf(c.land), far = farOf(c.far);
+      if (far == null && land && area) far = area / land * 100;
+      var psqCalc = (price != null && area) ? price * 1e4 / area : null;
+      var landPsq = (price != null && land) ? price * 1e4 / land : null;
+      var ceils = far ? CAP_ROWS.map(function (c) { return c * far / 100; }) : null;
       out.push({
         a: a, id: a.id, name: a.name || a.id,
         sector: a.sector, sectorLabel: (SECTOR[a.sector] || {}).label || a.sector,
         region: a.region || '', owner: a.owner_amc || '',
-        area: areaOf(a), price: priceOf(a), priceText: a.price_info || '',
+        area: area, price: price, priceText: a.price_info || '',
         psqVal: pv, psqTier: tier, psq: tier ? PSQ[tier] : null,
+        grp: grp, grpLabel: grp ? GRP[grp].label : '', zregion: c.zregion || '', zuse: c.zuse || '',
+        land: land, landText: c.land || '', far: far, farText: c.far || '',
+        psqCalc: psqCalc, landPsq: landPsq, ceils: ceils,
+        conv: (c.tags || []).indexOf('컨버전 가능') >= 0,
         tags: (c.tags || []).filter(function (t) { return !/^평당/.test(String(t)); }),
         when: c.when || '미확보', reason: c.reason || '',
         main: c.main || 0, upd: c.upd || '', advDeal: d,
@@ -256,7 +299,7 @@
       if (S.scale !== 'ALL' && scaleBand(r.price) !== S.scale) return false;
       if (S.onlyMain && !r.main) return false;
       if (S.tags.length && !S.tags.every(function (t) { return r.tags.indexOf(t) >= 0; })) return false;
-      if (S.psq !== 'ALL' && !(r.sector === 'logistics' && r.psqTier === S.psq)) return false;
+      if (S.psq !== 'ALL' && !(r.grp === 'dn' && r.psqTier === S.psq)) return false;
       if (q) {
         var hay = [r.name, r.owner, r.region, r.reason, r.tags.join(' '), r.adv].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -418,6 +461,11 @@
     var m = /^https?:\/\/([^\/]+)/.exec(String(u || ''));
     return m ? m[1].replace(/^www\./, '') : 'link';
   }
+  /* 내부(CM팀) 세션은 전화번호를 '비공개'로 내려줍니다 — 실제 번호가 있을 때만 컨택 보유로 셉니다 */
+  function realPhone(p) {
+    var s = String(p || '').replace(/[^0-9]/g, '');
+    return s.length >= 7;
+  }
   function siList() {
     var inv = (S.inv || []).filter(function (d) {
       if (String(d.kind) !== 'office_si') return false;
@@ -432,7 +480,7 @@
       var ck = coKey(d.company);
       if (ck && seen[ck]) {
         seen[ck].n += 1;
-        if (!seen[ck].hasContact && (d.email || d.phone || d.contact)) {
+        if (!seen[ck].hasContact && (d.contact || d.email || realPhone(d.phone))) {
           seen[ck].hasContact = true; seen[ck].contact = d.contact || seen[ck].contact;
           seen[ck].title = seen[ck].title || d.title || ''; seen[ck].email = seen[ck].email || d.email || '';
           seen[ck].phone = seen[ck].phone || d.phone || '';
@@ -445,7 +493,7 @@
         id: d.id, company: d.company || '', industry: d.industry || '', region: d.region || '',
         cls: cls, caseInfo: d.case_info || '', amount: amountOf(d), year: yearOf(d),
         contact: d.contact || '', title: d.title || '', email: d.email || '', phone: d.phone || '',
-        hasContact: !!(d.email || d.phone || d.contact),
+        hasContact: !!(d.contact || d.email || realPhone(d.phone)),
         stage: cls === 'succ' ? succStage(d) : '', props: sp.prop, via: sp.via,
         links: cls === 'succ' ? succLinks(d) : [], notesText: d.notes || '',
         basis: cls === 'growth' ? '업종: ' + (d.industry || '미기재')
@@ -567,6 +615,7 @@
       '<div class="cm-kpi"><b>' + t.length + '</b><span>사전 마케팅 대상</span></div>' +
       '<div class="cm-kpi"><b>' + (isAdmin() ? mainN : '—') + '</b><span>메인 타겟' + (isAdmin() ? '' : ' (관리자 전용)') + '</span></div>' +
       '<div class="cm-kpi"><b>' + advN + '</b><span>자문사 선정(진행 중)</span></div>' +
+      '<div class="cm-kpi"><b>' + t.filter(function (r) { return r.grp === 'dn' && r.psqTier === 'core'; }).length + '</b><span>물류 500↓ 코어</span></div>' +
       '<div class="cm-kpi"><b>' + excludedTargets().length + '</b><span>선정·진행으로 제외</span></div>' +
       '</div></header>' +
       '<nav class="cm-tabs" role="tablist">' +
@@ -607,6 +656,8 @@
     var tagList = Object.keys(tagPool).sort(function (a, b) { return tagPool[b] - tagPool[a]; });
     var regions = {};
     all.forEach(function (r) { if (r.region) regions[r.region] = 1; });
+    var logi = all.filter(function (r) { return r.sector === 'logistics'; });
+    var logiDn = logi.filter(function (r) { return r.grp === 'dn'; });
 
     return '' +
       '<div class="cm-filters">' +
@@ -643,6 +694,23 @@
         return '<button class="cm-chip cm-tag' + (S.tags.indexOf(t) >= 0 ? ' is-on' : '') + '" data-cmtag="' + esc(t) + '">' + esc(t) + ' <em>' + tagPool[t] + '</em></button>';
       }).join('') +
       '</div>' +
+      '<div class="cm-chips cm-psqchips" role="group" aria-label="물류 권역·용도 기준">' +
+      '<span class="cm-chiplbl">물류 권역·용도<em>용도지역·지가 수준이 다르면 같은 평당으로 못 잼</em></span>' +
+      '<button class="cm-chip cm-grp' + (grpSel() ? '' : ' is-on') + '" data-cmgrp="ALL">전체 <em>' + logi.length + '</em></button>' +
+      ['dn', 'ind', 'unc'].map(function (k) {
+        var n = logi.filter(function (r) { return r.grp === k; }).length;
+        if (!n) return '';
+        return '<button class="cm-chip cm-grp' + (grpSel() === k ? ' is-on' : '') + '" data-cmgrp="' + k + '" title="' + esc(GRP[k].desc) + '">' + esc(GRP[k].label) + ' <em>' + n + '</em></button>';
+      }).join('') +
+      '</div>' +
+      '<div class="cm-chips cm-psqchips" role="group" aria-label="물류 평당 3단">' +
+      '<span class="cm-chiplbl">물류 평당 3단<em>동남권·계획관리 기준 · 600만원 상한에 컨버전 공사비 포함</em></span>' +
+      [['ALL', '전체']].concat(PSQ_ORDER.map(function (k) { return [k, PSQ[k].short]; })).map(function (p) {
+        var n = p[0] === 'ALL' ? logiDn.length : logiDn.filter(function (r) { return r.psqTier === p[0]; }).length;
+        if (p[0] !== 'ALL' && !n) return '';
+        return '<button class="cm-chip cm-psq' + (S.psq === p[0] ? ' is-on' : '') + '" data-cmpsq="' + p[0] + '" title="' + esc(p[0] === 'ALL' ? '동남권·계획관리 기준 3단 전체' : PSQ[p[0]].desc) + '">' + esc(p[1]) + ' <em>' + n + '</em></button>';
+      }).join('') +
+      '</div>' +
       '</div>' +
       '<div class="cm-split' + (S.big ? ' is-big' : '') + '">' +
       '<div class="cm-mapwrap"><div id="cmMap" class="cm-map"></div>' +
@@ -661,6 +729,9 @@
   function rowHtml(r) {
     var col = (SECTOR[r.sector] || {}).color || '#334155';
     var main = isAdmin() && r.main;
+    var badge = r.psqTier ? '<span class="cm-psqtag ' + PSQ[r.psqTier].cls + '" title="' + esc(psqLine(r)) + '">' +
+      (r.psqVal != null ? '평당 ' + Math.round(r.psqVal).toLocaleString('ko-KR') + '만원' : '평당 미확보') +
+      '<em>' + esc(PSQ[r.psqTier].short) + '</em></span>' : '';
     return '<tr class="cm-row' + (S.sel === r.id ? ' is-sel' : '') + (main ? ' is-main' : '') + '" data-id="' + esc(r.id) + '">' +
       (isAdmin() ? '<td class="c-main">' + (r.main ? '<span class="cm-star">★' + (r.main < 10 ? ' ' + r.main : '') + '</span>' : '') + '</td>' : '') +
       '<td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
@@ -668,7 +739,7 @@
       '<td class="c-num"><span title="' + esc((r.a && r.a.scale_info) || '') + '">' + esc(shortScale(r.a && r.a.scale_info)) + '</span></td>' +
       '<td class="c-num">' + (r.price != null ? eok(r.price) : '미확보') + '</td>' +
       '<td class="c-when">' + esc(r.when) + '</td>' +
-      '<td class="c-tags">' + r.tags.map(function (t) { return '<span class="cm-tg">' + esc(t) + '</span>'; }).join('') + '</td>' +
+      '<td class="c-tags">' + badge + r.tags.map(function (t) { return '<span class="cm-tg">' + esc(t) + '</span>'; }).join('') + '</td>' +
       '<td class="c-adv">' + (r.advSet ? '<span class="cm-advset">' + esc(r.adv) + '</span>' : '<span class="cm-advnone">미선정</span>') + '</td>' +
       '</tr>' +
       (S.sel === r.id ? detailRow(r) : '');
@@ -686,6 +757,7 @@
       '<div><span>임차인</span><b>' + esc(a.tenants || '미확보') + '</b></div>' +
       '</div>' +
       '<p class="cm-dreason"><b>선별 근거</b> ' + esc(r.reason || '—') + '</p>' +
+      logiBox(r) +
       (r.advDeal ? '<p class="cm-dadv"><b>자문사 진행</b> ' + esc(r.adv) + ' <em>' + esc(r.advDeal.point || '') + '</em></p>' : '') +
       '<p class="cm-dnote">비고 · ' + esc(a.notes || '—') + '</p>' +
       '<div class="cm-dacts">' +
@@ -696,6 +768,51 @@
       '</div>' +
       (S.edit === r.id ? editBox(r) : '') +
       '</div></td></tr>';
+  }
+  /* 물류 상세 — 권역·용도지역·대지/용적률·두 기준(연면적 평당 / 대지 평당)·역산 판정 */
+  function logiVerdict(r) {
+    if (r.grp === 'dn') {
+      if (!r.psqTier) return '3단 판정 보류(평당가 미확보)';
+      return PSQ[r.psqTier].short + (r.zuse ? '' : ' · 용도지역 미확보 → 잠정');
+    }
+    if (r.grp === 'ind') {
+      if (!r.landPsq || !r.ceils) return '역산 판정 보류(대지면적·용적률 미확보)';
+      var hit = null;
+      for (var i = 0; i < CAP_ROWS.length; i++) if (r.landPsq <= r.ceils[i]) { hit = CAP_ROWS[i]; break; }
+      if (hit === 500) return '역산: 500↓ 성립(대지 평당 상한 ' + won(r.ceils[0]) + ' 이내)';
+      if (hit === 550) return '역산: 500↓ 초과~550↓ 성립(상한 ' + won(r.ceils[1]) + ')';
+      if (hit === 600) return '역산: 550↓ 초과~600↓ 성립(상한 ' + won(r.ceils[2]) + ')';
+      return '역산: 600↓ 상한(' + won(r.ceils[2]) + ') 초과 — ' + (r.landPsq / r.ceils[2]).toFixed(2) + '배';
+    }
+    if (r.grp === 'unc') return '3단 판정 보류(권역·용도 미확정)';
+    return '';
+  }
+  function logiBox(r) {
+    if (r.sector !== 'logistics') return '';
+    var rows = [
+      ['기준 그룹', r.grpLabel ? r.grpLabel + ' — ' + GRP[r.grp].desc : '미지정'],
+      ['권역', r.zregion || '미확보'],
+      ['용도지역', r.zuse || '미확보'],
+      ['연면적', r.area != null ? pyeong(r.area) : '미확보'],
+      ['대지면적', r.land != null ? (r.landText || pyeong(r.land)) : '미확보'],
+      ['용적률', r.far != null ? (r.farText || Math.round(r.far) + '%') : '미확보'],
+      ['연면적 평당(매입)', r.psqCalc != null ? won(r.psqCalc) : '미확보'],
+      ['대지 평당(매입)', r.landPsq != null ? won(r.landPsq) : '미확보']
+    ];
+    var out = '<div class="cm-logi"><b>물류 평당 기준</b><div class="cm-logigrid">' +
+      rows.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
+    if (r.ceils) {
+      out += '<p class="cm-logiline"><b>용적률 ' + Math.round(r.far) + '% 역산 대지 평당 상한</b> · 500↓ ' + won(r.ceils[0]) +
+        ' / 550↓ ' + won(r.ceils[1]) + ' / 600↓ ' + won(r.ceils[2]) +
+        ' <em>(대지 평당 = 연면적 평당 × 용적률)</em></p>';
+    }
+    out += '<p class="cm-logiline"><b>판정</b> ' + esc(logiVerdict(r)) + '</p>';
+    if (r.conv && r.psqCalc != null) {
+      var room = 600 - r.psqCalc;
+      out += '<p class="cm-logiline"><b>컨버전 전제</b> 공사비 제외(순수 매입) ' + won(r.psqCalc) + ' · 공사비 포함 상한 600만원 대비 여력 ' +
+        won(room) + (room <= 0 ? ' (여력 없음)' : '') + ' · 공사비 벤치마크 미확보 → 공사비 값 자체는 적지 않습니다</p>';
+    }
+    return out + '</div>';
   }
   function editBox(r) {
     return '<div class="cm-edit">' +
@@ -931,12 +1048,21 @@
     if (!host || host.__bound) return;
     host.__bound = true;
     host.addEventListener('click', function (ev) {
-      var t = ev.target.closest ? ev.target.closest('[data-cmtab],[data-cmsec],[data-cmtag],[data-cmact],[data-id]') : null;
+      var t = ev.target.closest ? ev.target.closest('[data-cmtab],[data-cmsec],[data-cmtag],[data-cmact],[data-cmpsq],[data-cmgrp],[data-id]') : null;
       if (!t) return;
       var tab = t.getAttribute('data-cmtab');
       if (tab) { S.tab = tab; S.page = 1; paint(); return; }
       var sec = t.getAttribute('data-cmsec');
-      if (sec) { S.sector = sec; S.sel = null; paint(); return; }
+      if (sec) { S.sector = sec; if (sec !== 'logistics') S.psq = 'ALL'; S.sel = null; paint(); return; }
+      var pq = t.getAttribute('data-cmpsq');
+      if (pq) { S.psq = pq; if (pq !== 'ALL') S.sector = 'logistics'; S.sel = null; paint(); return; }
+      var gr = t.getAttribute('data-cmgrp');
+      if (gr) {
+        var gl = GRP_LABELS();
+        S.tags = S.tags.filter(function (x) { return gl.indexOf(x) < 0; });
+        if (gr !== 'ALL') { S.tags.push(GRP[gr].label); S.sector = 'logistics'; S.psq = 'ALL'; }
+        S.sel = null; paint(); return;
+      }
       var tag = t.getAttribute('data-cmtag');
       if (tag) {
         var i = S.tags.indexOf(tag);

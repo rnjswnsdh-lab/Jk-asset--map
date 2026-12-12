@@ -802,6 +802,13 @@
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
   function canView(view) {
     if (view === 'home') return true;
+    /* 🏙️ 캐피탈마켓 · 사전 마케팅 (2026-12-12) — 관리자(전체)와 CM팀(내부) 전용.
+       외부 방문자·공개 미리보기·물류TF·범위 계정에게는 탭 자체를 열지 않습니다. */
+    if (view === 'cm') {
+      if (state.previewPublic) return false;
+      var rCm = curRole();
+      return rCm === 'admin' || rCm === 'internal';
+    }
     if (view === 'admin') return state.role === 'admin' && !state.previewPublic;
     if (view === 'adminhq') {
       if (state.previewPublic) return false;

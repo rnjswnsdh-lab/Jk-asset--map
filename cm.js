@@ -203,8 +203,16 @@
     return names.join('·') + (st ? ' · ' + st : '');
   }
 
-  /* 평수·금액 파싱 (assets 의 scale_info / price_info 는 자유 서식) */
+  /* 평수·금액 파싱 (assets 의 scale_info / price_info 는 자유 서식)
+     연면적은 facts 의 '연면적' 값을 먼저 쓰고, 없으면 scale_info·notes 에서 가장 큰 평수를 잡는다 */
   function areaOf(a) {
+    var f = factsOf(a).filter(function (x) { return String((x && x.label) || '').replace(/\s/g, '') === '연면적'; })[0];
+    if (f) {
+      var m0 = /([\d,]+(?:\.\d+)?)\s*평/.exec(String(f.value || ''));
+      if (m0) return num(m0[1]);
+      var m1 = /([\d,]+(?:\.\d+)?)\s*㎡/.exec(String(f.value || ''));
+      if (m1) return num(m1[1]) / 3.3058;
+    }
     var txt = [a.scale_info, a.notes].join(' ');
     var best = null, m, re = /([\d,]+(?:\.\d+)?)\s*(평|㎡)/g;
     while ((m = re.exec(txt))) {
@@ -730,8 +738,8 @@
     var col = (SECTOR[r.sector] || {}).color || '#334155';
     var main = isAdmin() && r.main;
     var badge = r.psqTier ? '<span class="cm-psqtag ' + PSQ[r.psqTier].cls + '" title="' + esc(psqLine(r)) + '">' +
-      (r.psqVal != null ? '평당 ' + Math.round(r.psqVal).toLocaleString('ko-KR') + '만원' : '평당 미확보') +
-      '<em>' + esc(PSQ[r.psqTier].short) + '</em></span>' : '';
+      (r.psqTier === 'unv' ? '평당 미확보' : (r.psqVal != null ? '평당 ' + Math.round(r.psqVal).toLocaleString('ko-KR') + '만원' : '평당가 미확보') +
+        '<em>' + esc(PSQ[r.psqTier].short) + '</em>') + '</span>' : '';
     return '<tr class="cm-row' + (S.sel === r.id ? ' is-sel' : '') + (main ? ' is-main' : '') + '" data-id="' + esc(r.id) + '">' +
       (isAdmin() ? '<td class="c-main">' + (r.main ? '<span class="cm-star">★' + (r.main < 10 ? ' ' + r.main : '') + '</span>' : '') + '</td>' : '') +
       '<td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
@@ -772,7 +780,7 @@
   /* 물류 상세 — 권역·용도지역·대지/용적률·두 기준(연면적 평당 / 대지 평당)·역산 판정 */
   function logiVerdict(r) {
     if (r.grp === 'dn') {
-      if (!r.psqTier) return '3단 판정 보류(평당가 미확보)';
+      if (!r.psqTier || r.psqTier === 'unv') return '3단 판정 보류(평당가 미확보)';
       return PSQ[r.psqTier].short + (r.zuse ? '' : ' · 용도지역 미확보 → 잠정');
     }
     if (r.grp === 'ind') {

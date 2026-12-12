@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>JK 캐피탈마켓 2027 — JK Capital Markets 2027</title>
+<meta name="application-name" content="JK 캐피탈마켓 2027">
+<meta name="apple-mobile-web-app-title" content="JK 캐피탈마켓 2027">
+<meta name="description" content="JK 캐피탈마켓 2027 — 2027 사업계획 기준 사전 마케팅 대상·SI·기업 바이사이드·아티클을 회의에서 함께 보고 판단을 남기는 캐피탈마켓 데스크.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b2540">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JK 캐피탈마켓 2027 (JK Capital Markets 2027)">
+<meta property="og:description" content="사전 마케팅 대상·SI·바이사이드·아티클 — 캐피탈마켓 팀 회의용 데스크.">
+<meta property="og:site_name" content="JK 캐피탈마켓 2027">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b2540'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='13' font-weight='800' fill='%23c8a04a'%3EJK%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b2540'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='13' font-weight='800' fill='%23c8a04a'%3EJK%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../cm.css?v=20261220b">
+<link rel="stylesheet" href="jk.css?v=20261220b">
+</head>
+<body>
+
+<header class="jk-top">
+  <div class="jk-brand">
+    <span class="jk-mark" aria-hidden="true">JK</span>
+    <div class="jk-brandtx">
+      <h1>JK 캐피탈마켓 2027</h1>
+      <span>JK Capital Markets 2027 · 상업용 부동산 캐피탈마켓 데스크</span>
+    </div>
+  </div>
+  <div class="jk-topacts">
+    <span class="jk-chip" id="jkRole">연결 확인 중</span>
+    <span class="jk-me" id="jkMe"></span>
+    <button type="button" class="jk-btn" id="jkReload">↻ 새로고침</button>
+    <button type="button" class="jk-btn" id="jkLogout">코드 변경</button>
+  </div>
+</header>
+
+<main class="jk-main" id="jkMain">
+  <div id="jkApp" class="jk-app"></div>
+</main>
+
+<footer class="jk-foot">
+  <b>JK 캐피탈마켓 2027 (JK Capital Markets 2027)</b> · 데이터 기준일 2026-12-12 · 2027 사업계획상 만기 도래·셀러블 자산 기준<br>
+  캐피탈마켓팀 내부용입니다. 확인되지 않은 값은 추정하지 않고 <b>미확보</b>로 표시합니다. 금액은 억원·만원/평 단위를 생략하지 않습니다.
+</footer>
+
+<div class="jk-gate" id="jkGate">
+  <form class="jk-gate-card" id="jkGateForm" autocomplete="off">
+    <div class="jk-mark lg" aria-hidden="true">JK</div>
+    <h2>JK 캐피탈마켓 2027</h2>
+    <p>JK Capital Markets 2027 — 캐피탈마켓 팀 전용</p>
+    <label for="jkCode">접속코드
+      <input id="jkCode" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="팀 접속코드">
+    </label>
+    <button type="submit" id="jkGateGo">입장</button>
+    <p class="jk-gate-err hidden" id="jkGateErr"></p>
+    <p class="jk-gate-note">접속코드는 캐피탈마켓팀에서 받으세요. 로그인 전에는 자산·고객사·바이사이드·아티클 데이터가 열리지 않습니다.</p>
+  </form>
+</div>
+
+<div class="jk-art hidden" id="jkArt"></div>
+<div class="jk-toast" id="jkToast" role="status" aria-live="polite"></div>
+
+<noscript><p style="max-width:720px;margin:40px auto;text-align:center">이 페이지는 JavaScript가 필요합니다.</p></noscript>
+
+<!-- 데이터 연결 설정(같은 비공개 시트) -->
+<script src="../config.js"></script>
+<!-- 자문사 딜 DB — 사전 마케팅 대상의 자문사 선정 여부 -->
+<script src="../advisordata.js"></script>
+<!-- 화면 본체 (JK 캐피탈마켓 2027 판) -->
+<script src="cm2027.js?v=20261220b"></script>
+<!-- 접속 게이트 · 데이터 연결 · 아티클 본문 -->
+<script src="jk.js?v=20261220b"></script>
+</body>
+</html>

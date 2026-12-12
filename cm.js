@@ -879,7 +879,7 @@
       '<b>' + esc(x.company) + ' <em class="cm-stage s-' + (x.stage || 'going') + '">' + st.label + '</em></b>' +
       '<span>' + esc(x.industry) + ' · ' + esc(x.region || '권역 미기재') + '</span>' +
       '<em>' + (x.hasContact ? '컨택 보유' + (x.contact ? ' · ' + esc(x.contact) + (x.title ? ' ' + esc(x.title) : '') : '') : '컨택 미보유 · 발굴 대상') + '</em>' +
-      '<p class="cm-prop">🏢 ' + (x.props ? esc(x.props) : '보유 부동산 미확보') + '</p>' +
+      '<span class="cm-prop">🏢 ' + (x.props ? esc(x.props) : '보유 부동산 미확보') + '</span>' +
       '</summary>' +
       '<div class="cm-det">' +
       '<p>' + esc(x.caseInfo) + '</p>' +

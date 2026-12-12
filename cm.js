@@ -446,12 +446,12 @@
     if (/승계\s*준비|경영수업|사내이사\s*선임|입사/.test(t)) return 'prep';
     return 'going';
   }
-  /* notes의 '부동산: …' 구간과 '계열 컨택: …' 구간을 나눠 씁니다 */
+  /* notes의 '부동산: …' 구간과 '계열 컨택: …' 구간을 나눠 씁니다 — 부동산 설명 안의 '·'는 구분자가 아니라 나열입니다 */
   function succProps(d) {
     var n = String(d.notes || '');
-    var m = /부동산\s*:\s*([^·]+)/.exec(n);
-    var c = /계열\s*컨택\s*:\s*([^·]+)/.exec(n);
-    return { prop: m ? m[1].trim() : '', via: c ? c[1].trim() : '' };
+    var m = /부동산\s*:\s*([\s\S]*?)(?:\s*·\s*계열\s*컨택\s*:|$)/.exec(n);
+    var c = /계열\s*컨택\s*:\s*([\s\S]+)$/.exec(n);
+    return { prop: m ? m[1].replace(/\s*·\s*$/, '').trim() : '', via: c ? c[1].trim() : '' };
   }
   function succLinks(d) {
     return String(d.source || '').split(/\s+/).map(function (u) { return u.trim(); })

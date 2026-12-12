@@ -246,7 +246,7 @@
     if (S.invErr && !force) return;
     S.invLoading = true; S.invErr = '';
     apiGet('type=investors').then(function (j) {
-      var items = (j && j.ok && (j.items || j.data)) || [];
+      var items = (j && j.ok && (j.investors || j.items || j.data)) || [];
       if (items.length) { S.inv = items; S.invAttempts = 0; }
       else if (attempt < 12) { S.invLoading = false; setTimeout(function () { loadInvestors(true, attempt + 1); }, 2500); return; }
       else S.invErr = '투자자 DB를 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.';

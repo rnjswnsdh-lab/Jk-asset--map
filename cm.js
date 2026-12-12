@@ -1275,7 +1275,18 @@
     overlaySet(id, { when: when, reason: reason });
     S.edit = null; S.sel = id; paint();
     toast('이 브라우저에 반영했습니다. 시트로 전송 중…');
-    var body = { action: 'upsert', asset: { id: id, facts: facts, updated_at: new Date().toISOString().slice(0, 10) }, token: token() };
+    /* 서버 upsert_ 는 넘긴 자산 객체로 그 행 전체를 다시 씁니다(toRow_).
+       id·facts 만 보내면 name·address 같은 나머지 열이 빈 값으로 덮이므로,
+       원본 자산 필드를 모두 담아 보냅니다(2026-12-12). */
+    var full = {};
+    ['id', 'sector', 'sub_type', 'name', 'address', 'region', 'lat', 'lng', 'coord_precision',
+      'owner_amc', 'fund_vehicle', 'scale_info', 'price_info', 'status', 'status_group', 'tenants',
+      'maturity_schedule', 'notes', 'source', 'im_url', 'im_label', 'links'].forEach(function (k) {
+        full[k] = a[k] == null ? '' : a[k];
+      });
+    full.facts = facts;
+    full.updated_at = new Date().toISOString().slice(0, 10);
+    var body = { action: 'upsert', asset: full, token: token() };
     if (!SYNC_URL) { queuePush(body); return; }
     fetch(SYNC_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },

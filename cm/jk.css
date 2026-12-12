@@ -225,6 +225,8 @@ a { color: #12507f; }
   width: 100%; border: 1px solid #dbe3ee; border-radius: 9px; padding: 7px 9px; font-family: inherit;
   font-size: 12px; line-height: 1.55; color: var(--jk-ink); resize: vertical; background: #fbfdff;
 }
+.cm-bstat { display: block; font-style: normal; font-size: 10px; color: #8a99ad; margin-top: 4px; line-height: 1.5; }
+.cm-bstat.is-err { color: #c2413a; }
 .cm-tbl-st .c-memo { font-size: 11px; color: #46586e; max-width: 320px; }
 
 /* ── 아티클 ──────────────────────────────────────────────────────────── */

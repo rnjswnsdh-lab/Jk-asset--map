@@ -137,7 +137,8 @@
     jmsg: null,           // 판단 저장 결과 메시지 {ok, text}
     who: '',              // 작성자 표기 (이 브라우저 기억)
     ij: null,             // SI·바이사이드 편집 초안 {id, tg, mt, memo, who}
-    boardNote: {},        // 섹터 이슈 — 내 브라우저 메모
+    bnote: null,          // 섹터 이슈 팀 메모 — 서버(meta 시트) 값 {섹터:{text,at,who}}
+    bseq: {},             // 섹터별 저장 순번 — 늦게 온 이전 응답을 버리기 위해
     mapOn: false,
     big: false,
     inv: null, invErr: '', invLoading: false,
@@ -1754,10 +1755,75 @@
 
   /* ─────────────── ⑨ 섹터·회의 보드 ─────────────── */
   var BNOTE_KEY = 'jk-cm:board:v1';
+  /* 이 브라우저 사본 — 서버가 없을 때의 대체본입니다(서버 값이 오면 서버가 정답). */
   function bNotes() { try { return JSON.parse(localStorage.getItem(BNOTE_KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function bNoteSet(k, text) {
-    var o = bNotes(); o[k] = { text: String(text || ''), at: stamp(), who: whoStr('') };
+  function bNoteSet(k, text, at, who) {
+    var o = bNotes();
+    o[k] = { text: String(text || ''), at: at || (o[k] && o[k].at) || stamp(), who: who || (o[k] && o[k].who) || whoStr('') };
     try { localStorage.setItem(BNOTE_KEY, JSON.stringify(o)); } catch (e) { }
+  }
+  /* 화면에 쓰는 팀 메모 — 서버(meta 시트) 값 우선, 아직 못 받았으면 브라우저 사본 */
+  function boardNotes() {
+    var o = bNotes();
+    var srv = S.bnote;
+    if (srv) {
+      Object.keys(srv).forEach(function (k) {
+        var n = srv[k];
+        if (!n) return;
+        o[k] = { text: String(n.text == null ? '' : n.text), at: n.at || '', who: n.who || '', srv: true };
+      });
+    }
+    return o;
+  }
+  function bstat(k, msg, err) {
+    var el = document.querySelector('[data-bstat="' + k + '"]');
+    if (el) { el.textContent = msg; el.className = 'cm-bstat' + (err ? ' is-err' : ''); }
+  }
+  function bmeta(k) {
+    var el = document.querySelector('[data-bmeta="' + k + '"]');
+    var n = S.bnote && S.bnote[k];
+    if (el && n && n.at) el.textContent = n.at + ' · ' + (n.who || '');
+  }
+  /* ?type=cm_board — 섹터 메모 5개를 서버에서 받아 옵니다(부분 갱신·직전 1건 보존) */
+  function loadBoard(force) {
+    if (!SYNC_URL) return;
+    if (S.bnote && !force) return;
+    apiGet('type=cm_board&_=' + Date.now()).then(function (j) {
+      if (!j || !j.ok) return;
+      var m = {};
+      (j.items || []).forEach(function (x) {
+        if (!x || !x.sector) return;
+        m[x.sector] = { text: String(x.memo == null ? '' : x.memo), at: String(x.at || ''), who: String(x.by || '') };
+      });
+      S.bnote = m;
+      Object.keys(m).forEach(function (k) { bNoteSet(k, m[k].text, m[k].at, m[k].who); });
+      if (S.tab === 'board') paint();
+    }).catch(function () { /* 조회 실패 — 브라우저 사본으로 계속 표시 */ });
+  }
+  /* 섹터 메모 저장 — 화면에 먼저 쓰고 서버 meta 시트에 저장, 응답의 시각·작성자로 맞춥니다 */
+  function saveBoardNote(k, text) {
+    var t = String(text == null ? '' : text);
+    bNoteSet(k, t);
+    var seq = (S.bseq[k] || 0) + 1;
+    S.bseq[k] = seq;
+    S.bnote = S.bnote || {};
+    if (!S.bnote[k]) S.bnote[k] = { text: t, at: '', who: '', srv: true };
+    bstat(k, '시트에 저장 중…', false);
+    postSync({ action: 'cm_board_save', sector: k, memo: t }).then(function (j) {
+      if (!(j && j.ok)) throw new Error((j && j.error) ? String(j.error) : 'server_error');
+      if (S.bseq[k] !== seq) return;                 /* 이전 응답이 늦게 오면 무시 */
+      S.bnote[k] = { text: String(j.memo == null ? t : j.memo), at: String(j.at || ''), who: String(j.writer || ''), srv: true };
+      bNoteSet(k, S.bnote[k].text, S.bnote[k].at, S.bnote[k].who);
+      bmeta(k);
+      bstat(k, '시트에 저장했습니다 — ' + (S.bnote[k].at || '') + (S.bnote[k].who ? ' · ' + S.bnote[k].who : ''), false);
+    }).catch(function (e) {
+      if (S.bseq[k] !== seq) return;
+      var m = String((e && e.message) || '');
+      var msg = (m === 'readonly') ? '저장 권한이 없습니다 — 캐피탈마켓 팀 코드로 접속해야 저장됩니다.'
+        : (m === 'unknown_action' || m === 'bad_action') ? '서버 저장 액션이 아직 없습니다 — 이 브라우저에만 저장했습니다.'
+          : '저장하지 못했습니다 — ' + (m || '네트워크 오류') + ' (시트에 반영되지 않았습니다)';
+      bstat(k, msg, true);
+    });
   }
   function latestArtOf(sector) {
     var key = sector === 'datacenter' ? 'data-center' : sector;
@@ -1775,10 +1841,10 @@
   }
   function boardHtml() {
     var t = targets();
-    var bn = bNotes();
+    var bn = boardNotes();
     var open = t.filter(function (r) { return stOf(r) === 'go' || stOf(r) === 'rev'; });
     return '' +
-      '<div class="cm-note">회의에서 <b>섹터별로 한 줄씩</b> 보고 넘어가는 자리입니다. <b>최근 아티클</b>은 아티클 DB에서 그 섹터 태그가 붙은 최신 기사를 그대로 붙인 것이고(섹터가 좁게 잡힌 글 우선), <b>팀 메모</b>는 이 브라우저에 저장됩니다(시트 공유 저장은 다음 단계).</div>' +
+      '<div class="cm-note">회의에서 <b>섹터별로 한 줄씩</b> 보고 넘어가는 자리입니다. <b>최근 아티클</b>은 아티클 DB에서 그 섹터 태그가 붙은 최신 기사를 그대로 붙인 것이고(섹터가 좁게 잡힌 글 우선), <b>팀 메모</b>는 시트(서버)에 저장되어 팀이 함께 봅니다 — 덮어쓰기 직전 값 1건을 보존합니다.</div>' +
       '<div class="cm-board">' + SECTORS.map(function (k) {
         var n = t.filter(function (r) { return r.sector === k; }).length;
         var go = t.filter(function (r) { return r.sector === k && (stOf(r) === 'go' || stOf(r) === 'rev'); }).length;
@@ -1789,8 +1855,9 @@
           (a ? '<button class="cm-bart" data-cmact="art" data-id="' + esc(a.id) + '"><b>' + esc(String(a.title || '').replace(/<[^>]*>/g, '')) + '</b><em>' + esc(a.date || '') + ' · 본문 보기</em></button>'
             : '<b class="cm-miss">미확보</b><em>' + (S.arts ? '이 섹터로 분류된 최근 아티클이 없습니다' : '아티클 DB를 불러오는 중…') + '</em>') +
           '</div>' +
-          '<label class="cm-bnote"><span>팀 메모 <em>' + (note && note.at ? note.at + ' · ' + esc(note.who || '') : '이 브라우저 저장') + '</em></span>' +
-          '<textarea data-bnote="' + k + '" rows="2" placeholder="예) ' + esc(secHint(k)) + '">' + esc(note ? note.text : '') + '</textarea></label>' +
+          '<label class="cm-bnote"><span>팀 메모 <em data-bmeta="' + k + '">' + (note && note.at ? esc(note.at + ' · ' + (note.who || '')) : (S.bnote ? '아직 없음' : '불러오는 중…')) + '</em></span>' +
+          '<textarea data-bnote="' + k + '" rows="2" placeholder="예) ' + esc(secHint(k)) + '">' + esc(note ? note.text : '') + '</textarea>' +
+          '<em class="cm-bstat" data-bstat="' + k + '">시트에 저장됩니다 — 팀 공유</em></label>' +
           '</section>';
       }).join('') + '</div>' +
       '<div class="cm-listhead"><b>수임 추진·검토 ' + open.length + '건</b><span>회의에서 다음 행동을 정할 자산</span></div>' +
@@ -1840,7 +1907,7 @@
       var bsid = t.getAttribute('data-bsid');
       if (bsid) { S.bsSel = (S.bsSel === bsid) ? null : bsid; paint(); return; }
       var tab = t.getAttribute('data-cmtab');
-      if (tab) { S.tab = tab; S.page = 1; paint(); return; }
+      if (tab) { S.tab = tab; S.page = 1; if (tab === 'board') loadBoard(); paint(); return; }
       var sec = t.getAttribute('data-cmsec');
       if (sec) { S.sector = sec; if (sec !== 'logistics') S.psq = 'ALL'; S.sel = null; paint(); return; }
       var pq = t.getAttribute('data-cmpsq');
@@ -1925,7 +1992,7 @@
       if (ev.target.hasAttribute && ev.target.hasAttribute('data-bnote')) {
         clearTimeout(host.__bnt);
         var el = ev.target, key = el.getAttribute('data-bnote');
-        host.__bnt = setTimeout(function () { bNoteSet(key, el.value); }, 400);
+        host.__bnt = setTimeout(function () { saveBoardNote(key, el.value); }, 600);
         return;
       }
       if (ev.target.id === 'bsQ') {
@@ -1976,6 +2043,7 @@
     paint();
     loadInvestors();
     loadArticles();
+    loadBoard();
   }
 
   window.NAI_CM = {

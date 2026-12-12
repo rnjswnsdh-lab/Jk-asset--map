@@ -83,7 +83,7 @@
   function mercY(lat) {
     var s = Math.sin(lat * Math.PI / 180);
     s = Math.max(-0.9999999, Math.min(0.9999999, s));
-    return R * Math.log((1 + s) / (1 - s)) / 2;
+    return R * Math.log((1 + s) / (1 - s)) / (2 * Math.PI);   /* R = 반둘레(m) → 2π 로 나누어 WGS84 구면 머케이터 y */
   }
 
   /* 현재 지도 레벨의 픽셀 격자 → 타일 범위 */

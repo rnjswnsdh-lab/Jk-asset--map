@@ -238,15 +238,24 @@
     var u = SYNC_URL + (SYNC_URL.indexOf('?') < 0 ? '?' : '&') + qs + '&token=' + encodeURIComponent(token());
     return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }
-  function loadInvestors(force) {
-    if (S.inv || S.invLoading) return;
+  /* investors 시트 — 세션 검증 전에 부르면 빈 목록이 올 수 있어, 비어 있으면 몇 번 다시 시도합니다 */
+  function loadInvestors(force, attempt) {
+    attempt = attempt || 1;
+    if (S.inv && S.inv.length) return;
+    if (S.invLoading) return;
     if (S.invErr && !force) return;
     S.invLoading = true; S.invErr = '';
     apiGet('type=investors').then(function (j) {
-      if (j && j.ok) S.inv = j.items || j.data || [];
-      else S.invErr = '불러오지 못했습니다';
-    }).catch(function () { S.invErr = '불러오지 못했습니다'; })
-      .then(function () { S.invLoading = false; if (S.tab === 'buyers' || S.tab === 'si') paint(); });
+      var items = (j && j.ok && (j.items || j.data)) || [];
+      if (items.length) { S.inv = items; S.invAttempts = 0; }
+      else if (attempt < 4) { S.invLoading = false; setTimeout(function () { loadInvestors(true, attempt + 1); }, 1500); return; }
+      else S.invErr = '투자자 DB를 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.';
+    }).catch(function () {
+      if (attempt < 4) { S.invLoading = false; setTimeout(function () { loadInvestors(true, attempt + 1); }, 1800); return; }
+      S.invErr = '불러오지 못했습니다';
+    }).then(function () {
+      if (S.inv && S.inv.length) { S.invLoading = false; if (S.tab === 'buyers' || S.tab === 'si') paint(); }
+    });
   }
   function loadArticles(force) {
     if (S.arts || S.artsLoading) return;
@@ -584,7 +593,7 @@
 
   /* ⑦-2 매수자 */
   function buyersHtml() {
-    if (!S.inv) return loadBox('매수자·투자자 DB(investors 시트)를 불러오는 중…', S.invErr);
+    if (!S.inv || !S.inv.length) { loadInvestors(); return loadBox('매수자·투자자 DB(investors 시트)를 불러오는 중…', S.invErr); }
     var list = buyers();
     var top = list.slice(0, 40);
     var byKind = {};
@@ -614,7 +623,7 @@
     succ: { label: '③ 승계 준비·진행', hint: '경영권 승계 국면 — 지분·자산 정리 수요' }
   };
   function siHtml() {
-    if (!S.inv) return loadBox('SI 풀(investors 시트)을 불러오는 중…', S.invErr);
+    if (!S.inv || !S.inv.length) { loadInvestors(); return loadBox('SI 풀(investors 시트)을 불러오는 중…', S.invErr); }
     var list = siList();
     var g = { growth: [], holding: [], succ: [], etc: [] };
     list.forEach(function (x) { (g[x.cls] || g.etc).push(x); });

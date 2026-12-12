@@ -963,22 +963,28 @@
       '<li>⑤ 역세권 활성화로 <b>개발까지 가능</b>한 자산</li>' +
       '<li>⑥ 장기 <b>코어 보유</b>·임대 안정 자산</li></ul></section>' +
       '<section><b>물류</b><ul>' +
-      '<li>연면적 <b>15,000평(임만평) 이상</b></li>' +
-      '<li><b>안성 이북</b>(수도권 북부) 소재</li>' +
-      '<li>상호 <b>컨버전</b> 가능하면 포함</li>' +
-      '<li>매입 <b>평당 600만원 이하</b>에서 수익률이 맞는 자산 <em>(원 지시 “평당 6만 원” — 물류 평당가 단위로 600만원으로 해석, 확인 필요)</em></li>' +
+      '<li>연면적 <b>15,000평(임만평) 이상</b> · 상호 <b>컨버전</b> 가능하면 포함</li>' +
+      '<li><b>동남권·계획관리 기준 — 3단</b> <em>(2026-12-12 통화: “500 언더에 물건을 찾아야”)</em>' +
+      '<ul><li><b>500만원 이하 = 코어(최우선)</b> — 실제로 찾는 구간</li>' +
+      '<li><b>500 초과 ~ 550만원 = 우선 검토</b></li>' +
+      '<li><b>550 초과 ~ 600만원 = 넓게 본 범위(참고)</b> — 600만원 상한에 <b>컨버전 공사비 포함</b></li></ul></li>' +
+      '<li><b>공업지역(인천·김포·안양) — 별도 기준</b> <em>(같은 통화: “인천이나 김포나 공업지역은 다른 얘기”)</em> — 동일 평당으로 비교 금지, <b>용적률 역산</b> 대지 평당 상한으로 판정</li>' +
+      '<li>권역·용도지역 미확정 자산은 <b>3단 판정 보류</b> — 추정하지 않음</li>' +
       '<li>개별: 페블스톤 인천 원창동(AW 헤어컷 예상), KPMG·SL 헤어컷 매각 자산</li>' +
       '<li><b>켄달스퀘어</b> — 자문사 선정(신비아/보도상 CBRE) → 제외 표시</li></ul></section>' +
       '<section><b>호텔</b><ul><li>보유 자산 중 <b>만기 도래</b> 건</li><li><b>일반 기업이 보유</b>해 태핑해 볼 만한 건</li></ul></section>' +
       '<section><b>데이터센터</b><ul><li>만기 기준이 아니라 <b>현황 정리</b> — 매물·전환 후보만 대상으로 표시</li></ul></section>' +
       '<section><b>골프장</b><ul><li>올해(2026) 나온 매물 정리</li></ul></section>' +
-      '<section><b>표기 원칙</b><ul><li>수치·금액은 단위 생략 없이(평당 600만원, 15,000평, NOC %)</li>' +
-      '<li>확인되지 않은 값은 <b>추정으로 메우지 않고 “미확보”</b></li>' +
+      '<section><b>표기 원칙</b><ul><li>수치·금액은 단위 생략 없이(평당 500만원, 15,000평, 대지 평당 2,846만원, NOC %)</li>' +
+      '<li>물류 평당은 <b>매입 시점 평당가</b>(DB)이며, 현재 호가·감정가가 확인된 건은 근거에 병기 — 둘을 섮지 않습니다</li>' +
+      '<li>확인되지 않은 값(대지면적·용적률·용도지역·공사비)은 <b>추정으로 메우지 않고 “미확보”</b></li>' +
       '<li>메인 타겟(★) 표시는 관리자 전용 — CM팀·외부 화면에는 나오지 않습니다</li></ul></section>' +
       '</div>' +
       '<h3>섹터별 대상 수</h3><div class="cm-cards">' + secN.map(function (x) {
         return '<div class="cm-card"><b>' + x.n + '</b><span>' + SECTOR[x.k].icon + ' ' + SECTOR[x.k].label + '</span></div>';
       }).join('') + '</div>' +
+      matrixHtml() +
+      logiTableHtml() +
       '<h3>자문사 선정·진행으로 제외 (' + excl.length + '건)</h3>' +
       '<table class="cm-tbl"><thead><tr><th>물건</th><th>제외 사유</th></tr></thead><tbody>' +
       excl.map(function (x) {
@@ -990,6 +996,55 @@
   function loadBox(msg, err) {
     if (err) return '<p class="cm-empty">' + esc(err) + ' <button class="cm-btn" data-cmact="retry">다시 시도</button></p>';
     return '<p class="cm-empty">' + esc(msg) + '</p>';
+  }
+  /* 용적률 역산 매트릭스 — 연면적 평당 상한 × 용적률 = 대지 평당 상한 */
+  function matrixHtml() {
+    return '<h3>용적률 역산 — 대지 평당 상한 <em class="cm-h3em">대지 평당가 = 연면적 평당가 × 용적률</em></h3>' +
+      '<div class="cm-note">연면적 평당 500·550·600만원을 각 용적률에서 <b>대지 평당</b>으로 환산한 값입니다. 공업지역은 대지(땅) 값이 먼저 결정되므로 이 표로“이 땅을 사서 이 용적률로 지으면 평당 몇 만원이 되는지”를 바로 봅니다. 600만원 상한에는 <b>컨버전 공사비 포함</b>.</div>' +
+      '<table class="cm-tbl cm-mx"><thead><tr><th>연면적 평당 \ 용적률</th>' +
+      FAR_COLS.map(function (f) { return '<th class="c-num">' + (f * 100) + '%</th>'; }).join('') + '</tr></thead><tbody>' +
+      CAP_ROWS.map(function (c) {
+        return '<tr><td><b>' + c + '만원</b>' + (c === 600 ? ' <em class="cm-mxem">공사비 포함</em>' : '') + '</td>' +
+          FAR_COLS.map(function (f) { return '<td class="c-num">' + won(c * f) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="cm-hint">용적률 100% = 대지면적과 연면적이 같음(창고 1층). 150·200·250·300%로 높아질수록 같은 대지값에서 연면적 평당이 내려갑니다.</p>';
+  }
+  /* 물류 자산별 두 기준 + 판정 */
+  function logiTableHtml() {
+    var rows = targets().filter(function (r) { return r.sector === 'logistics'; });
+    var order = { core: 0, pri: 1, ref: 2, out: 3, unv: 4 };
+    rows.sort(function (x, y) {
+      var gx = x.grp === 'dn' ? 0 : x.grp === 'ind' ? 1 : 2, gy = y.grp === 'dn' ? 0 : y.grp === 'ind' ? 1 : 2;
+      if (gx !== gy) return gx - gy;
+      return (order[x.psqTier] != null ? order[x.psqTier] : 5) - (order[y.psqTier] != null ? order[y.psqTier] : 5) ||
+        (x.psqCalc || 9e9) - (y.psqCalc || 9e9);
+    });
+    var cnt = {};
+    rows.filter(function (r) { return r.grp === 'dn'; }).forEach(function (r) { cnt[r.psqTier || 'unv'] = (cnt[r.psqTier || 'unv'] || 0) + 1; });
+    return '<h3>물류 자산별 두 기준 <em class="cm-h3em">연면적 평당(취득원가) · 대지 평당(역산)</em></h3>' +
+      '<div class="cm-cards">' +
+      '<div class="cm-card"><b>' + (cnt.core || 0) + '</b><span>동남권 500↓ 코어</span></div>' +
+      '<div class="cm-card"><b>' + (cnt.pri || 0) + '</b><span>500~550↓ 우선</span></div>' +
+      '<div class="cm-card"><b>' + (cnt.ref || 0) + '</b><span>550~600↓ 참고</span></div>' +
+      '<div class="cm-card"><b>' + (cnt.out || 0) + '</b><span>600↑ 기준 외</span></div>' +
+      '<div class="cm-card"><b>' + (cnt.unv || 0) + '</b><span>평당가 미확보</span></div>' +
+      '</div>' +
+      '<div class="cm-note">평당가는 딜브릿지 DB의 <b>매입 시점</b> 값입니다(현재 호가 아님). 확인된 최근 사례: 2025-07 곤지암물류센터(DWS) 1,186억원 · 연면적 19,257평 → <b>평당 616만원</b>, 대지 11,322평 → 대지 평당 1,048만원.</div>' +
+      '<table class="cm-tbl cm-lgt"><thead><tr><th>물건</th><th>권역</th><th>용도지역</th><th class="c-num">연면적</th><th class="c-num">대지면적</th><th class="c-num">용적률</th><th class="c-num">매입가</th><th class="c-num">연면적 평당</th><th class="c-num">대지 평당</th><th>판정</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr class="cm-row" data-id="' + esc(r.id) + '"><td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + '</span></td>' +
+          '<td>' + esc(r.zregion || '미확보') + '</td>' +
+          '<td>' + esc(r.zuse || '미확보') + '</td>' +
+          '<td class="c-num">' + (r.area != null ? pyeong(r.area) : '미확보') + '</td>' +
+          '<td class="c-num">' + (r.land != null ? pyeong(r.land) : '미확보') + '</td>' +
+          '<td class="c-num">' + (r.far != null ? Math.round(r.far) + '%' : '미확보') + '</td>' +
+          '<td class="c-num">' + (r.price != null ? eok(r.price) : '미확보') + '</td>' +
+          '<td class="c-num">' + (r.psqCalc != null ? won(r.psqCalc) : '미확보') + '</td>' +
+          '<td class="c-num">' + (r.landPsq != null ? won(r.landPsq) : '미확보') + '</td>' +
+          '<td>' + (r.psqTier ? '<span class="cm-psqtag ' + PSQ[r.psqTier].cls + '">' + esc(PSQ[r.psqTier].short) + '</span>' : '') +
+          '<span class="cm-tg">' + esc(logiVerdict(r)) + '</span></td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="cm-hint">행을 누르면 상세(권역·용도지역·대지/용적률·역산 상한·공사비 여력)가 열립니다. 용도지역이 확인된 건은 안양(일반공업지역, IM 2026.09)뿐이고 나머지는 <b>미확보</b>입니다 — 동남권 3단은 “계획관리지역 전제”의 잠정 판정입니다.</p>';
   }
 
   /* ───────────────────────── ⑧ 동작 ───────────────────────── */

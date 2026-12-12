@@ -352,6 +352,8 @@
     var out = [], seen = {};
     inv.forEach(function (d) {
       if (String(d.kind) !== 'office_si') return;
+      /* 부동산 중개법인·개인 사무소는 SI(수요자)가 아니므로 제외 */
+      if (/중개/.test(String(d.industry || ''))) return;
       var ck = coKey(d.company);
       if (ck && seen[ck]) { seen[ck].n += 1; if (!seen[ck].hasContact && (d.email || d.phone || d.contact)) { seen[ck].hasContact = true; seen[ck].contact = d.contact || seen[ck].contact; } return; }
       var cls = siClass(d);
@@ -367,7 +369,7 @@
       });
       if (ck) seen[ck] = out[out.length - 1];
     });
-    out.sort(function (x, y) { return (y.hasContact ? 1 : 0) - (x.hasContact ? 1 : 0) || y.score - x.score; });
+    out.sort(function (x, y) { return (y.caseInfo ? 1 : 0) - (x.caseInfo ? 1 : 0) || (y.hasContact ? 1 : 0) - (x.hasContact ? 1 : 0) || y.score - x.score; });
     return out;
   }
 

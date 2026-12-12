@@ -459,7 +459,8 @@
     var n = String(d.notes || '');
     var m = /부동산\s*:\s*([\s\S]*?)(?:\s*·\s*계열\s*컨택\s*:|$)/.exec(n);
     var c = /계열\s*컨택\s*:\s*([\s\S]+)$/.exec(n);
-    return { prop: m ? m[1].replace(/\s*·\s*$/, '').trim() : '', via: c ? c[1].trim() : '' };
+    var prop = m ? m[1].replace(/\s*·\s*$/, '').replace(/\s*·\s*컨택\s*미보유[\s\S]*$/, '').trim() : '';
+    return { prop: prop, via: c ? c[1].trim() : '' };
   }
   function succLinks(d) {
     return String(d.source || '').split(/\s+/).map(function (u) { return u.trim(); })

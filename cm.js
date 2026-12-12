@@ -44,6 +44,27 @@
   };
   var SECTORS = ['office', 'logistics', 'hotel', 'datacenter', 'golf'];
 
+  /* 물류 평당 3단 기준 (2026-12-12 통화 지시)
+     “600만원 이하 맞고 … 컨버전 공사비까지 다 포함해서 600만원인 거긴 한데,
+      내가 봤을 때는 550 또는 500, 500 언더에 물건들을 사실 찾아야 할 것 같다.”
+     → 500↓ 코어(최우선) / 500~550 우선 검토 / 550~600 참고(넓게 본 범위) */
+  var PSQ = {
+    core: { short: '500↓ 코어', desc: '500만원 이하 — 코어(최우선)', cls: 'is-core' },
+    pri: { short: '550↓ 우선', desc: '500 초과 ~ 550만원 — 우선 검토', cls: 'is-pri' },
+    ref: { short: '600↓ 참고', desc: '550 초과 ~ 600만원 — 넓게 본 범위(참고)', cls: 'is-ref' },
+    out: { short: '600↑ 기준 외', desc: '600만원 초과 — 기준 외', cls: 'is-out' },
+    unv: { short: '미확보', desc: 'DB 평당가 없음 — 추정하지 않음', cls: 'is-unv' }
+  };
+  var PSQ_ORDER = ['core', 'pri', 'ref', 'out', 'unv'];
+  var PSQ_CAP = '600만원 상한에는 컨버전 공사비 포함';
+  function psqTier(v) {
+    if (v == null || !isFinite(v)) return 'unv';
+    if (v <= 500) return 'core';
+    if (v <= 550) return 'pri';
+    if (v <= 600) return 'ref';
+    return 'out';
+  }
+
   var S = {
     tab: 'targets',
     sector: 'ALL',
@@ -51,6 +72,7 @@
     region: 'ALL',
     scale: 'ALL',         // ALL | S(<300억) | M(300~1000) | L(1000~3000) | XL(3000+)
     tags: [],
+    psq: 'ALL',           // ALL | core | pri | ref | out | unv (물류 평당 3단)
     q: '',
     onlyMain: false,
     sort: 'main',
@@ -105,8 +127,25 @@
       else if (L === 'CM·시점') o.when = String(x.value || '');
       else if (L === 'CM·근거') o.reason = String(x.value || '');
       else if (L === 'CM·갱신') o.upd = String(x.value || '');
+      else if (L === '평당가') o.psq = num(String(x.value || ''));
     });
     return o;
+  }
+  /* DB 평당가(매입 시점) — facts 의 '평당가' 우선, 없으면 price_info 문장에서 읽는다 */
+  function psqValOf(a, c) {
+    if (c && c.psq != null) return c.psq;
+    var m = /평당\s*([\d,]+(?:\.\d+)?)\s*만원/.exec(String((a && a.price_info) || ''));
+    return m ? num(m[1]) : null;
+  }
+  function psqLine(r) {
+    if (!r || !r.psqTier) return '';
+    var p = PSQ[r.psqTier];
+    var head = r.psqVal != null ? '매입 평당 ' + Math.round(r.psqVal).toLocaleString('ko-KR') + '만원' : '평당가 미확보';
+    if (r.psqTier === 'unv') return head + ' → 3단 판정 불가(추정하지 않음)';
+    if (r.psqTier === 'core') return head + ' → 500↓ 코어(최우선) · 상한 600만원에 컨버전 공사비 포함';
+    if (r.psqTier === 'pri') return head + ' → 550↓ 우선 검토 · 상한 600만원에 컨버전 공사비 포함';
+    if (r.psqTier === 'ref') return head + ' → 600↓ 참고(넓게 본 범위, 500↓ 코어 미달) · 상한 600만원에 컨버전 공사비 포함';
+    return head + ' → 600↑ 기준 외 · 상한 600만원에 컨버전 공사비 포함';
   }
   /* 자문사 딜(advisordata.js) — asset_id 로 연결된 건만 */
   function adviseOf(a) {
@@ -178,12 +217,16 @@
         if (ov[a.id].reason) c.reason = ov[a.id].reason;
       }
       var d = adviseOf(a);
+      var pv = psqValOf(a, c);
+      var tier = a.sector === 'logistics' ? psqTier(pv) : '';
       out.push({
         a: a, id: a.id, name: a.name || a.id,
         sector: a.sector, sectorLabel: (SECTOR[a.sector] || {}).label || a.sector,
         region: a.region || '', owner: a.owner_amc || '',
         area: areaOf(a), price: priceOf(a), priceText: a.price_info || '',
-        tags: c.tags, when: c.when || '미확보', reason: c.reason || '',
+        psqVal: pv, psqTier: tier, psq: tier ? PSQ[tier] : null,
+        tags: (c.tags || []).filter(function (t) { return !/^평당/.test(String(t)); }),
+        when: c.when || '미확보', reason: c.reason || '',
         main: c.main || 0, upd: c.upd || '', advDeal: d,
         adv: d ? advLabel(d) : '', advSet: !!d,
         lat: num(a.lat), lng: num(a.lng)
@@ -213,6 +256,7 @@
       if (S.scale !== 'ALL' && scaleBand(r.price) !== S.scale) return false;
       if (S.onlyMain && !r.main) return false;
       if (S.tags.length && !S.tags.every(function (t) { return r.tags.indexOf(t) >= 0; })) return false;
+      if (S.psq !== 'ALL' && !(r.sector === 'logistics' && r.psqTier === S.psq)) return false;
       if (q) {
         var hay = [r.name, r.owner, r.region, r.reason, r.tags.join(' '), r.adv].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -342,26 +386,68 @@
   var HOLDING = /(건설|유통|백화점|마트|식품|식음료|화학|철강|조선|중공업|자동차|타이어|시멘트|제지|섬유|지주|물류|부동산|호텔|리조트|면세|주류|담배|농협|수협|축협)/;
   function siClass(d) {
     var ind = String(d.industry || '') + ' ' + String(d.case_info || '');
+    if (/^승계\s*(완료|진행|준비)/.test(String(d.role || ''))) return 'succ';
     if (/승계|가업|오너 2세|2세 경영|지분 승계/.test(String(d.case_info || '') + ' ' + String(d.notes || ''))) return 'succ';
     if (GROWTH.test(ind)) return 'growth';
     if (HOLDING.test(ind)) return 'holding';
     return 'etc';
   }
+  /* 승계 단계 — investors 시트 role 값('승계 완료'·'승계 진행'·'승계 준비')을 그대로 읽습니다 */
+  function succStage(d) {
+    var r = String(d.role || '');
+    if (/완료/.test(r)) return 'done';
+    if (/진행/.test(r)) return 'going';
+    if (/준비/.test(r)) return 'prep';
+    var t = String(d.case_info || '') + ' ' + String(d.notes || '');
+    if (/승계\s*완료|승계를\s*마무리|승계\s*마감/.test(t)) return 'done';
+    if (/승계\s*준비|경영수업|사내이사\s*선임|입사/.test(t)) return 'prep';
+    return 'going';
+  }
+  /* notes의 '부동산: …' 구간과 '계열 컨택: …' 구간을 나눠 씁니다 */
+  function succProps(d) {
+    var n = String(d.notes || '');
+    var m = /부동산\s*:\s*([^·]+)/.exec(n);
+    var c = /계열\s*컨택\s*:\s*([^·]+)/.exec(n);
+    return { prop: m ? m[1].trim() : '', via: c ? c[1].trim() : '' };
+  }
+  function succLinks(d) {
+    return String(d.source || '').split(/\s+/).map(function (u) { return u.trim(); })
+      .filter(function (u) { return /^https?:\/\//.test(u); });
+  }
+  function hostOf(u) {
+    var m = /^https?:\/\/([^\/]+)/.exec(String(u || ''));
+    return m ? m[1].replace(/^www\./, '') : 'link';
+  }
   function siList() {
-    var inv = S.inv || [];
+    var inv = (S.inv || []).filter(function (d) {
+      if (String(d.kind) !== 'office_si') return false;
+      /* 부동산 중개법인·개인 사무소는 SI(수요자)가 아니므로 제외 */
+      if (/중개/.test(String(d.industry || ''))) return false;
+      return true;
+    });
+    /* 승계 국면 행을 먼저 처리합니다 — 같은 회사가 일반 SI 행으로도 있으면 승계 행이 이깁니다 */
+    inv.sort(function (a, b) { return (siClass(b) === 'succ' ? 1 : 0) - (siClass(a) === 'succ' ? 1 : 0); });
     var out = [], seen = {};
     inv.forEach(function (d) {
-      if (String(d.kind) !== 'office_si') return;
-      /* 부동산 중개법인·개인 사무소는 SI(수요자)가 아니므로 제외 */
-      if (/중개/.test(String(d.industry || ''))) return;
       var ck = coKey(d.company);
-      if (ck && seen[ck]) { seen[ck].n += 1; if (!seen[ck].hasContact && (d.email || d.phone || d.contact)) { seen[ck].hasContact = true; seen[ck].contact = d.contact || seen[ck].contact; } return; }
+      if (ck && seen[ck]) {
+        seen[ck].n += 1;
+        if (!seen[ck].hasContact && (d.email || d.phone || d.contact)) {
+          seen[ck].hasContact = true; seen[ck].contact = d.contact || seen[ck].contact;
+          seen[ck].title = seen[ck].title || d.title || ''; seen[ck].email = seen[ck].email || d.email || '';
+          seen[ck].phone = seen[ck].phone || d.phone || '';
+        }
+        return;
+      }
       var cls = siClass(d);
+      var sp = succProps(d);
       out.push({
         id: d.id, company: d.company || '', industry: d.industry || '', region: d.region || '',
         cls: cls, caseInfo: d.case_info || '', amount: amountOf(d), year: yearOf(d),
         contact: d.contact || '', title: d.title || '', email: d.email || '', phone: d.phone || '',
         hasContact: !!(d.email || d.phone || d.contact),
+        stage: cls === 'succ' ? succStage(d) : '', props: sp.prop, via: sp.via,
+        links: cls === 'succ' ? succLinks(d) : [], notesText: d.notes || '',
         basis: cls === 'growth' ? '업종: ' + (d.industry || '미기재')
           : cls === 'holding' ? '업종: ' + (d.industry || '미기재') + ' · 부동산 보유 업종'
             : cls === 'succ' ? '승계 관련 기재' : '분류 미확정',
@@ -650,22 +736,64 @@
   var CLS = {
     growth: { label: '① 성장산업 축', hint: '반도체·AI·플랫폼·바이오·2차전지·방산 등 성장 업종 — 사옥 매입 여력과 브랜딩 수요' },
     holding: { label: '② 부동산 다보유', hint: '건설·유통·제조·지주 등 부동산을 많이 보유한 기업 — 시장이 어려워지면 매각을 내놓는 쪽' },
-    succ: { label: '③ 승계 준비·진행', hint: '경영권 승계 국면 — 지분·자산 정리 수요' }
+    succ: { label: '③ 승계 국면', hint: '경영권 승계가 이미 끝났거나 진행·준비 중인 기업 — 상속·증여세 재원, 지주사 전환, 계열분리 과정에서 비핵심 부동산 매각 유인이 큽니다' }
   };
+  var STAGE = {
+    done: { label: '승계 완료', hint: '경영권·지분 이전이 끝난 회사' },
+    going: { label: '승계 진행', hint: '지분·지주사·계열분리가 진행 중' },
+    prep: { label: '승계 준비', hint: '2·3세 등기임원·경영수업 단계' }
+  };
+  function succItem(x) {
+    var st = STAGE[x.stage] || STAGE.going;
+    var links = (x.links || []).map(function (u) {
+      return '<a class="cm-src" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(hostOf(u)) + '</a>';
+    }).join('');
+    return '<details class="cm-sii cm-sii-d">' +
+      '<summary>' +
+      '<b>' + esc(x.company) + ' <em class="cm-stage s-' + (x.stage || 'going') + '">' + st.label + '</em></b>' +
+      '<span>' + esc(x.industry) + ' · ' + esc(x.region || '권역 미기재') + '</span>' +
+      '<em>' + (x.hasContact ? '컨택 보유' + (x.contact ? ' · ' + esc(x.contact) + (x.title ? ' ' + esc(x.title) : '') : '') : '컨택 미보유 · 발굴 대상') + '</em>' +
+      '<p class="cm-prop">🏢 ' + (x.props ? esc(x.props) : '보유 부동산 미확보') + '</p>' +
+      '</summary>' +
+      '<div class="cm-det">' +
+      '<p>' + esc(x.caseInfo) + '</p>' +
+      (x.via ? '<p class="cm-via">연락 경로: ' + esc(x.via) + '</p>' : '') +
+      '<div class="cm-srcs">근거 ' + (links || '<span class="cm-via">출처 미확보</span>') + '</div>' +
+      '</div></details>';
+  }
   function siHtml() {
     if (!S.inv || !S.inv.length) { loadInvestors(true); return loadBox('SI 풀(investors 시트)을 불러오는 중…', S.invErr); }
     var list = siList();
     var g = { growth: [], holding: [], succ: [], etc: [] };
     list.forEach(function (x) { (g[x.cls] || g.etc).push(x); });
     var noContact = list.filter(function (x) { return !x.hasContact; }).length;
+    var succBy = { done: [], going: [], prep: [] };
+    (g.succ || []).forEach(function (x) { (succBy[x.stage] || succBy.going).push(x); });
+    var succNoCt = (g.succ || []).filter(function (x) { return !x.hasContact; }).length;
     return '' +
-      '<div class="cm-note">SI 리스트를 3분류로 나눴습니다(업종·기재 내용 기준 규칙 분류, 초안). <b>컨택 포인트 미보유 ' + noContact + '곳</b>은 발굴 대상입니다.</div>' +
+      '<div class="cm-note">SI 리스트를 3분류로 나눴습니다(업종·기재 내용 기준 규칙 분류). <b>컨택 포인트 미보유 ' + noContact + '곳</b>은 발굴 대상입니다.</div>' +
       '<div class="cm-cols">' +
       ['growth', 'holding', 'succ'].map(function (k) {
         var arr = g[k] || [];
+        if (k === 'succ') {
+          return '<section class="cm-col cm-col-succ"><header><b>' + CLS[k].label + '</b><em>' + arr.length + '곳</em></header>' +
+            '<p class="cm-colhint">' + CLS[k].hint + '</p>' +
+            '<div class="cm-stagebar">' +
+            ['done', 'going', 'prep'].map(function (s) {
+              return '<span class="cm-stagepill s-' + s + '">' + STAGE[s].label + ' <b>' + succBy[s].length + '</b></span>';
+            }).join('') +
+            '<span class="cm-stagepill no-ct">컨택 미보유 <b>' + succNoCt + '</b></span></div>' +
+            (arr.length ? ['done', 'going', 'prep'].map(function (s) {
+              var sub = succBy[s];
+              if (!sub.length) return '';
+              return '<div class="cm-stagegroup"><h4 class="s-' + s + '">' + STAGE[s].label + ' <em>' + sub.length + '곳</em><span>' + STAGE[s].hint + '</span></h4>' +
+                '<div class="cm-collist cm-collist-succ">' + sub.map(succItem).join('') + '</div></div>';
+            }).join('') : '<p class="cm-colhint">investors 시트에 승계 국면 행이 없습니다.</p>') +
+            '</section>';
+        }
         return '<section class="cm-col"><header><b>' + CLS[k].label + '</b><em>' + arr.length + '</em></header>' +
           '<p class="cm-colhint">' + CLS[k].hint + '</p>' +
-          (arr.length ? '' : '<p class="cm-colhint">DB에 승계 표지(승계·가업·2세 경영)가 없어 자동 분류된 기업이 없습니다 — 승계 국면 기업은 수동 지정이 필요합니다.</p>') +
+          (arr.length ? '' : '<p class="cm-colhint">해당 분류 기업이 없습니다.</p>') +
           '<div class="cm-collist">' + arr.slice(0, 60).map(function (x) {
             return '<div class="cm-sii' + (x.hasContact ? '' : ' no-ct') + '">' +
               '<b>' + esc(x.company) + '</b>' +

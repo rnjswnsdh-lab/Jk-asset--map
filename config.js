@@ -13,6 +13,17 @@
 window.NAI_MAP_CONFIG = {
   KAKAO_JS_KEY: "38ad693430e19f1395ff6005d6250dce",
 
+  /* 🏞️ 브이월드(VWorld) 오픈API — 연속지적도·용도지역·용도지구 WMS 레이어 (2026-12-13)
+     발급: vworld.kr → 오픈API → 인증키 발급(개발키, 6개월·3회 연장). 서비스명 '딜브릿지 (DealBridge)'.
+     · 등록 서비스URL https://dealbridge.co.kr — 요청의 domain 파라미터가 등록값과 같아야 합니다.
+     · 이 값은 공개 저장소(정적 JS)에 그대로 들어가는 도메인 제한 키입니다. 등록 도메인이 아닌
+       곳에서 부르면 domain 파라미터가 달라 호출이 거부됩니다(키 자체는 공개 전제).
+     · 호출량 보호·키 은닉이 필요하면 VWORLD_PROXY 에 프록시 주소를 넣으세요 — 비우면
+       브라우저가 api.vworld.kr 을 직접 호출합니다. 프록시 예시: docs/VworldProxy.gs */
+  VWORLD_KEY: "3A0ED21C-8951-4538-B166-663D3185FB27",
+  VWORLD_DOMAIN: "dealbridge.co.kr",
+  VWORLD_PROXY: "",
+
   /* 데이터 파일 위치 (기본: 같은 폴더의 data/assets.json) */
   DATA_URL: "",
 

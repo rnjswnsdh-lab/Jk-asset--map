@@ -1506,21 +1506,26 @@
       var L = String((x && x.label) || '').replace(/\s/g, '');
       return ['CM·상태', 'CM·메모', 'CM·메모수정', 'CM·메모이전'].indexOf(L) < 0;
     });
-    facts.push({ label: 'CM·상태', value: stLabel(d.st) });
-    facts.push({ label: 'CM·메모', value: memo });
-    facts.push({ label: 'CM·메모수정', value: t + ' · ' + whoStr(who) });
-    facts.push({ label: 'CM·메모이전', value: prev.slice(0, 900) });
+    /* 상태 '미정' + 메모 없음 = 판단 없음 → 라벨을 남기지 않습니다(되돌리기 경로) */
+    var clear = (d.st === 'none' && !String(memo).trim());
+    if (!clear) {
+      facts.push({ label: 'CM·상태', value: stLabel(d.st) });
+      facts.push({ label: 'CM·메모', value: memo });
+      facts.push({ label: 'CM·메모수정', value: t + ' · ' + whoStr(who) });
+      facts.push({ label: 'CM·메모이전', value: prev.slice(0, 900) });
+    }
     var row = assetRowWith(a, facts);
     S.jmsg = { ok: true, text: '저장 중…' }; paint();
     postSync({ action: 'upsert', asset: row }).then(function (j) {
       if (j && j.ok && !(j.updated === 0 && j.inserted === 0)) {
         a.facts = facts;
         S.jd = null;
-        S.jmsg = { ok: true, text: '시트에 저장했습니다 — ' + t + ' · ' + whoStr(who) };
+        S.jmsg = { ok: true, text: clear ? '판단을 비웠습니다 — ' + t : '시트에 저장했습니다 — ' + t + ' · ' + whoStr(who) };
         paint();
-        toast('판단을 시트에 저장했습니다.');
+        toast(clear ? '판단을 비웠습니다.' : '판단을 시트에 저장했습니다.');
       } else {
-        S.jmsg = { ok: false, text: '저장하지 못했습니다 — ' + ((j && j.error) ? String(j.error) : '서버 응답 확인 불가') + ' (시트에 반영되지 않았습니다)' };
+        var ew = (j && j.error) ? String(j.error) : '서버 응답 확인 불가';
+        S.jmsg = { ok: false, text: '저장하지 못했습니다 — ' + ew + ' (시트에 반영되지 않았습니다)' + (ew === 'readonly' ? ' · 서버가 이 세션의 자산 수정을 막고 있습니다(관리자 코드로 저장하거나 서버 권한을 열어야 합니다).' : '') };
         paint();
       }
     }).catch(function (e) {
@@ -1658,7 +1663,7 @@
       '<div class="cm-sumbar">' + BS_ROLES.map(function (x) {
         return '<span class="cm-sumpill is-static">' + esc(x.k) + ' <b>' + (roleN[x.k] || 0) + '</b></span>';
       }).join('') + '</div><em>1순위 축 = 산업 성장 + 매출 성장</em></div>' +
-      '<div class="cm-sumblk"><span>고객사(매수자) 타겟</span><b>' + (buyersN || '—') + '<i>곳</i></b>' +
+      '<div class="cm-sumblk"><span>고객사(매수자) 타겟</span><b>' + (buyersN ? buyersN.toLocaleString('ko-KR') : '—') + '<i>곳</i></b>' +
       '<em>최근 사례·거래 규모·컨택 보유로 채점해 정렬 · 미팅 순서 판단용</em></div>' +
       '<div class="cm-sumblk cm-sumarts"><span>최근 아티클</span>' +
       (arts.length ? '<ul>' + arts.map(function (a) {

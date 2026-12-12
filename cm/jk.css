@@ -292,7 +292,7 @@ a { color: #12507f; }
   .cm-sum-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
   .cm-sumblk { padding: 8px 10px 9px; }
   .cm-sumblk > b { font-size: 19px; }
-  .cm-sumarts { grid-column: 1 / -1; }
+  .cm-sumarts ul { grid-template-columns: 1fr; }
   .cm-sumblk > span { font-size: 10px; }
   .cm-sumpill { font-size: 10px; padding: 2px 7px; }
   .cm-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }

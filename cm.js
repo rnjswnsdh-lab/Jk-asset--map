@@ -411,8 +411,11 @@
     loadKakao(key).then(function () {
       var pts = rows.filter(function (r) { return r.lat && r.lng; });
       var center = pts.length ? new kakao.maps.LatLng(pts[0].lat, pts[0].lng) : new kakao.maps.LatLng(37.5665, 126.9780);
+      /* 다시 그릴 때 #cmMap 컨테이너가 새로 만들어지므로, 이전 지도는 버리고 새로 만듭니다 */
+      if (S.map && S.mapEl !== el) { S.map = null; S.mapObjs = []; }
       if (!S.map) {
         S.map = new kakao.maps.Map(el, { center: center, level: 8 });
+        S.mapEl = el;
         S.mapObjs = [];
       } else {
         S.map.relayout();

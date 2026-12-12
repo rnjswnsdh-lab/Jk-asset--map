@@ -9,5 +9,6 @@ Disallow: /#pool
 Disallow: /#fi
 Disallow: /#admin
 Disallow: /#advise
+Disallow: /cm/
 
 Sitemap: https://rnjswnsdh-lab.github.io/Jk-asset--map/sitemap.xml

@@ -661,6 +661,7 @@
         var arr = g[k] || [];
         return '<section class="cm-col"><header><b>' + CLS[k].label + '</b><em>' + arr.length + '</em></header>' +
           '<p class="cm-colhint">' + CLS[k].hint + '</p>' +
+          (arr.length ? '' : '<p class="cm-colhint">DB에 승계 표지(승계·가업·2세 경영)가 없어 자동 분류된 기업이 없습니다 — 승계 국면 기업은 수동 지정이 필요합니다.</p>') +
           '<div class="cm-collist">' + arr.slice(0, 60).map(function (x) {
             return '<div class="cm-sii' + (x.hasContact ? '' : ' no-ct') + '">' +
               '<b>' + esc(x.company) + '</b>' +

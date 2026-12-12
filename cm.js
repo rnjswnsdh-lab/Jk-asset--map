@@ -78,6 +78,12 @@
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; }
   function eok(v) { if (v == null) return '—'; return Math.round(v).toLocaleString('ko-KR') + '억원'; }
   function pyeong(v) { if (v == null) return '—'; return Math.round(v).toLocaleString('ko-KR') + '평'; }
+  /* 규모 열은 원문(scale_info)을 그대로 보여 줍니다 — 파싱한 평수는 정렬에만 씁니다 */
+  function shortScale(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '미확보';
+    return s.length > 30 ? s.slice(0, 29) + '…' : s;
+  }
 
   /* ─────────────────────── ① assets → CM 대상 레코드 ─────────────────────── */
   function allAssets() {
@@ -434,7 +440,7 @@
       '<div class="cm-kpis">' +
       '<div class="cm-kpi"><b>' + t.length + '</b><span>사전 마케팅 대상</span></div>' +
       '<div class="cm-kpi"><b>' + (isAdmin() ? mainN : '—') + '</b><span>메인 타겟' + (isAdmin() ? '' : ' (관리자 전용)') + '</span></div>' +
-      '<div class="cm-kpi"><b>' + advN + '</b><span>자문사 선정(제외)</span></div>' +
+      '<div class="cm-kpi"><b>' + advN + '</b><span>자문사 선정(진행 중)</span></div>' +
       '<div class="cm-kpi"><b>' + excludedTargets().length + '</b><span>선정·진행으로 제외</span></div>' +
       '</div></header>' +
       '<nav class="cm-tabs" role="tablist">' +
@@ -534,7 +540,7 @@
       (isAdmin() ? '<td class="c-main">' + (r.main ? '<span class="cm-star">★' + (r.main < 10 ? ' ' + r.main : '') + '</span>' : '') + '</td>' : '') +
       '<td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
       '<td class="c-sec"><span class="cm-dotlbl" style="--c:' + col + '">' + (SECTOR[r.sector] || {}).icon + '</span></td>' +
-      '<td class="c-num">' + (r.area ? pyeong(r.area) : '—') + '</td>' +
+      '<td class="c-num"><span title="' + esc(a.scale_info || '') + '">' + esc(shortScale(r.a.scale_info)) + '</span></td>' +
       '<td class="c-num">' + (r.price != null ? eok(r.price) : '미확보') + '</td>' +
       '<td class="c-when">' + esc(r.when) + '</td>' +
       '<td class="c-tags">' + r.tags.map(function (t) { return '<span class="cm-tg">' + esc(t) + '</span>'; }).join('') + '</td>' +

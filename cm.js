@@ -291,9 +291,13 @@
     if (d.email || d.contact) { sc += 1; why.push('컨택 보유'); }
     return { sc: sc, why: why };
   }
+  /* 같은 회사(운용사·SI)가 펀드·담당자별로 여러 줄 있어 회사 단위로 묶습니다 */
+  function coKey(name) {
+    return String(name || '').replace(/\(주\)|㈜|주식회사|그룹|홀딩스/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
+  }
   function buyers() {
     var inv = S.inv || [];
-    var out = [];
+    var map = {}, order = [];
     inv.forEach(function (d) {
       var k = String(d.kind || '');
       if (['office_si', 'blind_fund', 'reit_foreign', 'pension_lp', 'fi', 'logistics_shipper', 'shipper', 'hotel', 'dc_op'].indexOf(k) < 0) return;
@@ -302,13 +306,32 @@
         office_si: 'SI·사옥', blind_fund: '블라인드펀드', reit_foreign: '리츠·외국계', pension_lp: '연기금·LP',
         fi: 'FI', logistics_shipper: '물류 화주', shipper: '화주', hotel: '호텔 운영·투자', dc_op: 'DC 운영'
       }[k] || k;
-      out.push({
+      var key = coKey(d.company) || ('x' + order.length);
+      var best = {
         id: d.id, company: d.company || '', industry: d.industry || '', kind: k, kindKo: kindKo,
         region: d.region || '', role: d.role || '', caseInfo: d.case_info || '',
         amount: amountOf(d), year: yearOf(d), contact: d.contact || '', title: d.title || '',
         email: d.email || '', phone: d.phone || '', score: sc.sc, why: sc.why,
         hasContact: !!(d.email || d.phone || d.contact)
-      });
+      };
+      if (!map[key]) { best.n = 1; best.contacts = []; best.kinds = {}; map[key] = best; order.push(key); }
+      var m = map[key];
+      m.n += 1;
+      m.kinds[kindKo] = 1;
+      if (sc.sc > m.score) { var keepN = m.n, keepC = m.contacts, keepK = m.kinds; Object.assign(m, best); m.n = keepN; m.contacts = keepC; m.kinds = keepK; }
+      if (d.contact && m.contacts.indexOf(d.contact) < 0) m.contacts.push(d.contact + (d.title ? ' ' + d.title : ''));
+      if (!m.email && d.email) m.email = d.email;
+      if (!m.phone && d.phone) m.phone = d.phone;
+      if (d.email || d.phone || d.contact) m.hasContact = true;
+      if (amountOf(d) != null && (m.amount == null || amountOf(d) > m.amount)) m.amount = amountOf(d);
+      if (yearOf(d) > m.year) m.year = yearOf(d);
+      if (!m.caseInfo && d.case_info) m.caseInfo = d.case_info;
+    });
+    var out = order.map(function (k) {
+      var m = map[k];
+      m.kindKo = Object.keys(m.kinds).join('·');
+      m.contactLabel = m.contacts.length ? m.contacts[0] : (m.email || '');
+      return m;
     });
     out.sort(function (x, y) { return y.score - x.score || (y.amount || 0) - (x.amount || 0); });
     return out;
@@ -326,9 +349,11 @@
   }
   function siList() {
     var inv = S.inv || [];
-    var out = [];
+    var out = [], seen = {};
     inv.forEach(function (d) {
       if (String(d.kind) !== 'office_si') return;
+      var ck = coKey(d.company);
+      if (ck && seen[ck]) { seen[ck].n += 1; if (!seen[ck].hasContact && (d.email || d.phone || d.contact)) { seen[ck].hasContact = true; seen[ck].contact = d.contact || seen[ck].contact; } return; }
       var cls = siClass(d);
       out.push({
         id: d.id, company: d.company || '', industry: d.industry || '', region: d.region || '',
@@ -338,8 +363,9 @@
         basis: cls === 'growth' ? '업종: ' + (d.industry || '미기재')
           : cls === 'holding' ? '업종: ' + (d.industry || '미기재') + ' · 부동산 보유 업종'
             : cls === 'succ' ? '승계 관련 기재' : '분류 미확정',
-        score: scoreBuyer(d).sc
+        score: scoreBuyer(d).sc, n: 1
       });
+      if (ck) seen[ck] = out[out.length - 1];
     });
     out.sort(function (x, y) { return (y.hasContact ? 1 : 0) - (x.hasContact ? 1 : 0) || y.score - x.score; });
     return out;
@@ -607,12 +633,12 @@
       '<table class="cm-tbl"><thead><tr><th class="c-num">#</th><th>회사</th><th>구분</th><th>업종·역할</th><th>최근 사례</th><th class="c-num">규모</th><th class="c-ct">컨택</th></tr></thead><tbody>' +
       top.map(function (b, i) {
         return '<tr class="cm-row"><td class="c-num">' + (i + 1) + '</td>' +
-          '<td class="c-name"><b>' + esc(b.company) + '</b><span>' + esc(b.region) + '</span></td>' +
+          '<td class="c-name"><b>' + esc(b.company) + (b.n > 1 ? ' <em class="cm-cnt">' + b.n + '건</em>' : '') + '</b><span>' + esc(b.region) + '</span></td>' +
           '<td>' + esc(b.kindKo) + '</td>' +
           '<td><b>' + esc(b.industry) + '</b><span>' + esc(b.role) + '</span></td>' +
           '<td class="c-case">' + esc(String(b.caseInfo).slice(0, 90)) + (String(b.caseInfo).length > 90 ? '…' : '') + '</td>' +
           '<td class="c-num">' + (b.amount != null ? eok(b.amount) : '—') + (b.year ? '<span>' + b.year + '</span>' : '') + '</td>' +
-          '<td class="c-ct">' + (b.hasContact ? '<span class="cm-ok">' + esc(b.contact || b.email || '보유') + '</span>' : '<span class="cm-no">미보유</span>') + '</td></tr>';
+          '<td class="c-ct">' + (b.hasContact ? '<span class="cm-ok">' + esc(b.contactLabel || b.email || '보유') + (b.contacts.length > 1 ? ' 외 ' + (b.contacts.length - 1) : '') + '</span>' : '<span class="cm-no">미보유</span>') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 

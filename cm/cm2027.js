@@ -1691,25 +1691,30 @@
   function latestArtOf(sector) {
     var key = sector === 'datacenter' ? 'data-center' : sector;
     var arts = (S.arts || []).slice().sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
+    var any = null;
     for (var i = 0; i < arts.length; i++) {
-      var sc = String(arts[i].sectors || '');
-      if (sc.indexOf(key) >= 0) return arts[i];
+      var raw = String(arts[i].sectors || '');
+      if (raw.indexOf(key) < 0) continue;
+      if (!any) any = arts[i];
+      /* 데일리 브리핑은 섹터 태그가 거의 다 붙습니다 — 섹터가 좁게 잡힌 글을 먼저 씁니다 */
+      var n = raw.split(/[,\s]+/).filter(Boolean).length;
+      if (n <= 3) return arts[i];
     }
-    return null;
+    return any;
   }
   function boardHtml() {
     var t = targets();
     var bn = bNotes();
     var open = t.filter(function (r) { return stOf(r) === 'go' || stOf(r) === 'rev'; });
     return '' +
-      '<div class="cm-note">회의에서 <b>섹터별로 한 줄씩</b> 보고 넘어가는 자리입니다. <b>최근 확인 이슈</b>는 아티클 DB에서 그 섹터 최신 기사를 그대로 붙인 것이고, <b>팀 메모</b>는 이 브라우저에 저장됩니다(시트 공유 저장은 다음 단계).</div>' +
+      '<div class="cm-note">회의에서 <b>섹터별로 한 줄씩</b> 보고 넘어가는 자리입니다. <b>최근 아티클</b>은 아티클 DB에서 그 섹터 태그가 붙은 최신 기사를 그대로 붙인 것이고(섹터가 좁게 잡힌 글 우선), <b>팀 메모</b>는 이 브라우저에 저장됩니다(시트 공유 저장은 다음 단계).</div>' +
       '<div class="cm-board">' + SECTORS.map(function (k) {
         var n = t.filter(function (r) { return r.sector === k; }).length;
         var go = t.filter(function (r) { return r.sector === k && (stOf(r) === 'go' || stOf(r) === 'rev'); }).length;
         var a = latestArtOf(k);
         var note = bn[k] || null;
         return '<section class="cm-bcard"><header><b>' + SECTOR[k].icon + ' ' + SECTOR[k].label + '</b><em>대상 ' + n + '건 · 추진·검토 ' + go + '</em></header>' +
-          '<div class="cm-bauto"><span>최근 확인 이슈</span>' +
+          '<div class="cm-bauto"><span>최근 아티클 (섹터 태그 포함)</span>' +
           (a ? '<button class="cm-bart" data-cmact="art" data-id="' + esc(a.id) + '"><b>' + esc(String(a.title || '').replace(/<[^>]*>/g, '')) + '</b><em>' + esc(a.date || '') + ' · 본문 보기</em></button>'
             : '<b class="cm-miss">미확보</b><em>' + (S.arts ? '이 섹터로 분류된 최근 아티클이 없습니다' : '아티클 DB를 불러오는 중…') + '</em>') +
           '</div>' +

@@ -88,16 +88,17 @@
     return 'out';
   }
   /* 권역·용도지역 그룹 — 같은 평당 잣대로 재면 안 되는 자산을 분리한다(2026-12-12 통화)
-     “동남권역이면 계획관리지역이라서 … 인천이나 김포나 이런 공업지역은 사실 좀 다른 얘기” */
+     “동남권역이면 계획관리지역이라서 … 인천이나 김포나 이런 공업지역은 사실 좀 다른 얘기”
+     2026-12-13 토지이음 전수 확인 → 관리지역(계획관리) 11 / 도시지역(공업·상업·준주거) 8 */
   var GRP = {
-    dn: { label: '동남권·계획관리 기준', short: '동남권 3단', desc: '이천·용인·안성·여주·광주·성남 — 500↓ 코어 / 550↓ 우선 / 600↓ 참고' },
-    ind: { label: '공업지역·별도기준', short: '공업지역 별도', desc: '인천·김포·안양 등 공업지역 — 동일 평당 비교 금지, 대지 평당 용적률 역산으로 판정' },
-    unc: { label: '권역·용도 미확정', short: '미확정', desc: '권역·용도지역 미확정 — 3단 판정 보류' }
+    dn: { label: '관리지역·계획관리 기준', short: '관리지역 3단', desc: '계획관리지역 확인 11건(이천·용인·안성·여주·광주) — 토지이음 2026-12-13 확인 · 500↓ 코어 / 550↓ 우선 / 600↓ 참고' },
+    ind: { label: '도시지역·별도기준', short: '도시지역 별도', desc: '준공업·일반공업·유통상업·근린상업·준주거 8건 — 같은 평당 비교 금지, 대지 평당 용적률 역산으로 판정' },
+    unc: { label: '권역·용도 미확정', short: '미확정', desc: '권역·용도지역 미확정 — 3단 판정 보류(2026-12-13 전수 확인 후 0건)' }
   };
   function grpOf(tags) {
     var s = ' ' + (tags || []).join(' ') + ' ';
-    if (s.indexOf('동남권·계획관리') >= 0) return 'dn';
-    if (s.indexOf('공업지역·별도기준') >= 0) return 'ind';
+    if (s.indexOf('관리지역·계획관리') >= 0 || s.indexOf('동남권·계획관리') >= 0) return 'dn';
+    if (s.indexOf('도시지역·별도기준') >= 0 || s.indexOf('공업지역·별도기준') >= 0) return 'ind';
     if (s.indexOf('권역·용도 미확정') >= 0) return 'unc';
     return '';
   }
@@ -251,8 +252,10 @@
       else if (L === 'CM·갱신') o.upd = String(x.value || '');
       else if (L === 'CM·권역') o.zregion = String(x.value || '');
       else if (L === 'CM·용도') o.zuse = String(x.value || '');
+      else if (L === 'CM·지구') o.zdis = String(x.value || '');
       else if (L === 'CM·대지') o.land = String(x.value || '');
       else if (L === 'CM·용적률') o.far = String(x.value || '');
+      else if (L === 'CM·법정용적률') o.zlfar = String(x.value || '');
       else if (L === 'CM·상태') o.st = String(x.value || '');
       else if (L === 'CM·메모') o.memo = String(x.value || '');
       else if (L === 'CM·메모수정') o.jupd = String(x.value || '');
@@ -371,6 +374,7 @@
         area: area, price: price, priceText: a.price_info || '',
         psqVal: pv, psqTier: tier, psq: tier ? PSQ[tier] : null,
         grp: grp, grpLabel: grp ? GRP[grp].label : '', zregion: c.zregion || '', zuse: c.zuse || '',
+        zdis: c.zdis || '', zlfar: c.zlfar || '',
         land: land, landText: c.land || '', far: far, farText: c.far || '',
         psqCalc: psqCalc, landPsq: landPsq, ceils: ceils,
         conv: (c.tags || []).indexOf('컨버전 가능') >= 0,
@@ -831,11 +835,11 @@
       }).join('') +
       '</div>' +
       '<div class="cm-chips cm-psqchips" role="group" aria-label="물류 평당 3단">' +
-      '<span class="cm-chiplbl">물류 평당 3단<em>동남권·계획관리 기준 · 600만원 상한에 컨버전 공사비 포함</em></span>' +
+      '<span class="cm-chiplbl">물류 평당 3단<em>관리지역(계획관리) 기준 · 600만원 상한에 컨버전 공사비 포함</em></span>' +
       [['ALL', '전체']].concat(PSQ_ORDER.map(function (k) { return [k, PSQ[k].short]; })).map(function (p) {
         var n = p[0] === 'ALL' ? logiDn.length : logiDn.filter(function (r) { return r.psqTier === p[0]; }).length;
         if (p[0] !== 'ALL' && !n) return '';
-        return '<button class="cm-chip cm-psq' + (S.psq === p[0] ? ' is-on' : '') + '" data-cmpsq="' + p[0] + '" title="' + esc(p[0] === 'ALL' ? '동남권·계획관리 기준 3단 전체' : PSQ[p[0]].desc) + '">' + esc(p[1]) + ' <em>' + n + '</em></button>';
+        return '<button class="cm-chip cm-psq' + (S.psq === p[0] ? ' is-on' : '') + '" data-cmpsq="' + p[0] + '" title="' + esc(p[0] === 'ALL' ? '관리지역·계획관리 기준 3단 전체' : PSQ[p[0]].desc) + '">' + esc(p[1]) + ' <em>' + n + '</em></button>';
       }).join('') +
       '</div>' +
       '</div>' +
@@ -934,17 +938,18 @@
   /* 물류 상세 — 권역·용도지역·대지/용적률·두 기준(연면적 평당 / 대지 평당)·역산 판정 */
   function logiVerdict(r) {
     if (r.grp === 'dn') {
-      if (!r.psqTier || r.psqTier === 'unv') return '3단 판정 보류(평당가 미확보)';
-      return PSQ[r.psqTier].short + (r.zuse ? '' : ' · 용도지역 미확보 → 잠정');
+      if (!r.psqTier || r.psqTier === 'unv') return '3단 판정 보류(평당가 미확보) · 용도지역 ' + (r.zuse || '미확보');
+      return PSQ[r.psqTier].short + (r.zuse ? ' · ' + r.zuse + ' 확인' : ' · 용도지역 미확보 → 잠정');
     }
     if (r.grp === 'ind') {
-      if (!r.landPsq || !r.ceils) return '역산 판정 보류(대지면적·용적률 미확보)';
+      if (!r.landPsq || !r.ceils) return '역산 판정 보류(대지면적·용적률 미확보) · 용도지역 ' + (r.zuse || '미확보');
       var hit = null;
       for (var i = 0; i < CAP_ROWS.length; i++) if (r.landPsq <= r.ceils[i]) { hit = CAP_ROWS[i]; break; }
-      if (hit === 500) return '역산: 500↓ 성립(대지 평당 상한 ' + won(r.ceils[0]) + ' 이내)';
-      if (hit === 550) return '역산: 500↓ 초과~550↓ 성립(상한 ' + won(r.ceils[1]) + ')';
-      if (hit === 600) return '역산: 550↓ 초과~600↓ 성립(상한 ' + won(r.ceils[2]) + ')';
-      return '역산: 600↓ 상한(' + won(r.ceils[2]) + ') 초과 — ' + (r.landPsq / r.ceils[2]).toFixed(2) + '배';
+      var zt = r.zuse ? ' · ' + r.zuse : '';
+      if (hit === 500) return '역산: 500↓ 성립(대지 평당 상한 ' + won(r.ceils[0]) + ' 이내)' + zt;
+      if (hit === 550) return '역산: 500↓ 초과~550↓ 성립(상한 ' + won(r.ceils[1]) + ')' + zt;
+      if (hit === 600) return '역산: 550↓ 초과~600↓ 성립(상한 ' + won(r.ceils[2]) + ')' + zt;
+      return '역산: 600↓ 상한(' + won(r.ceils[2]) + ') 초과 — ' + (r.landPsq / r.ceils[2]).toFixed(2) + '배' + zt;
     }
     if (r.grp === 'unc') return '3단 판정 보류(권역·용도 미확정)';
     return '';
@@ -955,16 +960,19 @@
       ['기준 그룹', r.grpLabel ? r.grpLabel + ' — ' + GRP[r.grp].desc : '미지정'],
       ['권역', r.zregion || '미확보'],
       ['용도지역', r.zuse || '미확보'],
+      ['지정 지구·구역', r.zdis || '미확보'],
+      ['법정 용적률 상한', r.zlfar || '미확보'],
       ['연면적', r.area != null ? pyeong(r.area) : '미확보'],
       ['대지면적', r.land != null ? (r.landText || pyeong(r.land)) : '미확보'],
-      ['용적률', r.far != null ? (r.farText || Math.round(r.far) + '%') : '미확보'],
+      ['적용 용적률', r.far != null ? (r.farText || Math.round(r.far) + '%') : '미확보'],
       ['연면적 평당(매입)', r.psqCalc != null ? won(r.psqCalc) : '미확보'],
       ['대지 평당(매입)', r.landPsq != null ? won(r.landPsq) : '미확보']
     ];
     var out = '<div class="cm-logi"><b>물류 평당 기준</b><div class="cm-logigrid">' +
       rows.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
+    out += '<p class="cm-hint">용도지역은 토지이음(eum.go.kr) 공개 열람으로 확인(2026-12-13). 법정 용적률은 국토계획법 시행령 제86조 상한이고, 적용 용적률은 연면적÷대지면적(지하 포함 산술)이라 지구단위·성장관리·물류단지 계획으로 법정 상한을 넘는 경우가 있습니다.</p>';
     if (r.ceils) {
-      out += '<p class="cm-logiline"><b>용적률 ' + Math.round(r.far) + '% 역산 대지 평당 상한</b> · 500↓ ' + won(r.ceils[0]) +
+      out += '<p class="cm-logiline"><b>적용 용적률 ' + Math.round(r.far) + '% 역산 대지 평당 상한</b> · 500↓ ' + won(r.ceils[0]) +
         ' / 550↓ ' + won(r.ceils[1]) + ' / 600↓ ' + won(r.ceils[2]) +
         ' <em>(대지 평당 = 연면적 평당 × 용적률)</em></p>';
     }
@@ -1372,12 +1380,13 @@
       '<li>⑥ 장기 <b>코어 보유</b>·임대 안정 자산</li></ul></section>' +
       '<section><b>물류</b><ul>' +
       '<li>연면적 <b>15,000평(임만평) 이상</b> · 상호 <b>컨버전</b> 가능하면 포함</li>' +
-      '<li><b>동남권·계획관리 기준 — 3단</b> <em>(2026-12-12 통화: “500 언더에 물건을 찾아야”)</em>' +
+      '<li><b>관리지역·계획관리 기준 — 3단</b> <em>(2026-12-12 통화: “500 언더에 물건을 찾아야” · 용도지역은 2026-12-13 토지이음 전수 확인)</em>' +
       '<ul><li><b>500만원 이하 = 코어(최우선)</b> — 실제로 찾는 구간</li>' +
       '<li><b>500 초과 ~ 550만원 = 우선 검토</b></li>' +
       '<li><b>550 초과 ~ 600만원 = 넓게 본 범위(참고)</b> — 600만원 상한에 <b>컨버전 공사비 포함</b></li></ul></li>' +
-      '<li><b>공업지역(인천·김포·안양) — 별도 기준</b> <em>(같은 통화: “인천이나 김포나 공업지역은 다른 얘기”)</em> — 동일 평당으로 비교 금지, <b>용적률 역산</b> 대지 평당 상한으로 판정</li>' +
-      '<li>권역·용도지역 미확정 자산은 <b>3단 판정 보류</b> — 추정하지 않음</li>' +
+      '<li><b>도시지역(준공업·일반공업·유통상업·근린상업·준주거) — 별도 기준</b> <em>(같은 통화: “인천이나 김포나 공업지역은 다른 얘기”)</em> — 동일 평당으로 비교 금지, <b>용적률 역산</b> 대지 평당 상한으로 판정</li>' +
+      '<li><b>용도지역·지구·법정 용적률</b>: 19건 전부 토지이음(eum.go.kr) 공개 열람으로 확인 — 계획관리 11건 / 준공업 3·일반공업 1·유통상업 2·근린상업 1·준주거 1. 법정 용적률은 국토계획법 시행령 제86조 상한이고, 지구단위·성장관리·물류단지 계획이 그 상한을 상향합니다</li>' +
+      '<li>권역·용도지역이 확인되지 않은 자산은 <b>3단 판정 보류</b> — 추정하지 않음(2026-12-13 확인 후 0건)</li>' +
       '<li>개별: 페블스톤 인천 원창동(AW 헤어컷 예상), KPMG·SL 헤어컷 매각 자산</li>' +
       '<li><b>켄달스퀘어</b> — 자문사 선정(신비아/보도상 CBRE) → 제외 표시</li></ul></section>' +
       '<section><b>호텔</b><ul><li>보유 자산 중 <b>만기 도래</b> 건</li><li><b>일반 기업이 보유</b>해 태핑해 볼 만한 건</li></ul></section>' +
@@ -1438,18 +1447,19 @@
     rows.filter(function (r) { return r.grp === 'dn'; }).forEach(function (r) { cnt[r.psqTier || 'unv'] = (cnt[r.psqTier || 'unv'] || 0) + 1; });
     return '<h3>물류 자산별 두 기준 <em class="cm-h3em">연면적 평당(취득원가) · 대지 평당(역산)</em></h3>' +
       '<div class="cm-cards">' +
-      '<div class="cm-card"><b>' + (cnt.core || 0) + '</b><span>동남권 500↓ 코어</span></div>' +
+      '<div class="cm-card"><b>' + (cnt.core || 0) + '</b><span>관리지역 500↓ 코어</span></div>' +
       '<div class="cm-card"><b>' + (cnt.pri || 0) + '</b><span>500~550↓ 우선</span></div>' +
       '<div class="cm-card"><b>' + (cnt.ref || 0) + '</b><span>550~600↓ 참고</span></div>' +
       '<div class="cm-card"><b>' + (cnt.out || 0) + '</b><span>600↑ 기준 외</span></div>' +
       '<div class="cm-card"><b>' + (cnt.unv || 0) + '</b><span>평당가 미확보</span></div>' +
       '</div>' +
       '<div class="cm-note">평당가는 내부 DB의 <b>매입 시점</b> 값입니다(현재 호가 아님). 확인된 최근 사례: 2025-07 곤지암물류센터(DWS) 1,186억원 · 연면적 19,257평 → <b>평당 616만원</b>, 대지 11,322평 → 대지 평당 1,048만원.</div>' +
-      '<div class="cm-tblwrap"><table class="cm-tbl cm-lgt"><thead><tr><th>물건</th><th>권역</th><th>용도지역</th><th class="c-num">연면적</th><th class="c-num">대지면적</th><th class="c-num">용적률</th><th class="c-num">매입가</th><th class="c-num">연면적 평당</th><th class="c-num">대지 평당</th><th>판정</th></tr></thead><tbody>' +
+      '<div class="cm-tblwrap"><table class="cm-tbl cm-lgt"><thead><tr><th>물건</th><th>권역</th><th>용도지역·지구</th><th>법정 용적률</th><th class="c-num">연면적</th><th class="c-num">대지면적</th><th class="c-num">적용 용적률</th><th class="c-num">매입가</th><th class="c-num">연면적 평당</th><th class="c-num">대지 평당</th><th>판정</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr class="cm-row" data-id="' + esc(r.id) + '"><td class="c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.owner) + '</span></td>' +
           '<td>' + esc(r.zregion || '미확보') + '</td>' +
-          '<td>' + esc(r.zuse || '미확보') + '</td>' +
+          '<td><b>' + esc(r.zuse || '미확보') + '</b>' + (r.zdis ? '<span>' + esc(r.zdis) + '</span>' : '') + '</td>' +
+          '<td>' + esc(r.zlfar || '미확보') + '</td>' +
           '<td class="c-num">' + (r.area != null ? pyeong(r.area) : '미확보') + '</td>' +
           '<td class="c-num">' + (r.land != null ? pyeong(r.land) : '미확보') + '</td>' +
           '<td class="c-num">' + (r.far != null ? Math.round(r.far) + '%' : '미확보') + '</td>' +
@@ -1459,7 +1469,7 @@
           '<td>' + (r.psqTier ? '<span class="cm-psqtag ' + PSQ[r.psqTier].cls + '">' + esc(PSQ[r.psqTier].short) + '</span>' : '') +
           '<span class="cm-tg">' + esc(logiVerdict(r)) + '</span></td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p class="cm-hint">행을 누르면 상세(권역·용도지역·대지/용적률·역산 상한·공사비 여력)가 열립니다. 용도지역이 확인된 건은 안양(일반공업지역, IM 2026.09)뿐이고 나머지는 <b>미확보</b>입니다 — 동남권 3단은 “계획관리지역 전제”의 잠정 판정입니다.</p>';
+      '<p class="cm-hint">행을 누르면 상세(권역·용도지역·지구·법정/적용 용적률·역산 상한·공사비 여력)가 열립니다. <b>용도지역은 19건 전부 확인</b>(토지이음 2026-12-13) — 관리지역 11건은 계획관리 전제 3단이 그대로 성립하고, 도시지역 8건은 대지 평당 역산으로 따로 판정합니다. 법정 용적률은 시행령 제86조 상한이며 적용 용적률은 연면적÷대지(지하 포함)라 둘을 섞지 않습니다.</p>';
   }
 
   /* ───────────────────────── ⑧ 동작 ───────────────────────── */
@@ -1731,7 +1741,7 @@
       '<div class="cm-sumblk"><span>팀 판단</span><div class="cm-sumbar">' + ST.map(function (x) {
         return '<button class="cm-sumpill cm-stpill st-' + x.k + (S.st === x.k ? ' is-on' : '') + '" data-cmst="' + x.k + '" data-cmtab="targets">' + esc(x.label) + ' <b>' + (cnt[x.k] || 0) + '</b></button>';
       }).join('') + '</div><em>누르면 그 상태의 자산만 보입니다 — 자산을 눌러 상태·메모를 남기세요</em></div>' +
-      '<div class="cm-sumblk"><span>물류 3단 (동남권·계획관리)</span><b>' + (psq.core || 0) + '<i>건</i></b>' +
+      '<div class="cm-sumblk"><span>물류 3단 (관리지역·계획관리)</span><b>' + (psq.core || 0) + '<i>건</i></b>' +
       '<div class="cm-sumbar">' + PSQ_ORDER.map(function (k) {
         return '<button class="cm-sumpill" data-cmpsq="' + k + '" data-cmtab="targets">' + esc(PSQ[k].short) + ' <b>' + (psq[k] || 0) + '</b></button>';
       }).join('') + '</div><em>600만원 상한에 컨버전 공사비 포함 · 공업지역은 별도 기준</em></div>' +

@@ -146,6 +146,66 @@
     page: 1
   };
 
+  /* ── 해시 라우팅 (2026-12-12 — 2027 사업계획 워크숍 장표 링크) ─────────────
+     장표 6쪽 카드·7쪽 DC 장표에서 링크를 누르면 그 탭이 바로 열리게 한다.
+       #targets 사전 마케팅 대상 · #buyers 고객사(매수자) · #corp 기업 바이사이드 ·
+       #si SI 3분류 · #board 섹터·회의 보드 · #news 아티클 · #basis 기준·제외
+       #dc → 대상 탭 + 섹터 필터 DC(데이터센터). 7쪽 DC 장표 링크가 이리로 온다.
+       #assets → #targets, #customers → #buyers (옛 cm-lists 임시 링크 호환)
+     · 탭을 바꾸면 주소의 해시도 따라 바뀌고(뒤로가기로 되돌아옴), 해시를 직접
+       바꾸거나 뒤로/앞으로 가면 그 탭으로 이동한다.
+     · 로그인 게이트는 그대로 둔다 — 해시로 들어와도 게이트가 먼저 뜨고, 코드를
+       넣고 들어오면 원래 해시의 탭으로 열린다(게이트는 jk.js 담당). */
+  var HASH_TAB = {
+    targets: 'targets', buyers: 'buyers', corp: 'corp', si: 'si', board: 'board', news: 'news', basis: 'basis',
+    assets: 'targets', customers: 'buyers', dc: 'targets'
+  };
+  var TAB_HASH = { targets: 'targets', buyers: 'buyers', corp: 'corp', si: 'si', board: 'board', news: 'news', basis: 'basis' };
+  var HSH = { ready: false, listen: false, muted: false, last: '' };
+
+  function hashName() {
+    try { return String(location.hash || '').replace(/^#!?/, '').replace(/\/+$/, '').toLowerCase(); } catch (e) { return ''; }
+  }
+  function routeFromHash() {
+    var h = hashName();
+    if (!h || !HASH_TAB[h]) return null;
+    return { tab: HASH_TAB[h], sector: (h === 'dc' ? 'datacenter' : 'ALL') };
+  }
+  function hashForState() {
+    if (S.tab === 'targets' && S.sector === 'datacenter') return '#dc';
+    return '#' + (TAB_HASH[S.tab] || 'targets');
+  }
+  function routeKey() { return S.tab + '|' + (S.tab === 'targets' ? String(S.sector || 'ALL') : ''); }
+  function applyRoute(o) {
+    if (!o) return false;
+    var changed = false;
+    if (S.tab !== o.tab) { S.tab = o.tab; S.page = 1; S.sel = null; S.jd = null; S.ij = null; changed = true; }
+    if (S.tab === 'targets' && S.sector !== o.sector) { S.sector = o.sector; S.psq = 'ALL'; S.sel = null; changed = true; }
+    return changed;
+  }
+  /* 탭·섹터가 바뀐 뒤에만 주소를 갱신한다(검색어 입력 같은 재그리기로 기록이 쌓이지 않게) */
+  function syncHash() {
+    var key = routeKey();
+    if (key === HSH.last) return;
+    HSH.last = key;
+    if (HSH.muted) return;
+    var want = hashForState();
+    if (String(location.hash || '') === want) return;
+    try { history.pushState({ cm: key }, '', want); }
+    catch (e) { try { location.hash = want; } catch (e2) { } }
+  }
+  function onRoute() {
+    var o = routeFromHash();
+    var key = o ? o.tab + '|' + (o.tab === 'targets' ? o.sector : '') : 'targets|ALL';
+    if (key === routeKey()) { HSH.last = key; return; }
+    HSH.muted = true;
+    if (o) applyRoute(o);
+    else { S.tab = 'targets'; S.sector = 'ALL'; S.psq = 'ALL'; S.page = 1; S.sel = null; }
+    HSH.last = routeKey();
+    paint();
+    HSH.muted = false;
+  }
+
   /* ───────────────────────────── 공통 유틸 ───────────────────────────── */
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -697,6 +757,7 @@
     if (S.tab === 'targets') { drawMap(filtered()); }
     if ((S.tab === 'buyers' || S.tab === 'corp' || S.tab === 'si') && (!S.inv || !S.inv.length)) loadInvestors(true);
     if (S.tab === 'news' && !S.arts) loadArticles();
+    syncHash();
   }
 
   /* ⑦-1 대상 */
@@ -1162,12 +1223,18 @@
     var cross = all.filter(function (r) { return !!(r.sell || r.ownerHit || r.tenantHit); }).length;
     var roleN = {};
     all.forEach(function (r) { roleN[r.role] = (roleN[r.role] || 0) + 1; });
+    var succN = siList().filter(function (x) { return x.cls === 'succ'; }).length;
     var gN = {};
     all.forEach(function (r) { var b = bsGrowthBand(r.growth); gN[b] = (gN[b] || 0) + 1; });
     return '' +
       '<div class="cm-note"><b>1순위 축 = 산업 성장 + 매출 성장</b>입니다 — 매출이 늘면 인원·물동량·설비가 따라 늘어 사옥·물류·공장·DC 수요가 생기고, 임차에서 자가로 넘어갈 여력도 생깁니다. ' +
       '반대로 <b>부동산을 많이 보유한 기업은 셀사이드</b>(매각 후보 · 🏭 SI 3분류 ②)로 봅니다 — 겹치면 아래 표에 <b>크로스셀</b>로만 표시하고, 선정 이유로 삼지 않았습니다. ' +
       '매출·성장률은 공시 결산(DART) 기준이며, 확보하지 못한 값은 <b>미확보</b>로 두었습니다.</div>' +
+      /* 2027 사업계획 6쪽 '고객 CUSTOMER' 카드는 기업 바이사이드와 2세·3세 승계를 함께 본다 —
+         장표 링크(#corp)로 들어온 사람이 SI 쪽을 놓치지 않게 여기서 이어 준다 */
+      '<p class="cm-crossline"><b>고객 CUSTOMER = 두 갈래</b> 매수 여력을 보는 <b>기업 바이사이드 ' + all.length + '곳</b>과 ' +
+      '2세·3세 경영권 전환 중심의 <b>🏭 SI 3분류</b>(승계 ' + succN + '곳 — 완료·진행·준비)입니다. ' +
+      '<button class="cm-link" data-cmtab="si">🏭 SI 3분류로 보기</button></p>' +
       '<div class="cm-cards">' +
       '<div class="cm-card"><b>' + all.length + '</b><span>기업 바이사이드</span></div>' +
       '<div class="cm-card"><b>' + hi + '</b><span>매출 성장 30% 이상</span></div>' +
@@ -1888,6 +1955,18 @@
     var host = hostEl || document.querySelector('#cmHost');
     if (!host) return;
     try { S.who = localStorage.getItem('jk-cm:who') || ''; } catch (e) { }
+    /* 해시로 들어왔으면 그 탭으로 시작 (로그인 게이트를 통과한 뒤 처음 그릴 때 한 번) */
+    if (!HSH.ready) {
+      HSH.ready = true;
+      var o0 = routeFromHash();
+      if (o0) applyRoute(o0);
+      HSH.last = routeKey();
+    }
+    if (!HSH.listen) {
+      HSH.listen = true;
+      window.addEventListener('hashchange', onRoute);
+      window.addEventListener('popstate', onRoute);
+    }
     host.innerHTML = shellHtml();
     bind();
     paint();

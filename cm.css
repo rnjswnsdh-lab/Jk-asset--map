@@ -231,3 +231,7 @@
 @media (max-width: 760px) {
   .cm-lgt, .cm-mx { display: block; overflow-x: auto; }
 }
+.cm-tblwrap { overflow-x: auto; }
+.cm-tblwrap .cm-lgt { min-width: 1020px; }
+.cm-tblwrap .cm-mx { min-width: 640px; }
+.cm-lgt td:nth-child(2), .cm-lgt td:nth-child(3) { white-space: nowrap; }

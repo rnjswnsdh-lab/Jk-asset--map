@@ -886,6 +886,7 @@
       '<span>' + esc(x.industry) + ' · ' + esc(x.region || '권역 미기재') + '</span>' +
       '<em>' + (x.hasContact ? '컨택 보유' + (x.contact ? ' · ' + esc(x.contact) + (x.title ? ' ' + esc(x.title) : '') : '') : '컨택 미보유 · 발굴 대상') + '</em>' +
       '<span class="cm-prop">🏢 ' + (x.props ? esc(x.props) : '보유 부동산 미확보') + '</span>' +
+      '<span class="cm-open-hint">근거·링크 보기</span>' +
       '</summary>' +
       '<div class="cm-det">' +
       '<p>' + esc(x.caseInfo) + '</p>' +

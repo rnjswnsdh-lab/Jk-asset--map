@@ -235,3 +235,24 @@
 .cm-tblwrap .cm-lgt { min-width: 1020px; }
 .cm-tblwrap .cm-mx { min-width: 640px; }
 .cm-lgt td:nth-child(2), .cm-lgt td:nth-child(3) { white-space: nowrap; }
+
+/* ── 🏢 기업 바이사이드 (성장·매출 성장 축, 2026-12-12) ─────────────────── */
+.cm-tbl-bs .c-bs-rev { min-width: 150px; }
+.cm-tbl-bs .c-bs-rev span { display: block; font-size: 10px; color: #7b8ca1; margin-top: 2px; line-height: 1.45; }
+.cm-tbl-bs .c-bs-role { min-width: 118px; }
+.cm-tbl-bs .c-bs-move { min-width: 220px; font-size: 11px; color: #3c4c60; line-height: 1.5; }
+.cm-tbl-bs .c-bs-cross { min-width: 92px; }
+.cm-gr { font-style: normal; font-weight: 800; font-size: 12px; }
+.cm-gr.g-50 { color: #0c6b3d; }
+.cm-gr.g-30 { color: #0f766e; }
+.cm-gr.g-10 { color: #1d4ed8; }
+.cm-gr.g-0 { color: #8a5a00; }
+.cm-gr.g-n { color: #9aa5b1; font-weight: 700; }
+.cm-badge { display: inline-block; font-size: 10.5px; font-weight: 800; color: #12507f; background: #eef4fb; border: 1px solid #dbe7f6; border-radius: 7px; padding: 2px 6px; white-space: nowrap; }
+.cm-cross { display: inline-block; font-size: 9.5px; font-weight: 800; color: #8a5a00; background: #fff5e0; border: 1px solid #f0cf8d; border-radius: 999px; padding: 1px 6px; margin: 0 3px 2px 0; white-space: nowrap; }
+.cm-crossline { margin: 7px 0 0; font-size: 11.5px; color: #3c4c60; background: #fffdf5; border: 1px solid #f3e6c8; border-radius: 9px; padding: 7px 10px; line-height: 1.6; }
+.cm-crossline b { color: #8a5a00; margin-right: 4px; }
+.cm-tbl-bs .cm-link { font-size: 10.5px; }
+@media (max-width: 760px) {
+  .cm-tbl-bs .c-bs-move, .cm-tbl-bs .c-bs-cross { display: none; }
+}

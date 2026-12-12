@@ -657,6 +657,16 @@
     else if (S.tab === 'news') b.innerHTML = newsHtml();
     else b.innerHTML = basisHtml();
     $$('.cm-tab').forEach(function (x) { x.classList.toggle('is-on', x.getAttribute('data-cmtab') === S.tab); });
+    /* 기업 바이사이드 탭 인원수는 투자자 DB 로드 뒤에 확정됩니다 */
+    var bsTab = document.querySelector('.cm-tab[data-cmtab="corp"]');
+    if (bsTab && S.inv && S.inv.length) {
+      var bsN = corpCount();
+      var bsEm = bsTab.querySelector('em');
+      if (bsN) {
+        if (!bsEm) { bsEm = document.createElement('em'); bsTab.appendChild(document.createTextNode(' ')); bsTab.appendChild(bsEm); }
+        bsEm.textContent = bsN;
+      }
+    }
     if (S.tab === 'targets') { drawMap(filtered()); }
     if ((S.tab === 'buyers' || S.tab === 'corp' || S.tab === 'si') && (!S.inv || !S.inv.length)) loadInvestors(true);
     if (S.tab === 'news' && !S.arts) loadArticles();

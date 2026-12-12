@@ -353,7 +353,7 @@
       if (attempt < 12) { S.invLoading = false; setTimeout(function () { loadInvestors(true, attempt + 1); }, 2500); return; }
       S.invErr = '불러오지 못했습니다';
     }).then(function () {
-      if (S.inv && S.inv.length) { S.invLoading = false; if (S.tab === 'buyers' || S.tab === 'si') paint(); }
+      if (S.inv && S.inv.length) { S.invLoading = false; if (S.tab === 'buyers' || S.tab === 'corp' || S.tab === 'si') paint(); }
     });
   }
   function loadArticles(force) {

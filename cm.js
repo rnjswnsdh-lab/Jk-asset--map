@@ -1036,7 +1036,7 @@
     var all = corpRows();
     var rows = bsFiltered();
     var hi = all.filter(function (r) { return r.growth != null && r.growth >= 30; }).length;
-    var ev = all.filter(function (r) { return r.expansion && r.expansion !== '미확보'; }).length;
+    var ev = all.filter(function (r) { return r.expansion && String(r.expansion).indexOf('미확보') !== 0; }).length;
     var nc = all.filter(function (r) { return !r.hasContact; }).length;
     var cross = all.filter(function (r) { return !!(r.sell || r.ownerHit || r.tenantHit); }).length;
     var roleN = {};
@@ -1071,10 +1071,14 @@
       (rows.length ? '<table class="cm-tbl cm-tbl-bs"><thead><tr><th>회사</th><th class="c-bs-rev">매출·성장률</th><th class="c-bs-role">매수 관점</th><th class="c-bs-move">부동산 움직임</th><th class="c-num">예상 매수 규모</th><th class="c-ct">컨택</th><th class="c-bs-cross">크로스셀</th></tr></thead><tbody>' +
         rows.map(bsRow).join('') + '</tbody></table>' : '<p class="cm-empty">조건에 맞는 기업이 없습니다. 필터를 풀어 보세요.</p>');
   }
+  function bsRevLine(s) {
+    var t = String(s || '').split('·')[0].trim();
+    return t.length > 46 ? t.slice(0, 45) + '…' : t;
+  }
   function bsRow(r) {
     return '<tr class="cm-row' + (S.bsSel === r.id ? ' is-sel' : '') + '" data-bsid="' + esc(r.id) + '">' +
       '<td class="c-name"><b>' + esc(r.company) + '</b><span>' + esc(r.industry) + (r.region ? ' · ' + esc(r.region) : '') + '</span></td>' +
-      '<td class="c-bs-rev"><b class="cm-gr ' + gCls(r.growth) + '">' + esc(gPct(r.growth)) + '</b><span>' + esc(String(r.caseInfo).split('·')[0].trim()) + '</span></td>' +
+      '<td class="c-bs-rev"><b class="cm-gr ' + gCls(r.growth) + '">' + esc(gPct(r.growth)) + '</b><span>' + esc(bsRevLine(r.caseInfo)) + '</span></td>' +
       '<td class="c-bs-role"><span class="cm-badge">' + esc(r.role) + '</span></td>' +
       '<td class="c-bs-move">' + esc(String(r.expansion).length > 64 ? String(r.expansion).slice(0, 63) + '…' : r.expansion) + '</td>' +
       '<td class="c-num">' + esc(String(r.amount).length > 30 ? String(r.amount).slice(0, 29) + '…' : r.amount) + '</td>' +

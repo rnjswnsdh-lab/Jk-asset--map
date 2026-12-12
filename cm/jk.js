@@ -149,7 +149,8 @@
     if (LOADING) return;
     LOADING = true;
     t0 = Date.now();
-    $('#jkGate').classList.add('hidden');
+    hideGate();
+    try { window.scrollTo(0, 0); } catch (e) { }
     status('데이터 불러오는 중…');
     connect(token()).then(function () {
       publish();
@@ -175,6 +176,10 @@
   }
 
   /* ── 접속 게이트 ───────────────────────────────────────────────────── */
+  function hideGate() {
+    var g = $('#jkGate');
+    if (g) g.classList.add('hidden');
+  }
   function showGate(msg) {
     var g = $('#jkGate');
     if (!g) return;
@@ -199,10 +204,12 @@
       codeToToken(code).then(function (t) {
         return connect(t).then(function () {
           publish();
+          hideGate();
           render();
           paintTop();
           status(roleLabel() + ' 세션');
           toast('접속했습니다 — 시트 데이터를 반영했습니다.');
+          try { window.scrollTo(0, 0); } catch (e) { }
         });
       }).then(function () {
         if (btn) { btn.disabled = false; btn.textContent = '입장'; }

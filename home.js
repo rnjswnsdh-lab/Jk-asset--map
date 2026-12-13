@@ -599,10 +599,9 @@
 
   /* ─────────────── 바로가기 — CM 캐피탈마켓 · NBL (2026-12-13) ───────────────
      두 사이트는 링크로만 여는 별도 화면이라 홈 상단(히어로 바로 아래)에 둡니다.
-     사내 세션(관리자·사용 제한·물류TF)에만 보이고, 비회원 둘러보기·초대·
-     범위 지정 개인에게는 띄우지 않습니다. */
+     역할과 상관없이 모든 세션(관리자·사용 제한·물류TF·범위 지정·초대·비회원)에 노출합니다.
+     (2026-12-13: 사내 세션 한정을 풀었습니다 — 홈에서 보이지 않는다는 지적) */
   function shortcutRowHTML() {
-    if (['admin', 'internal', 'logi'].indexOf(role()) < 0) return '';
     var CM_URL = 'https://rnjswnsdh-lab.github.io/jk-capital-market/';
     var NBL_URL = 'https://rnjswnsdh-lab.github.io/nbl/';
     return '<nav class="home-links" aria-label="바로가기">' +

@@ -1522,6 +1522,11 @@
   }
 
   /* ─────────── 8-10. 물건분석 — 시장분석·사례 (섹터 대시보드) ─────────── */
+  /* ==== MK-MODULE:BEGIN ====
+     이 구간이 시장분석 화면의 원본(단일 소스)입니다.
+     CM(rnjswnsdh-lab/jk-capital-market)은 scripts/sync_from_dealbridge.sh 로 이 구간+MK-CSS 구간+market_dash_2026q3.js 를
+     그대로 옮겨 씁니다. 여기를 고치면 CM도 같은 스크립트 한 번으로 같은 화면이 됩니다.
+     사용하는 바깥 함수는 esc()·pageHead() 둘뿐이고, 모듈 빌더가 그 둘을 대체 구현으로 채웁니다. */
   var MK_COLORS = ['#0f4c81', '#0e9f6e', '#c2410c', '#7c3aed', '#0891b2', '#be123c'];
   var MK_SECTOR_ORDER = ['office', 'logistics', 'hotel', 'retail', 'dc', 'golf'];
 
@@ -1751,6 +1756,7 @@
       '<th>섹터</th><th>시계열 지표</th><th>사례</th><th>출처</th><th>비고</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="mk-caution">공실률·임대료·Cap·거래량 같은 <b>시장 집계값은 공개</b>입니다. 개별 딜의 매도인·매수인·Cap·임대료·NOC·렌트프리는 공개 저장소에 넣지 않았고, 권한자용 데이터는 별도 JSON으로 서버(Apps Script) 경유 배포합니다. 미공표 분기는 빈 칸으로 두었습니다.</div>';
   }
+  /* ==== MK-MODULE:END ==== */
 
   /* ─────────── 파트너 매칭 요청 (물건 상세 → 종류 선택 → 자동 채움) ─────────── */
   /* 2026-12-08 — 저장은 partners-data.js 의 NAI_PARTNERS.store 로 옮겼습니다.

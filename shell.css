@@ -554,6 +554,8 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
 }
 
 /* ─────────── 📈 시장분석·사례 대시보드 (mk-*) ─────────── */
+/* ==== MK-CSS:BEGIN ====
+   시장분석 화면의 스타일 원본(단일 소스). CM은 sync_from_dealbridge.sh 로 이 구간을 그대로 가져다 씁니다. */
 .mk-tabs > input { position: absolute; opacity: 0; width: 0; height: 0; }
 .mk-tabbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
 .mk-tabbar > label { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border: 1px solid #dbe3ee;
@@ -639,6 +641,7 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
   .mk-charts { grid-template-columns: 1fr; }
   .mk-sum-body { grid-template-columns: 1fr; }
 }
+/* ==== MK-CSS:END ==== */
 
 /* ═════ 🏢 매도인 · 보유·운용 리스트 개편 (2026-12-09) ═════
    ① 회사명 검색 ② 카드 안 섹터 드릴다운 ③ 인라인 상세의 임대차 현황(렌트롤) + 만기 분포

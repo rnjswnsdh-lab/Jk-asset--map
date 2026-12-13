@@ -346,6 +346,11 @@ button { font-family: inherit; }
 /* 🏞️ 브이월드 WMS 레이어(지적 정밀·용도지역·용도지구) — .map-tools 안. 켜짐 = 청록. 2026-12-13 */
 .map-btn.vw-layer.on { background: #0f766e; color: #fff; border-color: #115e59; }
 .map-btn.vw-layer.zoom-lock { opacity: .62; }
+
+/* 🧪 3D 시범 모드 토글 — .map-tools 맨 위. 켜짐(3D 보는 중) = 적갈색 계열. 2026-12-13 */
+.map-btn.p3-toggle { border-color: #d9c6a8; background: #fffaf1; color: #7a5218; }
+.map-btn.p3-toggle:hover { background: #fff4e0; }
+.map-btn.p3-toggle.on { background: #7a4a12; border-color: #5f390d; color: #fff; }
 .vw-tile { pointer-events: none; user-select: none; -webkit-user-drag: none; display: block; }
 /* 지적 경계는 연노란 1px 선이라 연한 지도 바탕에 묻힙니다 — 채도·대비를 올려 또렷하게 (2026-12-13) */
 .vw-tile-cad { filter: saturate(2.2) contrast(1.35) brightness(.92); }

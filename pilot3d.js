@@ -1,0 +1,854 @@
+/* =========================================================================
+   🧪 3D 시범 모드 — 메타버스 · STO 실험 화면 (2026-12-13)
+   -------------------------------------------------------------------------
+   지도 화면(.map-area)의 [🧪 3D 시범] 버튼으로 들어갑니다.
+   2D 카카오 지도는 그대로 두고 잠시 비켜 두었다가 [2D 지도] 로 돌아오면
+   보고 있던 위치·배율을 그대로 이어받습니다.
+
+   · 3D 엔진: MapLibre GL JS 4.7.1 (vendor/maplibre-gl.js — BSD-3, 로컬 사본)
+     조작: 왼쪽 드래그=이동 · 오른쪽 드래그=회전·기울기 · Ctrl+드래그=기울기
+           휠·핀치=확대 · 모바일 두 손가락=회전·기울기
+   · 배경 지도: OpenFreeMap 벡터 타일(OpenStreetMap 기반, 인증키 없음)
+     + 건물 fill-extrusion(render_height) → 기울인 화면에서 입체 건물
+   · 물건 핀: 현재 2D 지도에 걸린 필터 결과(state.filtered)를 그대로 옮겨
+     섹터 색으로 찍습니다. 같은 좌표의 물건은 한 핀으로 묶고, 멀리서 보면
+     MapLibre 기본 클러스터로 뭉칩니다.
+   · 시범 카드: 공개 기본 필드(물건명·주소·권역·섹터·연면적·진행 상태)만
+     표시합니다. facts·소유자 실명·비공개 가격·내부 메모·비고는 절대
+     카드로 옮기지 않습니다(비회원 공개 화면에서도 열릴 수 있음).
+     - 📸 현장 사진: 이 기기(localStorage)에만 임시 저장 — 서버 전송 없음
+     - STO 관심: 모의 단위 선택 → 이 기기의 시범 참여 수·금액만 올라감
+
+   ⚙️ 브이월드 3D 훅: 2026-12-19 브이월드 점검이 끝나면 config.js 에
+      VWORLD_3D_STYLE(브이월드 WebGL 3D 스타일 URL)과 VWORLD_3D_KEY 를 넣는
+      것만으로 배경 지도를 브이월드 3D 로 바꿀 수 있게 만들어 두었습니다
+      (styleTarget() 참고). 인증키는 스타일 URL 의 쿼리로 붙습니다.
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var CFG = window.NAI_MAP_CONFIG || {};
+  var STORE = (CFG.STORAGE_PREFIX || 'nai-map') + ':3d:v1:';
+  var SECTORS = CFG.SECTORS || {
+    hotel: { label: '호텔', color: '#e5484d' },
+    logistics: { label: '물류센터', color: '#2f6fed' },
+    office: { label: '오피스', color: '#12a06b' },
+    datacenter: { label: '데이터센터', color: '#8b5cf6' },
+    shipper: { label: '화주 입주 현황', color: '#f97316' },
+    retail: { label: '리테일', color: '#db2777' },
+    living: { label: '멀티패밀리·임대·코리빙', color: '#0891b2' }
+  };
+  var DEFAULT_CENTER = CFG.DEFAULT_CENTER || { lat: 37.5665, lng: 126.978 };
+  var PITCH = 55, BEARING = -18;
+  var LIB_URL = 'vendor/maplibre-gl.js';
+  var CSS_URL = 'vendor/maplibre-gl.css';
+  var STYLE_URL = 'pilot3d/style.json';
+
+  /* 카드에 올릴 수 있는 공개 필드 — 이 목록 밖의 값은 읽지도 쓰지도 않습니다. */
+  var CARD_FIELDS = ['id', 'name', 'sector', 'address', 'region', 'sub_type', 'scale_info', 'status_group', 'lat', 'lng'];
+
+  var S = {
+    open: false, booted: false, btn: null, root: null, mapEl: null, cardEl: null,
+    map: null, lib: null, libPromise: null, ready: false,
+    groups: {}, sig: '', cardKey: '', selectedUnit: 10000,
+    poll: 0, baseZoom: 14, baseLevel: 8, error: ''
+  };
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function toast(msg, isErr) {
+    if (window.naiToast) { window.naiToast(msg, isErr); return; }
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast' + (isErr ? ' err' : '');
+    el.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.add('hidden'); }, 3200);
+  }
+  function appState() { return (window.naiMap && window.naiMap.state) || null; }
+  function sectorLabel(k) { return (SECTORS[k] && SECTORS[k].label) || k || '기타'; }
+  function sectorColor(k) { return (SECTORS[k] && SECTORS[k].color) || '#64748b'; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function shorten(s) {
+    s = String(s == null ? '' : s).trim();
+    return s.length > 18 ? s.slice(0, 17) + '…' : s;
+  }
+
+  function fmtWon(v) {
+    v = Math.max(0, Math.round(Number(v) || 0));
+    if (v >= 100000000) return (Math.round(v / 10000000) / 10) + '억원';
+    if (v >= 10000) return Math.round(v / 10000) + '만원';
+    return v + '원';
+  }
+
+  /* ── 저장소(이 기기 한정) ─────────────────────────────────────────────── */
+  function load(key, dflt) {
+    try { var raw = localStorage.getItem(STORE + key); return raw ? JSON.parse(raw) : dflt; }
+    catch (e) { return dflt; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(STORE + key, JSON.stringify(val)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ── 배경 스타일 — 브이월드 3D 키가 준비되면 그쪽으로 바뀝니다 ─────────── */
+  function styleTarget() {
+    var vw = String(CFG.VWORLD_3D_STYLE || '').trim();
+    if (!vw) return STYLE_URL;
+    var key = String(CFG.VWORLD_3D_KEY || CFG.VWORLD_KEY || '').trim();
+    if (!key) return vw;
+    return vw + (vw.indexOf('?') < 0 ? '?' : '&') + 'key=' + encodeURIComponent(key);
+  }
+
+  /* ── 3D 엔진 불러오기 ────────────────────────────────────────────────── */
+  function ensureLib() {
+    if (window.maplibregl) { S.lib = window.maplibregl; return Promise.resolve(S.lib); }
+    if (S.libPromise) return S.libPromise;
+    S.libPromise = new Promise(function (resolve, reject) {
+      if (!document.getElementById('p3LibCss')) {
+        var l = document.createElement('link');
+        l.id = 'p3LibCss'; l.rel = 'stylesheet'; l.href = CSS_URL;
+        document.head.appendChild(l);
+      }
+      var t = 0;
+      var done = function () {
+        clearInterval(t);
+        if (window.maplibregl) { S.lib = window.maplibregl; resolve(S.lib); }
+        else { S.libPromise = null; reject(new Error('3D 엔진을 불러오지 못했습니다.')); }
+      };
+      var sc = document.createElement('script');
+      sc.src = LIB_URL; sc.async = true;
+      sc.onload = done;
+      sc.onerror = function () {
+        clearInterval(t); S.libPromise = null;
+        reject(new Error('3D 엔진 파일(vendor/maplibre-gl.js)을 불러오지 못했습니다.'));
+      };
+      document.head.appendChild(sc);
+      /* 스크립트는 왔는데 전역 등록이 늦는 경우 대비 */
+      t = setInterval(function () { if (window.maplibregl) done(); }, 120);
+      setTimeout(function () { clearInterval(t); }, 20000);
+    });
+    return S.libPromise;
+  }
+
+  /* ── 화면 골격 ──────────────────────────────────────────────────────── */
+  function buildRoot() {
+    if (S.root) return S.root;
+    var area = $('.map-area');
+    if (!area) return null;
+    var root = document.createElement('div');
+    root.className = 'p3-root hidden';
+    root.setAttribute('aria-label', '3D 시범 모드');
+    root.innerHTML =
+      '<div class="p3-map" style="position:absolute;inset:0"></div>' +
+      '<div class="p3-hud">' +
+        '<div class="p3-title"><b>🧪 3D 시범</b><span>메타버스 · STO 실험 화면 — 실제 서비스 전 확인용</span></div>' +
+        '<div class="p3-actions">' +
+          '<button type="button" class="p3-btn p3-zoom" data-act="zoom-in" aria-label="확대">＋</button>' +
+          '<button type="button" class="p3-btn p3-zoom" data-act="zoom-out" aria-label="축소">−</button>' +
+          '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
+          '<button type="button" class="p3-btn p3-rot" data-act="rot-r" aria-label="오른쪽으로 회전" title="오른쪽으로 회전">⟳</button>' +
+          '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
+          '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="p3-legend hidden" aria-label="섹터 범례"></div>' +
+      '<div class="p3-hint2">드래그: 이동 · 우클릭 드래그: 회전·기울기 · Ctrl+드래그: 기울기 · 휠·핀치: 확대</div>' +
+      '<div class="p3-status hidden"></div>' +
+      '<div class="p3-card hidden" role="dialog" aria-label="3D 물건 카드"></div>';
+    area.appendChild(root);
+    S.root = root;
+    S.mapEl = $('.p3-map', root);
+    S.cardEl = $('.p3-card', root);
+
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      if (act === 'back') { close3d(); return; }
+      if (!S.map) return;
+      if (act === 'zoom-in') S.map.zoomIn({ duration: 260 });
+      else if (act === 'zoom-out') S.map.zoomOut({ duration: 260 });
+      else if (act === 'rot-l') S.map.easeTo({ bearing: S.map.getBearing() - 30, duration: 320 });
+      else if (act === 'rot-r') S.map.easeTo({ bearing: S.map.getBearing() + 30, duration: 320 });
+      else if (act === 'reset') S.map.easeTo({ pitch: PITCH, bearing: BEARING, zoom: S.baseZoom, duration: 520 });
+    });
+
+    S.cardEl.addEventListener('click', onCardClick);
+    S.cardEl.addEventListener('change', onCardChange);
+    return root;
+  }
+
+  function status(msg, isErr, keep) {
+    var el = S.root && $('.p3-status', S.root);
+    if (!el) return;
+    if (!msg) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.className = 'p3-status' + (isErr ? ' err' : '');
+    el.innerHTML = msg + (keep ? '' : '');
+    if (!keep) {
+      clearTimeout(status._t);
+      status._t = setTimeout(function () { el.classList.add('hidden'); }, 5200);
+    }
+  }
+
+  /* ── 2D 지도 → 3D 카메라 ────────────────────────────────────────────── */
+  function viewFrom2d() {
+    var st = appState();
+    var c = null, level = 8;
+    if (st && st.map && st.mapReady) {
+      try {
+        c = st.map.getCenter();
+        level = st.map.getLevel();
+      } catch (e) { c = null; }
+    }
+    var lat = (c && Math.abs(c.getLat()) > 1) ? c.getLat() : DEFAULT_CENTER.lat;
+    var lng = (c && Math.abs(c.getLng()) > 1) ? c.getLng() : DEFAULT_CENTER.lng;
+    /* 카카오 레벨 ≈ 20 - 줌. 다만 도시 전경(레벨 8)에서는 건물이 보이지 않으므로
+       기울인 입체 건물이 첫 화면에 보이도록 최소 배율을 잡아 줍니다.
+       (2D 로 돌아갈 때는 — 사용자가 3D 를 움직이지 않았다면 — 원래 배율 그대로 복원) */
+    var zoom = clamp(20 - (Number(level) || 8), 8, 17.2);
+    var pulled = false;
+    if (zoom < 14.8) { zoom = 15.2; pulled = true; }
+    return { lat: lat, lng: lng, zoom: zoom, level: level, pulled: pulled };
+  }
+
+  /* ── 필터 결과 → 핀 ─────────────────────────────────────────────────── */
+  function pinsData() {
+    var st = appState();
+    var list = (st && st.filtered) || [];
+    var groups = {}, feats = [];
+    list.forEach(function (a) {
+      if (!a || !a.lat || !a.lng) return;
+      if (!isFinite(Number(a.lat)) || !isFinite(Number(a.lng))) return;
+      var k = Number(a.lat).toFixed(5) + ',' + Number(a.lng).toFixed(5);
+      (groups[k] = groups[k] || []).push(a);
+    });
+    Object.keys(groups).forEach(function (k) {
+      var g = groups[k];
+      var a = g[0];
+      feats.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [Number(a.lng), Number(a.lat)] },
+        properties: {
+          key: k,
+          ids: g.map(function (x) { return x.id; }).join('|'),
+          count: g.length,
+          name: String(a.name || ''),
+          /* 지도 위 라벨은 짧게 — 전체 이름은 카드에서 보입니다. */
+          name_short: shorten(a.name),
+          sector: String(a.sector || ''),
+          color: sectorColor(a.sector)
+        }
+      });
+    });
+    S.groups = groups;
+    return feats;
+  }
+
+  function pinsSignature() {
+    var st = appState();
+    var list = (st && st.filtered) || [];
+    var f = (st && st.filters) || {};
+    var head = list.slice(0, 3).map(function (a) { return a.id; }).join(',');
+    var tail = list.slice(-3).map(function (a) { return a.id; }).join(',');
+    return list.length + '|' + head + '|' + tail + '|' + (f.region || '') + '|' + (f.query || '') +
+      '|' + (f.dealType || '') + '|' + (f.mode || '');
+  }
+
+  function paintPins(force) {
+    if (!S.map || !S.ready) return;
+    var sig = pinsSignature();
+    if (!force && sig === S.sig) return;
+    S.sig = sig;
+    var src = S.map.getSource('p3-assets');
+    if (!src) return;
+    var feats = pinsData();
+    src.setData({ type: 'FeatureCollection', features: feats });
+    paintLegend(feats);
+    if (!feats.length) status('지금 필터에 지도로 표시할 물건이 없습니다.<br>왼쪽 목록의 필터를 조정해 보세요.', false, false);
+  }
+
+  function paintLegend(feats) {
+    var el = S.root && $('.p3-legend', S.root);
+    if (!el) return;
+    var seen = {}, order = [];
+    feats.forEach(function (f) {
+      var s = f.properties.sector;
+      if (!s || seen[s]) return;
+      seen[s] = 1; order.push(s);
+    });
+    if (!order.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.innerHTML = order.map(function (s) {
+      return '<span><i style="background:' + esc(sectorColor(s)) + '"></i>' + esc(sectorLabel(s)) + '</span>';
+    }).join('');
+    el.classList.remove('hidden');
+  }
+
+  /* ── 지도 초기화 ─────────────────────────────────────────────────────── */
+  function initMap(v) {
+    var lib = S.lib;
+    if (!lib || !S.mapEl) return;
+    if (S.map) {
+      try { S.map.remove(); } catch (e) { /* noop */ }
+      S.map = null; S.ready = false;
+    }
+    status('3D 지도를 그리는 중…', false, true);
+    var m;
+    try {
+      m = new lib.Map({
+        container: S.mapEl,
+        style: styleTarget(),
+        center: [v.lng, v.lat],
+        zoom: v.zoom,
+        pitch: PITCH,
+        bearing: BEARING,
+        minZoom: 8,
+        maxZoom: 19,
+        maxPitch: 72,
+        attributionControl: false,
+        dragRotate: true,
+        pitchWithRotate: true,
+        touchPitch: true,
+        antialias: true
+      });
+    } catch (e) {
+      status('이 브라우저에서는 3D 지도를 열 수 없습니다 (WebGL).<br>2D 지도는 그대로 쓸 수 있습니다.', true, true);
+      return;
+    }
+    S.map = m;
+    /* 컨테이너 폭이 바뀌면(좌측 필터 접기·회전·창 크기) 캔버스를 다시 맞춥니다. */
+    if (!S.ro && typeof ResizeObserver !== 'undefined') {
+      S.ro = new ResizeObserver(function () {
+        if (!S.map || !S.open) return;
+        try { S.map.resize(); } catch (e) { /* noop */ }
+      });
+      try { S.ro.observe(S.mapEl); } catch (e) { /* noop */ }
+    }
+    m.addControl(new lib.AttributionControl({ compact: true }), 'bottom-right');
+    m.addControl(new lib.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
+
+    /* 배경 타일·스타일이 응답하지 않을 때를 대비한 안내 (12초) */    setTimeout(function () {
+      if (!S.open || S.map !== m || S.ready) return;
+      status('3D 배경 지도가 제때 오지 않았습니다 — 네트워크를 확인해 주세요.<br>' +
+        '<span style="opacity:.8">2D 지도는 그대로 쓸 수 있습니다.</span><br>' +
+        '<button type="button" class="p3-btn p3-back" data-act="back">2D 지도로 돌아가기</button>', true, true);
+    }, 12000);
+
+    m.on('error', function (ev) {
+      var msg = (ev && ev.error && (ev.error.message || ev.error)) || '';
+      msg = String(msg);
+      /* 타일 한 장 실패는 흔한 일이라 조용히 넘기고, 스타일·WebGL 실패만 알립니다. */
+      if (/style|webgl|WebGL|context/i.test(msg) && !S.ready) {
+        S.error = msg;
+        status('3D 배경 지도를 불러오지 못했습니다.<br><span style="opacity:.8">' +
+          esc(msg.slice(0, 120)) + '</span>', true, true);
+      }
+    });
+
+    m.on('load', function () {
+      S.ready = true;
+      status('');
+      try {
+        m.addSource('p3-assets', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+          cluster: true,
+          clusterRadius: 46,
+          clusterMaxZoom: 15
+        });
+        m.addLayer({
+          id: 'p3-clusters', type: 'circle', source: 'p3-assets',
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': '#123a63',
+            'circle-radius': ['step', ['get', 'point_count'], 12, 8, 15, 30, 19],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 2,
+            'circle-opacity': 0.88
+          }
+        });
+        m.addLayer({
+          id: 'p3-cluster-text', type: 'symbol', source: 'p3-assets',
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 11
+          },
+          paint: { 'text-color': '#ffffff' }
+        });
+        m.addLayer({
+          id: 'p3-pts-sel', type: 'circle', source: 'p3-assets',
+          filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'key'], S.cardKey]],
+          paint: {
+            'circle-radius': 14, 'circle-color': '#111827', 'circle-opacity': 0.16,
+            'circle-stroke-color': '#111827', 'circle-stroke-width': 2
+          }
+        });
+        m.addLayer({
+          id: 'p3-pts', type: 'circle', source: 'p3-assets',
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-color': ['get', 'color'],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 15, 8, 18, 11],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 15, 2.2],
+            'circle-opacity': 0.95
+          }
+        });
+        m.addLayer({
+          id: 'p3-pts-text', type: 'symbol', source: 'p3-assets',
+          filter: ['all', ['!', ['has', 'point_count']], ['>', ['get', 'count'], 1]],
+          layout: {
+            'text-field': ['get', 'count'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 10,
+            'text-allow-overlap': true
+          },
+          paint: { 'text-color': '#ffffff' }
+        });
+        m.addLayer({
+          id: 'p3-names', type: 'symbol', source: 'p3-assets', minzoom: 15.2,
+          filter: ['!', ['has', 'point_count']],
+          layout: {
+            'text-field': ['get', 'name_short'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 10.5,
+            'text-offset': [0, 1.05],
+            'text-anchor': 'top',
+            'text-max-width': 9,
+            'text-optional': true
+          },
+          paint: {
+            'text-color': '#24405c',
+            'text-halo-color': 'rgba(255,255,255,.92)',
+            'text-halo-width': 1.4
+          }
+        });
+
+        ['p3-clusters', 'p3-pts'].forEach(function (id) {
+          m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; });
+          m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; });
+        });
+
+        m.on('click', 'p3-clusters', function (e) {
+          var f = e.features && e.features[0];
+          if (!f) return;
+          clusterZoom(m.getSource('p3-assets'), f.properties.cluster_id).then(function (z) {
+            m.easeTo({ center: f.geometry.coordinates, zoom: Math.min((z || 15) + 0.4, 17.5), duration: 520 });
+          });
+        });
+        m.on('click', 'p3-pts', function (e) {
+          var f = e.features && e.features[0];
+          if (f && f.properties && f.properties.key) openCard(f.properties.key);
+        });
+        m.on('click', function (e) {
+          var hit = m.queryRenderedFeatures(e.point, { layers: ['p3-clusters', 'p3-pts', 'p3-pts-text', 'p3-names'] });
+          if (!hit.length) closeCard();
+        });
+
+        paintPins(true);
+      } catch (e) {
+        status('3D 핀을 그리지 못했습니다: ' + esc(String(e && e.message || e).slice(0, 100)), true, false);
+      }
+    });
+  }
+
+  /* 클러스터 확장 배율 — v4 는 콜백, 최신 빌드는 Promise 를 돌려줍니다. 둘 다 받습니다. */
+  function clusterZoom(src, id) {
+    return new Promise(function (resolve) {
+      if (!src || !src.getClusterExpansionZoom) { resolve(null); return; }
+      var settled = false;
+      var done = function (z) { if (!settled) { settled = true; resolve(z); } };
+      try {
+        var r = src.getClusterExpansionZoom(id, function (err, z) { done(err ? null : z); });
+        if (r && typeof r.then === 'function') r.then(function (z) { done(z); }).catch(function () { done(null); });
+      } catch (e) { done(null); }
+    });
+  }
+
+  /* ── 카드 ───────────────────────────────────────────────────────────── */
+  function publicView(a) {
+    var o = {};
+    CARD_FIELDS.forEach(function (k) { o[k] = (a && a[k] != null) ? a[k] : ''; });
+    return o;
+  }
+
+  function stoTarget(id) {
+    /* 시범용 모의 목표 금액 — 실제 모집·청약과 무관한 화면 장식입니다. */
+    var h = 0, s = String(id || 'x');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000;
+    return 300000000 + (h % 90) * 10000000;   /* 3억 ~ 11.9억 */
+  }
+
+  function cardHtml(key) {
+    var g = S.groups[key] || [];
+    var a = publicView(g[0] || {});
+    if (!a.id) return '<div class="p3-card-head"><h3>물건 정보를 찾을 수 없습니다.</h3></div>';
+    var color = sectorColor(a.sector);
+    var photos = load('photo:' + a.id, []);
+    var sto = load('sto:' + a.id, { amount: 0, people: 0 });
+    var target = stoTarget(a.id);
+    var pct = Math.min(100, Math.round((Number(sto.amount) || 0) / target * 1000) / 10);
+
+    var kv = [];
+    kv.push('<div><dt>섹터</dt><dd>' + esc(sectorLabel(a.sector)) + '</dd></div>');
+    if (a.sub_type) kv.push('<div><dt>구분</dt><dd>' + esc(a.sub_type) + '</dd></div>');
+    if (a.scale_info) kv.push('<div><dt>연면적·규모</dt><dd>' + esc(a.scale_info) + '</dd></div>');
+    if (a.status_group) kv.push('<div><dt>진행 상태</dt><dd>' + esc(a.status_group) + '</dd></div>');
+
+    var sibs = g.length > 1
+      ? '<div class="p3-sibs">' + g.map(function (x, i) {
+        return '<button type="button" class="p3-sib' + (i === 0 ? ' on' : '') + '" data-sib="' + esc(x.id) +
+          '" title="' + esc(x.name) + '">' + esc(x.name) + '</button>';
+      }).join('') + '</div>'
+      : '';
+
+    var gal = photos.map(function (p, i) {
+      return '<div class="p3-ph"><img src="' + esc(p.u) + '" alt="현장 사진 ' + (i + 1) + '">' +
+        '<button type="button" data-del-photo="' + i + '" aria-label="사진 삭제">×</button></div>';
+    }).join('');
+
+    var units = [10000, 100000, 500000].map(function (u) {
+      return '<button type="button" class="p3-unit' + (u === S.selectedUnit ? ' on' : '') +
+        '" data-unit="' + u + '">' + fmtWon(u) + '</button>';
+    }).join('');
+
+    return '' +
+      '<div class="p3-card-head">' +
+        '<button type="button" class="p3-x" data-act="close-card" aria-label="닫기">×</button>' +
+        '<span class="p3-chip" style="--p3c:' + esc(color) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
+        (g.length > 1 ? ' <span class="p3-chip p3-chip-ghost">같은 자리 ' + g.length + '건</span>' : '') +
+        '<h3>' + esc(a.name || '이름 없음') + '</h3>' +
+        '<p class="p3-addr">' + esc(a.address || '주소 미등록') + (a.region ? ' · ' + esc(a.region) : '') + '</p>' +
+        '<dl class="p3-kv">' + kv.join('') + '</dl>' +
+        sibs +
+      '</div>' +
+      '<section class="p3-sec">' +
+        '<h4>📸 현장 사진 올리기 <span class="p3-badge">시범</span></h4>' +
+        '<p class="p3-note">시범 모드: 이 기기에만 임시 저장됩니다. 서버로 보내지 않습니다.</p>' +
+        '<div class="p3-gallery">' + gal + '</div>' +
+        '<label class="p3-upload">＋ 사진 찍기 · 올리기' +
+          '<input type="file" accept="image/*" capture="environment" multiple aria-label="현장 사진 선택">' +
+        '</label>' +
+      '</section>' +
+      '<section class="p3-sec">' +
+        '<h4>🪙 STO 관심 · 모의 분산투자 <span class="p3-badge">시범</span></h4>' +
+        '<p class="p3-mock">이 기기 시범 참여 <b>' + (Number(sto.people) || 0) + '명</b> · 관심 금액 <b>' +
+          fmtWon(sto.amount) + '</b></p>' +
+        '<div class="p3-gauge"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="p3-gauge-cap"><span>모의 모집 한도 ' + fmtWon(target) + '</span><span>' + pct + '%</span></div>' +
+        '<div class="p3-units">' + units + '</div>' +
+        '<button type="button" class="p3-join" data-act="join">' + fmtWon(S.selectedUnit) + ' 관심 등록 (모의)</button>' +
+        '<p class="p3-mine"><span>누르면 이 기기의 시범 값만 올라갑니다.</span>' +
+          '<button type="button" class="p3-mini" data-act="reset-sto">이 건 시범값 초기화</button></p>' +
+        '<p class="p3-disc">실제 금융상품·청약이 아닌 시범 UI입니다. 금액이 청구·예치되지 않으며, 표시된 참여 수·금액은 이 기기에만 저장된 모의 값입니다.</p>' +
+      '</section>';
+  }
+
+  function openCard(key) {
+    if (!S.cardEl) return;
+    if (!S.groups[key]) return;
+    S.cardKey = key;
+    S.cardEl.innerHTML = cardHtml(key);
+    S.cardEl.classList.remove('hidden');
+    S.cardEl.scrollTop = 0;
+    document.body.classList.add('p3-card-open');
+    if (S.map && S.ready) {
+      try { S.map.setFilter('p3-pts-sel', ['all', ['!', ['has', 'point_count']], ['==', ['get', 'key'], key]]); }
+      catch (e) { /* noop */ }
+    }
+    var ids = (S.groups[key] || []).map(function (x) { return x.id; });
+    var st = appState();
+    if (st && st.selectedId && ids.indexOf(st.selectedId) < 0) { /* 2D 선택은 건드리지 않습니다 */ }
+  }
+
+  function closeCard() {
+    S.cardKey = '';
+    if (S.cardEl) { S.cardEl.classList.add('hidden'); S.cardEl.innerHTML = ''; }
+    document.body.classList.remove('p3-card-open');
+    if (S.map && S.ready) {
+      try { S.map.setFilter('p3-pts-sel', ['==', ['get', 'key'], '__none__']); } catch (e) { /* noop */ }
+    }
+  }
+
+  function onCardClick(e) {
+    var b = e.target.closest('[data-act],[data-unit],[data-sib],[data-del-photo]');
+    if (!b) return;
+    if (b.hasAttribute('data-sib')) {
+      var sid = b.getAttribute('data-sib');
+      var k = S.cardKey;
+      var g = S.groups[k] || [];
+      var pick = g.filter(function (x) { return x.id === sid; })[0];
+      if (!pick) return;
+      /* 같은 좌표 안에서 다른 물건 보기 — 고른 물건을 맨 앞으로 올려 카드만 다시 그립니다 */
+      S.groups[k] = [pick].concat(g.filter(function (x) { return x.id !== sid; }));
+      S.cardEl.innerHTML = cardHtml(k);
+      return;
+    }
+    if (b.hasAttribute('data-unit')) {
+      S.selectedUnit = Number(b.getAttribute('data-unit')) || 10000;
+      Array.prototype.forEach.call(S.cardEl.querySelectorAll('.p3-unit'), function (x) {
+        x.classList.toggle('on', Number(x.getAttribute('data-unit')) === S.selectedUnit);
+      });
+      var jb = S.cardEl.querySelector('[data-act="join"]');
+      if (jb) jb.textContent = fmtWon(S.selectedUnit) + ' 관심 등록 (모의)';
+      return;
+    }
+    if (b.hasAttribute('data-del-photo')) {
+      var idx = Number(b.getAttribute('data-del-photo'));
+      var g2 = S.groups[S.cardKey] || [];
+      var id = g2[0] && g2[0].id;
+      if (!id) return;
+      var list = load('photo:' + id, []);
+      list.splice(idx, 1);
+      save('photo:' + id, list);
+      S.cardEl.innerHTML = cardHtml(S.cardKey);
+      return;
+    }
+    var act = b.getAttribute('data-act');
+    if (act === 'close-card') { closeCard(); return; }
+    if (act === 'join') { joinSto(); return; }
+    if (act === 'reset-sto') {
+      var g3 = S.groups[S.cardKey] || [];
+      var id3 = g3[0] && g3[0].id;
+      if (!id3) return;
+      save('sto:' + id3, { amount: 0, people: 0 });
+      S.cardEl.innerHTML = cardHtml(S.cardKey);
+      toast('이 건의 시범 참여 값을 지웠습니다.');
+      return;
+    }
+  }
+
+  function joinSto() {
+    var g = S.groups[S.cardKey] || [];
+    var id = g[0] && g[0].id;
+    if (!id) return;
+    var sto = load('sto:' + id, { amount: 0, people: 0 });
+    sto.amount = (Number(sto.amount) || 0) + S.selectedUnit;
+    sto.people = (Number(sto.people) || 0) + 1;
+    if (!save('sto:' + id, sto)) {
+      toast('이 브라우저의 저장 공간이 부족해 시범 값을 저장하지 못했습니다.', true);
+      return;
+    }
+    S.cardEl.innerHTML = cardHtml(S.cardKey);
+    var btn = S.cardEl.querySelector('[data-act="join"]');
+    if (btn) { btn.disabled = true; setTimeout(function () { btn.disabled = false; }, 900); }
+    toast('모의 관심 ' + fmtWon(S.selectedUnit) + '을 등록했습니다 — 실제 청약·결제가 아닙니다.');
+  }
+
+  function onCardChange(e) {
+    var inp = e.target;
+    if (!inp || inp.type !== 'file') return;
+    var files = Array.prototype.slice.call(inp.files || []);
+    if (!files.length) return;
+    var g = S.groups[S.cardKey] || [];
+    var id = g[0] && g[0].id;
+    if (!id) return;
+    var stored = load('photo:' + id, []);
+    var room = 6 - stored.length;
+    if (room <= 0) { toast('사진은 물건당 6장까지 시범 저장됩니다.', true); inp.value = ''; return; }
+    var todo = files.slice(0, room);
+    status('사진을 이 기기에 저장하는 중…', false, true);
+    Promise.all(todo.map(resizeImage)).then(function (arr) {
+      var ok = arr.filter(Boolean);
+      var next = stored.concat(ok.map(function (u) { return { u: u, t: Date.now() }; }));
+      if (!save('photo:' + id, next)) {
+        /* 용량 초과 — 큰 사진을 한 장씩 덜어 내며 재시도 */
+        while (next.length > 1 && !save('photo:' + id, next)) next.shift();
+        if (next.length === 1) save('photo:' + id, next);
+      }
+      status('');
+      S.cardEl.innerHTML = cardHtml(S.cardKey);
+      if (!ok.length) toast('사진을 읽지 못했습니다. 다른 파일로 다시 시도해 주세요.', true);
+      else toast('사진 ' + ok.length + '장을 이 기기에만 임시 저장했습니다.');
+    }).catch(function () {
+      status('');
+      toast('사진을 처리하지 못했습니다.', true);
+    });
+    inp.value = '';
+  }
+
+  /* 사진 → 640px 썸네일 dataURL (용량을 줄여 localStorage 에 담습니다) */
+  function resizeImage(file) {
+    return new Promise(function (resolve) {
+      if (!file || !/^image\//.test(file.type || '')) { resolve(null); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var MAX = 640;
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var r = Math.min(1, MAX / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * r)), ch = Math.max(1, Math.round(h * r));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var cx = cv.getContext('2d');
+          cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, ch);
+          cx.drawImage(img, 0, 0, cw, ch);
+          resolve(cv.toDataURL('image/jpeg', 0.7));
+        } catch (e) { resolve(null); }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  /* ── 열기 / 닫기 ────────────────────────────────────────────────────── */
+  function open3d() {
+    if (S.open) return;
+    var st = appState();
+    if (!st) { toast('지도 화면을 먼저 열어 주세요.', true); return; }
+    var root = buildRoot();
+    if (!root) { toast('지도 화면을 찾지 못했습니다.', true); return; }
+    var v = viewFrom2d();
+    S.baseZoom = v.zoom; S.baseLevel = v.level;
+    S.origin = { lat: v.lat, lng: v.lng, level: v.level };
+    S.start = { lat: v.lat, lng: v.lng, zoom: v.zoom };
+    S.open = true;
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('p3-open');
+    var mp = $('#map');
+    if (mp) mp.classList.add('p3-away');
+    var dp = $('#detailPanel');
+    if (dp && !dp.classList.contains('hidden')) {
+      var dc = dp.querySelector('.detail-close');
+      if (dc) { try { dc.click(); } catch (e) { /* noop */ } }
+    }
+    paintBtn();
+    status('3D 엔진을 불러오는 중…', false, true);
+    ensureLib().then(function () {
+      if (!S.open) return;
+      if (S.map && S.map.getSource('p3-assets')) {
+        try { S.map.resize(); } catch (e) { /* noop */ }
+        try {
+          S.map.easeTo({ center: [v.lng, v.lat], zoom: v.zoom, pitch: PITCH, bearing: BEARING, duration: 0 });
+        } catch (e) { /* noop */ }
+        S.ready = true;
+        S.sig = '';
+        paintPins(true);
+        status('');
+      } else {
+        initMap(v);
+      }
+      startPoll();
+      if (v.pulled) toast('3D 건물이 보이도록 배율을 당겼습니다 — [2D 지도] 로 돌아가면 원래 배율 그대로입니다.');
+    }).catch(function (err) {
+      status(esc(err && err.message || '3D 엔진을 불러오지 못했습니다.') +
+        '<br><button type="button" class="p3-btn p3-back" data-act="back">2D 지도로 돌아가기</button>', true, true);
+      startPoll();
+    });
+  }
+
+  function close3d(silent) {
+    if (!S.open) return;
+    S.open = false;
+    stopPoll();
+    var v = null;
+    if (S.map) {
+      try {
+        var c = S.map.getCenter();
+        v = { lat: c.lat, lng: c.lng, zoom: S.map.getZoom() };
+      } catch (e) { v = null; }
+    }
+    if (S.root) { S.root.classList.add('hidden'); S.root.setAttribute('aria-hidden', 'true'); }
+    closeCard();
+    document.body.classList.remove('p3-open');
+    var mp = $('#map');
+    if (mp) mp.classList.remove('p3-away');
+    /* 2D 지도로 복귀 — 3D 를 움직였으면 보던 위치로, 아니면 원래 2D 화면 그대로. */
+    var st = appState();
+    if (st && st.map && st.mapReady) {
+      var moved = false;
+      if (v && S.start) {
+        moved = Math.abs(v.zoom - S.start.zoom) > 0.05 ||
+          Math.abs(v.lat - S.start.lat) > 1e-5 || Math.abs(v.lng - S.start.lng) > 1e-5;
+      }
+      try {
+        if (moved && v) {
+          st.map.setCenter(new kakao.maps.LatLng(v.lat, v.lng));
+          st.map.setLevel(clamp(Math.round(20 - v.zoom), 1, 13));
+        } else if (S.origin) {
+          st.map.setCenter(new kakao.maps.LatLng(S.origin.lat, S.origin.lng));
+          st.map.setLevel(S.origin.level);
+        }
+      } catch (e) { /* noop */ }
+    }
+    if (st && st.map) { try { st.map.relayout(); } catch (e) { /* noop */ } }
+    paintBtn();
+    if (!silent) toast('2D 지도로 돌아왔습니다.');
+  }
+
+  function paintBtn() {
+    if (!S.btn) return;
+    S.btn.classList.toggle('on', !!S.open);
+    S.btn.setAttribute('aria-pressed', String(!!S.open));
+    S.btn.title = S.open ? '3D 시범 모드 닫기 (2D 지도로)' : '3D 시범 모드 — 입체 건물 위에 물건 핀·현장 사진·STO 관심(모의)';
+  }
+
+  /* ── 상태 따라가기 ──────────────────────────────────────────────────── */
+  function startPoll() {
+    stopPoll();
+    S.poll = setInterval(function () {
+      if (!S.open) return;
+      var body = $('.app-body');
+      if (!body || body.classList.contains('hidden')) { close3d(true); return; }
+      if (S.map && S.ready) paintPins(false);
+    }, 800);
+  }
+  function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = 0; } }
+
+  /* ── 버튼 붙이기 ────────────────────────────────────────────────────── */
+  function mount() {
+    var tools = $('.map-tools');
+    if (!tools) return;
+    if (!S.btn || !document.body.contains(S.btn)) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'btnPilot3d';
+      b.className = 'map-btn p3-toggle';
+      b.textContent = '🧪 3D 시범';
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { S.open ? close3d() : open3d(); });
+      var seg = $('#mapTypeSeg');
+      if (seg && seg.parentNode === tools) tools.insertBefore(b, seg);
+      else tools.appendChild(b);
+      S.btn = b;
+      S.booted = true;
+    }
+    paintBtn();
+  }
+
+  /* 다른 화면(탭)으로 갔다 오거나 지도가 다시 만들어져도 버튼을 유지합니다. */
+  function sync() { if (!S.btn || !document.body.contains(S.btn)) mount(); }
+
+  window.NAI_PILOT3D = {
+    open: open3d,
+    close: function () { close3d(); },
+    isOpen: function () { return !!S.open; },
+    refresh: function () { paintPins(true); },
+    /* 점검용 — 현재 3D 지도·카드 키·공개 필드 목록 */
+    map: function () { return S.map; },
+    cardKey: function () { return S.cardKey; },
+    cardFields: function () { return CARD_FIELDS.slice(); }
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !S.open) return;
+    if (S.cardKey) closeCard();
+    else close3d();
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+  setTimeout(mount, 1200);
+  setTimeout(mount, 3000);
+  setInterval(sync, 1800);
+})();

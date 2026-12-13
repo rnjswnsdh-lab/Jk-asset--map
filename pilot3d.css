@@ -1,0 +1,190 @@
+/* =========================================================================
+   🧪 3D 시범 모드 — 메타버스 · STO 실험 화면 (2026-12-13)
+   -------------------------------------------------------------------------
+   · 지도 화면(.map-area) 위에 덮이는 레이어입니다. 2D 카카오 지도는 그대로
+     두고 숨겼다가 [2D 지도] 로 돌아오면 다시 보여 줍니다.
+   · 모든 클래스는 p3- 접두사로 앱의 다른 화면(.map-btn·.legend·.detail-panel)
+     과 겹치지 않게 했습니다.
+   ========================================================================= */
+
+.map-area > .p3-root { position: absolute; inset: 0; z-index: 24; background: #dfe7f0; animation: p3-in .22s ease-out; }
+@keyframes p3-in { from { opacity: 0; } to { opacity: 1; } }
+.p3-root.hidden { display: none; }
+.map-area > .p3-root .maplibregl-map { font-family: inherit; }
+
+/* 3D 를 보는 동안 2D 카카오 지도는 자리만 비켜 둡니다(클릭·리사이즈 계산 제외). */
+#map.p3-away { display: none !important; }
+
+/* ── 상단 HUD ─────────────────────────────────────────────────────────── */
+.p3-hud {
+  position: absolute; top: 10px; left: 10px; right: 10px; z-index: 6;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.p3-title {
+  pointer-events: auto;
+  background: rgba(11, 42, 74, .93); color: #eaf2fb;
+  border-radius: 10px; padding: 7px 11px; box-shadow: 0 6px 18px rgba(9, 22, 38, .22);
+  font-size: 11.5px; line-height: 1.45; max-width: 52vw;
+}
+.p3-title b { display: block; font-size: 12.5px; color: #fff; letter-spacing: -.2px; }
+.p3-title span { color: #b9cde2; }
+.p3-actions {
+  pointer-events: auto; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end;
+}
+.p3-btn {
+  border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .94);
+  color: #16324f; border-radius: 8px; padding: 6px 9px; font-size: 11.5px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(15, 35, 60, .16); cursor: pointer; line-height: 1.2;
+  font-family: inherit;
+}
+.p3-btn:hover { background: #fff; }
+.p3-btn:active { transform: translateY(1px); }
+.p3-btn.p3-zoom { width: 30px; padding: 6px 0; text-align: center; font-size: 14px; }
+.p3-btn.p3-back { background: #0b2a4a; color: #fff; border-color: #0b2a4a; }
+.p3-btn.p3-back:hover { background: #123a63; }
+
+.p3-hint2 {
+  position: absolute; left: 10px; bottom: 10px; z-index: 6;
+  background: rgba(255, 255, 255, .9); border: 1px solid #d7e0ea;
+  border-radius: 8px; padding: 4px 9px; font-size: 10.5px; color: #4a6076;
+  box-shadow: 0 3px 10px rgba(15, 35, 60, .1); pointer-events: none;
+}
+
+.p3-legend {
+  position: absolute; right: 10px; bottom: 34px; z-index: 6;
+  background: rgba(255, 255, 255, .92); border: 1px solid #d7e0ea; border-radius: 9px;
+  padding: 6px 9px; font-size: 10.5px; color: #33465b; box-shadow: 0 3px 10px rgba(15, 35, 60, .1);
+  display: flex; flex-direction: column; gap: 2px; max-width: 44vw;
+}
+.p3-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: 0; }
+
+.p3-status {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7;
+  background: rgba(11, 42, 74, .92); color: #fff; border-radius: 10px;
+  padding: 12px 16px; font-size: 12px; line-height: 1.6; text-align: center; max-width: 78vw;
+  box-shadow: 0 10px 28px rgba(9, 22, 38, .3);
+}
+.p3-status.hidden { display: none; }
+.p3-status.err { background: rgba(120, 25, 25, .94); }
+.p3-status .p3-btn { margin-top: 8px; }
+
+/* ── 물건 카드 ────────────────────────────────────────────────────────── */
+.p3-card {
+  position: absolute; right: 12px; top: 62px; z-index: 8;
+  width: 336px; max-height: calc(100% - 86px); overflow: auto;
+  background: #fff; border: 1px solid #dbe3ec; border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(10, 28, 48, .26);
+  -webkit-overflow-scrolling: touch;
+}
+.p3-card.hidden { display: none; }
+.p3-card-head { padding: 13px 14px 10px; border-bottom: 1px solid #eef2f7; position: relative; }
+.p3-card-head .p3-x {
+  position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 8px;
+  border: 1px solid #e2e8f0; background: #fff; color: #4a6076; font-size: 15px; line-height: 1;
+  cursor: pointer;
+}
+.p3-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 700;
+  color: #fff; background: var(--p3c, #64748b);
+}
+.p3-chip.p3-chip-ghost { background: #eef3f9; color: #33506e; }
+.p3-card h3 { margin: 7px 0 3px; font-size: 15px; line-height: 1.35; color: #10263d; letter-spacing: -.3px; }
+.p3-card .p3-addr { margin: 0; font-size: 11.5px; color: #5b7189; line-height: 1.5; }
+.p3-kv { margin: 9px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.p3-kv div { min-width: 0; }
+.p3-kv dt { font-size: 10px; color: #7c8fa5; letter-spacing: .02em; }
+.p3-kv dd { margin: 1px 0 0; font-size: 12px; color: #1d344c; font-weight: 600; word-break: break-all; }
+
+.p3-sec { padding: 12px 14px; border-bottom: 1px solid #eef2f7; }
+.p3-sec:last-child { border-bottom: 0; }
+.p3-sec h4 {
+  margin: 0 0 2px; font-size: 12.5px; color: #10263d; display: flex; align-items: center; gap: 6px;
+}
+.p3-badge {
+  font-size: 9.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: #e7f4ee; color: #0f766e; border-radius: 5px; padding: 1px 5px;
+}
+.p3-note { margin: 3px 0 8px; font-size: 10.5px; color: #7789a0; line-height: 1.5; }
+
+.p3-gallery { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.p3-gallery:empty { display: none; }
+.p3-ph { position: relative; width: 72px; height: 72px; border-radius: 9px; overflow: hidden; background: #eef3f9; }
+.p3-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p3-ph button {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+  border: 0; background: rgba(10, 22, 38, .62); color: #fff; font-size: 11px; line-height: 1;
+  cursor: pointer;
+}
+.p3-upload {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px dashed #b9c9da; background: #f7fafd; color: #1c4b78;
+  border-radius: 9px; padding: 8px 10px; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; width: 100%; box-sizing: border-box;
+}
+.p3-upload:hover { background: #eef5fc; border-color: #8fb0cf; }
+.p3-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+.p3-mock { margin: 4px 0 6px; font-size: 11.5px; color: #2c4763; }
+.p3-mock b { color: #0b2a4a; }
+.p3-gauge { height: 8px; border-radius: 6px; background: #e8eef6; overflow: hidden; margin-bottom: 4px; }
+.p3-gauge i { display: block; height: 100%; width: 0; border-radius: 6px;
+  background: linear-gradient(90deg, #0f766e, #14b8a6); transition: width .35s ease; }
+.p3-gauge-cap { display: flex; justify-content: space-between; font-size: 10px; color: #7c8fa5; margin-bottom: 9px; }
+.p3-units { display: flex; gap: 5px; margin-bottom: 8px; }
+.p3-unit {
+  flex: 1; border: 1px solid #dbe3ec; background: #fff; color: #23415f; border-radius: 8px;
+  padding: 7px 4px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.p3-unit.on { border-color: #0f766e; background: #e9f7f4; color: #0b5f59; box-shadow: inset 0 0 0 1px #0f766e; }
+.p3-join {
+  width: 100%; border: 0; border-radius: 9px; padding: 10px; background: #0b2a4a; color: #fff;
+  font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.p3-join:hover { background: #123a63; }
+.p3-join[disabled] { background: #93a6ba; cursor: default; }
+.p3-disc { margin: 8px 0 0; font-size: 10px; color: #8a9cb1; line-height: 1.5; }
+.p3-mine { margin: 8px 0 0; font-size: 10.5px; color: #4a6076; display: flex; justify-content: space-between; gap: 8px; }
+.p3-mini {
+  border: 0; background: none; color: #7c8fa5; font-size: 10px; text-decoration: underline;
+  cursor: pointer; padding: 0; font-family: inherit;
+}
+.p3-sibs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.p3-sib {
+  border: 1px solid #dbe3ec; background: #f7fafd; color: #23415f; border-radius: 7px;
+  padding: 3px 7px; font-size: 10.5px; cursor: pointer; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit;
+}
+.p3-sib.on { border-color: #0b2a4a; background: #e8f0f9; font-weight: 700; }
+
+/* ── 모바일: 카드는 하단 시트 ─────────────────────────────────────────── */
+@media (max-width: 900px) {
+  /* 카드가 열린 동안에는 알림(toast)이 시트를 가리지 않게 위로 올립니다 */
+  body.p3-card-open .toast { top: 96px; bottom: auto; }
+  .p3-hud { top: 8px; left: 8px; right: 8px; gap: 5px; }
+  .p3-title { max-width: 46vw; padding: 6px 9px; font-size: 10.5px; }
+  .p3-title b { font-size: 11.5px; }
+  .p3-btn { padding: 5px 7px; font-size: 10.5px; }
+  .p3-btn.p3-zoom { width: 26px; font-size: 12px; }
+  .p3-hint2 { display: none; }
+  .p3-legend {
+    right: 8px; bottom: 8px; font-size: 9.5px; max-width: 58vw;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px 8px;
+  }
+  .p3-card {
+    top: auto; left: 8px; right: 8px; bottom: 8px; width: auto;
+    max-height: 58vh; border-radius: 14px;
+  }
+  .p3-card::before {
+    content: ""; display: block; width: 40px; height: 4px; border-radius: 3px;
+    background: #d5dde8; margin: 6px auto 0;
+  }
+  .p3-kv { grid-template-columns: 1fr 1fr; }
+  .p3-ph { width: 62px; height: 62px; }
+}
+
+@media (max-width: 520px) {
+  .p3-actions .p3-rot { display: none; }
+  .p3-title span { display: none; }
+}

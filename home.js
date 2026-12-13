@@ -597,6 +597,25 @@
     return h;
   }
 
+  /* ─────────────── 바로가기 — CM 캐피탈마켓 · NBL (2026-12-13) ───────────────
+     두 사이트는 링크로만 여는 별도 화면이라 홈 상단(히어로 바로 아래)에 둡니다.
+     비회원 둘러보기(external)에는 띄우지 않고, 접속코드·리멤버 인증으로 들어온
+     세션에서만 보입니다. */
+  function shortcutRowHTML() {
+    if (role() === 'external') return '';
+    var CM_URL = 'https://rnjswnsdh-lab.github.io/jk-capital-market/';
+    var NBL_URL = 'https://rnjswnsdh-lab.github.io/nbl/';
+    return '<nav class="home-links" aria-label="바로가기">' +
+      '<a class="hl-card" href="' + CM_URL + '" target="_blank" rel="noopener">' +
+      '<span class="hl-i" aria-hidden="true">📈</span>' +
+      '<span class="hl-t"><b>캐피탈마켓 (CM)</b><em>물건 · DART 공시 · CM 담당자 · 2027 사업계획</em></span>' +
+      '<span class="hl-go">열기 →</span></a>' +
+      '<a class="hl-card" href="' + NBL_URL + '" target="_blank" rel="noopener">' +
+      '<span class="hl-i" aria-hidden="true">🚚</span>' +
+      '<span class="hl-t"><b>NBL</b><em>물류 화주 TFT · 화주 · TR · 물류 물건</em></span>' +
+      '<span class="hl-go">열기 →</span></a></nav>';
+  }
+
   /* 카드 전환 배선 — 렌더 후 1회 호출. 타이머는 매 렌더마다 정리합니다. */
   function bindMktRot() {
     var grid = document.getElementById('mktGrid');
@@ -698,6 +717,9 @@
     html += kpi('임대중', (leaseN || 0).toLocaleString('ko-KR') + '건', '임차인 모집·임대 진행', 'lease');
     html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length.toLocaleString('ko-KR') + ' · 수의계약 ' + nego.length, 'auc');
     html += '</div></div>';
+
+    /* 바로가기 — CM 캐피탈마켓 · NBL (2026-12-13) */
+    html += shortcutRowHTML();
 
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */
     html += sectorStripHTML();

@@ -266,6 +266,70 @@
 
   function built() { return !!$('#adminHqBody'); }
 
+  /* ═════════════ 🔗 외부 도구 · NBL 콘텐츠 이관 자리 (2026-12-13) ═════════════
+     준오님 지시: “딜브릿지 홈에는 캐피탈마켓·NBL을 올리지 말고, 관리자 쪽에 들어가는
+     그 안에 넣어 놓고 아무도 못 보게 연결해 놓아라.”
+     → 홈 카드는 제거하고, 이 영역은 **관리자(isAdmin)에게만** 그립니다.
+       다른 역할(사용 제한·물류TF·사람·게스트·비회원)의 DOM에는 링크 문자열이 없습니다.
+   ─────────────────────────────────────────────────────────────────────────
+     🚚 NBL 콘텐츠 이관 (예정) — 지금은 자리·라벨만 있습니다. 데이터는 아직 연결하지 않았습니다.
+     나중에 NBL(물류 화주 TFT)의 화주 · TR 임차수요 · 물류 물건 · 시장 지표를 이 화면으로
+     옮겨 올 때 window.NAI_HQ_EXT.setNbl({...}) 로 넘기면 아래 자리에 그대로 그립니다. */
+  var CM_URL = 'https://rnjswnsdh-lab.github.io/jk-capital-market/';
+  var NBL_URL = 'https://rnjswnsdh-lab.github.io/nbl/';
+  var NBL_SLOTS = [
+    { k: 'shipper', label: '🚚 화주', note: '화주 기업·입주 현황' },
+    { k: 'tr', label: '📥 TR 임차수요', note: '임차·매입 수요 조건' },
+    { k: 'logistics', label: '🏭 물류 물건', note: '물류센터·DC 물건' },
+    { k: 'market', label: '📈 시장 지표', note: '물류 권역 임대료·공실률' }
+  ];
+
+  function extToolsHTML() {
+    if (!isAdmin()) return '';      /* 관리자 전용 — 다른 역할에는 마크업 자체를 만들지 않음 */
+    var nbl = S.nbl || null;
+    return '<section class="hxe" id="hqExtTools" aria-label="외부 도구 · 콘텐츠 이관">' +
+      '<div class="hxe-head">' +
+        '<h2>🔗 외부 도구 · 콘텐츠</h2>' +
+        '<span class="hxe-sub">관리자 전용 — 다른 역할 화면에는 보이지 않습니다</span>' +
+      '</div>' +
+      '<div class="hxe-links">' +
+        '<a class="hxe-link" href="' + CM_URL + '" target="_blank" rel="noopener">' +
+          '<span class="hxe-i">📈</span><span class="hxe-t"><b>캐피탈마켓 (CM)</b><em>물건 · 공시 · 담당자 · 2027 사업계획</em></span><span class="hxe-go">열기 →</span></a>' +
+        '<a class="hxe-link" href="' + NBL_URL + '" target="_blank" rel="noopener">' +
+          '<span class="hxe-i">🚚</span><span class="hxe-t"><b>NBL</b><em>물류 화주 TFT · 화주 · TR · 물류 물건</em></span><span class="hxe-go">열기 →</span></a>' +
+      '</div>' +
+      '<div class="hxe-nbl" id="hqNblSlot" data-src="nbl">' +
+        '<div class="hxe-nbl-head">' +
+          '<h3>🚚 NBL 콘텐츠 이관 <span class="hxe-badge' + (nbl ? ' on' : '') + '">' + (nbl ? '연결됨' : '준비 중') + '</span></h3>' +
+          '<p>물류 화주 TFT의 화주 · TR 임차수요 · 물류 물건 · 시장 지표를 이 관리자 영역에서 함께 보도록 옮겨 올 예정입니다.' +
+          ' 지금은 자리만 잡아 두었고, 데이터는 아직 연결하지 않았습니다.</p>' +
+        '</div>' +
+        '<div class="hxe-slots">' +
+          NBL_SLOTS.map(function (s) {
+            var cnt = nbl && nbl[s.k] != null ? String(nbl[s.k]) + '건' : '준비 중';
+            return '<span class="hxe-slot' + (nbl && nbl[s.k] != null ? ' on' : '') + '" title="' + esc(s.note) + '">' +
+              esc(s.label) + ' <i>' + esc(cnt) + '</i></span>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  /* NBL 콘텐츠가 준비되면 이 함수로 넘깁니다(지금은 비어 있음). */
+  window.NAI_HQ_EXT = {
+    setNbl: function (data) {
+      S.nbl = (data && typeof data === 'object') ? data : null;
+      var old = document.getElementById('hqExtTools');
+      if (old && old.parentNode) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = extToolsHTML();
+        old.parentNode.replaceChild(tmp.firstChild, old);
+      }
+    },
+    nbl: function () { return S.nbl || null; },
+    slots: function () { return NBL_SLOTS.slice(); }
+  };
+
   function shellHTML() {
     var settleTab = isAdmin()
       ? '<button type="button" class="vdr-tab' + (S.tab === 'settle' ? ' on' : '') + '" data-hq-tab="settle" role="tab" aria-selected="' + (S.tab === 'settle') + '">🧮 자문 보수 정산</button>'
@@ -301,6 +365,7 @@
       '<span id="hqNote" class="ad-note"></span>' +
       '</div></div>' +
       '<div id="adminHqBody" class="hq-body"></div>' +
+      extToolsHTML() +
       '</div>' +
       '<div id="hqSettlePane" class="hidden"></div>' +
       '</div>';

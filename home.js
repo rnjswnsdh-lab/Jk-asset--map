@@ -597,23 +597,11 @@
     return h;
   }
 
-  /* ─────────────── 바로가기 — CM 캐피탈마켓 · NBL (2026-12-13) ───────────────
-     두 사이트는 링크로만 여는 별도 화면이라 홈 상단(히어로 바로 아래)에 둡니다.
-     역할과 상관없이 모든 세션(관리자·사용 제한·물류TF·범위 지정·초대·비회원)에 노출합니다.
-     (2026-12-13: 사내 세션 한정을 풀었습니다 — 홈에서 보이지 않는다는 지적) */
-  function shortcutRowHTML() {
-    var CM_URL = 'https://rnjswnsdh-lab.github.io/jk-capital-market/';
-    var NBL_URL = 'https://rnjswnsdh-lab.github.io/nbl/';
-    return '<nav class="home-links" aria-label="바로가기">' +
-      '<a class="hl-card" href="' + CM_URL + '" target="_blank" rel="noopener">' +
-      '<span class="hl-i" aria-hidden="true">📈</span>' +
-      '<span class="hl-t"><b>캐피탈마켓 (CM)</b><em>물건 · DART 공시 · CM 담당자 · 2027 사업계획</em></span>' +
-      '<span class="hl-go">열기 →</span></a>' +
-      '<a class="hl-card" href="' + NBL_URL + '" target="_blank" rel="noopener">' +
-      '<span class="hl-i" aria-hidden="true">🚚</span>' +
-      '<span class="hl-t"><b>NBL</b><em>물류 화주 TFT · 화주 · TR · 물류 물건</em></span>' +
-      '<span class="hl-go">열기 →</span></a></nav>';
-  }
+  /* ─────────────── 바로가기 — 2026-12-13 관리자 영역으로 이동 ───────────────
+     준오님 지시(2026-12-13): “딜브릿지 홈에 캐피탈마켓·NBL을 올려 놓을 필요는 전혀 없다.
+     관리자 쪽에 들어가는 그 안에 넣어 놓고 아무도 못 보게 연결해 놓아라.”
+     → 홈에는 카드를 두지 않습니다. 링크와 NBL 콘텐츠 이관 자리는
+       행정(adminhq.js)의 관리자 전용 영역(#hqExtTools)에만 있습니다. */
 
   /* 카드 전환 배선 — 렌더 후 1회 호출. 타이머는 매 렌더마다 정리합니다. */
   function bindMktRot() {
@@ -717,8 +705,7 @@
     html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length.toLocaleString('ko-KR') + ' · 수의계약 ' + nego.length, 'auc');
     html += '</div></div>';
 
-    /* 바로가기 — CM 캐피탈마켓 · NBL (2026-12-13) */
-    html += shortcutRowHTML();
+    /* (2026-12-13) 바로가기 카드는 홈에서 뺐습니다 — 행정의 관리자 전용 영역으로 이동 */
 
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */
     html += sectorStripHTML();

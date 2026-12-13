@@ -153,6 +153,7 @@
           '<button type="button" class="p3-btn p3-zoom" data-act="zoom-out" aria-label="축소">−</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-r" aria-label="오른쪽으로 회전" title="오른쪽으로 회전">⟳</button>' +
+          '<button type="button" class="p3-btn" data-act="buildings" title="건물이 입체로 보이는 배율로 확대 — 물건이 많은 곳을 중심으로">🏙️ 건물 보기</button>' +
           '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
           '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
         '</div>' +
@@ -174,6 +175,7 @@
       if (!S.map) return;
       if (act === 'zoom-in') S.map.zoomIn({ duration: 260 });
       else if (act === 'zoom-out') S.map.zoomOut({ duration: 260 });
+      else if (act === 'buildings') showBuildings();
       else if (act === 'rot-l') S.map.easeTo({ bearing: S.map.getBearing() - 30, duration: 320 });
       else if (act === 'rot-r') S.map.easeTo({ bearing: S.map.getBearing() + 30, duration: 320 });
       else if (act === 'reset') S.map.easeTo({ pitch: PITCH, bearing: BEARING, zoom: S.baseZoom, duration: 520 });
@@ -208,13 +210,37 @@
     }
     var lat = (c && Math.abs(c.getLat()) > 1) ? c.getLat() : DEFAULT_CENTER.lat;
     var lng = (c && Math.abs(c.getLng()) > 1) ? c.getLng() : DEFAULT_CENTER.lng;
-    /* 카카오 레벨 ≈ 20 - 줌. 다만 도시 전경(레벨 8)에서는 건물이 보이지 않으므로
-       기울인 입체 건물이 첫 화면에 보이도록 최소 배율을 잡아 줍니다.
-       (2D 로 돌아갈 때는 — 사용자가 3D 를 움직이지 않았다면 — 원래 배율 그대로 복원) */
-    var zoom = clamp(20 - (Number(level) || 8), 8, 17.2);
-    var pulled = false;
-    if (zoom < 14.8) { zoom = 15.2; pulled = true; }
-    return { lat: lat, lng: lng, zoom: zoom, level: level, pulled: pulled };
+    /* 카카오 레벨 ≈ 20 - 줌 (레벨 8 = 서울권 ≈ 줌 12, 레벨 14 = 전국 ≈ 줌 6).
+       2D 화면을 그대로 이어받고, 건물은 확대하면 보입니다.
+       (전국 단위 화면에서는 이대로 보이고 [🏙️ 건물 보기] 로 한 번에 내려갑니다.) */
+    var zoom = clamp(20 - (Number(level) || 8), 4, 17.2);
+    return { lat: lat, lng: lng, zoom: zoom, level: level };
+  }
+
+  /* 필터 결과가 가장 빽빽한 곳(0.01° 격자) — [🏙️ 건물 보기] 의 목적지 */
+  function densestTarget() {
+    var st = appState();
+    var list = (st && st.filtered) || [];
+    var cells = {}, best = null;
+    list.forEach(function (a) {
+      if (!a || !a.lat || !a.lng) return;
+      if (!isFinite(Number(a.lat)) || !isFinite(Number(a.lng))) return;
+      var k = Math.round(Number(a.lat) * 100) + ',' + Math.round(Number(a.lng) * 100);
+      var c = cells[k] || (cells[k] = { n: 0, lat: 0, lng: 0 });
+      c.n++; c.lat += Number(a.lat); c.lng += Number(a.lng);
+    });
+    Object.keys(cells).forEach(function (k) {
+      var c = cells[k];
+      if (!best || c.n > best.n) best = { n: c.n, lat: c.lat / c.n, lng: c.lng / c.n };
+    });
+    return best;
+  }
+
+  function showBuildings() {
+    if (!S.map) return;
+    var t = densestTarget();
+    if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
+    S.map.flyTo({ center: [t.lng, t.lat], zoom: 16.1, pitch: PITCH, bearing: BEARING, duration: 1600 });
   }
 
   /* ── 필터 결과 → 핀 ─────────────────────────────────────────────────── */
@@ -307,7 +333,7 @@
         zoom: v.zoom,
         pitch: PITCH,
         bearing: BEARING,
-        minZoom: 8,
+        minZoom: 3,
         maxZoom: 19,
         maxPitch: 72,
         attributionControl: false,
@@ -739,7 +765,7 @@
         initMap(v);
       }
       startPoll();
-      if (v.pulled) toast('3D 건물이 보이도록 배율을 당겼습니다 — [2D 지도] 로 돌아가면 원래 배율 그대로입니다.');
+      if (v.zoom < 14.2) toast('확대하면 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
     }).catch(function (err) {
       status(esc(err && err.message || '3D 엔진을 불러오지 못했습니다.') +
         '<br><button type="button" class="p3-btn p3-back" data-act="back">2D 지도로 돌아가기</button>', true, true);

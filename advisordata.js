@@ -28,7 +28,7 @@
      원문에 없는 값은 만들지 않고 null 로 둡니다. 연도는 asOf 기준입니다.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-12',
+  asOf: '2026-12-13',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },

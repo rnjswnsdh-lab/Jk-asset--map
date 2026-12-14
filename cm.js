@@ -811,6 +811,19 @@
       rows.push(['메자닌 대출가정 (' + CAP_LTV.mezz + '%)', eok(m), '추정']);
       rows.push(['에쿼티 (' + (100 - CAP_LTV.senior - CAP_LTV.mezz) + '%)', eok(eq), '산출']);
       rows.push(['취득원가 합계', eok(s + m + eq), '산출']);
+      /* 지금 상황에서 얼마가 될까 — 권역 역산 상한(물류)이나 평당 상한이 있을 때만 계산합니다 */
+      var PSQ_TIER_CAP = { core: 500, pri: 550, ref: 600 }, capPsq = null, capNote = '';
+      if (r.ceils && r.ceils.length) { capPsq = r.ceils[0]; capNote = '권역 역산 상한(500↓ 평당)'; }
+      else if (r.psqTier && PSQ_TIER_CAP[r.psqTier]) { capPsq = PSQ_TIER_CAP[r.psqTier]; capNote = '평당 ' + capPsq + '만원 기준'; }
+      if (capPsq != null && r.area != null) {
+        var cur = r.area * capPsq / 10000;
+        var gap = cur - price;
+        rows.push(['현재가치 상한', eok(cur), '추정(' + capNote + ' × 연면적)']);
+        rows.push(['매입가 대부 차액', (gap >= 0 ? '+' : '-') + eok(Math.abs(gap)), gap >= 0 ? '산출(역마진 없음)' : '산출(역마진)']);
+        if (eq > 0) rows.push(['에쿼티 배수', (cur / eq).toFixed(2) + '배', '산출']);
+      } else {
+        rows.push(['현재가치 상한', '미확보', '권역 평당 기준 없음']);
+      }
     }
     var out = '<div class="cm-logi cm-capbox"><b>자본구조·대출 현황</b><div class="cm-logigrid">' +
       rows.map(function (x) {

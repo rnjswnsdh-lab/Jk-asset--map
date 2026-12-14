@@ -82,8 +82,7 @@
         ]
       },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
-      /* 🏙️ 캐피탈마켓 · 사전 마케팅 (2026-12-12) — 관리자·CM팀 전용. 그리기는 cm.js */
-      { id: 'capital', label: '🏙️ 캐피탈마켓', view: 'cm' },
+      /* 2026-12-15 — 캐피탈마켓은 탭 줄에서 빼고 관리자 탭 안으로 옮겼습니다 (준오님 지시) */
       {
         /* 2026-12-09 — 보유·운용 리스트가 먼저, RFP 발주·관리는 그다음 (준오님 지시) */
         id: 'seller', label: '🏢 매도인(임대인)', view: 'owner-holdings', subs: [
@@ -133,6 +132,7 @@
           { id: 'lm', label: '🔑 NAI 임대', view: 'lm' },
           { id: 'hq', label: '🗂️ 행정', view: 'adminhq' },
           { id: 'demand', label: '📦 화주 수요', view: 'demand' },
+          { id: 'cm', label: '🏙️ 캐피탈마켓', view: 'cm' },
           { id: 'sys', label: '⚙️ 시스템·권한', view: 'admin' }
         ]
       }
@@ -154,7 +154,8 @@
           { id: 'nai', label: '🏷️ NAI 매각', view: 'nai' },
           { id: 'lm', label: '🔑 NAI 임대', view: 'lm' },
           { id: 'hq', label: '🗂️ 행정', view: 'adminhq' },
-          { id: 'demand', label: '📦 화주 수요', view: 'demand' }
+          { id: 'demand', label: '📦 화주 수요', view: 'demand' },
+          { id: 'cm', label: '🏙️ 캐피탈마켓', view: 'cm' }
         ]
       }
     ]

@@ -165,7 +165,23 @@
       else if (L === 'CM·용적률') o.far = String(x.value || '');
       else if (L === '평당가') o.psq = num(String(x.value || ''));
     });
+    /* §DISC — 리츠정보시스템 등 공시 원문. 자본구조(자산·부채·자본총계)를 공시값으로 읽습니다(2026-12-15). */
+    factsOf(a).forEach(function (x) {
+      if (!x || !/^§DISC$/i.test(String(x.label || '').replace(/\s/g, ''))) return;
+      try {
+        var dj = JSON.parse(String(x.value || '')), kv = {};
+        (dj.kv || []).forEach(function (p) { if (p && p[0]) kv[String(p[0]).replace(/\s/g, '')] = p[1]; });
+        o.disc = kv; o.discSrc = [dj.s, dj.a].filter(Boolean).join(' · '); o.discUrl = dj.u || '';
+      } catch (e) { /* 원문이 잘렸으면 읽지 않음 */ }
+    });
     return o;
+  }
+  /* 공시 값 "3,188억원" → 3188 */
+  function discEok(r, k) {
+    var v = r && r.disc && r.disc[k];
+    if (v == null) return null;
+    var mm = /([\d,]+(?:\.\d+)?)\s*억/.exec(String(v));
+    return mm ? num(mm[1]) : null;
   }
   /* DB 평당가(매입 시점) — facts 의 '평당가' 우선, 없으면 price_info 문장에서 읽는다 */
   function psqValOf(a, c) {
@@ -841,10 +857,23 @@
     var rows = [['매입가', price != null ? eok(price) : '미확보', priceGrade]];
     if (price != null) {
       var s = price * CAP_LTV.senior / 100, m = price * CAP_LTV.mezz / 100, eq = price - s - m;
-      rows.push(['선순위 대출가정 (' + CAP_LTV.senior + '%)', eok(s), '추정']);
-      rows.push(['메자닌 대출가정 (' + CAP_LTV.mezz + '%)', eok(m), '추정']);
-      rows.push(['에쿼티 (' + (100 - CAP_LTV.senior - CAP_LTV.mezz) + '%)', eok(eq), '산출']);
-      rows.push(['취득원가 합계', eok(s + m + eq), '산출']);
+      /* 공시 자본구조가 있으면 가정보다 먼저 신뢰합니다 — 강남P타워 에쿼티 공시 984.8억 vs 40% 가정 1,701억 */
+      var dDebt = discEok(r, '부채총계'), dEq = discEok(r, '자본총계'), dAsset = discEok(r, '자산총계');
+      var dSrc = '확정(공시' + (r.discSrc ? ' · ' + r.discSrc : '') + ')';
+      var hasPub = (dDebt != null && dEq != null);
+      if (hasPub) {
+        /* 공시값이 있으면 LTV 가정 줄은 넣지 않습니다 — 같은 숫자를 '추정'으로 두 번 적으면 확정과 섞입니다. */
+        rows.push(['부채 (공시)', eok(dDebt), dSrc]);
+        rows.push(['자본·에쿼티 (공시)', eok(dEq), dSrc]);
+        if (dAsset != null) rows.push(['자산총계 (공시)', eok(dAsset), dSrc]);
+        s = dDebt; m = 0; eq = dEq;
+        rows.push(['취득원가 합계', eok(s + m + eq), '산출(공시 부채+자본)']);
+      } else {
+        rows.push(['선순위 대출가정 (' + CAP_LTV.senior + '%)', eok(s), '추정']);
+        rows.push(['메자닌 대출가정 (' + CAP_LTV.mezz + '%)', eok(m), '추정']);
+        rows.push(['에쿼티 (' + (100 - CAP_LTV.senior - CAP_LTV.mezz) + '%)', eok(eq), '산출']);
+        rows.push(['취득원가 합계', eok(s + m + eq), '산출']);
+      }
       /* 지금 상황에서 얼마가 될까 — 권역 역산 상한(물류)이나 평당 상한이 있을 때만 계산합니다 */
       var PSQ_TIER_CAP = { core: 500, pri: 550, ref: 600 }, capPsq = null, capNote = '';
       if (r.ceils && r.ceils.length) { capPsq = r.ceils[0]; capNote = '권역 역산 상한(500↓ 평당)'; }
@@ -871,7 +900,11 @@
         return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '<em class="cm-grade"> ' + esc(x[2]) + '</em></b></div>';
       }).join('') + '</div>';
     out += '<p class="cm-logiline"><b>대출 실행 내역</b> 대주·금리·만기·LTV 실값은 자료에 없어 <b>미확보</b></p>';
-    out += '<p class="cm-hint">위 대출·메자닌은 고정 LTV 가정(선순위 ' + CAP_LTV.senior + '%·메자닌 ' + CAP_LTV.mezz + '%)으로 계산한 <b>추정</b>입니다. 실제 조건은 미확보이니 내부 검토용으로만 쓰고 대외 자료에는 확정 금액처럼 쓰지 않습니다.</p>';
+    if (r.disc && (discEok(r, '부채총계') != null)) {
+      out += '<p class="cm-hint">부채·자본은 공시 원문(자산·부채·자본총계)에서 읽은 <b>확정</b> 값입니다' + (r.discUrl ? ' — <a href="' + esc(r.discUrl) + '" target="_blank" rel="noopener">공시 원문</a>' : '') + '. 대출 실행 내역(대주·금리·만기)은 자료에 없어 <b>미확보</b>입니다.</p>';
+    } else {
+      out += '<p class="cm-hint">위 대출·메자닌은 고정 LTV 가정(선순위 ' + CAP_LTV.senior + '%·메자닌 ' + CAP_LTV.mezz + '%)으로 계산한 <b>추정</b>입니다. 실제 조건은 미확보이니 내부 검토용으로만 쓰고 대외 자료에는 확정 금액처럼 쓰지 않습니다.</p>';
+    }
     return out + '</div>';
   }
   /* 물류 상세 — 권역·용도지역·대지/용적률·두 기준(연면적 평당 / 대지 평당)·역산 판정 */

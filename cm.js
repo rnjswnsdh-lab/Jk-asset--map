@@ -783,6 +783,7 @@
       '</div>' +
       '<p class="cm-dreason"><b>선별 근거</b> ' + esc(r.reason || '—') + '</p>' +
       logiBox(r) +
+      capBox(r) +
       (r.advDeal ? '<p class="cm-dadv"><b>자문사 진행</b> ' + esc(r.adv) + ' <em>' + esc(r.advDeal.point || '') + '</em></p>' : '') +
       '<p class="cm-dnote">비고 · ' + esc(a.notes || '—') + '</p>' +
       '<div class="cm-dacts">' +
@@ -793,6 +794,31 @@
       '</div>' +
       (S.edit === r.id ? editBox(r) : '') +
       '</div></td></tr>';
+  }
+  /* 자본구조·대출 현황 (2026-12-15 추가 — 준오님 지시: "물건 정보가 좀 더 구체적으로, 자본구조라든지 대출 현황이라든지")
+     자료에 대출 실행 내역(대주·금리·만기)이 없는 건은 매입가에 LTV 가정을 적용한 <추정>으로만 적고, 확정과 섞지 않습니다. */
+  var CAP_LTV = { senior: 50, mezz: 10 };
+  function capBox(r) {
+    var price = r.price, priceGrade = '확정';
+    if (price == null) {
+      if (r.area != null && r.psqCalc != null) { price = r.area * r.psqCalc / 10000; priceGrade = '추정(연면적 평당 × 연면적)'; }
+      else if (r.land != null && r.landPsq != null) { price = r.land * r.landPsq / 10000; priceGrade = '추정(대지 평당 × 대지면적)'; }
+    }
+    var rows = [['매입가', price != null ? eok(price) : '미확보', priceGrade]];
+    if (price != null) {
+      var s = price * CAP_LTV.senior / 100, m = price * CAP_LTV.mezz / 100, eq = price - s - m;
+      rows.push(['선순위 대출가정 (' + CAP_LTV.senior + '%)', eok(s), '추정']);
+      rows.push(['메자닌 대출가정 (' + CAP_LTV.mezz + '%)', eok(m), '추정']);
+      rows.push(['에쿼티 (' + (100 - CAP_LTV.senior - CAP_LTV.mezz) + '%)', eok(eq), '산출']);
+      rows.push(['취득원가 합계', eok(s + m + eq), '산출']);
+    }
+    var out = '<div class="cm-logi cm-capbox"><b>자본구조·대출 현황</b><div class="cm-logigrid">' +
+      rows.map(function (x) {
+        return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '<em class="cm-grade"> ' + esc(x[2]) + '</em></b></div>';
+      }).join('') + '</div>';
+    out += '<p class="cm-logiline"><b>대출 실행 내역</b> 대주·금리·만기·LTV 실값은 자료에 없어 <b>미확보</b></p>';
+    out += '<p class="cm-hint">위 대출·메자닌은 고정 LTV 가정(선순위 ' + CAP_LTV.senior + '%·메자닌 ' + CAP_LTV.mezz + '%)으로 계산한 <b>추정</b>입니다. 실제 조건은 미확보이니 내부 검토용으로만 쓰고 대외 자료에는 확정 금액처럼 쓰지 않습니다.</p>';
+    return out + '</div>';
   }
   /* 물류 상세 — 권역·용도지역·대지/용적률·두 기준(연면적 평당 / 대지 평당)·역산 판정 */
   function logiVerdict(r) {

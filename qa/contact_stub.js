@@ -76,7 +76,8 @@
     var method = String((opt && opt.method) || 'GET').toUpperCase();
 
     if (method === 'GET') {
-      if (type === 'assets') {
+      /* 접속(connect)은 `?token=…` 만 붙여 보냅니다 — 인자가 없으면 assets 응답으로 취급합니다 */
+      if (type === 'assets' || type === '') {
         return json({
           ok: true, role: ROLE, me: { name: 'QA 사용자', company: 'QA', email: 'qa@example.com' },
           scopes: SCOPES, can_edit: ROLE === 'admin' || ROLE === 'internal',

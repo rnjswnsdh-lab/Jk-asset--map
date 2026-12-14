@@ -256,3 +256,8 @@
 @media (max-width: 760px) {
   .cm-tbl-bs .c-bs-move, .cm-tbl-bs .c-bs-cross { display: none; }
 }
+
+/* 자본구조·대출 현황 — 확정/추정 등급 표기 (2026-12-15) */
+.cm-capbox { margin-top: 8px; }
+.cm-capbox .cm-grade { font-style: normal; font-weight: 700; font-size: 9.5px; color: #7a879b; margin-left: 2px; }
+.cm-capbox .cm-logigrid b { white-space: nowrap; }

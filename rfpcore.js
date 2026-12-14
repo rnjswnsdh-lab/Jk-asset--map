@@ -1550,8 +1550,12 @@
     return false;
   }
   function csv(name, header, rows) {
+    /* 🔒 외부 회원(사내 제외)의 내보내기에는 연락처 원문을 넣지 않습니다 (2026-12-15) */
+    var C = window.DealBridgeContact;
+    var raw = function () { try { return !!(C && C.canSeeRaw && C.canSeeRaw()); } catch (e) { return true; } };
     var q = function (v) {
       var s = String(v == null ? '' : v);
+      if (C && !raw() && typeof v === 'string') { try { s = C.text(s, 'D'); } catch (e) { /* noop */ } }
       return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     var body = '\ufeff' + header.map(q).join(',') + '\n' +

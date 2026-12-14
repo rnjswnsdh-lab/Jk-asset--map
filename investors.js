@@ -380,10 +380,22 @@
   function canDelete() { return state.role === 'admin'; }
   function isExternal() { return state.role === 'external'; }
   function isAdminUser() { return state.role === 'admin'; }
-  /** 개인 이메일 마스킹 — 담당자에게 문의하도록 (2026-12-02 개인정보 최소 노출). 관리자는 원본. */
+  /** 🔒 2026-12-15 — 사내(관리자·CM팀·물류TF)가 아닌 외부 회원에게는 이메일 원문 대신 **익명 코드**.
+     사내는 종전과 동일(이름·직함 원본, 이메일은 앞 2자만 보이는 부분 가림) — 새 가림 없음. */
+  function cmask_() { return window.DealBridgeContact || null; }
+  function isSa_() {
+    var C = cmask_();
+    if (C && C.canSeeRaw) { try { return !!C.canSeeRaw(); } catch (e) { /* noop */ } }
+    return state.role === 'admin' || state.role === 'internal' || state.role === 'logi' || state.role === 'logistics_tft';
+  }
   function maskEmail(v) {
-    var s0 = String(v || '').trim();
-    if (!s0 || isAdminUser()) return s0;
+    var s0 = String(v == null ? '' : v).trim();
+    if (!s0) return '';
+    if (isAdminUser()) return s0;
+    if (!isSa_()) {
+      var C0 = cmask_();
+      if (C0 && C0.email) { try { return C0.email(s0, 'I'); } catch (e) { /* noop */ } }
+    }
     return s0.split(/[,;]/).map(function (one) {
       var e = one.trim();
       var at = e.indexOf('@');
@@ -392,6 +404,21 @@
       var keep = local.slice(0, Math.min(2, Math.max(0, local.length - 1)));
       return keep + '•••' + dom;
     }).filter(Boolean).join(', ');
+  }
+  /** 담당자 이름·전화 — 외부 회원에게는 코드 */
+  function maskPerson(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s || isSa_()) return s;
+    var C = cmask_();
+    if (C && C.person) { try { return C.person(s, 'I'); } catch (e) { /* noop */ } }
+    return '담당자';
+  }
+  function maskPhone(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s || isSa_()) return s;
+    var C = cmask_();
+    if (C && C.phone) { try { return C.phone(s, 'I'); } catch (e) { /* noop */ } }
+    return CONTACT_HINT;
   }
   /** 전화·연락처 자리 표기 — 가려진 칸은 '제한' 배지 대신 안내 문구로 */
   var CONTACT_HINT = '연락처는 담당자에게 문의';
@@ -974,15 +1001,19 @@
     return '' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate());
   }
   /* 컨택포인트(담당자·직함·이메일·전화)를 화면 카드와 **같은 규칙**으로 가립니다.
-     엑셀·CSV는 서버가 이미 가린 값에만 기대지 않고, 내려받는 사람의 권한으로 한 번 더 판정합니다.
-       · 외부 방문자        → 담당자 '비공개', 직함·이메일 빈 값, 전화 '비공개' (카드와 동일)
-       · contact_private 행 → 다른 담당자가 등록했거나 서버가 가린 행 → 위와 동일하게 가림
-       · 내부(CM)·물류TF    → 전화만 '비공개' (역할 배지의 '전화번호 비공개' 규칙 그대로)
-       · 전화 값이 비어 있거나 이미 '비공개'인 행 → '비공개'로 통일 (빈 칸으로 남기지 않음) */
+     🔒 2026-12-15 — 외부 회원은 내보내는 파일에서도 코드만 나갑니다(원문 없음). */
   function exportContactView(r) {
     var phone = String((r && r.phone) || '');
     if (isExternal() || (r && r.contact_private) || isLogiTft_()) {
       return { contact: '비공개', title: '', email: '', phone: '비공개' };
+    }
+    if (!isAdminUser()) {
+      return {
+        contact: (r && r.contact) ? maskPerson(r.contact) : '',
+        title: (r && r.title) ? '담당자' : '',
+        email: maskEmail(r && r.email),
+        phone: phone ? maskPhone(phone) : ''
+      };
     }
     if (state.role === 'internal' || state.role === 'logi' || !phone || phone === '비공개') phone = CONTACT_HINT;
     return {
@@ -1125,6 +1156,15 @@
     if (r && r.contact_private) {
       return '<div class="pr-contact pr-masked">🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다</div>';
     }
+    /* 🔒 2026-12-15 — 외부 회원(사내 제외)에게는 담당자·이메일·전화를 코드로만 */
+    if (!isSa_()) {
+      var phone0 = String(r.phone || '');
+      return '<div class="pr-contact pr-masked">' +
+        (r.contact ? '<span class="pc-name">👤 ' + esc(maskPerson(r.contact)) + '</span>' : '<span class="pc-none">👤 담당자 미기재</span>') +
+        (r.email ? '<span class="pc-mail pc-masked-mail" title="개인 이메일은 코드로만 표시됩니다">✉️ ' + esc(maskEmail(r.email)) + '</span>' : '') +
+        (phone0 && phone0 !== '비공개' ? '<span class="pc-none">☎ ' + esc(maskPhone(phone0)) + '</span>' : '') +
+        '<span class="pc-title">· 연결은 담당자에게 요청</span></div>';
+    }
     var phone = String(r.phone || '');
     var phoneMasked = !phone || phone === '비공개';
     return '<div class="pr-contact">' +
@@ -1197,6 +1237,15 @@
       body = esc(TFT_CONTACT_BLIND);
     } else if (priv) {
       body = '🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다';
+    } else if (!isSa_()) {
+      /* 🔒 2026-12-15 — 외부 회원: 이름·직책·이메일·전화를 코드로 */
+      var ph0 = String(r.phone || '');
+      body = (r.contact
+          ? '<span class="pc-name">👤 ' + esc(maskPerson(r.contact)) + '</span>'
+          : '<span class="pc-none">👤 담당자 미기재</span>') +
+        (r.email ? '<span class="pc-mail pc-masked-mail" title="개인 이메일은 코드로만 표시됩니다">✉️ ' + esc(maskEmail(r.email)) + '</span>' : '') +
+        ((ph0 && ph0 !== '비공개') ? '<span class="pc-none">☎ ' + esc(maskPhone(ph0)) + '</span>' : '') +
+        '<span class="pc-title">· 연결은 담당자에게 요청</span>';
     } else {
       body = (r.contact
           ? '<span class="pc-name">👤 ' + esc(r.contact) + (r.title ? ' <span class="pc-title">' + esc(r.title) + '</span>' : '') + '</span>'
@@ -1619,6 +1668,11 @@
   function fieldRow(label, key, val, opts) {
     opts = opts || {};
     var v = esc(val || '');
+    if (opts.keep) {
+      /* 🔒 2026-12-15 — 외부 회원이 컨택포인트를 수정할 때: 기존 값은 **화면에 그리지 않고**,
+         빈 칸으로 저장하면 원래 값을 그대로 다시 보냅니다(엎어쓰기 사고 방지). */
+      return '<label class="mf"><span>' + esc(label) + '</span><input data-k="' + key + '" data-cm-keep="1" type="text" value="" placeholder="비어 있으면 기존 값 유지 · 새로 입력하면 교체"></label>';
+    }
     if (opts.textarea) {
       return '<label class="mf"><span>' + esc(label) + '</span><textarea data-k="' + key + '" rows="' + (opts.rows || 3) + '">' + v + '</textarea></label>';
     }
@@ -1641,6 +1695,19 @@
   }
 
   /** 컨택포인트 편집 — opt.base 를 주면 "기존 기업에 담당자만 추가"(회사 정보는 잠금). */
+  /** 🔒 외부 회원이 컨택포인트를 고칠 때는 쓰기 전용 칸(기존 값 미표시) — 사내는 종전대로 */
+  function ctcOpt_() { return isSa_() ? null : { keep: true }; }
+  /** 폼 값 모으기 — data-cm-keep 칸이 비어 있으면 기존 행 값 유지(외부 회원이 사내 연락처를 지우지 않게) */
+  function collectForm_(base, into) {
+    into = into || {};
+    $$('#poolModal [data-k]').forEach(function (el) {
+      var k = el.getAttribute('data-k');
+      var v = el.value.trim();
+      if (!v && el.getAttribute('data-cm-keep') === '1') v = String((base && base[k]) || '');
+      into[k] = v;
+    });
+    return into;
+  }
   function openEditor(row, opt) {
     opt = opt || {};
     var isNew = !row;
@@ -1703,10 +1770,10 @@
       '<div class="mf-sec">② 컨택포인트(담당자)' + (lockCo ? ' <b class="mf-req">담당자명 또는 이메일 필수</b>' : '') + '</div>' +
       (row.contact_private ? '<p class="mf-hint">🔒 이 화주사의 컨택포인트는 다른 담당자가 등록했습니다. 회사·업종·센터 정보만 수정되고, 컨택포인트는 그대로 보존됩니다.</p>' : '') +
       '<div class="mf-grid">' +
-        fieldRow('담당자명', 'contact', row.contact) +
-        fieldRow('부서·직책', 'title', row.title) +
-        fieldRow('연락처(전화)', 'phone', row.phone) +
-        fieldRow('이메일', 'email', row.email) +
+        fieldRow('담당자명', 'contact', row.contact, ctcOpt_()) +
+        fieldRow('부서·직책', 'title', row.title, ctcOpt_()) +
+        fieldRow('연락처(전화)', 'phone', row.phone, ctcOpt_()) +
+        fieldRow('이메일', 'email', row.email, ctcOpt_()) +
       '</div>' +
       (lockCo
         ? ('<div class="mf-sec">③ 메모·NAI 담당자</div>' +
@@ -1744,10 +1811,12 @@
       if (e.target.getAttribute && e.target.getAttribute('data-close')) { closeEditor(); }
     };
     function changeText(o) {
+      /* 🔒 외부 회원이 복사하는 변경 요청문에는 연락처 원문을 넣지 않습니다 (2026-12-15) */
+      var sa = isSa_();
       return '[' + (isNew ? '컨택포인트 추가' : '컨택포인트 변경') + '] ' + (o.company || '') +
         ' / ' + kindLabel(o.kind) + ' / ' + (o.region || '') +
-        '\n담당자: ' + (o.contact || '-') + ' ' + (o.title || '') +
-        '\n연락처: ' + (o.phone || '-') + ' / 이메일: ' + (o.email || '-') +
+        '\n담당자: ' + (o.contact ? (sa ? o.contact : maskPerson(o.contact)) : '-') + ' ' + (o.title ? (sa ? o.title : '담당자') : '') +
+        '\n연락처: ' + (o.phone ? (sa ? o.phone : maskPhone(o.phone)) : '-') + ' / 이메일: ' + (o.email ? (sa ? o.email : maskEmail(o.email)) : '-') +
         '\n관심도: ' + (o.temp || '-') + ' / NAI 담당: ' + (o.owner || '-') +
         (o.notes ? '\n메모: ' + o.notes : '') +
         '\n(id: ' + o.id + ') — 변경자: ' + roleName_();
@@ -1757,7 +1826,7 @@
       if (!box) { toast(msg, true); return; }
       box.className = 'mf-err';
       var out0 = { id: row.id || '' };
-      $$('#poolModal [data-k]').forEach(function (el) { out0[el.getAttribute('data-k')] = el.value.trim(); });
+      collectForm_(row, out0);
       box.innerHTML = '<b>' + esc(msg) + '</b>' + (detail ? '<br><span>' + esc(detail) + '</span>' : '') +
         (/권한/.test(msg) ? '<br><button type="button" class="mini-btn" id="mfCopy">📋 변경 내용 복사</button>' : '');
       var cp = $('#mfCopy');
@@ -1766,7 +1835,7 @@
     }
     $('#mfSave').onclick = function () {
       var out = { id: row.id || '' };
-      $$('#poolModal [data-k]').forEach(function (el) { out[el.getAttribute('data-k')] = el.value.trim(); });
+      collectForm_(row, out);
       /* 기존 기업에 담당자만 추가할 때 — 화면에 없는 회사 정보(센터·확장·사례 등)는 기존 행 값을 그대로 복제 */
       if (lockCo && opt.base) {
         ['kind', 'region', 'company', 'industry', 'role', 'temp', 'centers', 'expansion', 'case_info', 'amount', 'year', 'owner'].forEach(function (f) {

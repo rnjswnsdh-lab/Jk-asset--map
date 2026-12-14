@@ -705,8 +705,12 @@
   var RE_PII_PHONE = /(?<![\d-])(01[016789]|02|0[3-6][0-9]|070)[-\s.]?\d{3,4}[-\s.]?\d{4}(?![\d-])/g;
   var RE_PII_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
   var RE_PII_PERSON = /[가-힣]{2,4}\s?(상무|이사|팀장|본부장|전무|대표|차장|과장|부장|실장|센터장|사원|대리)/g;
+  /* 🔒 2026-12-15 — 표시를 코드로 통일(contactmask.js). 이 자리는 종전에 내부까지
+     가리던 곳이라 관리자 외 전부 코드(textStrict) — 사내에게 새로 보여 주지 않습니다. */
   function piiRedact(s) {
     if (curRole() === 'admin') return s;
+    var C = window.DealBridgeContact;
+    if (C && C.textStrict) { try { return C.textStrict(s, 'A'); } catch (e) { /* noop */ } }
     return String(s == null ? '' : s)
       .replace(RE_PII_EMAIL, '(이메일 비공개)')
       .replace(RE_PII_PHONE, '연락처는 담당자에게 문의')
@@ -1571,10 +1575,10 @@
       ['진행상태', (isDualTrade(a) ? (a.status || '임대 중 · 매각 중') : (isNaiLm(a) ? lmStatusOf(a) + ' (' + (a.status || 'LM') + ')' : (a.status || a.status_group)))],
       [aucInfo ? '진행기관(신탁사)' : '운용사/소유주', aucInfo ? aucInfo.institution : ownerRedact(a.owner_amc)],
       ['펀드/리츠', curRole() === 'admin' ? a.fund_vehicle : piiRedact(a.fund_vehicle)],
-      ['규모', a.scale_info],
-      ['가격', a.price_info],
+      ['규모', piiRedact(a.scale_info)],
+      ['가격', piiRedact(a.price_info)],
       ['임차인/운영', isLogiTft() && a.sector === 'shipper' ? '비공개 (담당자 연락처는 표시하지 않습니다)' : piiRedact(a.tenants)],
-      [aucInfo ? '입찰일·방식' : '만기/일정', aucInfo ? aucInfo.bidDate : a.maturity_schedule],
+      [aucInfo ? '입찰일·방식' : '만기/일정', aucInfo ? aucInfo.bidDate : piiRedact(a.maturity_schedule)],
       ['주소', cleanAddress(a.address), 'addr'],
       ['좌표', (a.lat && a.lng) ? (a.lat + ', ' + a.lng) : '좌표 미확정'],
       ['좌표 정확도', a.coord_precision],
@@ -3086,8 +3090,16 @@
   }
   function toCsv(rows, fields) {
     var head = fields.map(csvCell).join(',');
+    var C = window.DealBridgeContact;
+    var keep = !C || curRole() === 'admin';
     var body = rows.map(function (r) {
-      return fields.map(function (f) { return csvCell(r[f]); }).join(',');
+      return fields.map(function (f) {
+        var v = r[f];
+        /* 🔒 내보내기 — 파일로도 연락처 원문을 내보내지 않습니다 (관리자만 원문, 2026-12-15)
+           화면과 같은 기준(textStrict)으로 맞춥니다. */
+        if (!keep && C && C.textStrict && typeof v === 'string') { try { v = C.textStrict(v, 'A'); } catch (e) { /* noop */ } }
+        return csvCell(v);
+      }).join(',');
     }).join('\r\n');
     return '\uFEFF' + head + '\r\n' + body;
   }

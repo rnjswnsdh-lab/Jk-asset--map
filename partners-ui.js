@@ -531,9 +531,7 @@
       body += '<div class="pw-ok">✅ 연결 성립 — 아래 연락처는 두 당사자에게만 표시됩니다.</div>';
       var otherNeed = iD && !iS ? p.supply : (iS && !iD ? p.demand : p.supply);
       var ct = d.privacy.contactOf(otherNeed);
-      body += ct ? '<div class="pw-contact-card"><b>' + esc(ct.name || otherNeed.org || '담당자') + '</b>' +
-        (ct.phone ? '<a href="tel:' + esc(ct.phone) + '">📞 ' + esc(ct.phone) + '</a>' : '') +
-        (ct.email ? '<a href="mailto:' + esc(ct.email) + '">✉️ ' + esc(ct.email) + '</a>' : '') + '</div>'
+      body += ct ? '<div class="pw-contact-card">' + contactCard_(ct, otherNeed.org) + '</div>'
         : '<div class="pw-contact-card"><b>등록된 연락처가 없습니다</b><span>담당자가 배정되면 회신합니다.</span></div>';
     } else if (p.status === '요청') {
       body += '<div class="pw-wait">⏳ 연결 요청을 보냈습니다 — 상대가 수락하면 연락처가 열립니다. (요청: ' + esc(String((p.conn && p.conn.at) || '').slice(0, 10)) + ')</div>';
@@ -589,6 +587,28 @@
     rerender();
   }
 
+  /* 🔒 2026-12-15 — 외부 회원(사내 제외)에게는 연결된 상대의 이름·전화·이메일도 코드로.
+     연결은 플랫폼(관리자)이 중간에서 잡아 줍니다. */
+  function ctRaw_() {
+    try { return !!(window.DealBridgeContact && window.DealBridgeContact.canSeeRaw && window.DealBridgeContact.canSeeRaw()); } catch (e) { return true; }
+  }
+  function ctCode_(kind, fn, v) {
+    var C = window.DealBridgeContact;
+    if (!v) return '';
+    if (!C || ctRaw_()) return v;
+    try { return C[fn](v, kind); } catch (e) { return v; }
+  }
+  function contactCard_(ct, orgFallback) {
+    if (!ctRaw_()) {
+      return '<b>' + esc((ct.name ? '담당자' : '') || orgFallback || '담당자') + '</b>' +
+        (ct.phone ? '<span>📞 ' + esc(ctCode_('P', 'phone', ct.phone)) + '</span>' : '') +
+        (ct.email ? '<span>✉️ ' + esc(ctCode_('P', 'email', ct.email)) + '</span>' : '') +
+        '<span class="pq-foot">연결은 담당자(플랫폼)가 직접 잡아 드립니다 — 위 코드를 알려 주시면 연결해 드립니다.</span>';
+    }
+    return '<b>' + esc(ct.name || orgFallback || '담당자') + '</b>' +
+      (ct.phone ? '<a href="tel:' + esc(ct.phone) + '">📞 ' + esc(ct.phone) + '</a>' : '') +
+      (ct.email ? '<a href="mailto:' + esc(ct.email) + '">✉️ ' + esc(ct.email) + '</a>' : '');
+  }
   function openContact(id) {
     var p = findPair(id);
     if (!p) return;
@@ -599,11 +619,7 @@
     var ct = d.privacy.contactOf(other);
     if (d.store.logContact) { try { d.store.logContact(other.id, '연결처 열람 · ' + p.id); } catch (eL) { /* noop */ } }
     var body = '<div class="pw-ok">✅ 연결 성립된 상대입니다.</div>' +
-      '<div class="pw-contact-card"><b>' + esc((other.org || other.person || '담당자')) + '</b>' +
-      (ct ? ((ct.name ? '<span>' + esc(ct.name) + '</span>' : '') +
-        (ct.phone ? '<a href="tel:' + esc(ct.phone) + '">📞 ' + esc(ct.phone) + '</a>' : '') +
-        (ct.email ? '<a href="mailto:' + esc(ct.email) + '">✉️ ' + esc(ct.email) + '</a>' : ''))
-        : '<span>등록된 연락처가 없습니다 — 담당자가 배정되면 회신합니다.</span>') + '</div>' +
+      '<div class="pw-contact-card">' + (ct ? contactCard_(ct, other.org || other.person) : '<b>' + esc(other.org || other.person || '담당자') + '</b><span>등록된 연락처가 없습니다 — 담당자가 배정되면 회신합니다.</span>') + '</div>' +
       '<p class="pq-foot">이 연락처는 연결이 성립한 두 당사자에게만 표시됩니다. 외부 공개 화면에는 나오지 않습니다.</p>' +
       '<div class="pq-actions"><button type="button" class="sh-btn" data-pw-copy-pair="' + esc(id) + '">📋 의뢰서 복사</button>' +
       '<button type="button" class="sh-btn" data-pq="close">닫기</button></div>';

@@ -114,14 +114,32 @@
     if (requesterMasked(row)) {
       return '<span class="hub-blind nowrap" title="TR 요청자·연락처는 이 TR 을 등록한 본인과 관리자만 볼 수 있습니다">연락처는 담당자에게 문의</span>' + own;
     }
+    if (!ctcRaw_() && !isMyRequest(row)) {
+      /* 🔒 2026-12-15 — 외부 회원에게 남의 요청자 이름·직함은 코드로 */
+      var C = window.DealBridgeContact;
+      var nm = C && C.person ? (function () { try { return C.person(String(row.name || ''), 'R'); } catch (e) { return '담당자'; } })() : '담당자';
+      return '<span class="hub-blind nowrap">' + esc(nm) + '</span>' + own;
+    }
     var who = [personOf(row), (row && row.title) || ''].filter(Boolean).join(' ');
     return esc(who || '-') + own;
+  }
+  /** 🔒 사내(관리자·CM팀·물류TF)인가 — 외부 회원만 코드로 바꿉니다 (2026-12-15) */
+  function ctcRaw_() {
+    try {
+      if (window.DealBridgeContact && window.DealBridgeContact.canSeeRaw) return !!window.DealBridgeContact.canSeeRaw();
+    } catch (e) { /* noop */ }
+    return isAdmin();
   }
   function phoneCell(row) {
     if (requesterMasked(row)) return '<span class="hub-blind">연락처는 담당자에게 문의</span>';
     var p = String((row && row.phone) || '');
     if (!p) return '';
     if (p === '비공개') return '<span class="hub-blind">비공개</span>';
+    /* 🔒 2026-12-15 — 사내(관리자·CM팀·물류TF)가 아니면 남의 접수 건 연락처는 코드로 */
+    if (!ctcRaw_() && !isMyRequest(row)) {
+      var C = window.DealBridgeContact;
+      if (C && C.phone) { try { return '<span class="hub-blind">' + esc(C.phone(p, 'R')) + '</span>'; } catch (e) { /* noop */ } }
+    }
     return esc(p);
   }
 

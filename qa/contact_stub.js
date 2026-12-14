@@ -13,6 +13,8 @@
     try { return (new URLSearchParams(location.search).get('role') || 'external'); } catch (e) { return 'external'; }
   })();
 
+  window.__QA = { log: [] };   /* fetch 스텁이 먼저 쓰므로 미리 만들어 둡니다 */
+
   /* 로그인 상태로 위장 — 토큰은 서버로 나가지 않습니다(아래 fetch 스텁이 가로챕니다) */
   try { localStorage.setItem('nai-map:token:v1', 'QA-STUB-TOKEN'); } catch (e) { /* noop */ }
 
@@ -67,6 +69,13 @@
     'portal', 'finance', 'valuation', 'adminhq', 'crm', 'requests', 'demand', 'logi_tft'];
 
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  /* QA 진단 — 화면에 뜨지 않는 예외를 제목줄("ERR: …")로 드러냅니다 */
+  window.addEventListener('error', function (e) {
+    try { document.title = 'ERR: ' + String((e && e.message) || '').slice(0, 140); } catch (x) { /* noop */ }
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    try { document.title = 'REJECT: ' + String((e && e.reason && e.reason.message) || (e && e.reason) || '').slice(0, 140); } catch (x) { /* noop */ }
+  });
   window.fetch = function (url, opt) {
     var u = String(url || '');
     var q = u.indexOf('?') >= 0 ? u.slice(u.indexOf('?') + 1) : '';
@@ -74,6 +83,7 @@
       try { return new URLSearchParams(q).get('type') || ''; } catch (e) { return ''; }
     })();
     var method = String((opt && opt.method) || 'GET').toUpperCase();
+    try { window.__QA.log.push(method + ' ' + (type || '(none)')); } catch (e) { /* noop */ }
 
     if (method === 'GET') {
       /* 접속(connect)은 `?token=…` 만 붙여 보냅니다 — 인자가 없으면 assets 응답으로 취급합니다 */
@@ -96,5 +106,5 @@
     return json({ ok: true, items: [] });
   };
 
-  window.__QA = { role: ROLE, asset: ASSET, investor: INVESTOR, request: REQUEST, realFetch: realFetch };
+  window.__QA = { role: ROLE, asset: ASSET, investor: INVESTOR, request: REQUEST, realFetch: realFetch, log: window.__QA.log };
 })();

@@ -28,7 +28,7 @@
      원문에 없는 값은 만들지 않고 null 로 둡니다. 연도는 asOf 기준입니다.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-13',
+  asOf: '2026-12-14',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -221,13 +221,14 @@ window.NAI_ADVISOR_DATA = {
              { label: '코어비트 2026-12-11', url: 'https://www.corebeat.co.kr/article/4374' } ] },
     { id: 'donggyeong-sanggyeong', name: '동경·상경빌딩 (강남역)', sector: 'office', region: 'GBD',
       where: '서울 강남구 역삼동 824-19 일원 (강남역 도보 1분·테헤란로 대로변)',
-      size: '2개동 / 각 연면적 약 2,880·2,975평 / 통합 재건축 후 약 1만1,800평',
-      price: '매입가 미공개', val: null,
+      size: '2개동 / 대지 666평 / 각 연면적 약 2,880·2,975평 / 통합 재건축 후 약 1만1,800평',
+      price: '총 4,400억원 수준(2개동 합계·보도 기준)', val: 4400, est: true,
       advisors: [], stage: 'tf', seller: '동경흥업(동경빌딩)·상경물산(상경빌딩)',
-      point: '하나대체투자운용·삼성물산이 매입 추진 — 두 동을 통합해 연면적 약 1만1,800평 대형 오피스로 재건축(합의 단계, 매입가 미공개). 하나대체투자운용은 2026년 7월·8월 각각 MOU 체결. 7월에는 코람코자산운용이 인수단을 꾸려 재개발 MOU(연면적 1만2,390평·관광숙박 포함 복합)를 맺었으나 개발원가 상승으로 확정하지 못했습니다. 상경빌딩 1986년·동경빌딩 1991년 준공(40년 안팎 노후). GBD 프라임 임대료 2026 2Q 3.3㎡당 13만6,200원으로 CBD(13만5,200원)를 처음 추월.',
-      asOf: '2026-12-13',
-      bid: { date: null, when: null, bidders: null, winner: '하나대체투자운용·삼성물산', winnerKind: '매수', winnerDate: null, src: '딜북뉴스 2026-12-13', note: '7·8월 각각 MOU · 매입가 미공개 · 통합 재건축 추진' },
+      point: '하나대체투자운용·삼성물산이 매입 추진 — 두 동을 통합해 대지 666평·지하 6층~지상 22층·연면적 약 1만1,800평 대형 오피스로 재건축. 12/13 매입가 총 4,400억원 수준 보도, 당초 11월 말 계약 예정이 기존 임차인 명도 문제로 지연. 하나대체투자운용은 2026년 7월·8월 각각 MOU 체결. 7월에는 코람코자산운용이 인수단을 꾸려 재개발 MOU(연면적 1만2,390평·관광숙박 포함 복합)를 맺었으나 개발원가 상승으로 확정하지 못했습니다. 상경빌딩 1986년·동경빌딩 1991년 준공(40년 안팎 노후). GBD 프라임 임대료 2026 2Q 3.3㎡당 13만6,200원으로 CBD(13만5,200원)를 처음 추월.',
+      asOf: '2026-12-14',
+      bid: { date: null, when: null, bidders: null, winner: '하나대체투자운용·삼성물산', winnerKind: '매수', winnerDate: null, src: '딜북뉴스 2026-12-13 · 월간빌딩 2026-12-14', note: '7·8월 각각 MOU · 매입가 총 4,400억원 수준 · 11월 말 계약 예정이 임차인 명도 문제로 지연' },
       src: [ { label: '딜북뉴스 2026-12-13', url: 'https://www.dealbook.co.kr/hanadaecetuja-samseongmulsan-teheranro-donggyeong-sanggyeongbilding-maeib-cujin-daehyeong-opiseu-jaegeoncug/' },
+             { label: '월간빌딩 브리핑 2026-12-14', url: 'https://www.bdmonth.com/briefing/?bmode=view&idx=176988566' },
              { label: '서울경제 2026-07-26', url: 'https://www.sedaily.com/article/20071914' } ] },
     { id: 'esr-ks-three', name: 'ESR켄달스퀘어리츠 물류 3개동 (용인·이천·안성)', sector: 'logistics', region: '수도권',
       where: '경기 용인·이천·안성', size: '3개동 · 총 연면적 약 5만5,000평 (개별 스펙 미공개)',

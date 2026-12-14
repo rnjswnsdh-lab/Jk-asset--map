@@ -244,17 +244,16 @@ window.DealBridgeContact = (function () {
     if (_timer) return;
     _timer = setTimeout(function () {
       _timer = null;
-      if (_busy) return;
+      if (_busy) { queue(); return; }        /* 처리 중이면 다시 예약(노드를 잃지 않게) */
       _busy = true;
-      var list = _pending.slice(0, 40);
+      var list = _pending;                    /* 이번 배치는 전부 처리합니다 */
       _pending = [];
       try {
         for (var i = 0; i < list.length; i++) {
           try { sweep(list[i]); } catch (e) { /* noop */ }
         }
-        if (_pending.length) queue();
       } finally {
-        setTimeout(function () { _busy = false; }, 30);
+        setTimeout(function () { _busy = false; if (_pending.length) queue(); }, 30);
       }
     }, 120);
   }

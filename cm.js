@@ -300,6 +300,34 @@
   }
 
   /* ───────────────────────── ④ 필터·정렬 ───────────────────────── */
+  /* 매각 적합도 (2026-12-15) — 같은 시점에 매각을 진행할 만한 자산 중 가장 셀링이 되는 건을
+     스펙(규모)·입지·임차 구성·안정성 네 축으로 채점합니다. 자료가 없는 축은 0점으로 두고 그대로 밝힙니다. */
+  function sellerScore(r) {
+    var s = 0, parts = [];
+    var w1 = 0;
+    if (r.price != null) w1 = r.price >= 3000 ? 25 : r.price >= 1000 ? 20 : r.price >= 300 ? 14 : 8;
+    s += w1; parts.push({ k: '스펙·규모', w: w1, max: 25, memo: r.price != null ? eok(r.price) : '미확보' });
+    var reg = String(r.region || '');
+    var w2 = /서울/.test(reg) ? 25 : /경기/.test(reg) ? 18 : reg ? 10 : 0;
+    s += w2; parts.push({ k: '입지', w: w2, max: 25, memo: r.region || '미확보' });
+    var tn = String((r.a && r.a.tenants) || '');
+    var hasTn = !!tn && tn !== '미확보' && tn !== '—';
+    var w3 = hasTn ? (tn.length > 20 ? 30 : 22) : 0;
+    s += w3; parts.push({ k: '임차 구성', w: w3, max: 30, memo: hasTn ? tn.slice(0, 26) : '미확보' });
+    var st = String((r.a && r.a.status) || '');
+    var w4 = /운용|임대|가동|정상/.test(st) ? 20 : /공실|미가동|착공 전/.test(st) ? 6 : st ? 12 : 0;
+    s += w4; parts.push({ k: '안정성', w: w4, max: 20, memo: st || '미확보' });
+    return { score: s, parts: parts };
+  }
+  function sellerBox(r) {
+    var e = sellerScore(r);
+    var band = e.score >= 80 ? '우선 태핑' : e.score >= 60 ? '검토 가능' : e.score >= 40 ? '보류' : '자료 부족';
+    return '<div class="cm-logi cm-sellbox"><b>매각 적합도 <em class="cm-grade">' + e.score + ' / 100 · ' + esc(band) + '</em></b>' +
+      '<div class="cm-logigrid">' + e.parts.map(function (x) {
+        return '<div><span>' + esc(x.k) + ' (' + x.w + '/' + x.max + ')</span><b>' + esc(x.memo) + '</b></div>';
+      }).join('') + '</div>' +
+      '<p class="cm-hint">임차인·상태가 <b>미확보</b>인 축은 0점이라 점수가 낮게 나옵니다. 정답 판정이 아니라 태핑 순서를 정하는 논의 출발점입니다.</p></div>';
+  }
   function filtered() {
     var arr = targets();
     var q = S.q.trim().toLowerCase();
@@ -326,6 +354,11 @@
       } else if (S.sort === 'price') return (y.price || 0) - (x.price || 0);
       else if (S.sort === 'area') return (y.area || 0) - (x.area || 0);
       else if (S.sort === 'when') return String(x.when).localeCompare(String(y.when));
+      else if (S.sort === 'sell') {
+        var sx = sellerScore(x).score, sy = sellerScore(y).score;
+        if (sx !== sy) return sy - sx;
+        return (y.price || 0) - (x.price || 0);
+      }
       return 0;
     });
     return arr;
@@ -706,7 +739,7 @@
         return '<option value="' + p[0] + '"' + (S.scale === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
       }).join('') + '</select></label>' +
       '<label class="cm-f">정렬<select id="cmSort">' +
-      [['main', '주력→규모'], ['price', '규모 큰 순'], ['area', '면적 큰 순'], ['when', '시점 순']].map(function (p) {
+      [['main', '주력→규모'], ['sell', '매각 적합도'], ['price', '규모 큰 순'], ['area', '면적 큰 순'], ['when', '시점 순']].map(function (p) {
         return '<option value="' + p[0] + '"' + (S.sort === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
       }).join('') + '</select></label>' +
       '<input id="cmQ" class="cm-search" type="search" placeholder="물건명 · 운용사 · 근거 검색" value="' + esc(S.q) + '">' +
@@ -784,6 +817,7 @@
       '<p class="cm-dreason"><b>선별 근거</b> ' + esc(r.reason || '—') + '</p>' +
       logiBox(r) +
       capBox(r) +
+      sellerBox(r) +
       (r.advDeal ? '<p class="cm-dadv"><b>자문사 진행</b> ' + esc(r.adv) + ' <em>' + esc(r.advDeal.point || '') + '</em></p>' : '') +
       '<p class="cm-dnote">비고 · ' + esc(a.notes || '—') + '</p>' +
       '<div class="cm-dacts">' +

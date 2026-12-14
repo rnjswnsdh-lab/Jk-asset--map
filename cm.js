@@ -821,6 +821,13 @@
         rows.push(['현재가치 상한', eok(cur), '추정(' + capNote + ' × 연면적)']);
         rows.push(['매입가 대부 차액', (gap >= 0 ? '+' : '-') + eok(Math.abs(gap)), gap >= 0 ? '산출(역마진 없음)' : '산출(역마진)']);
         if (eq > 0) rows.push(['에쿼티 배수', (cur / eq).toFixed(2) + '배', '산출']);
+        /* 2027년 매각 가정 — 대출 상환 후 에쿼티 회수액과 수익률(보유 1년 가정, 운용수익 미반영) */
+        var back = cur - s - m;
+        rows.push(['매각 후 에쿼티 회수', eok(back), '산출(선·메자닌 상환 후)']);
+        if (eq > 0) {
+          var roi = (back / eq - 1) * 100;
+          rows.push(['에쿼티 수익률(1년 가정)', (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%', '산출']);
+        }
       } else {
         rows.push(['현재가치 상한', '미확보', '권역 평당 기준 없음']);
       }

@@ -66,7 +66,9 @@
     return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(obj); }, text: function () { return Promise.resolve(JSON.stringify(obj)); } });
   }
   var SCOPES = ['map', 'nai_sale', 'nai_lease', 'match', 'pool', 'ship', 'fi', 'rfp', 'vdr', 'advise',
-    'portal', 'finance', 'valuation', 'adminhq', 'crm', 'requests', 'demand', 'logi_tft'];
+    'portal', 'finance', 'valuation', 'adminhq', 'crm', 'requests', 'demand'];
+  /* 물류TFT 범위는 그 역할일 때만 — 넣어 두면 다른 역할도 TFT 로 판정됩니다 */
+  if (ROLE === 'logistics_tft') SCOPES.push('logi_tft');
 
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
   /* QA 진단 — 화면에 뜨지 않는 예외를 제목줄("ERR: …")로 드러냅니다 */

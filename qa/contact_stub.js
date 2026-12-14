@@ -15,8 +15,19 @@
 
   window.__QA = { log: [] };   /* fetch 스텁이 먼저 쓰므로 미리 만들어 둡니다 */
 
-  /* 로그인 상태로 위장 — 토큰은 서버로 나가지 않습니다(아래 fetch 스텁이 가로챕니다) */
-  try { localStorage.setItem('nai-map:token:v1', 'QA-STUB-TOKEN'); } catch (e) { /* noop */ }
+  /* 로그인 상태로 위장 — 토큰은 서버로 나가지 않습니다(아래 fetch 스텁이 가로챕니다).
+     ⚠️ 이 페이지를 열면 원래 저장돼 있던 접속 토큰을 잠시 덮어쓰므로, 페이지를 닫거나
+        이동할 때(pagehide) **원래 토큰으로 되돌립니다**. */
+  var KEY = 'nai-map:token:v1';
+  var PREV = null, hadPrev = false;
+  try { PREV = localStorage.getItem(KEY); hadPrev = PREV !== null; localStorage.setItem(KEY, 'QA-STUB-TOKEN'); } catch (e) { /* noop */ }
+  function restoreToken() {
+    try {
+      if (hadPrev) localStorage.setItem(KEY, PREV); else localStorage.removeItem(KEY);
+    } catch (e) { /* noop */ }
+  }
+  window.addEventListener('pagehide', restoreToken);
+  window.addEventListener('beforeunload', restoreToken);
 
   var ASSET = {
     id: 'dev-QA0001', sector: 'office', sub_type: '오피스', name: 'QA테스트빌딩',
@@ -71,6 +82,16 @@
   if (ROLE === 'logistics_tft') SCOPES.push('logi_tft');
 
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  /* 이 페이지가 무엇인지 화면에 항상 보이게 — 실제 조회로 오해하지 않도록 */
+  try {
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('div');
+      b.textContent = '🧪 QA 검증 화면 — 가짜 데이터 · 역할: ' + ROLE + ' (실제 조회 아님)';
+      b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;background:#b3262c;color:#fff;' +
+        'font:600 11px/1.4 system-ui,sans-serif;padding:5px 9px;border-radius:8px;opacity:.92;pointer-events:none';
+      document.body.appendChild(b);
+    });
+  } catch (e) { /* noop */ }
   /* QA 진단 — 화면에 뜨지 않는 예외를 제목줄("ERR: …")로 드러냅니다 */
   window.addEventListener('error', function (e) {
     try { document.title = 'ERR: ' + String((e && e.message) || '').slice(0, 140); } catch (x) { /* noop */ }

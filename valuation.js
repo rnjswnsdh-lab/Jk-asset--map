@@ -492,9 +492,399 @@
       '</div></section>';
   }
 
+  /** 섹터를 바꿀 때 엔진 교체 (2026-12-15)
+     호텔·DC 는 valsec 엔진, 오피스·물류·리테일은 수익형 엔진을 쓰므로
+     섹터 select 를 바꾸면 엔진도 같이 갈아끼운다. 바뀔 게 없으면 false. */
+  function switchSector(sec) {
+    var prev = S.inp || {};
+    var cur = engineOf(prev);
+    var target = (window.NAI_VALSEC && window.NAI_VALSEC.has(sec)) ? sec : 'income';
+    var curKey = (window.NAI_VALSEC && window.NAI_VALSEC.has(cur)) ? cur : 'income';
+    if (target === curKey) return false;
+
+    var a = prev.asset_id ? assetById(prev.asset_id) : null;
+    if (!a && S.assetRef) a = S.assetRef;      /* 시트 인덱스가 없어도 주소·권역 추정이 유지되게 */
+    var areaPy = num(prev.area_py);
+    var price = num(prev.price_eok);
+    var name = prev.name || (a && a.name) || '물건';
+    var fin = {
+      hold_years: num(prev.hold_years, 5), ltv_senior: num(prev.ltv_senior, 60), ltv_mezz: num(prev.ltv_mezz, 0),
+      s_rate1: num(prev.s_rate1, 5.2), s_rate2: num(prev.s_rate2, 4.8), s_rate3: num(prev.s_rate3, 4.5),
+      m_rate1: num(prev.m_rate1, 6.7), m_rate2: num(prev.m_rate2, 6.2), m_rate3: num(prev.m_rate3, 5.8),
+      acq_cost_pct: num(prev.acq_cost_pct, 6.4), target_irr: num(prev.target_irr, 10)
+    };
+    S.presetId = '';
+    S.estNote = null;
+
+    if (sec === 'hotel' && window.NAI_VALSEC) {
+      /* 호텔은 개략설계로 객실 수를 잡는 컨버전 기준으로 열어준다 */
+      VH = null;
+      var hv = window.NAI_VALSEC.conversionDefaults(areaPy, price, { name: name, asset_id: prev.asset_id });
+      if (!(price > 0)) { hv.price_eok = 0; hv.b_ins = 0; hv.b_tax = 0; }
+      hv.name = name; hv.asset_id = prev.asset_id || '';
+      hv.area_py = areaPy;                       /* 섹터를 되돌려도 면적이 살아남게 */
+      /* 조달·보유·취득 가정은 오피스 As-Is 와 맞춘다 */
+      hv.hold_years = fin.hold_years; hv.ltv_senior = fin.ltv_senior; hv.ltv_mezz = fin.ltv_mezz;
+      hv.s_rate1 = fin.s_rate1; hv.s_rate2 = fin.s_rate2; hv.s_rate3 = fin.s_rate3;
+      hv.m_rate1 = fin.m_rate1; hv.m_rate2 = fin.m_rate2; hv.m_rate3 = fin.m_rate3;
+      hv.acq_cost_pct = fin.acq_cost_pct; hv.target_irr = fin.target_irr;
+      S.inp = hv;
+      toast('🏨 호텔 엔진으로 바꿨습니다 — 개략설계 기준 객실 ' + hv.rooms + '실 · 컨버전 CAPEX ' + n1(hv.capex_eok) + '억을 넣었습니다.');
+      return true;
+    }
+    if (target !== 'income' && window.NAI_VALSEC) {
+      var d = window.NAI_VALSEC.defaults(target, a) || {};
+      d.area_py = areaPy; d.b_py = areaPy;
+      if (d.price_eok !== undefined) d.price_eok = price;
+      d.capex_eok = 0;
+      d.name = name; d.asset_id = prev.asset_id || '';
+      for (var fk in fin) if (Object.prototype.hasOwnProperty.call(fin, fk) && d[fk] !== undefined) d[fk] = fin[fk];
+      S.inp = d;
+      if (window.NAI_VALSEC.engine(target)) toast('🎯 ' + window.NAI_VALSEC.engine(target).name + ' 엔진으로 바꿨습니다.');
+      return true;
+    }
+
+    /* valsec → 수익형(오피스·물류·리테일) */
+    var est = (sec === 'office' && areaPy > 0) ? marketOfficeEstimate(a || { name: name }, areaPy) : null;
+    var base = {
+      name: name, sector: sec, area_py: areaPy || 0, anchor: 'price', price_eok: price || 0, entry_cap: 0,
+      acq_cost_pct: sec === 'logistics' ? 4.6 : 6.4, exit_cost_pct: 0.5,
+      exit_cap_pct: est ? est.cap : (sec === 'office' ? 4.5 : 5.5),
+      rent_mode: 'pyeong', rent_annual: 0,
+      rent_per_py_month: est ? est.rent : (sec === 'office' ? 95000 : 45000),
+      rf_months: est ? 1.0 : 2.0, other_income: 0,
+      vacancy_pct: est ? est.vac : 3, rent_growth_pct: 2.0,
+      opex: est ? est.opex : 0, opex_growth_pct: 2.0, other_cost: 0,
+      capex_initial: 0, capex_annual: 0, exit_capex: 0, add_noi: 0, add_noi_start: 2,
+      deposit_eok: 0, asset_id: prev.asset_id || ''
+    };
+    for (var fk2 in fin) if (Object.prototype.hasOwnProperty.call(fin, fk2)) base[fk2] = fin[fk2];
+    S.inp = base;
+    if (est) {
+      var noi0 = derive(S.inp).noi1;
+      if (price > 0 && noi0 > 0) S.inp.exit_cap_pct = Math.round(noi0 / price * 10000) / 100;
+      S.estNote = {
+        region: est.region, rent: est.rent, vac: est.vac, mgmt: est.mgmt, cap: est.cap,
+        opex: est.opex, opexPct: est.opexPct, nomRent: est.nomRent, asOf: est.asOf, src: est.src,
+        areaPy: areaPy, areaSqm: Math.round(areaPy * PY_PER_SQM), price: price, exitCap: S.inp.exit_cap_pct
+      };
+    }
+    toast('📊 수익형(오피스) 엔진으로 바꿨습니다 — 추정 NOC·Exit Cap 초기값을 다시 채웠습니다.');
+    return true;
+  }
+
+  /* ═════════════🏨 오피스→호텔 컨버전 — 개략설계 + 호텔 밸류에이션 (2026-12-15) ═════════════
+     사용자 지시: "호텔로 컨버전할 경우 개략설계를 통해서 진행하고 호텔 밸류에이션(ADR, OCC 추정,
+     운영 원가 추정, GOP 마진 추정)을 통해서 COC IRR 반영하고 민감도 검토"
+     · 개략설계: 연면적(㎡) × 객실부 비율 ÷ 객실 1실 소요 연면적 → 추정 객실 수(Keys)
+     · 공사비: 연면적 × 평당 전환 단가 + FF&E(실당) → 컨버전 CAPEX
+     · 밸류에이션: valsec.js HOTEL 엔진 그대로(ADR·OCC·GOP 마진·건물비·FF&E → NOI → IRR/CoC)
+     총투자비 = 매입가 + 취득부대비용 + 컨버전 CAPEX(공사비+FF&E) — 엔진의 cf()가 같은 식으로 씁니다. */
+  var VH = null;
+  var VH_METRIC = 'coc';   // coc(항상 계산됨) | irr(차입) | uirr(무차입) — 에쿼티가 날아가면 차입 IRR 은 정의되지 않음
+
+  function vhRoomsBy(v) {
+    var area = num(S.inp && S.inp.area_py);
+    var gross = num(v.roomEff) > 0 ? num(v.roomM2) / (num(v.roomEff) / 100) : num(v.roomM2);
+    return (area > 0 && gross > 0) ? Math.max(1, Math.round(area * PY_PER_SQM * num(v.blockPct) / 100 / gross)) : 0;
+  }
+
+  function vhEnsure() {
+    var area = num(S.inp && S.inp.area_py), price = num(S.inp && S.inp.price_eok);
+    if (!VH) {
+      var b = (window.NAI_VALSEC && window.NAI_VALSEC.conversionDefaults)
+        ? window.NAI_VALSEC.conversionDefaults(area, price, { name: S.inp.name, asset_id: S.inp.asset_id })
+        : null;
+      var mkH = window.NAI_VALSEC && window.NAI_VALSEC.mktHotel ? window.NAI_VALSEC.mktHotel() : { adr: 200000, occ: 78.6 };
+      VH = {
+        grade: 'g4', roomM2: b ? b.roomM2 : 35, blockPct: b ? b.blockPct : 66, roomEff: b ? b.roomEff : 70,
+        capexPerPy: b ? b.capexPerPy : 800, ffePerKey: b ? b.ffePerKey : 2500, includeFfe: 1,
+        adr: b ? b.adr : mkH.adr, occ: b ? b.occ : mkH.occ, fb_pct: b ? b.fb_pct : 10, other_rev: b ? b.other_rev : 5,
+        gop_pct: b ? b.gop_pct : 32, ffe_pct: b ? b.ffe_pct : 3,
+        bldg_per_py: b ? (num(b.b_pm) + num(b.b_fm) + num(b.b_repair)) : 4150,
+        tax_ins: b ? Math.round((num(b.b_ins) + num(b.b_tax)) * 10) / 10 : 8,
+        exit_cap_pct: b ? b.exit_cap_pct : 5.5, hold_years: num(S.inp.hold_years, 5), ltv_senior: num(S.inp.ltv_senior, 60),
+        rooms: 0, roomsAuto: 1, area: area, price: price
+      };
+      VH.rooms = vhRoomsBy(VH);
+      return VH;
+    }
+    VH.area = area; VH.price = price;
+    if (VH.roomsAuto) VH.rooms = vhRoomsBy(VH);
+    return VH;
+  }
+
+  /** 호텔 컨버전 입력(엔진 입력값) — 매입가 + 부대비용 + 컨버전 CAPEX 가 총투자비가 된다 */
+  function vhInp() {
+    var v = vhEnsure();
+    var area = num(S.inp.area_py), price = num(S.inp.price_eok);
+    var convCapex = Math.round(area * num(v.capexPerPy) / 1e4 * 10) / 10;
+    var ffeCapex = v.includeFfe ? Math.round(num(v.rooms) * num(v.ffePerKey) / 1e4 * 10) / 10 : 0;
+    return {
+      engine: 'hotel', mode: 'hotel', name: (S.inp.name || '물건') + ' · 호텔 컨버전',
+      rooms: num(v.rooms), occ: num(v.occ), adr: num(v.adr), fb_pct: num(v.fb_pct), other_rev: num(v.other_rev),
+      gop_pct: num(v.gop_pct), ffe_pct: num(v.ffe_pct),
+      c_staff: 72, c_house: 142, c_util: 201, c_cons: 75, c_comm: 12, c_repair: 141, c_etc: 35,
+      c_ota: 5.4, c_mgmt: 1.0, c_fb: 6.2,
+      b_py: area, b_pm: 0, b_fm: num(v.bldg_per_py), b_repair: 0, b_ins: 0, b_tax: num(v.tax_ins),
+      price_eok: price, capex_eok: Math.round((convCapex + ffeCapex) * 10) / 10,
+      convCapex: convCapex, ffeCapex: ffeCapex,
+      acq_cost_pct: num(S.inp.acq_cost_pct, 6.4), exit_cost_pct: 0.5, exit_cap_pct: num(v.exit_cap_pct),
+      noi_growth_pct: 2.5, hold_years: num(v.hold_years, 5),
+      ltv_senior: num(v.ltv_senior, 60), ltv_mezz: 0,
+      s_rate1: num(S.inp.s_rate1, 5.2), s_rate2: num(S.inp.s_rate2, 4.8), s_rate3: num(S.inp.s_rate3, 4.5),
+      m_rate1: num(S.inp.m_rate1, 6.7), m_rate2: num(S.inp.m_rate2, 6.2), m_rate3: num(S.inp.m_rate3, 5.8),
+      target_irr: num(S.inp.target_irr, 10)
+    };
+  }
+
+  function vhResult(inp) {
+    if (!window.NAI_VALSEC || !window.NAI_VALSEC.calc) return null;
+    return window.NAI_VALSEC.calc('hotel', inp || vhInp());
+  }
+
+  /** 목표 IRR 을 맞추는 최대 매입가(억) — 호텔 컨버전 기준 */
+  function vhSolvePrice(targetPct) {
+    var base = vhInp();
+    if (!(num(base.price_eok) > 0) || !(num(base.capex_eok) > 0)) return NaN;
+    var f = function (px) {
+      var t = clone(base); t.price_eok = px;
+      var rr = window.NAI_VALSEC.calc('hotel', t);
+      return isFinite(rr.levIrr) ? rr.levIrr * 100 : NaN;
+    };
+    var lo = 1, hi = Math.max(500, num(base.price_eok) * 2), guard = 0;
+    var fLo = f(lo), fHi = f(hi);
+    if (!isFinite(fLo) || !isFinite(fHi)) return NaN;
+    if (fLo < targetPct) return NaN;
+    while (fHi > targetPct && guard++ < 40) { hi *= 1.5; fHi = f(hi); if (!isFinite(fHi)) return NaN; }
+    for (var i = 0; i < 100; i++) { var mid = (lo + hi) / 2; if (f(mid) > targetPct) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+
+  function vhField(label, key, val, min, max, step, unit, hint) {
+    return '<div class="va-f"><div class="va-fhead"><span>' + esc(label) + '</span>' +
+      '<b><input type="number" data-vh="' + key + '" value="' + esc(val) + '" step="' + step + '" min="' + min + '" max="' + max + '">' + unit + '</b></div>' +
+      (hint ? '<em>' + esc(hint) + '</em>' : '') + '</div>';
+  }
+
+  function vhMetricVal(rr, m) {
+    if (m === 'irr') return { v: rr.levIrr, txt: irrPct(rr.levIrr) };
+    if (m === 'uirr') return { v: rr.unlevIrr, txt: irrPct(rr.unlevIrr) };
+    if (m === 'em') return { v: rr.em, txt: isFinite(rr.em) ? rr.em.toFixed(2) + 'x' : '-' };
+    return { v: rr.avgCoc, txt: pct2(rr.avgCoc * 100) };
+  }
+
+  function vhTable(rowVals, colVals, rowLabel, colLabel, rowFmt, colFmt, cellFn, baseRow, baseCol) {
+    var target = num(S.inp.target_irr, 10) / 100;
+    var head = '<tr><th class="mt-corner">' + esc(rowLabel) + ' ↓ / ' + esc(colLabel) + ' →</th>';
+    colVals.forEach(function (c) { head += '<th class="' + (Math.abs(c - baseCol) < 1e-9 ? 'is-base' : '') + '">' + colFmt(c) + '</th>'; });
+    head += '</tr>';
+    var body = '';
+    rowVals.forEach(function (rv) {
+      body += '<tr><th class="mt-row' + (Math.abs(rv - baseRow) < 1e-9 ? ' is-base' : '') + '">' + rowFmt(rv) + '</th>';
+      colVals.forEach(function (cv) {
+        var o = cellFn(rv, cv);
+        var cls = [];
+        if (Math.abs(rv - baseRow) < 1e-9 && Math.abs(cv - baseCol) < 1e-9) cls.push('is-base');
+        if (isFinite(o.v)) {
+          if (VH_METRIC === 'irr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
+          if (VH_METRIC === 'uirr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
+          if (VH_METRIC === 'coc' && o.v >= target / 100) cls.push('good');
+          if (VH_METRIC === 'coc' && o.v < 0) cls.push('bad-cl');
+        }
+        body += '<td class="' + esc(cls.join(' ')) + '">' + o.txt + '</td>';
+      });
+      body += '</tr>';
+    });
+    return '<table class="mt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  }
+
+  function vhSensADR() {
+    var base = vhInp();
+    var bAdr = num(base.adr), bOcc = num(base.occ);
+    var adrD = [-20000, -10000, 0, 10000, 20000], occD = [-10, -5, 0, 5, 10];
+    var rows = adrD.map(function (d) { return Math.max(10000, bAdr + d); });
+    var cols = occD.map(function (d) { return Math.max(20, bOcc + d); });
+    return vhTable(rows, cols, 'ADR(원)', 'OCC(%)', function (v) { return n0(v); }, function (v) { return n1(v) + '%'; },
+      function (adr, occ) {
+        var t = clone(base); t.adr = adr; t.occ = occ;
+        return vhMetricVal(window.NAI_VALSEC.calc('hotel', t), VH_METRIC);
+      }, bAdr, bOcc);
+  }
+
+  function vhSensCapex() {
+    var base = vhInp();
+    var bPrice = num(base.price_eok), bPerPy = num(VH.capexPerPy);
+    var ffe = num(base.ffeCapex) || 0;
+    var priceD = [-0.10, -0.05, 0, 0.05, 0.10], capexD = [-0.20, -0.10, 0, 0.10, 0.20];
+    var rows = priceD.map(function (d) { return Math.round(bPrice * (1 + d)); });
+    var cols = capexD.map(function (d) { return Math.round(bPerPy * (1 + d)); });
+    return vhTable(rows, cols, '매입가(억)', '평당 공사비(만원)', function (v) { return n0(v); }, function (v) { return n0(v); },
+      function (px, perPy) {
+        var t = clone(base);
+        t.price_eok = px;
+        t.capex_eok = Math.round((num(S.inp.area_py) * perPy / 1e4 + ffe) * 10) / 10;
+        return vhMetricVal(window.NAI_VALSEC.calc('hotel', t), VH_METRIC);
+      }, bPrice, bPerPy);
+  }
+
+  function vhHTML(asIs) {
+    var v = vhEnsure();
+    var inp = vhInp();
+    var r = vhResult(inp);
+    if (!r) return '';
+    var area = num(S.inp.area_py), sqm = Math.round(area * PY_PER_SQM);
+    var blockSqm = Math.round(sqm * num(v.blockPct) / 100);
+    var roomGross = num(v.roomEff) > 0 ? num(v.roomM2) / (num(v.roomEff) / 100) : num(v.roomM2);
+    var convCapex = num(inp.convCapex), ffeCapex = num(inp.ffeCapex), totalCapex = num(inp.capex_eok);
+    var acq = num(inp.price_eok) * num(inp.acq_cost_pct) / 100;
+    var totalInv = num(inp.price_eok) + acq + totalCapex;
+    var target = num(S.inp.target_irr, 10);
+    var maxPrice = vhSolvePrice(target);
+    var perPyConv = area > 0 ? Math.round(convCapex * 1e4 / area) : 0;
+
+    var grades = (window.NAI_VALSEC && window.NAI_VALSEC.CONV_GRADE) || {};
+    var gBtns = Object.keys(grades).map(function (k) {
+      return '<button type="button" class="va-strat-btn' + (v.grade === k ? ' on' : '') + '" data-vhg="' + k + '">' + esc(grades[k].n) + '</button>';
+    }).join('');
+
+    var cmp = [
+      ['Y1 NOI (억/년)', n1(asIs.noi1), n1(r.noi)],
+      ['GOP (억/년)', '-', n1(r.gop) + ' <em>(' + pct1(r.gopPct) + ')</em>'],
+      ['연 수입 (억)', n1(asIs.d.income1) + ' <em>(임대)</em>', n1(r.rev) + ' <em>(매출)</em>'],
+      ['총투자비 (억)', n0(asIs.total), n0(r.total)],
+      ['에쿼티 (억)', n0(asIs.equity), n0(r.equity)],
+      ['Y1 CoC', pct2(isFinite(asIs.rows[0] && asIs.rows[0].coc) ? asIs.rows[0].coc * 100 : NaN), pct2(isFinite(r.rows[0] && r.rows[0].coc) ? r.rows[0].coc * 100 : NaN)],
+      ['평균 CoC', pct2(asIs.avgCoc * 100), pct2(r.avgCoc * 100)],
+      ['Levered IRR', irrPct(asIs.levIrr), irrPct(r.levIrr)],
+      ['Unlevered IRR', irrPct(asIs.unlevIrr), irrPct(r.unlevIrr)],
+      ['Equity Multiple', isFinite(asIs.em) ? asIs.em.toFixed(2) + 'x' : '-', isFinite(r.em) ? r.em.toFixed(2) + 'x' : '-'],
+      ['Exit 가치 (억)', n0(asIs.exitValue), n1(r.exitValue)],
+      ['Exit Cap (%)', pct2(num(S.inp.exit_cap_pct)), pct2(num(v.exit_cap_pct))]
+    ];
+
+    var mBtn = function (m, lb) {
+      return '<button type="button" data-vhm="' + m + '" class="' + (VH_METRIC === m ? 'on' : '') + '">' + lb + '</button>';
+    };
+    var mBtns = function () {
+      return '<span class="seg-mini" data-vhm-wrap>' + mBtn('coc', '평균 CoC') + mBtn('irr', 'Levered IRR') + mBtn('uirr', 'Unlevered IRR') + '</span>';
+    };
+
+    return '<section class="val-block va-vh" id="valVH"><div class="val-block-head"><h3>🏨 오피스→호텔 컨버전 — 개략설계 · 호텔 밸류에이션</h3>' +
+      '<span class="va-tag on">호텔 엔진</span><span class="va-tag">개략 가정</span></div>' +
+
+      '<div class="va-vh-sec"><h4>① 개략설계 — 객실 수(Keys)</h4><div class="va-strat">' + gBtns + '</div>' +
+      '<div class="va-grid">' +
+      vhField('객실 전용면적(㎡)', 'roomM2', v.roomM2, 18, 60, 1, '㎡', '성급별 3성 26~30 · 4성 33~38 · 5성 42~50㎡') +
+      vhField('객실부 비율(%)', 'blockPct', v.blockPct, 45, 85, 1, '%', '연면적 중 객실·복도·코어 면적 비중') +
+      vhField('객실부 내 전용률(%)', 'roomEff', v.roomEff, 55, 85, 1, '%', '객실부 안에서 객실 전용 면적 비율') +
+      vhField('추정 객실 수(실)', 'rooms', v.rooms, 1, 2000, 1, '실', '직접 수정하면 그 값으로 계산합니다') +
+      '</div>' +
+      '<p class="mt-hint">연면적 ' + n1(area) + '평(' + n0(sqm) + '㎡) × 객실부 ' + n1(v.blockPct) + '% = ' + n0(blockSqm) + '㎡ · 1실당 소요 연면적 ' + n1(roomGross) + '㎡ → <b>' + n0(v.rooms) + '실</b>. 성급·전용면적·비율을 바꾸면 객실 수가 다시 산출됩니다(mass_study 개략설계와 같은 기준).</p></div>' +
+
+      '<div class="va-vh-sec"><h4>② 컨버전 공사비(CAPEX) — 평당 단가 → 총액</h4><div class="va-grid">' +
+      vhField('평당 전환 공사비(만원/평)', 'capexPerPy', v.capexPerPy, 100, 3000, 10, '만원/평', '숙박시설 도급 801만원/평 기준(경량 400~500)') +
+      vhField('공사비 합계(억)', 'convCapexShow', convCapex, 0, 5000, 1, '억', '연면적 ' + n1(area) + '평 × ' + n0(num(v.capexPerPy)) + '만원/평') +
+      vhField('FF&E(만원/실)', 'ffePerKey', v.ffePerKey, 0, 8000, 100, '만원/실', '4성 업스케일 초기 FF&E·OS&E 2,500만원/실 기준') +
+      vhField('FF&E 합계(억)', 'ffeCapexShow', ffeCapex, 0, 3000, 1, '억', '객실 ' + n0(v.rooms) + '실 × ' + n0(num(v.ffePerKey)) + '만원') +
+      '<div class="va-f"><div class="va-fhead"><span>FF&E 포함</span><b><select data-vh="includeFfe"><option value="1"' + (v.includeFfe ? ' selected' : '') + '>포함</option><option value="0"' + (!v.includeFfe ? ' selected' : '') + '>제외</option></select></b></div><em>제외하면 공사비만 CAPEX에 넣습니다</em></div>' +
+      '</div>' +
+      '<div class="va-summary">' +
+      '<div class="va-sum"><span>컨버전 CAPEX 합계</span><b>' + n1(totalCapex) + '억</b><em>공사비 ' + n1(convCapex) + ' + FF&E ' + n1(ffeCapex) + ' · 평당 ' + n0(perPyConv) + '만원</em></div>' +
+      '<div class="va-sum"><span>매입가 + 부대비용</span><b>' + n0(num(inp.price_eok) + acq) + '억</b><em>매입 ' + n0(num(inp.price_eok)) + ' + 취득 ' + n0(acq) + '(' + n1(num(inp.acq_cost_pct)) + '%)</em></div>' +
+      '<div class="va-sum"><span>총투자비</span><b>' + n0(totalInv) + '억</b><em>매입 + 부대비용 + 컨버전 CAPEX</em></div>' +
+      '<div class="va-sum"><span>실당 투자비</span><b>' + (num(v.rooms) > 0 ? n1(totalInv / num(v.rooms)) + '억/실' : '-') + '</b><em>총투자비 ÷ ' + n0(v.rooms) + '실</em></div>' +
+      '</div></div>' +
+
+      '<div class="va-vh-sec"><h4>③ 호텔 운영 가정 — ADR · OCC · 운영원가 · GOP 마진</h4><div class="va-grid">' +
+      vhField('ADR(원/실)', 'adr', v.adr, 50000, 600000, 1000, '원', '서울 2024 실적 200,703원') +
+      vhField('OCC(%)', 'occ', v.occ, 30, 95, 0.5, '%', '서울 2024 실적 78.6%') +
+      vhField('식음 수익(객실매출 대비 %)', 'fb_pct', v.fb_pct, 0, 40, 0.5, '%', '도심 4성 10~15%') +
+      vhField('근생·주차·기타(억/년)', 'other_rev', v.other_rev, 0, 100, 0.5, '억', '객실 수에 따라 자동 제안') +
+      vhField('GOP 마진(%)', 'gop_pct', v.gop_pct, 0, 60, 0.5, '%', '0 이면 실당 원가 상세로 계산') +
+      vhField('FF&E 적립(매출 대비 %)', 'ffe_pct', v.ffe_pct, 0, 8, 0.1, '%', '연간 FF&E 적립') +
+      vhField('건물 운영비(원/평·월)', 'bldg_per_py', v.bldg_per_py, 0, 20000, 50, '원', 'PM+FM+수선 합계') +
+      vhField('보험·제세(억/년)', 'tax_ins', v.tax_ins, 0, 200, 0.5, '억', '매입가의 0.3% 수준으로 제안') +
+      vhField('Exit Cap(%)', 'exit_cap_pct', v.exit_cap_pct, 3, 12, 0.05, '%', '서울 도심 4성 5.0~6.0%') +
+      vhField('보유기간(년)', 'hold_years', v.hold_years, 3, 10, 1, '년', '') +
+      vhField('선순위 LTV(%)', 'ltv_senior', v.ltv_senior, 0, 80, 0.5, '%', '조달 금리는 As-Is 입력을 그대로 씁니다') +
+      '</div>' +
+      '<p class="mt-hint">호텔 밸류에이션은 valsec.js HOTEL 엔진과 <b>같은 식</b>입니다: 객실매출(' + n0(v.rooms) + '실×365×OCC×ADR) + 식음 + 기타 = 매출 → 운영비(GOP 마진) = GOP → 건물비·FF&E 차감 = NOI. Y1 NOI <b>' + n1(r.noi) + '억</b>(매출의 ' + pct1(r.noiMargin) + '), GOP <b>' + n1(r.gop) + '억</b>(' + pct1(r.gopPct) + ').</p></div>' +
+
+      '<div class="val-table-wrap"><table class="vt va-table"><thead><tr><th>지표</th><th>오피스 As-Is</th><th>호텔 컨버전</th></tr></thead><tbody>' +
+      cmp.map(function (x) { return '<tr><th>' + esc(x[0]) + '</th><td>' + x[1] + '</td><td class="b">' + x[2] + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<div class="va-summary">' +
+      '<div class="va-sum"><span>호텔 전환 IRR</span><b class="' + ((isFinite(r.levIrr) ? r.levIrr * 100 : -99) >= target ? 'good' : 'bad') + '">' + (isFinite(r.levIrr) ? irrPct(r.levIrr) : '회수불가') + '</b><em>목표 ' + n1(target) + '% · 오피스 ' + irrPct(asIs.levIrr) + '</em></div>' +
+      '<div class="va-sum"><span>호텔 가치 − 총투자비</span><b class="' + ((r.exitValue - totalInv) > 0 ? 'good' : 'bad') + '">' + (isFinite(r.exitValue) ? ((r.exitValue - totalInv) > 0 ? '+' : '') + n1(r.exitValue - totalInv) + '억' : '-') + '</b><em>Exit ' + n1(r.exitValue) + '억 − 총투자 ' + n0(totalInv) + '억</em></div>' +
+      '<div class="va-sum"><span>목표 IRR 기준 최대 매입가</span><b>' + (isFinite(maxPrice) ? n0(maxPrice) + '억' : '해당 없음') + '</b><em>' + (isFinite(maxPrice) ? '호텔 전환 기준' : '어떤 매입가에서도 목표 IRR 미달') + ' · 현재 ' + n0(num(inp.price_eok)) + '억</em></div>' +
+      '</div>' +
+
+      '<div class="val-block-head" style="margin-top:14px"><h3>민감도 ① ADR × OCC</h3>' + mBtns() + '</div>' +
+      '<div class="val-table-wrap">' + vhSensADR() + '</div>' +
+      '<p class="mt-hint">행 = ADR(기준 ±2만원) · 열 = OCC(기준 ±10%p) · 셀 = 선택한 지표. 차입 IRR 이 정의되지 않을 때(에쿼티 미회수)는 Unlevered IRR 이나 평균 CoC 로 보세요.</p>' +
+
+      '<div class="val-block-head" style="margin-top:14px"><h3>민감도 ② 매입가 × 컨버전 공사비</h3>' + mBtns() + '</div>' +
+      '<div class="val-table-wrap">' + vhSensCapex() + '</div>' +
+      '<p class="mt-hint">행 = 매입가(기준 ±5%, ±10%) · 열 = 평당 전환 공사비(기준 ±10%, ±20%). FF&E 는 기준값 고정.</p>' +
+
+      '<p class="va-note">공사비·FF&E 는 초기 투자비·에쿼티에 그대로 더해져 LTV·IRR·CoC 의 분모가 됩니다. 개략설계·ADR/OCC·GOP 마진은 가정값이므로 실제 브랜드·운영사 제안, 공사비 건적, 시장 조사로 보정해 주세요.</p>' +
+      '</section>';
+  }
+
+  function bindVH() {
+    var host = $('#valView');
+    if (!host || !$('#valVH')) return;
+    $$('[data-vh]', host).forEach(function (el) {
+      if (el._vhBound) return;
+      el._vhBound = 1;
+      el.addEventListener('change', function () {
+        var k = el.getAttribute('data-vh');
+        if (k === 'convCapexShow') {
+          /* 공사비 합계를 직접 고치면 평당 단가로 되돌려 반영한다 */
+          VH.capexPerPy = Math.round(num(el.value) * 1e4 / Math.max(1, num(S.inp.area_py)));
+        } else if (k === 'ffeCapexShow') {
+          VH.ffePerKey = num(VH.rooms) > 0 ? Math.round(num(el.value) * 1e4 / num(VH.rooms) / 100) * 100 : 0;
+        } else if (k === 'includeFfe') {
+          VH.includeFfe = String(el.value) === '0' ? 0 : 1;
+        } else if (k === 'rooms') {
+          VH.rooms = Math.max(1, Math.round(num(el.value)));
+          VH.roomsAuto = 0;
+        } else if (k === 'roomM2' || k === 'blockPct' || k === 'roomEff') {
+          VH[k] = num(el.value);
+          VH.roomsAuto = 1;
+        } else {
+          VH[k] = num(el.value);
+        }
+        recalcOnly();
+      });
+    });
+    $$('[data-vhg]', host).forEach(function (el) {
+      if (el._vhBound) return;
+      el._vhBound = 1;
+      el.addEventListener('click', function () {
+        var g = el.getAttribute('data-vhg');
+        var set = (window.NAI_VALSEC && window.NAI_VALSEC.CONV_GRADE) ? window.NAI_VALSEC.CONV_GRADE[g] : null;
+        if (!set) return;
+        VH.grade = g; VH.roomM2 = set.roomM2; VH.blockPct = set.blockPct; VH.roomEff = set.roomEff;
+        VH.ffePerKey = set.ffePerKey; VH.roomsAuto = 1;
+        recalcOnly();
+      });
+    });
+    $$('[data-vhm]', host).forEach(function (el) {
+      if (el._vhBound) return;
+      el._vhBound = 1;
+      el.addEventListener('click', function () {
+        VH_METRIC = el.getAttribute('data-vhm') || 'irr';
+        recalcOnly();
+      });
+    });
+  }
+
   function vaSectionHTML(r) {
     var base = vaInput(S.inp);
     var vr = calc(base);
+    var isHotel = (VA.strategy === '오피스→호텔');
     var rows = [
       ['Y1 NOI (억/년)', n1(r.noi1), n1(vr.noi1), vaDelta(r.noi1, vr.noi1, function (v) { return n1(v); })],
       ['연 임대수입 (억)', n1(r.d.eff), n1(vr.d.eff), vaDelta(r.d.eff, vr.d.eff, function (v) { return n1(v); })],
@@ -512,7 +902,7 @@
     var capGain = (isFinite(r.exitValue) && isFinite(vr.exitValue)) ? (vr.exitValue - r.exitValue) : NaN;
     var mult = (capex > 0 && isFinite(capGain)) ? (capGain / capex) : NaN;
 
-    return '<section class="val-block va-block" id="valVA"><div class="val-block-head"><h3>🏗️ 밸류애드(Value-add) 시뮬레이터</h3>' +
+    var head = '<section class="val-block va-block" id="valVA"><div class="val-block-head"><h3>🏗️ 밸류애드(Value-add) 시뮬레이터</h3>' +
       '<span class="va-tag' + (vaActive() ? ' on' : '') + '">' + (vaActive() ? '적용 중' : 'As-Is 기준') + '</span>' +
       '<button type="button" class="mini-btn" id="vaReset">초기화</button></div>' +
       '<div class="va-strat-grp">' +
@@ -524,8 +914,16 @@
         return '<button type="button" class="va-strat-btn' + (VA.strategy === k ? ' on' : '') + '" data-va-strat="' + esc(k) + '">' + esc(k) + '</button>';
       }).join('') + '</div>' +
       '<p class="va-strat-note">' + (VA.strategy && VA_STRAT[VA.strategy]
-        ? '<b>' + esc(VA.strategy) + '</b> — ' + esc(VA_STRAT[VA.strategy].desc) + ' · 공사비는 연면적 × 단가로 계산했고 아래에서 수정할 수 있습니다.'
-        : '전략을 고르면 공사비·임대조건·Exit Cap 기본값이 채워집니다(개략 가정).') + '</p>' +
+        ? '<b>' + esc(VA.strategy) + '</b> — ' + esc(VA_STRAT[VA.strategy].desc) + (isHotel ? '' : ' · 공사비는 연면적 × 단가로 계산했고 아래에서 수정할 수 있습니다.')
+        : '전략을 고르면 공사비·임대조건·Exit Cap 기본값이 채워집니다(개략 가정).') + '</p>';
+
+    /* 호텔 전환은 오피스 임대료 uplift 근사 대신 🏨 호텔 컨버전 블록에서 계산한다 (2026-12-15) */
+    if (isHotel) {
+      return head + '<div class="va-hotel-link">🏨 <b>호텔 컨버전</b>은 개략설계(객실 수·공사비)와 호텔 밸류에이션(ADR · OCC · 운영원가 · GOP 마진)으로 계산합니다 — 바로 아래 <b>호텔 컨버전 블록</b>에서 입력하고 결과를 보세요. ' +
+        '오피스 임대료에 uplift 를 얹는 근사치는 호텔 수익 구조와 맞지 않아 이 전략에서는 쓰지 않습니다.</div></section>';
+    }
+
+    return head +
       '<div class="va-presets">' +
       [['경량 CAPEX', { uplift: 3, vacancy: 2, capex: 20, exitCap: 0, growth: 0 }],
        ['표준 리포지셔닝', { uplift: 8, vacancy: 3, capex: 80, exitCap: -0.25, growth: 0.5 }],
@@ -535,13 +933,14 @@
       '<div class="va-grid">' +
       vaField('임대료 상향률', 'uplift', VA.uplift, 0, 30, 0.5, '%', '임대 롤오버·리뉴얼로 명목 임대료를 올리는 폭') +
       vaField('공실 해소', 'vacancy', VA.vacancy, 0, 15, 0.5, '%p', '공실률을 낮추어 임대수입을 회수하는 폭') +
-      vaField('리모델링 CAPEX', 'capex', VA.capex, 0, 600, 5, '억원', '초기 투자비에 더해지는 공사·설비 투자') +
+      vaField('리모델링 CAPEX', 'capex', VA.capex, 0, 2000, 5, '억원', '초기 투자비에 더해지는 공사·설비 투자(총액)') +
+      vaField('평당 공사비', 'capexPerPy', Math.round(num(VA.capex) * 1e4 / Math.max(1, num(S.inp.area_py))), 0, 3000, 10, '만원/평', '연면적에 곱해 CAPEX(=억원)가 됩니다') +
       vaField('Exit Cap 변동', 'exitCap', VA.exitCap, -1.5, 1.5, 0.05, '%p', '매각 시점 캡레이트 (음수 = 자산가치 상승)') +
       vaField('임대료 상승률 가속', 'growth', VA.growth, 0, 3, 0.1, '%p', '연 임대료 상승률에 더하는 폭') +
       '</div>' +
       '<div class="va-summary">' +
       '<div class="va-sum"><span>자산가치 증가</span><b>' + (isFinite(capGain) ? (capGain > 0 ? '+' : '') + n1(capGain) + '억' : '-') + '</b><em>Exit 매각가 기준</em></div>' +
-      '<div class="va-sum"><span>투입 CAPEX</span><b>' + (capex ? n1(capex) + '억' : '-') + '</b><em>초기 투자비 가산</em></div>' +
+      '<div class="va-sum"><span>투입 CAPEX</span><b>' + (capex ? n1(capex) + '억' : '-') + '</b><em>연면적 ' + n0(num(S.inp.area_py)) + '평 × ' + n0(num(VA.capex) * 1e4 / Math.max(1, num(S.inp.area_py))) + '만원/평</em></div>' +
       '<div class="va-sum"><span>가치/CAPEX 배수</span><b>' + (isFinite(mult) ? mult.toFixed(2) + 'x' : '-') + '</b><em>1.0x 이상이면 가치 창출</em></div>' +
       '<div class="va-sum"><span>IRR 변화</span><b class="' + (vr.levIrr >= r.levIrr ? 'good' : 'bad') + '">' +
       (isFinite(vr.levIrr) && isFinite(r.levIrr) ? ((vr.levIrr - r.levIrr) * 100 > 0 ? '+' : '') + ((vr.levIrr - r.levIrr) * 100).toFixed(2) + '%p' : '-') + '</b><em>Levered IRR</em></div>' +
@@ -678,7 +1077,7 @@
     '리모델링': { group: 'office', uplift: 8, vacancy: 3, capPerPy: 120, exitCap: -0.25, growth: 0.5, desc: '기존 용도 유지 · 마감·설비·공용부 개선 (오피스 인테리어 70~150만원/평)' },
     '오피스→오피스(등급↑)': { group: 'office', uplift: 18, vacancy: 4, capPerPy: 180, exitCap: -0.5, growth: 1, desc: '같은 오피스지만 등급·용도 프리미엄을 올리는 재포지셔닝 (임대료 상향·캡레이트 압축)' },
     '증축': { group: 'office', uplift: 12, vacancy: 1, capPerPy: 700, exitCap: -0.2, growth: 0.3, desc: '용적률·높이 상향으로 연면적 증대 (업무시설 도급 1,030만원/평의 70% 수준)' },
-    '오피스→호텔': { group: 'office', uplift: 45, vacancy: 0, capPerPy: 500, exitCap: 0.8, growth: 2, desc: '객실 전환 · 숭박시설 도급 801만원/평의 60% 수준, 캡레이트는 호텔 기준' },
+    '오피스→호텔': { group: 'office', uplift: 45, vacancy: 0, capPerPy: 500, exitCap: 0.8, growth: 2, desc: '객실 전환 · 숙박시설 도급 801만원/평의 60% 수준, 캡레이트는 호텔 기준 — 실제 검토는 아래 🏨 호텔 컨버전 블록(개략설계·ADR/OCC·GOP)에서 계산합니다' },
     '오피스→임대주택': { group: 'office', uplift: -20, vacancy: 2, capPerPy: 350, exitCap: -0.3, growth: 1, desc: '주거 전환 · 아파트 도급 713만원/평의 50% 수준' },
     '오피스→데이터센터': { group: 'office', uplift: 150, vacancy: 0, capPerPy: 600, exitCap: 0.5, growth: 1.5, desc: '전력·냉각 설비 전환 · 장기 임대, 높은 공사비' },
     '상온→저온': { group: 'logistics', uplift: 45, vacancy: -8, capPerPy: 350, exitCap: 1.0, growth: 2, desc: '냉동·냉장 설비 전환 · 명목 임대 3.5만→6.0만원/평이지만 저온 공실 37% 감수 (추가 공사비 250~400만원/평)' },
@@ -707,8 +1106,11 @@
     presetId: 'jp-office',
     metric1: 'irr',       // irr | em | exit | coc
     metric2: 'irr',       // irr | coc | em
+    metric3: 'irr',       // irr | coc | em — 매입가 × NOC 민감도
     step: 0.25,           // %p
     cells: 2,             // ±n
+    estNote: null,        // openForAsset 이 채운 '추정 NOC' 근거 (2026-12-15)
+    assetRef: null,       // 마지막으로 연 물건의 주소·권역 (섹터 전환 시 권역 유지용)
     saved: [],            // 시트 저장 시나리오
     savedLoaded: false,
     role: 'readonly',
@@ -842,6 +1244,18 @@
     }).join('');
   }
 
+  /** 추정 NOC 기준 안내 (2026-12-15) — openForAsset 이 채운 시장값의 근거를 화면에 남긴다 */
+  function estNoteHTML() {
+    var e = S.estNote;
+    if (!e) return '';
+    return '<p class="val-est-note">📐 <b>추정 NOC 기준으로 열었습니다</b> — ' + esc(e.region) + ' 권역 시장 임대료 ' + n0(e.rent) + '원/평·월' +
+      (e.asOf ? '(' + esc(e.asOf) + ')' : '') + ' · 공실률 ' + pct1(e.vac) + '로 채웠습니다. ' +
+      '연면적 ' + n1(e.areaPy) + '평' + (e.areaSqm ? ' (' + n0(e.areaSqm) + '㎡ 환산)' : '') +
+      ' · 명목 임대수입 ' + n1(e.nomRent) + '억/년 · 자기부담 OPEX ' + n1(e.opex) + '억(' + n1(e.opexPct) + '%)' +
+      ' → Initial Cap <b>' + pct2(e.exitCap) + '</b> = <b>Exit Cap 초기값</b> · 매입가 ' + n0(e.price) + '억원. ' +
+      '왼쪽 입력에서 바로 고칠 수 있습니다. <em>출처: ' + esc(e.src) + '</em></p>';
+  }
+
   function kpiHTML(r) {
     var cur = presetById(S.presetId);
     var target = num(S.inp.target_irr);
@@ -927,6 +1341,51 @@
       });
       return cellValue(t, S.metric2);
     }, 0, baseExit, S.metric2, baseRate);
+  }
+
+  /* ③ 매입가 × 평당 임대료(NOC) 민감도 — 2026-12-15 사용자 지시
+     매입가와 임대료(추정 NOC의 축)를 동시에 움직여 IRR·CoC·EM 을 본다.
+     Exit Cap 은 기준 케이스 값(Initial Cap)으로 고정해, '가격을 더 치르거나 임대를 더 받았을 때'
+     수익률이 어떻게 달라지는지만 본다. */
+  function matrix3(r) {
+    var basePrice = num(S.inp.price_eok) || num(r.price);
+    var baseRent = num(S.inp.rent_per_py_month);
+    if (!(basePrice > 0) || !(baseRent > 0)) {
+      return '<p class="mt-hint">매입가와 평당 월 임대료(NOC 기준)를 입력하면 매입가 × NOC 민감도가 계산됩니다.</p>';
+    }
+    var n = S.cells;
+    var pStep = Math.max(5, Math.round(basePrice * 0.05 / 5) * 5);
+    var rStep = Math.max(1000, Math.round(baseRent * 0.05 / 100) * 100);
+    var rows = [], cols = [];
+    for (var i = -n; i <= n; i++) { rows.push(basePrice + i * pStep); cols.push(baseRent + i * rStep); }
+    return renderMatrixNum(rows, cols, '매입가(억)', '평당 월 임대료(원)', function (px, rt) {
+      var t = clone(S.inp);
+      t.anchor = 'price'; t.price_eok = px; t.rent_mode = 'pyeong'; t.rent_per_py_month = rt;
+      return cellValue(t, S.metric3);
+    }, basePrice, baseRent, S.metric3);
+  }
+
+  function renderMatrixNum(rowVals, colVals, rowLabel, colLabel, cellFn, baseRow, baseCol, metric) {
+    var target = num(S.inp.target_irr) / 100;
+    var head = '<tr><th class="mt-corner">' + esc(rowLabel) + ' ↓ / ' + esc(colLabel) + ' →</th>';
+    colVals.forEach(function (c) { head += '<th class="' + (Math.abs(c - baseCol) < 1e-9 ? 'is-base' : '') + '">' + n0(c) + '</th>'; });
+    head += '</tr>';
+    var body = '';
+    rowVals.forEach(function (rv) {
+      body += '<tr><th class="mt-row' + (Math.abs(rv - baseRow) < 1e-9 ? ' is-base' : '') + '">' + n0(rv) + '</th>';
+      colVals.forEach(function (cv) {
+        var o = cellFn(rv, cv);
+        var cls = [];
+        if (Math.abs(rv - baseRow) < 1e-9 && Math.abs(cv - baseCol) < 1e-9) cls.push('is-base');
+        if (isFinite(o.v)) {
+          if (metric === 'irr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
+          if (metric === 'coc' && o.v * 100 >= target) cls.push('good');
+        }
+        body += '<td class="' + esc(cls.join(' ')) + '">' + o.txt + '</td>';
+      });
+      body += '</tr>';
+    });
+    return '<table class="mt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   }
 
   function renderMatrix(rowVals, colVals, rowLabel, colLabel, cellFn, baseRow, baseCol, metric, baseRate) {
@@ -1278,9 +1737,15 @@
     /* 우: 결과 */
     html += '<main class="val-out">';
     html += valBarHTML();
+    html += estNoteHTML();
     html += '<div class="val-kpis" id="valKpis">' + kpiHTML(r) + '</div>';
     html += '<section class="val-block"><h3>연도별 현금흐름 <span>(단위: 억원)</span></h3><div class="val-table-wrap" id="valCF">' + cashflowHTML(r) + '</div></section>';
-    if (vaAllowed()) { html += vaSectionHTML(r); html += vaReverseHTML(r); }
+    if (vaAllowed()) {
+      html += vaSectionHTML(r);
+      /* 호텔 전환은 오피스 uplift 근사 대신 호텔 엔진 블록을 쓴다 — 역산 매수가도 호텔 기준으로 낸다 (2026-12-15) */
+      if (VA.strategy === '오피스→호텔' && window.NAI_VALSEC && window.NAI_VALSEC.calc) html += vhHTML(r);
+      else html += vaReverseHTML(r);
+    }
     else html += vaLockedHTML();
 
     html += '<section class="val-block"><div class="val-block-head"><h3>① 이니셜 캡 × 엑시트 캡</h3>' +
@@ -1297,6 +1762,14 @@
         return '<button type="button" data-m="' + m + '" class="' + (S.metric2 === m ? 'on' : '') + '">' + lb + '</button>';
       }).join('') + '</span></div><div id="valM2">' + matrix2(r) + '</div>' +
       '<p class="mt-hint">조달금리는 선·중순위 전 구간에 동일 %p를 적용합니다. 초록 셀 = 목표 IRR 이상.</p></section>';
+
+    html += '<section class="val-block"><div class="val-block-head"><h3>③ 매입가 × 평당 임대료(NOC)</h3>' +
+      '<span class="seg-mini" data-metric3>' +
+      ['irr', 'coc', 'em'].map(function (m) {
+        var lb = m === 'irr' ? 'Levered IRR' : m === 'coc' ? '평균 CoC' : 'EM';
+        return '<button type="button" data-m="' + m + '" class="' + (S.metric3 === m ? 'on' : '') + '">' + lb + '</button>';
+      }).join('') + '</span></div><div id="valM3">' + matrix3(r) + '</div>' +
+      '<p class="mt-hint">행 = 매입가(기준 ±5%/칸) · 열 = 평당 월 임대료(기준 ±5%/칸). 임대료를 바꾸면 Y1 NOI·Exit 매각가가 함께 움직이고, Exit Cap 은 기준 케이스 값(Initial Cap)으로 고정됩니다. 초록 셀 = 목표 IRR 이상.</p></section>';
 
     html += '<section class="val-block"><div class="val-block-head"><h3>민감도 설정</h3>' +
       '<span class="seg-mini" data-step>' + [0.25, 0.5].map(function (s) {
@@ -1402,8 +1875,14 @@
     if (va) { var tmp = document.createElement('div'); tmp.innerHTML = vaSectionHTML(r); va.parentNode.replaceChild(tmp.firstChild, va); bindVA(); }
     var rv = $('#valRev');
     if (rv) { var t2 = document.createElement('div'); t2.innerHTML = vaReverseHTML(r); rv.parentNode.replaceChild(t2.firstChild, rv); bindVA(); }
+    var vh = $('#valVH');
+    if (vh && VA.strategy === '오피스→호텔' && window.NAI_VALSEC && window.NAI_VALSEC.calc) {
+      var t3 = document.createElement('div'); t3.innerHTML = vhHTML(r);
+      if (t3.firstChild) { vh.parentNode.replaceChild(t3.firstChild, vh); bindVH(); }
+    }
     var m1 = $('#valM1'); if (m1) m1.innerHTML = matrix1(r);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = matrix2(r);
+    var m3 = $('#valM3'); if (m3) m3.innerHTML = matrix3(r);
     var tag = $('#valCalcTag');
     if (tag) {
       var p = presetById(S.presetId);
@@ -1473,7 +1952,12 @@
         renderAll();
         return;
       }
-      if (k === 'sector') S.inp.sector = el.value;
+      if (k === 'sector') {
+        var secSel = el.value;
+        S.inp.sector = secSel;
+        /* 호텔·DC 로 바꾸면 섹터 엔진으로 갈아끼운다 (2026-12-15) */
+        if (switchSector(secSel)) { renderAll(); return; }
+      }
       else if (el.type === 'text') S.inp[k] = el.value;
       else S.inp[k] = el.value === '' ? '' : num(el.value);
       if (k === 'price_eok') S.inp.anchor = 'price';
@@ -1525,9 +2009,14 @@
       el._vaBound = 1;
       el.addEventListener('change', function () {
         var k = el.getAttribute('data-va');
-        VA[k] = num(el.value);
+        if (k === 'capexPerPy') {
+          /* 평당 공사비 → 총 CAPEX(억) = 연면적 × 단가 (2026-12-15: 공사비 가정을 단가로도 받는다) */
+          VA.capex = Math.round(num(el.value) * num(S.inp.area_py) / 1e4 * 10) / 10;
+        } else {
+          VA[k] = num(el.value);
+        }
         var rg = $('[data-va-range="' + k + '"]', host);
-        if (rg) rg.value = VA[k];
+        if (rg) rg.value = (k === 'capexPerPy') ? (Math.round(VA.capex * 1e4 / Math.max(1, num(S.inp.area_py))) || 0) : VA[k];
         recalcOnly();
       });
     });
@@ -1536,6 +2025,13 @@
       el._vaBound = 1;
       el.addEventListener('input', function () {
         var k = el.getAttribute('data-va-range');
+        if (k === 'capexPerPy') {
+          VA.capex = Math.round(num(el.value) * num(S.inp.area_py) / 1e4 * 10) / 10;
+          var nm0 = $('[data-va="' + k + '"]', host);
+          if (nm0) nm0.value = num(el.value);
+          recalcOnly();
+          return;
+        }
         VA[k] = num(el.value);
         var nm = $('[data-va="' + k + '"]', host);
         if (nm) nm.value = VA[k];
@@ -1617,6 +2113,7 @@
     });
 
     bindVA();
+    if (VA.strategy === '오피스→호텔') bindVH();
     if (isDev(S.inp)) bindDevInputs();
     else if (isSector(S.inp)) {
       if (window.NAI_VALSEC) window.NAI_VALSEC.bind(host, function () { return S.inp; }, function () { recalcOnly(); });
@@ -1727,6 +2224,13 @@
         var r = calc(S.inp); $('#valM2').innerHTML = matrix2(r);
       });
     });
+    $$('[data-metric3] button', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.metric3 = b.getAttribute('data-m');
+        $$('[data-metric3] button', host).forEach(function (x) { x.classList.toggle('on', x === b); });
+        var r3 = calc(S.inp); $('#valM3').innerHTML = matrix3(r3);
+      });
+    });
     $$('[data-step] button', host).forEach(function (b) {
       b.addEventListener('click', function () {
         S.step = num(b.getAttribute('data-s'), 0.25);
@@ -1739,6 +2243,7 @@
         S.cells = Math.round(num(b.getAttribute('data-c'), 2));
         $$('[data-cells] button', host).forEach(function (x) { x.classList.toggle('on', x === b); });
         var r = calc(S.inp); $('#valM1').innerHTML = matrix1(r); $('#valM2').innerHTML = matrix2(r);
+        var m3 = $('#valM3'); if (m3) m3.innerHTML = matrix3(r);
       });
     });
 
@@ -1882,24 +2387,189 @@
     return { auction: auc, minBid: minBid };
   }
 
-  /** 지도 상세 패널의 [📊 수익성 시뮬레이션] → 해당 물건의 섹터 엔진·프리셋으로 이동 */
-  function assetAreaPy(a) {
-    var m = String((a && a.scale_info) || '').match(/([\d,\.]+)\s*평/);
-    return m ? num(String(m[1]).replace(/,/g, '')) : 0;
+  /* ═══════════ 물건 값 읽기 — 면적·매입가 (2026-12-15 보강) ═══════════
+     리츠 공시(K-REITS)·경공매 물건은 규모가 '연면적 32,718㎡'처럼 ㎡로만 들어옵니다.
+     '평'이 없으면 ㎡를 평으로 환산해 area_py 를 채웁니다(1평 = 3.305785㎡).
+     값은 ① scale_info ② facts['연면적'] ③ 공시 원문(§DISC) 순으로 찾습니다. */
+  var PY_PER_SQM = 3.305785;
+
+  /** 물건 facts → {라벨: 값} 맵 (§DISC 공시 원문의 kv 도 펼쳐 넣는다) */
+  function assetFactsMap(a) {
+    var m = {};
+    ((a && a.facts) || []).forEach(function (f) {
+      if (!f || !f.label) return;
+      var lb = String(f.label);
+      if (!m[lb]) m[lb] = String(f.value == null ? '' : f.value);
+      if (lb === '§DISC') {
+        try {
+          var d = JSON.parse(String(f.value || ''));
+          (d && d.kv ? d.kv : []).forEach(function (kv) {
+            if (kv && kv[0] && !m[String(kv[0])]) m[String(kv[0])] = String(kv[1] == null ? '' : kv[1]);
+          });
+        } catch (e) { /* 공시 원문이 JSON 이 아니면 무시 */ }
+      }
+    });
+    return m;
   }
+
+  /** ㎡ → 평 (소수 1자리) */
+  function sqmToPy(sqm) { return Math.round(num(sqm) / PY_PER_SQM * 10) / 10; }
+
+  /** 문자열에서 면적(평) — '평' 우선, 없으면 ㎡·m²·제곱미터를 평으로 환산 */
+  function areaPyFromText(s) {
+    var t = String(s == null ? '' : s);
+    var m = t.match(/([\d,]+(?:\.\d+)?)\s*평/);
+    if (m) { var py = num(String(m[1]).replace(/,/g, '')); if (py > 0) return py; }
+    m = t.match(/([\d,]+(?:\.\d+)?)\s*(?:㎡|m2|m²|제곱미터)/i);
+    if (m) { var sq = num(String(m[1]).replace(/,/g, '')); if (sq > 0) return sqmToPy(sq); }
+    return 0;
+  }
+
+  /** 물건의 연면적(평) — '평'이 없으면 ㎡ 환산 */
+  function assetAreaPy(a) {
+    if (!a) return 0;
+    var v = areaPyFromText(a.scale_info);
+    if (v > 0) return v;
+    var fm = assetFactsMap(a);
+    v = areaPyFromText(fm['연면적'] || fm['건물연면적'] || fm['전용면적'] || '');
+    if (v > 0) return v;
+    v = areaPyFromText(fm['규모'] || '');
+    return v > 0 ? v : 0;
+  }
+
+  /** '2,513억' · '1조 2,700억' · '900억' → 억원 숫자 */
+  function eokAmount(s) {
+    var t = String(s == null ? '' : s).replace(/\s/g, '');
+    var jo = t.match(/([\d,]+(?:\.\d+)?)조/);
+    var eok = t.match(/([\d,]+(?:\.\d+)?)억/);
+    var v = 0;
+    if (jo) v += num(String(jo[1]).replace(/,/g, '')) * 10000;
+    if (eok) v += num(String(eok[1]).replace(/,/g, ''));
+    return v;
+  }
+
+  /* 가격 라벨 — 이 라벨에 직접 붙은 금액만 매입가로 인정한다.
+     ('공사비 약 147억' · '총사업비 1조1,000억' 같은 다른 항목을 매입가로 오인하지 않도록) */
+  var PRICE_LABEL_RE = /(?:매입가|매입\s*금액|매입원가|매입|매각가|희망\s*매각가|매각\s*희망가|매각|분양가|제안가|매수\s*제안가|인수가|우선협상\s*가|가격)\s*[:：]?\s*(?:약\s*)?((?:[\d,]+(?:\.\d+)?\s*조\s*)?(?:[\d,]+(?:\.\d+)?\s*억)?)/;
+  var PRICE_FACT_KEYS = ['매입가', '매입금액', '총매입가', '총투자비', '매각가', '희망매각가', '분양가', '제안가', '가격'];
+
+  /** 물건의 매입가(억) — ① price_info 라벨 금액 ② facts ③ 라벨 없는 금액(5조 미만) */
   function assetPriceEok(a) {
-    /* '매각가 900억' 처럼 가격 라벨에 직접 붙은 숫자만 매입가로 쓴다.
-       ("공사비 약 147억" 같은 다른 항목을 매입가로 오인하지 않도록) */
-    var s = String((a && a.price_info) || '');
-    var m = s.match(/(?:매각가|희망매각가|희망 매각가|매입가|분양가|제안가|가격)\s*[:：]?\s*([\d,]+(?:\.\d+)?)\s*억/);
-    return m ? num(String(m[1]).replace(/,/g, '')) : 0;
+    if (!a) return 0;
+    var s = String(a.price_info || '');
+    var m = s.match(PRICE_LABEL_RE);
+    if (m && m[1]) {
+      var v = eokAmount(m[1]);
+      if (v > 0) return v;
+    }
+    var fm = assetFactsMap(a);
+    for (var i = 0; i < PRICE_FACT_KEYS.length; i++) {
+      var k = PRICE_FACT_KEYS[i];
+      if (!fm[k]) continue;
+      var fv = eokAmount(fm[k]);
+      if (fv > 0) return fv;
+    }
+    /* ③ 라벨이 없어도 금액으로 시작하는 문장('9 0억원', '1조2,700억원(선매매 약정)')은 매입가로 본다.
+       5조 이상은 프로젝트 총사업비(예: DC 120조원)로 보고 매입가로 쓰지 않는다. */
+    var lead = s.replace(/^\s+/, '').match(/^(?:약\s*)?(?:[\d,]+(?:\.\d+)?\s*조\s*)?(?:[\d,]+(?:\.\d+)?\s*억)/);
+    if (lead) {
+      var lv = eokAmount(lead[0]);
+      if (lv > 0 && lv < 50000) return lv;
+    }
+    if (/매입|매각|인수/.test(s)) {
+      /* 키워드 바로 뒤(숫자 10자 이내)에 붙은 금액만 — '매입가 미공개 / 총사업비 1조1,000억' 을 잡지 않도록 */
+      var near = s.match(/(?:매입가?|매각가?|인수가?)[^0-9]{0,10}(?:약\s*)?((?:[\d,]+(?:\.\d+)?\s*조\s*)?[\d,]+(?:\.\d+)?\s*억)/);
+      if (near) {
+        var bv = eokAmount(near[1]);
+        if (bv > 0 && bv < 50000) return bv;
+      }
+    }
+    return 0;
+  }
+
+  /* ── 권역 시장값 (CM DA1 Market Data 261029 → market_dash_2026q3.js) ──
+     openForAsset 이 물건을 열 때 '추정 NOC'의 근거로 쓰는 값입니다.
+     평당 임대료·관리비는 천원/평·월 → 원/평·월로 환산해 씁니다. */
+  var MKT_OFFICE_FALLBACK = {
+    CBD: { rent: 118110, vac: 6.8, cap: 4.2, mgmt: 46700 },
+    GBD: { rent: 118660, vac: 3.5, cap: 4.1, mgmt: 42110 },
+    YBD: { rent: 99490, vac: 2.8, cap: 4.2, mgmt: 41650 },
+    BBD: { rent: 89700, vac: 3.7, cap: 4.2, mgmt: 33000 },
+    Others: { rent: 72030, vac: 13.3, cap: 4.4, mgmt: 34840 },
+    '서울 전체': { rent: 103380, vac: 6.9, cap: 4.2, mgmt: 41440 }
+  };
+  function mktOfficeByRegion() {
+    var d = window.OAAB_MKT_DASH && window.OAAB_MKT_DASH.sectors ? window.OAAB_MKT_DASH.sectors.office : null;
+    var out = {}, asOf = '';
+    Object.keys(MKT_OFFICE_FALLBACK).forEach(function (k) { out[k] = { rent: MKT_OFFICE_FALLBACK[k].rent, vac: MKT_OFFICE_FALLBACK[k].vac, cap: MKT_OFFICE_FALLBACK[k].cap, mgmt: MKT_OFFICE_FALLBACK[k].mgmt }; });
+    if (!d || !d.series) return { byRegion: out, asOf: asOf, src: '권역 시장값(기본 표)' };
+    d.series.forEach(function (sr) {
+      if (!sr.keys || !sr.values) return;
+      sr.keys.forEach(function (rg, i) {
+        var arr = sr.values[i] || [], v = null;
+        for (var j = arr.length - 1; j >= 0; j--) {
+          if (arr[j] !== null && arr[j] !== undefined && isFinite(arr[j])) { v = arr[j]; break; }
+        }
+        if (v === null || !out[rg]) return;
+        if (sr.key === 'rent') out[rg].rent = Math.round(v * 1000);
+        else if (sr.key === 'mgmt') out[rg].mgmt = Math.round(v * 1000);
+        else if (sr.key === 'vac') out[rg].vac = v;
+        else if (sr.key === 'cap') out[rg].cap = v;
+        if (!asOf && sr.asOf) asOf = String(sr.asOf).slice(0, 7);
+      });
+    });
+    return { byRegion: out, asOf: asOf, src: 'CM DA1 Market Data 261029 (market_dash_2026q3.js)' };
+  }
+  /** 물건 → 오피스 권역 (CBD·GBD·YBD·BBD·Others) */
+  function officeRegionOf(a) {
+    var txt = String((a && a.region) || '') + ' ' + String((a && a.address) || '') + ' ' + String((a && a.name) || '');
+    var m = txt.match(/\b(CBD|GBD|YBD|BBD)\b/i);
+    if (m) return m[1].toUpperCase();
+    if (/중구|종로구|다동|을지로|명동|광화문|시청/.test(txt)) return 'CBD';
+    if (/강남구|서초구|역삼|삼성동|테헤란|선릉/.test(txt)) return 'GBD';
+    if (/영등포구|여의도|마포구/.test(txt)) return 'YBD';
+    if (/분당|판교|성남|정자동/.test(txt)) return 'BBD';
+    return 'Others';
+  }
+  /** 오피스 추정 NOC — 권역 시장 임대료·공실률 + 자기부담 OPEX율 */
+  var OFFICE_OPEX_PCT = 12;   // 관리비 상계 후 자기부담 PM·FM·수선·보험·제세 (% of 명목임대료) [가정]
+  function marketOfficeEstimate(a, areaPy) {
+    var mk = mktOfficeByRegion();
+    var rg = officeRegionOf(a);
+    var v = mk.byRegion[rg] || mk.byRegion['서울 전체'];
+    var rent = v.rent;
+    var nomRent = areaPy * rent * 12 / 1e8;             // 명목 임대수입(억/년)
+    var opex = Math.round(nomRent * OFFICE_OPEX_PCT / 100 * 10) / 10;
+    return {
+      region: rg, rent: rent, vac: v.vac, cap: v.cap, mgmt: v.mgmt,
+      opex: opex, opexPct: OFFICE_OPEX_PCT, asOf: mk.asOf, src: mk.src,
+      nomRent: Math.round(nomRent * 10) / 10
+    };
+  }
+  /** 호텔 시장값 (서울 OCC·ADR — 호텔업 운영현황) */
+  function mktHotel() {
+    var d = window.OAAB_MKT_DASH && window.OAAB_MKT_DASH.sectors ? window.OAAB_MKT_DASH.sectors.hotel : null;
+    var o = { occ: 78.6, adr: 200000, asOf: '2024', src: '호텔업 운영현황(한국호텔업협회) 2024' };
+    if (!d || !d.series) return o;
+    d.series.forEach(function (sr) {
+      var arr = (sr.values && sr.values[0]) || [], v = null;
+      for (var j = arr.length - 1; j >= 0; j--) { if (arr[j] !== null && arr[j] !== undefined && isFinite(arr[j])) { v = arr[j]; break; } }
+      if (v === null) return;
+      if (sr.key === 'occ') o.occ = Math.round(v * 10) / 10;
+      if (sr.key === 'adr') o.adr = Math.round(v / 1000) * 1000;
+      if (sr.labels) o.asOf = sr.labels[sr.labels.length - 1] || o.asOf;
+    });
+    return o;
   }
 
   function openForAsset(a) {
     if (!a) return;
     var au = aucMinBid(a);
     var eng = engineForAsset(a);
+    S.assetRef = { id: a.id, name: a.name, address: a.address, region: a.region, scale_info: a.scale_info, price_info: a.price_info, sector: a.sector };
     loadPrefs();
+    S.estNote = null;          // 물건을 열 때마다 추정 안내는 새로 판단 (프리셋·섹터 엔진은 원문·엔진 기준)
+    VH = null; VH_METRIC = 'coc';   // 호텔 컨버전 입력도 물건 단위로 초기화 (2026-12-15)
 
     /* 섹터 엔진 (호텔·골프·리조트·DC) */
     if (window.NAI_VALSEC && window.NAI_VALSEC.has(eng)) {
@@ -1954,24 +2624,33 @@
       S.inp.asset_id = a.id;
       S.inp.name = a.name || S.inp.name;
     } else {
-      var area = 0;
-      var m = String(a.scale_info || '').match(/([\d,\.]+)\s*평/);
-      if (m) area = num(String(m[1]).replace(/,/g, ''));
-      var price = 0;
-      var pm = String(a.price_info || '').match(/([\d,]{3,})\s*억/);
-      if (pm) price = num(String(pm[1]).replace(/,/g, ''));
+      /* 면적: '평' 우선, 없으면 ㎡ → 평 환산 (리츠 공시 '연면적 32,718㎡' 등) */
+      var area = assetAreaPy(a);
+      var areaSqm = 0;
+      var am = String(a.scale_info || '').match(/([\d,]+(?:\.\d+)?)\s*(?:㎡|m2|m²|제곱미터)/i);
+      if (am) areaSqm = num(String(am[1]).replace(/,/g, ''));
+      else if (area > 0) areaSqm = Math.round(area * PY_PER_SQM);
+      /* 매입가: price_info 라벨 금액 · facts · 경공매 최저입찰가 */
+      var price = assetPriceEok(a);
       if (au.minBid) price = au.minBid;   // 경·공매는 최저입찰가를 매입가로 자동 세팅
       var sec = (a.sector === 'office' || a.sector === 'logistics' || a.sector === 'datacenter' || a.sector === 'hotel') ? a.sector : 'office';
+      var est = (sec === 'office' && area > 0) ? marketOfficeEstimate(a, area) : null;
       S.presetId = '';
       S.inp = {
         /* 면적·매입가를 임의 기본값(10,000평·1,000억)으로 채우지 않습니다 (2026-12-10).
            물건에서 못 읽으면 0(미입력)으로 두고, 화면에서 직접 넣게 합니다. */
         name: a.name || '물건', sector: sec, area_py: area || 0, hold_years: 5,
         anchor: 'price', price_eok: price || 0, entry_cap: 0, acq_cost_pct: sec === 'logistics' ? 4.6 : 6.4,
-        exit_cost_pct: 0.5, exit_cap_pct: sec === 'office' ? 4.5 : 5.5,
-        rent_mode: 'pyeong', rent_annual: 0, rent_per_py_month: sec === 'office' ? 95000 : 45000,
-        rf_months: 2.0, other_income: 0, vacancy_pct: 3, rent_growth_pct: 2.0,
-        opex: 0, opex_growth_pct: 2.0, other_cost: 0,
+        exit_cost_pct: 0.5,
+        exit_cap_pct: est ? est.cap : (sec === 'office' ? 4.5 : 5.5),
+        rent_mode: 'pyeong', rent_annual: 0,
+        rent_per_py_month: est ? est.rent : (sec === 'office' ? 95000 : 45000),
+        rf_months: est ? 1.0 : 2.0,
+        other_income: 0,
+        vacancy_pct: est ? est.vac : 3,
+        rent_growth_pct: 2.0,
+        opex: est ? est.opex : 0,
+        opex_growth_pct: 2.0, other_cost: 0,
         capex_initial: 0, capex_annual: 0, exit_capex: 0,
         add_noi: 0, add_noi_start: 2,
         ltv_senior: 60, ltv_mezz: 0, deposit_eok: 0,
@@ -1979,9 +2658,25 @@
         m_rate1: 6.7, m_rate2: 6.2, m_rate3: 5.8,
         target_irr: 10, asset_id: a.id
       };
-      toast(au.auction
-        ? ('경·공매 물건 — 최저입찰가 ' + (au.minBid ? au.minBid.toLocaleString('ko-KR') + '억원' : '미확인') + '을 매입가로 넣었습니다. 임대료·OPEX는 평당 시장 가정치이니 실제 자료로 보정하세요.')
-        : '이 물건은 아직 원문 수지 프리셋이 없습니다. 임대료·OPEX를 평당 시장 가정치로 채웠으니 실제 자료로 보정하세요.');
+      /* E.CAP 초기 가정 = Initial Cap(Going-in Cap) — 2026-12-15 사용자 지시.
+         매입가와 추정 Y1 NOI 가 모두 있으면 그 비율을 엑시트 캡 초기값으로 넣는다.
+         (매입가 미상이면 권역 시장 Cap 을 그대로 둔다 — 사용자가 화면에서 수정 가능) */
+      if (est && price > 0) {
+        var noi0 = derive(S.inp).noi1;
+        if (noi0 > 0) S.inp.exit_cap_pct = Math.round(noi0 / price * 10000) / 100;
+      }
+      S.estNote = est ? {
+        region: est.region, rent: est.rent, vac: est.vac, mgmt: est.mgmt, cap: est.cap,
+        opex: est.opex, opexPct: est.opexPct, nomRent: est.nomRent, asOf: est.asOf, src: est.src,
+        areaPy: area, areaSqm: areaSqm, price: price, exitCap: S.inp.exit_cap_pct
+      } : null;
+      if (au.auction) {
+        toast('경·공매 물건 — 최저입찰가 ' + (au.minBid ? au.minBid.toLocaleString('ko-KR') + '억원' : '미확인') + '을 매입가로 넣었습니다. 임대료·OPEX는 평당 시장 가정치이니 실제 자료로 보정하세요.');
+      } else if (est) {
+        toast('📐 ' + est.region + ' 시장 임대료 기준 추정 NOC로 채웠습니다 — 연면적 ' + n1(area) + '평 · 매입가 ' + n0(price) + '억 · Initial Cap ' + pct2(S.inp.exit_cap_pct) + '%(Exit Cap 초기값).');
+      } else {
+        toast('이 물건은 아직 원문 수지 프리셋이 없습니다. 임대료·OPEX를 평당 시장 가정치로 채웠으니 실제 자료로 보정하세요.');
+      }
     }
     S.inp.asset_id = a.id;
     pushRecent(a, 'income');
@@ -2022,7 +2717,21 @@
   }
 
   /* 노드 테스트용 코어 노출 */
-  window.NAI_VAL_CORE = { calc: calc, derive: derive, irr: irr, PRESETS: PRESETS, devCalc: devCalc, isDev: isDev };
+  window.NAI_VAL_CORE = { calc: calc, derive: derive, irr: irr, PRESETS: PRESETS, devCalc: devCalc, isDev: isDev,
+    /* 호텔 컨버전(밸류애드) 입력·결과 검증용 (2026-12-15) */
+    vaHotel: function () {
+      VA.strategy = '오피스→호텔';
+      var inp = vhInp();
+      return { inp: inp, r: vhResult(inp), maxPrice: vhSolvePrice(num(S.inp.target_irr, 10)), vh: VH, asIs: calc(S.inp) };
+    },
+    matrix3: function () { return matrix3(calc(S.inp)); },
+    marketOffice: marketOfficeEstimate, areaPyOf: assetAreaPy, priceOf: assetPriceEok,
+    switchSector: switchSector,
+    /* 화면 HTML 생성 검증용(값이 undefined/NaN 으로 새는지 확인) */
+    html: function () {
+      var r = calc(S.inp);
+      return { est: estNoteHTML(), va: vaSectionHTML(r), vh: vhHTML(r), rev: vaReverseHTML(r), m3: matrix3(r) };
+    } };
   window.NAI_VAL = {
     show: show,
     openForAsset: openForAsset,

@@ -5223,3 +5223,34 @@ html.mg-panel-lock { overflow: hidden; }
 .ent-links a { color: #0b5fa5; text-decoration: none; word-break: break-all; }
 .ent-links a:hover { text-decoration: underline; }
 .ent-hint { margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.55; }
+
+/* ───────────── 📐 추정 NOC 안내 · 🏨 호텔 컨버전 (2026-12-15) ───────────── */
+.val-est-note {
+  margin: 8px 0 10px; padding: 9px 12px; border-radius: 10px;
+  background: #f2f8ff; border: 1px solid #cfe2f7; color: var(--text-2);
+  font-size: 11.2px; line-height: 1.6;
+}
+.val-est-note b { color: var(--navy, #0b2a4a); }
+.val-est-note em { font-style: normal; color: var(--muted); }
+.va-hotel-link {
+  margin: 4px 0 0; padding: 10px 12px; border-radius: 10px;
+  background: #f7f3ff; border: 1px dashed #cbb8ee; color: #4a3a63;
+  font-size: 11.4px; line-height: 1.65;
+}
+.va-hotel-link b { color: #3d2b5e; }
+.va-vh-sec { margin: 2px 0 14px; }
+.va-vh-sec h4 { margin: 10px 0 7px; font-size: 12px; color: var(--navy, #0b2a4a); font-weight: 800; }
+.va-vh .va-fhead input { width: 72px; }
+.va-vh .va-fhead select {
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px;
+  font-size: 11.5px; font-family: inherit; color: var(--navy); font-weight: 800; background: #fff;
+}
+.va-vh .va-grid { margin-bottom: 8px; }
+.mt td.bad-cl { color: #b3262c; }
+@media (max-width: 900px) {
+  .va-vh .va-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .va-vh .va-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  .va-vh .va-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

@@ -100,7 +100,7 @@
   /* ══════════════════════════════════ 호텔 ══════════════════════════════════ */
   var HOTEL = {
     key: 'hotel', label: '🏨 호텔', name: '호텔 운영 · 컨버전 수익',
-    desc: '객실(OCC·ADR)·식음·근생·주차 수익 − 호텔 위탁운영비·건물 제세·관리비 → NOI → IRR',
+    desc: '객실(OCC·ADR)·식음·근생·주차 수익 − 운영비(원가 상세 또는 GOP 마진) → GOP − 건물 제세·관리비 − FF&E 적립 → NOI → IRR',
     groups: [
       { g: '객실 · 부대수익', items: [
         { k: 'rooms', l: '객실 수(실)', t: 'num', step: 1 },
@@ -109,7 +109,8 @@
         { k: 'fb_pct', l: '식음 수익(객실매출 대비 %)', t: 'num', step: 0.1 },
         { k: 'other_rev', l: '근생·주차·기타(억/년)', t: 'num', step: 0.1 }
       ] },
-      { g: '호텔 운영비 (실당 연간)', items: [
+      { g: '운영비 산정 — 원가 상세 / GOP 마진', items: [
+        { k: 'gop_pct', l: 'GOP 마진(매출 대비 %) — 0이면 아래 원가 상세', t: 'num', step: 0.5 },
         { k: 'c_staff', l: '인건비(만원/실)', t: 'num', step: 1 },
         { k: 'c_house', l: '룸메이드 도급(만원/실)', t: 'num', step: 1 },
         { k: 'c_util', l: '수광비(만원/실)', t: 'num', step: 1 },
@@ -121,13 +122,14 @@
         { k: 'c_mgmt', l: '위탁운영 수수료(객실매출 %)', t: 'num', step: 0.1 },
         { k: 'c_fb', l: '식음 원가율(%)', t: 'num', step: 0.1 }
       ] },
-      { g: '건물 비용 (평당 · 연간)', items: [
+      { g: '건물 비용 · FF&E (평당 · 연간)', items: [
         { k: 'b_py', l: '연면적(평)', t: 'num', step: 1 },
         { k: 'b_pm', l: 'PM fee(원/평/월)', t: 'num', step: 10 },
         { k: 'b_fm', l: 'FM fee(원/평/월)', t: 'num', step: 10 },
         { k: 'b_repair', l: '수선유지비(원/평/월)', t: 'num', step: 10 },
         { k: 'b_ins', l: '보험료(억/년)', t: 'num', step: 0.01 },
-        { k: 'b_tax', l: '제세공과금(억/년)', t: 'num', step: 0.1 }
+        { k: 'b_tax', l: '제세공과금(억/년)', t: 'num', step: 0.1 },
+        { k: 'ffe_pct', l: 'FF&E 적립(매출 대비 %) — 0이면 미반영', t: 'num', step: 0.1 }
       ] },
       { g: '매입 · 매각 · 조달', items: [
         { k: 'price_eok', l: '매입가(억원)', t: 'num', step: 1 },
@@ -155,9 +157,11 @@
       return {
         engine: 'hotel', mode: 'hotel', asset_id: a ? a.id : '', name: a ? a.name : '호텔',
         rooms: rooms, occ: occ, adr: adr, fb_pct: 2.3, other_rev: 5.0,
+        gop_pct: 0, ffe_pct: 0,
         c_staff: 72, c_house: 142, c_util: 201, c_cons: 75, c_comm: 12, c_repair: 141, c_etc: 35,
         c_ota: 5.4, c_mgmt: 1.0, c_fb: 6.2,
         b_py: pickAreaPy(a, 4865), b_pm: 350, b_fm: 2800, b_repair: 1000, b_ins: 0.16, b_tax: 2.0,
+        area_py: pickAreaPy(a, 4865),
         price_eok: 0, capex_eok: 147, acq_cost_pct: 4.6, exit_cost_pct: 0.5, exit_cap_pct: 7.6,
         noi_growth_pct: 2.5, hold_years: 5, ltv_senior: 55, ltv_mezz: 0,
         s_rate1: 5.0, s_rate2: 4.7, s_rate3: 4.5, m_rate1: 7.0, m_rate2: 6.5, m_rate3: 6.2,
@@ -175,22 +179,40 @@
       var ota = roomRev * num(inp.c_ota) / 100;
       var mgmt = roomRev * num(inp.c_mgmt) / 100;
       var fbCost = fbRev * num(inp.c_fb) / 100;
-      var hotelOpex = hotelFixed + ota + mgmt + fbCost;
+      var itemOpex = hotelFixed + ota + mgmt + fbCost;
+      /* GOP 마진을 입력하면 원가 상세 대신 매출 대비 GOP 로 운영비를 잡는다(컨버전·개략검토용, 2026-12-15) */
+      var gopPct = num(inp.gop_pct);
+      var hotelOpex = gopPct > 0 ? rev * (1 - gopPct / 100) : itemOpex;
+      var gop = rev - hotelOpex;
       var py = num(inp.b_py);
       var pm = py * num(inp.b_pm) * 12 / 1e8;
       var fm = py * num(inp.b_fm) * 12 / 1e8;
       var rep = py * num(inp.b_repair) * 12 / 1e8;
       var bldgOpex = pm + fm + rep + num(inp.b_ins) + num(inp.b_tax);
-      var noi = rev - hotelOpex - bldgOpex;
+      var ffe = rev * num(inp.ffe_pct) / 100;
+      var noi = gop - bldgOpex - ffe;
       var out = cf(inp, noi, inp.noi_growth_pct);
       out.rev = rev; out.roomRev = roomRev; out.fbRev = fbRev; out.otherRev = otherRev;
-      out.hotelOpex = hotelOpex; out.bldgOpex = bldgOpex; out.noi = noi; out.gopMargin = rev > 0 ? noi / rev * 100 : NaN;
+      out.hotelOpex = hotelOpex; out.itemOpex = itemOpex; out.bldgOpex = bldgOpex; out.ffe = ffe;
+      out.gop = gop; out.gopPct = rev > 0 ? gop / rev * 100 : NaN;
+      out.noi = noi; out.noiMargin = rev > 0 ? noi / rev * 100 : NaN;
+      out.gopMargin = out.gopPct;   /* 기존 화면 호환 — GOP 마진 */
       out.revpar = occ * adr; out.perKey = num(inp.price_eok) > 0 && rooms > 0 ? num(inp.price_eok) / rooms : NaN;
       out.perKeyTotal = rooms > 0 ? out.total / rooms : NaN;
-      out.lines = [
+      out.revPerRoom = rooms > 0 ? rev / rooms : NaN;
+      out.lines = gopPct > 0 ? [
+        ['객실 매출', roomRev, '실'], ['식음 수익', fbRev, ''], ['근생·주차·기타', otherRev, ''],
+        ['운영비 — GOP 마진 ' + n1(gopPct) + '% 기준(추정)', -hotelOpex, ''],
+        ['GOP', gop, 'noi'],
+        ['건물 PM·FM', -pm - fm, ''], ['수선유지비', -rep, ''], ['보험·제세공과금', -(num(inp.b_ins) + num(inp.b_tax)), ''],
+        ['FF&E 적립(' + n1(num(inp.ffe_pct)) + '%)', -ffe, ''],
+        ['NOI', noi, 'noi']
+      ] : [
         ['객실 매출', roomRev, '실'], ['식음 수익', fbRev, ''], ['근생·주차·기타', otherRev, ''],
         ['호텔 운영비 — 실당 고정', -hotelFixed, ''], ['　· OTA·지급수수료', -ota, ''], ['　· 위탁운영 수수료', -mgmt, ''], ['　· 식음 원가', -fbCost, ''],
+        ['GOP', gop, 'noi'],
         ['건물 PM·FM', -pm - fm, ''], ['수선유지비', -rep, ''], ['보험·제세공과금', -(num(inp.b_ins) + num(inp.b_tax)), ''],
+        ['FF&E 적립(' + n1(num(inp.ffe_pct)) + '%)', -ffe, ''],
         ['NOI', noi, 'noi']
       ];
       return out;
@@ -200,7 +222,9 @@
       { k: 'adr', l: 'ADR(천원)', deltas: [-20, -10, 0, 10, 20], scale: 1000, fmt: function (v) { return n0(v / 1000) + '천'; } }
     ],
     notes: [
-      '[원문] 와이즈파크 컨버전 모델(2026-03): 213실 · OCC 80% · ADR 120,000원 → 객실매출 74.6억 · 식음 1.9억 · 근생 5.0억 → NOI 57.4억(Y1)~67.1억(Y6)',
+      '[원문] 와이즈파크 컨버전 모델(2026-03): 213실 · OCC 80% · ADR 120,000원 → 객실매출 74.6억 · 식음 1.9억 · 근생 5.0억 → GOP 57.4억(Y1)~67.1억(Y6)',
+      '[참고] NOI = GOP − 건물 PM·FM·수선·보험·제세 − FF&E 적립. FF&E 를 3%로 올리면 Y1 NOI 가 57.4억 → 54.9억으로 내려갑니다(원문은 FF&E 차감 전 GOP).',
+      '[가정] 컨버전 검토는 운영비를 원가 상세 대신 GOP 마진(기본 32%)으로 잡을 수 있습니다 — 400실 이상 대형 호텔에서는 실당 원가 상세(213실 기준)가 과소하게 잡히기 때문입니다.',
       '[원문] 실당 운영비 — 인건비 72만 · 룸메이드 142만 · 수광비 201만 · 소모품 75만 · 통신 12만 · 수선 141만 · 기타 35만원/실/년',
       '[원문] 건물비 — PM 350원/평/월 · FM 2,800원/평/월 · 수선 1,000원/평/월 · 보험 0.16억 · 제세공과금 2.02억(종부세·재산세·교통유발부담금) = 연 4.6억',
       '[가정] 위 실당 비용은 원 모델의 81실 기준 수치를 213실로 나눠 쓴 값입니다. 실제 213실 운영에서는 인건비·수광비가 더 커질 수 있으니 보수적으로 볼 때는 인건비·수광비를 올려 잡으세요.',
@@ -482,10 +506,86 @@
 
   var ENGINES = { hotel: HOTEL, golf: GOLF, resort: RESORT, datacenter: DC };
 
+  /* ═══════════ 호텔 컨버전 기본값 — 개략설계 ↔ 호텔 밸류에이션 연결 (2026-12-15) ═══════════
+     사용자 지시: "호텔로 컨버전할 경우 개략설계를 통해서 진행하고 호텔 밸류에이션(ADR, OCC 추정,
+     운영 원가 추정, GOP 마진 추정)을 통해서 COC IRR 반영하고 민감도 검토"
+     · 객실 수 = 연면적(㎡) × 객실부 비율 ÷ (객실 전용면적 ÷ 객실부 내 전용률)
+       — mass_study.js 의 성급 프리셋(HOTEL.g3/g4/g5)과 같은 기준을 썼습니다.
+     · ADR·OCC 기본값은 서울 실적(호텔업 운영현황 2024: OCC 78.6% · ADR 200,703원).
+     · GOP 마진 32%는 서울 도심 4성급 통상 범위(30~35%) [가정].
+     · 공사비는 평당 전환 단가(만원/평)와 FF&E(만원/실)를 따로 받습니다. */
+  var CONV_GRADE = {
+    g3: { n: '3성 비즈니스', roomM2: 28, blockPct: 66, roomEff: 71, ffePerKey: 1800 },
+    g4: { n: '4성 업스케일', roomM2: 35, blockPct: 66, roomEff: 70, ffePerKey: 2500 },
+    g5: { n: '5성 럭셔리', roomM2: 46, blockPct: 60, roomEff: 68, ffePerKey: 4000 }
+  };
+  function mktHotelQ() {
+    var o = { occ: 78.6, adr: 200000, asOf: '2024' };
+    var d = window.OAAB_MKT_DASH && window.OAAB_MKT_DASH.sectors ? window.OAAB_MKT_DASH.sectors.hotel : null;
+    if (!d || !d.series) return o;
+    d.series.forEach(function (sr) {
+      var arr = (sr.values && sr.values[0]) || [], v = null;
+      for (var j = arr.length - 1; j >= 0; j--) { if (arr[j] !== null && arr[j] !== undefined && isFinite(arr[j])) { v = arr[j]; break; } }
+      if (v === null) return;
+      if (sr.key === 'occ') o.occ = Math.round(v * 10) / 10;
+      if (sr.key === 'adr') o.adr = Math.round(v / 1000) * 1000;
+      if (sr.labels) o.asOf = sr.labels[sr.labels.length - 1] || o.asOf;
+    });
+    return o;
+  }
+  /** 호텔 컨버전 입력 일괄 (면적·매입가 → 객실수·CAPEX·ADR/OCC/GOP) */
+  function conversionDefaults(areaPy, priceEok, opt) {
+    var o = opt || {};
+    var g = CONV_GRADE[o.grade || 'g4'] || CONV_GRADE.g4;
+    var py = num(areaPy);
+    var sqm = py * PY_PER_SQM;
+    var roomM2 = num(o.roomM2) || g.roomM2, blockPct = num(o.blockPct) || g.blockPct, roomEff = num(o.roomEff) || g.roomEff;
+    var roomGross = roomEff > 0 ? roomM2 / (roomEff / 100) : roomM2;
+    var rooms = (sqm > 0 && roomGross > 0) ? Math.max(1, Math.round(sqm * blockPct / 100 / roomGross)) : 0;
+    var capexPerPy = num(o.capexPerPy) || 800;          // 만원/평
+    var ffePerKey = num(o.ffePerKey) || g.ffePerKey;    // 만원/실
+    var convCapex = Math.round(py * capexPerPy / 1e4 * 10) / 10;
+    var ffeCapex = Math.round(rooms * ffePerKey / 1e4 * 10) / 10;
+    var mk = mktHotelQ();
+    var price = num(priceEok);
+    return {
+      engine: 'hotel', mode: 'hotel', grade: o.grade || 'g4', name: (o.name || '호텔 컨버전'), asset_id: o.asset_id || '',
+      area_py: py,
+      rooms: rooms, roomM2: roomM2, blockPct: blockPct, roomEff: roomEff, roomGross: roomGross, areaSqm: Math.round(sqm),
+      occ: mk.occ, adr: mk.adr, fb_pct: 10.0, other_rev: Math.max(3, Math.round(rooms * 0.012)),
+      gop_pct: 32, ffe_pct: 3.0,
+      c_staff: 72, c_house: 142, c_util: 201, c_cons: 75, c_comm: 12, c_repair: 141, c_etc: 35,
+      c_ota: 5.4, c_mgmt: 1.0, c_fb: 6.2,
+      b_py: py, b_pm: 350, b_fm: 2800, b_repair: 1000,
+      b_ins: Math.round(price * 0.0005 * 10) / 10, b_tax: Math.round(price * 0.003 * 10) / 10,
+      capexPerPy: capexPerPy, ffePerKey: ffePerKey, convCapex: convCapex, ffeCapex: ffeCapex,
+      price_eok: price, capex_eok: Math.round((convCapex + ffeCapex) * 10) / 10,
+      acq_cost_pct: 6.4, exit_cost_pct: 0.5, exit_cap_pct: 5.5,
+      noi_growth_pct: 2.5, hold_years: 5, ltv_senior: 55, ltv_mezz: 0,
+      s_rate1: 5.0, s_rate2: 4.7, s_rate3: 4.5, m_rate1: 7.0, m_rate2: 6.5, m_rate3: 6.2,
+      target_irr: 10, mktAsOf: mk.asOf
+    };
+  }
+
+
   /* ───────────────────────── 공통 유틸 ───────────────────────── */
+  var PY_PER_SQM = 3.305785;
   function factsMap(a) {
     var m = {};
-    ((a && a.facts) || []).forEach(function (f) { if (f && f.label) m[String(f.label)] = String(f.value || ''); });
+    ((a && a.facts) || []).forEach(function (f) {
+      if (!f || !f.label) return;
+      var lb = String(f.label);
+      if (!m[lb]) m[lb] = String(f.value || '');
+      /* 공시 원문(§DISC)의 kv 를 펼쳐 '연면적 32,718㎡' 같은 값을 읽게 한다 (2026-12-15) */
+      if (lb === '§DISC') {
+        try {
+          var d = JSON.parse(String(f.value || ''));
+          (d && d.kv ? d.kv : []).forEach(function (kv) {
+            if (kv && kv[0] && !m[String(kv[0])]) m[String(kv[0])] = String(kv[1] == null ? '' : kv[1]);
+          });
+        } catch (e) { /* JSON 이 아니면 무시 */ }
+      }
+    });
     return m;
   }
   function pickNum(m, keys, dflt) {
@@ -495,11 +595,22 @@
     }
     return dflt;
   }
+  /** 문자열 → 면적(평). '평'이 없으면 ㎡·m²·제곱미터를 평으로 환산 (2026-12-15) */
+  function areaPyText(s) {
+    var t = String(s == null ? '' : s);
+    var m = t.match(/([\d,]+(?:\.\d+)?)\s*평/);
+    if (m) { var py = num(String(m[1]).replace(/,/g, '')); if (py > 0) return py; }
+    m = t.match(/([\d,]+(?:\.\d+)?)\s*(?:㎡|m2|m²|제곱미터)/i);
+    if (m) { var sq = num(String(m[1]).replace(/,/g, '')); if (sq > 0) return Math.round(sq / PY_PER_SQM * 10) / 10; }
+    return 0;
+  }
   function pickAreaPy(a, dflt) {
     var m = factsMap(a);
-    var v = m['연면적'] || (a && a.scale_info) || '';
-    var mm = String(v).match(/([\d,\.]+)\s*평/);
-    return mm ? num(mm[1].replace(/,/g, ''), dflt) : dflt;
+    var v = m['연면적'] || m['건물연면적'] || (a && a.scale_info) || '';
+    var py = areaPyText(v);
+    if (py > 0) return py;
+    py = areaPyText((a && a.scale_info) || '');
+    return py > 0 ? py : dflt;
   }
   function regexNum(s, re) { var m = String(s || '').match(re); return m ? num(m[1]) : 0; }
 
@@ -526,8 +637,10 @@
     var out = [];
     if (e.key === 'hotel') {
       out.push(card('Y1 매출', n1(r.rev) + '억', '객실 ' + n1(r.roomRev) + ' · 식음 ' + n1(r.fbRev) + ' · 기타 ' + n1(r.otherRev)));
-      out.push(card('GOP (NOI)', n1(r.noi) + '억', 'GOP 마진 ' + pct1(r.gopMargin)));
+      out.push(card('GOP', n1(r.gop) + '억', 'GOP 마진 ' + pct1(r.gopPct) + (num(inp.gop_pct) > 0 ? ' (GOP 마진 기준)' : ' (원가 상세)')));
+      out.push(card('Y1 NOI', n1(r.noi) + '억', 'GOP − 건물비 ' + n1(r.bldgOpex) + ' − FF&E ' + n1(r.ffe) + ' · 마진 ' + pct1(r.noiMargin)));
       out.push(card('RevPAR', n0(r.revpar) + '원', 'OCC ' + n1(num(inp.occ)) + '% × ADR ' + n0(num(inp.adr))));
+      out.push(card('객실 수', n0(num(inp.rooms)) + '실', '실당 매출 ' + (isFinite(r.revPerRoom) ? n1(r.revPerRoom) + '억' : '-')));
       out.push(card('실당 매입가', isFinite(r.perKey) && r.perKey > 0 ? n1(r.perKey) + '억/실' : '-', '총투자 기준 ' + (isFinite(r.perKeyTotal) ? n1(r.perKeyTotal) + '억/실' : '-')));
     } else if (e.key === 'golf') {
       out.push(card('연 매출', n1(r.rev) + '억', '내장객 ' + n0(r.visitors) + '명 · 평균 그린피 ' + n0(r.greenFeeAvg)));
@@ -667,6 +780,8 @@
 
   window.NAI_VALSEC = {
     ENGINES: ENGINES, has: has, engine: engine, defaults: defaults,
-    body: body, refresh: refresh, bind: bind, calc: function (k, inp) { return ENGINES[k] ? ENGINES[k].calc(inp) : null; }
+    body: body, refresh: refresh, bind: bind, calc: function (k, inp) { return ENGINES[k] ? ENGINES[k].calc(inp) : null; },
+    conversionDefaults: conversionDefaults, CONV_GRADE: CONV_GRADE, mktHotel: mktHotelQ,
+    areaPyText: areaPyText, PY_PER_SQM: PY_PER_SQM
   };
 })();

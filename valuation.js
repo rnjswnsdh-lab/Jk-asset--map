@@ -689,7 +689,7 @@
         if (isFinite(o.v)) {
           if (VH_METRIC === 'irr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
           if (VH_METRIC === 'uirr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
-          if (VH_METRIC === 'coc' && o.v >= target / 100) cls.push('good');
+          if (VH_METRIC === 'coc' && o.v >= target) cls.push('good');   // 둘 다 소수(비율) 기준
           if (VH_METRIC === 'coc' && o.v < 0) cls.push('bad-cl');
         }
         body += '<td class="' + esc(cls.join(' ')) + '">' + o.txt + '</td>';
@@ -1379,7 +1379,7 @@
         if (Math.abs(rv - baseRow) < 1e-9 && Math.abs(cv - baseCol) < 1e-9) cls.push('is-base');
         if (isFinite(o.v)) {
           if (metric === 'irr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
-          if (metric === 'coc' && o.v * 100 >= target) cls.push('good');
+          if (metric === 'coc' && o.v >= target) cls.push('good');   // CoC·목표 모두 소수(비율) 비교
         }
         body += '<td class="' + esc(cls.join(' ')) + '">' + o.txt + '</td>';
       });
@@ -1403,7 +1403,7 @@
         if (Math.abs(rv - baseRow) < 1e-9 && Math.abs(cv - baseCol) < 1e-9) cls.push('is-base');
         if (isFinite(o.v)) {
           if (metric === 'irr' && o.v >= target) cls.push(o.v >= target + 0.03 ? 'good-2' : 'good');
-          if (metric === 'coc' && o.v * 100 >= target) cls.push('good');
+          if (metric === 'coc' && o.v >= target) cls.push('good');   // CoC·목표 모두 소수(비율) 비교
         }
         body += '<td class="' + esc(cls.join(' ')) + '">' + o.txt + '</td>';
       });

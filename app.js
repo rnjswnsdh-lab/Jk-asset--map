@@ -1638,10 +1638,14 @@
     if (canEdit()) {
       html += '<button type="button" class="action-btn primary" data-act="edit">✏️ 수정</button>';
     }
+    /* 📊 밸류에이션 — 자산·밸류애드 수익성 시뮬레이션을 '⋯ 더보기'에서 바깥으로 꺼내
+       🧱 개략 가설계(mass_study.js) · 📊 개발 수지(devcase.js)와 나란히 둡니다 (2026-12-15).
+       두 📊 버튼을 헷갈리지 않도록 — 자산 임대수익·밸류애드 = '밸류에이션', 신축·개발 사업수지 = '개발 수지'.
+       기존 기능·이벤트(data-act="simulate" → valuation.js openForAsset)는 그대로 둡니다. */
+    html += '<button type="button" class="action-btn sim" data-act="simulate" title="자산·밸류애드 수익성 시뮬레이션 — 렌트롤·OPEX·금리로 추정 NOC·IRR·민감도를 봅니다 (신축·개발 사업수지는 📊 개발 수지)">📊 밸류에이션</button>';
     /* 나머지 부가 기능은 '⋯ 더보기'로 묶어 한 줄로 정리합니다. */
     var moreItems = '';
     moreItems += '<button type="button" role="menuitem" data-act="jkv" title="JK Value 블라인드 자산소개서 · 전자 CA · VDR · LOI">🔐 JK Value CA·VDR</button>';
-    moreItems += '<button type="button" role="menuitem" data-act="simulate" title="렌트롤·OPEX 기준 수익성·민감도 시뮬레이터">📊 수익성 시뮬레이션</button>';
     if (a.lat && a.lng && state.mapReady) moreItems += '<button type="button" role="menuitem" data-act="roadview">🛣 로드뷰</button>';
     moreItems += '<button type="button" role="menuitem" data-act="kakaomap">🗺 카카오맵에서 열기</button>';
     moreItems += '<button type="button" role="menuitem" data-act="copy">📋 주소 복사</button>';

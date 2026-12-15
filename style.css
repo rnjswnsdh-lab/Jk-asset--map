@@ -1164,6 +1164,9 @@ button { font-family: inherit; }
   font-weight: 700;
 }
 .action-btn.sim:hover { background: var(--navy-2); }
+/* 📊 개발 수지 (devcase) — 밸류에이션과 헷갈리지 않게 따뜻한 톤으로 구분 (2026-12-15) */
+.action-btn.devsim { background: #fbf7ec; border-color: #e6d6a8; color: #7a5c17; }
+.action-btn.devsim:hover { background: #f6eeda; }
 
 .val-view {
   height: calc(100vh - var(--header-h) - var(--tabs-h));

@@ -978,11 +978,13 @@
     if (acts && !$('[data-devcase]', acts)) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'action-btn';
+      b.className = 'action-btn devsim';
       b.setAttribute('data-devcase', '1');
-      b.innerHTML = '📊 사업수지';
-      b.title = '선택 물건의 개략설계(면적·용도·개발유형)를 그대로 받아 공사비 포함 사업수지·IRR·역산 매입가를 계산합니다';
-      acts.appendChild(b);
+      b.innerHTML = '📊 개발 수지';
+      b.title = '신축·개발 사업수지 — 대지면적·용도·개발유형을 그대로 받아 공사비 포함 사업수지·IRR·역산 매입가를 계산합니다 (기존 자산 임대수익·밸류애드는 📊 밸류에이션)';
+      /* 📊 밸류에이션 버튼(app.js) 앞에 넣어 🧱 개략 가설계 · 📊 개발 수지 · 📊 밸류에이션 순으로 나란히 둡니다 (2026-12-15) */
+      var anchor = $('[data-act="simulate"]', acts) || $('.da-more', acts);
+      if (anchor) acts.insertBefore(b, anchor); else acts.appendChild(b);
     }
   }
   function currentAsset() {

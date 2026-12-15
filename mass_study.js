@@ -2527,7 +2527,9 @@
       b.setAttribute('data-mass-study', '1');
       b.innerHTML = '🧱 개략 가설계';
       b.title = '대지면적·용도지역·용도로 개략 매스·연면적·주차를 산출하고 RLV·AI로 연결 (인허가 도면 아님)';
-      acts.appendChild(b);
+      /* 📊 밸류에이션 버튼(app.js) 앞에 넣어 🧱 개략 가설계 · 📊 개발 수지 · 📊 밸류에이션 순으로 나란히 둡니다 (2026-12-15) */
+      var anchor = $('[data-act="simulate"]', acts) || $('.da-more', acts);
+      if (anchor) acts.insertBefore(b, anchor); else acts.appendChild(b);
     }
     /* 밸류에이션 화면 상단 */
     var fav = $('.val-favbar');

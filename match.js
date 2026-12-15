@@ -18,7 +18,7 @@
   var S = { built: false, q: '', parsed: null, results: [], shown: 0, page: 20, ranAt: 0, loose: false, total: 0 };
   /* ✨ 피클 진입 URL은 ai.js 가 config.js 의 PICKLE_MODE 로 결정합니다(초대 링크는 쓰지 않음, 2026-11-28) */
   var PICKLE_URL = (window.NAI_AI && window.NAI_AI.pickleUrl) ? window.NAI_AI.pickleUrl()
-    : (CFG.PICKLE_DEFAULT_URL || 'https://pickle.com/app');
+    : (CFG.PICKLE_DEFAULT_URL || 'https://pickle.com');
 
   function esc(s) {
     return String(s == null ? '' : s)

@@ -4,7 +4,7 @@
    · 기존 ai.js 의 ✨ AI 심층분석(Pickle)·바깥 AI(모두의 AI 3종) CTA 는 그대로 두고,
      같은 자리에 [⚡ 인라인 AI 분석] 버튼을 더합니다. (ai.js 수정 없이 동작)
      ★ 2026-12-15 — 바깥 AI 버튼을 Gemini·Claude 에서 모두의 AI(에이닷올·톡톡박사·이음큐브)로
-       바꿨고, 피클 버튼은 모바일 전용 차단을 풀었습니다(PC Mac/Windows 앱도 프롬프트 복사 + pickle.com/app 열기).
+       바꿨고, 피클 버튼은 모바일 전용 차단을 풀었습니다(PC Mac/Windows 앱용으로 프롬프트 복사 + pickle.com 열기).
    · 누르면 새 탭을 열지 않고, 현재 물건(또는 AI 매칭 조건) 프롬프트가 채워진
      패널에서 바로 질의 → 마크다운·표로 렌더링합니다.
    · 서버는 Apps Script AiProxy.gs (ai_analyze). 키가 없거나 서버 미배포면
@@ -338,7 +338,7 @@
       '    <button type="button" class="aii-btn ghost" id="aiiAdot" title="모두의 AI · 에이닷올(SKT) — 프롬프트를 복사하고 새 창을 엽니다">에이닷올 ↗</button>',
       '    <button type="button" class="aii-btn ghost" id="aiiKakao" title="모두의 AI · 톡톡박사(카카오) — 프롬프트를 복사하고 새 창을 엽니다">톡톡박사 ↗</button>',
       '    <button type="button" class="aii-btn ghost" id="aiiKt" title="모두의 AI · 이음큐브(KT) — 프롬프트를 복사하고 새 창을 엽니다">이음큐브 ↗</button>',
-      '    <button type="button" class="aii-btn ghost" id="aiiPickle" title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 프롬프트를 복사하고 pickle.com/app 을 엽니다">✨ Pickle ↗</button>',
+      '    <button type="button" class="aii-btn ghost" id="aiiPickle" title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 프롬프트를 복사하고 pickle.com(앱 다운로드·안내)을 엽니다">✨ Pickle ↗</button>',
       '  </div>',
       '  <div class="aii-meta" id="aiiMeta"></div>',
       '  <div class="aii-result" id="aiiResult">',
@@ -370,9 +370,9 @@
     $('#aiiAdot', root).addEventListener('click', function () { openExternal('adot'); });
     $('#aiiKakao', root).addEventListener('click', function () { openExternal('kakao'); });
     $('#aiiKt', root).addEventListener('click', function () { openExternal('kt'); });
-    /* 피클 — 모바일·PC 공통: 프롬프트 복사 + pickle.com/app 새 창 */
+    /* 피클 — 모바일·PC 공통: 프롬프트 복사 + pickle.com(앱 다운로드·안내) 새 창 */
     $('#aiiPickle', root).addEventListener('click', function () {
-      var u = (window.NAI_AI && window.NAI_AI.pickleUrl) ? window.NAI_AI.pickleUrl() : 'https://pickle.com/app';
+      var u = (window.NAI_AI && window.NAI_AI.pickleUrl) ? window.NAI_AI.pickleUrl() : 'https://pickle.com';
       var text = $('#aiiPrompt', root) ? $('#aiiPrompt', root).value : '';
       var win = null;
       try { win = window.open(u, 'oaabPickle'); } catch (e) { win = null; }
@@ -380,7 +380,7 @@
       copyText(text).then(function (ok) {
         if (ok) toast('프롬프트가 복사되었습니다 — 피클 대화창에 붙여넣기(Ctrl+V) 하세요');
         else toast('복사가 차단되었습니다 — 피클 대화창에서 물건명으로 다시 물어보세요.', true);
-        if (!win) toast('새 창이 차단되었습니다 — pickle.com/app 을 직접 열어 붙여넣기(Ctrl+V) 하세요.', true);
+        if (!win) toast('새 창이 차단되었습니다 — pickle.com 을 직접 열어 붙여넣기(Ctrl+V) 하세요.', true);
       });
     });
     $('#aiiPrompt', root).addEventListener('input', function () {

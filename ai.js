@@ -5,7 +5,7 @@
        config.js 의 PICKLE_MODE 한 줄로 '초대 링크' ↔ '일반 진입' 전환
        (PICKLE_INVITE_URL · PICKLE_DEFAULT_URL · PICKLE_MODE)
        ★ 2026-12-15: 모바일 전용 차단을 풀었습니다. PC(Mac/Windows 데스크톱 앱·웹)와
-         모바일 모두에서 클릭 한 번에 ① 물건 분석 프롬프트 복사 ② pickle.com/app 새 창
+         모바일 모두에서 클릭 한 번에 ① 물건 분석 프롬프트 복사 ② pickle.com(앱 다운로드·안내) 새 창
          으로 진입합니다. PC 앱이 없으면 pickle.com 에서 내려받아 붙여넣기(Ctrl+V).
    · 보조: 모두의 AI 3종 (2026-12-15 정식 오픈 · 전 국민 무료)
        에이닷올(SKT) all.adot.ai · 톡톡박사(카카오) ai4all.kakao.com · 이음큐브(KT) ai.daum.net/moai
@@ -23,7 +23,7 @@
   /* ─────────────── 진입 URL — 초대 링크 우선, 소모 후 일반 진입 ─────────────── */
   /* 개인 초대·추천 링크는 쓰지 않습니다 (2026-11-28). 초대 링크가 비어 있으면 일반 진입 주소로 갑니다. */
   var INVITE_URL = String(CFG.PICKLE_INVITE_URL || '').trim();
-  var DEFAULT_URL = CFG.PICKLE_DEFAULT_URL || 'https://pickle.com/app';
+  var DEFAULT_URL = CFG.PICKLE_DEFAULT_URL || 'https://pickle.com';   /* 웹 버전 없음 — PC 는 Mac/Windows 앱(pickle.com) */
   var MODE = (String(CFG.PICKLE_MODE || 'default').toLowerCase() === 'invite' && INVITE_URL) ? 'invite' : 'default';
 
   function pickleUrl() { return MODE === 'default' ? DEFAULT_URL : INVITE_URL; }
@@ -312,7 +312,7 @@
     h += '<div class="ai-cta">';
     h += '<div class="ai-cta-row">';
     h += '<a class="ai-btn-main" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" data-ai-pickle="detail"' +
-      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 이 물건 스펙 프롬프트가 복사되고 pickle.com/app 이 열립니다">' +
+      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 이 물건 스펙 프롬프트가 복사되고 pickle.com 이 열립니다(PC 앱 설치 후 붙여넣기)">' +
       '<span class="ai-btn-txt">✨ AI 심층분석 <span class="ai-btn-sub">(Pickle)</span>' +
       '<span class="ai-mo-badge" title="모바일·PC(Mac/Windows 데스크톱 앱) 모두 지원">💻·📱 PC·모바일</span></span>' +
       '<span class="ai-arrow" aria-hidden="true">↗</span></a>';
@@ -330,7 +330,7 @@
     var h = '';
     h += '<div class="mt-cta-r">';
     h += '<a class="mt-pickle" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" id="mtPickle" data-ai-pickle="match"' +
-      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 조건·후보 프롬프트가 복사되고 pickle.com/app 이 열립니다">' +
+      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 조건·후보 프롬프트가 복사되고 pickle.com 이 열립니다(PC 앱 설치 후 붙여넣기)">' +
       '✨ AI 심층분석 <span class="mt-pickle-sub">(Pickle)</span>' +
       '<span class="ai-mo-badge" title="모바일·PC(Mac/Windows 데스크톱 앱) 모두 지원">💻·📱</span> ↗</a>';
     h += '<div class="mt-ai-alt">';
@@ -369,7 +369,7 @@
       /* 물건 미선택·매칭 결과 없음 — 주소만 복사하고 안내 (링크는 그대로 열립니다) */
       copy(pickleUrl()).then(function (ok) {
         toast(ok ? '분석할 물건이 없어 피클 주소만 복사했습니다 — 물건을 고르면 분석 프롬프트가 복사됩니다.'
-          : '피클 주소 복사가 차단되었습니다 — pickle.com/app 을 직접 열어 주세요.', !ok);
+          : '피클 주소 복사가 차단되었습니다 — pickle.com 을 직접 열어 주세요.', !ok);
       });
       logAI('pickle', sc);
     }

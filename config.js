@@ -137,7 +137,10 @@ window.NAI_MAP_CONFIG = {
      초대 링크를 다시 쓰려면 PICKLE_INVITE_URL 에 주소를 넣고 PICKLE_MODE 를 "invite" 로 바꾸면 됩니다. */
   PICKLE_MODE: "default",
   PICKLE_INVITE_URL: "",
-  PICKLE_DEFAULT_URL: "https://pickle.com/app",
+  /* ★ 2026-12-15 확인 — 피클에는 웹 버전이 없습니다(PC 는 Mac/Windows 데스크톱 앱).
+     기존 "https://pickle.com/app" 은 "페이지를 찾을 수 없어요"로 열리지 않아
+     앱 다운로드·안내가 있는 pickle.com 으로 바꿨습니다. */
+  PICKLE_DEFAULT_URL: "https://pickle.com",
 
   /* 🏷️ 플랫폼 표기 — 운영 주체·문의처·푸터 (2026-11-28)
      지금은 개인·회사 이름 없이 중립 표기로 운영합니다. 나중에 법인을 만들면 아래 세 값만 채우면

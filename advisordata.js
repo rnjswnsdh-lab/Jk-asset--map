@@ -726,7 +726,7 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-12-08', src: [ { label: '삼일PwC 티저 2026-12' } ] },
 
     /* ───────── 2026-12-16 추가(12/15 보도 기반) ───────── */
-    { id: 'jw-hwaseong', name: '화성 JW물류센터 (코람코)', sector: 'logistics', region: '수도권',
+    { id: 'jw-hwaseong', asset_id: 'log-028', name: '화성 JW물류센터 (코람코)', sector: 'logistics', region: '수도권',
       where: '경기 화성시 안녕동 146-38 일원 (평택화성고속도로 안녕IC·수도권제2순환로 정남IC)', size: '냉장·상온 복합 2개동 / 연면적 약 12만892㎡(3만6,570평) / 2022-12 준공',
       price: '매각 추진 상한 2,900억원(3.3㎡당 약 793만원)', val: 2900, est: true,
       advisors: [], advNote: '매각 주관사·일정 미확인(2026-12-15 보도 기준)', stage: 'tf',
@@ -755,7 +755,7 @@ window.NAI_ADVISOR_DATA = {
       src: [ { label: '서울경제SPI 2026-12-15(하이컨시·하우자산운용)', url: 'https://seoulpi.io/article/00629428061587136512' },
              { label: '서울경제SPI 2026-08-06(우협)', url: 'https://seoulpi.io/article/00582008078222520320' },
              { label: '알스퀘어 2026-04-17(매각 주관)', url: 'https://www.rsquare.co.kr/media-room/?bmode=view&idx=171296047' } ] },
-    { id: 'stt-seoul1', name: 'STT 서울 1 (가산 데이터센터)', sector: 'dc', region: '서울',
+    { id: 'stt-seoul1', asset_id: 'dc-121', name: 'STT 서울 1 (가산 데이터센터)', sector: 'dc', region: '서울',
       where: '서울 금천구 가산동 (가산디지털단지)', size: '연면적 약 4만㎡(1만2,100평) · IT 부하 최대 30MW · 2026-06 상업운영 · LEED Gold',
       price: '미공개(최근 안정화 DC 거래 최대 8,400억원 수준 참고)', val: null,
       advisors: [], advNote: '매각 주관사 미확인(2026-12-15 보도 기준)', stage: 'tf',

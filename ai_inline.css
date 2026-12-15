@@ -203,3 +203,15 @@ body.aii-body-lock { overflow: hidden; }
 }
 .ai-btn-main .ai-mo-badge { color: #fff; }
 .ai-cta-note-mo { color: #8a5100; }
+
+/* ── 2026-12-15 — 모두의 AI 3종(에이닷올·톡톡박사·이음큐브) · 피클 PC 안내 링크 ── */
+.ai-cta-note a, .mt-cta-note a {
+  color: #175a9e; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 2px;
+}
+.ai-cta-note a:hover, .mt-cta-note a:hover { text-decoration: underline; }
+.ai-btn-alt[data-ai="adot"], .ai-btn-alt[data-ai="kakao"], .ai-btn-alt[data-ai="kt"] {
+  background: #f7fbff; border-color: #cfe1f5; color: #175a9e;
+}
+.ai-btn-alt[data-ai="adot"]:hover, .ai-btn-alt[data-ai="kakao"]:hover, .ai-btn-alt[data-ai="kt"]:hover {
+  background: #eaf3fd; border-color: #a9cbee; color: #0f4a86;
+}

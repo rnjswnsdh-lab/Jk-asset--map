@@ -377,7 +377,7 @@
     html += '<div class="mt-cta">';
     html += '<div class="mt-cta-l">';
     html += '<strong>더 깊은 AI 분석 · 교차 검토가 필요하신가요?</strong>';
-    html += '<p><b>✨ AI 심층분석(Pickle)</b>은 이 조건과 상위 후보를 대화로 이어서 검토합니다. <b>Gemini·Claude</b>는 조건·후보 스펙이 정리된 <b>프롬프트가 자동 복사</b>되며 새 창이 열립니다 — 붙여넣기(Ctrl+V)만 하면 됩니다.</p>';
+    html += '<p><b>✨ AI 심층분석(Pickle)</b>은 이 조건과 상위 후보를 대화로 이어서 검토합니다. <b>모두의 AI(에이닷올·톡톡박사·이음큐브)</b>는 조건·후보 스펙이 정리된 <b>프롬프트가 자동 복사</b>되며 새 창이 열립니다 — 붙여넣기(Ctrl+V)만 하면 됩니다. 피클·모두의 AI 모두 <b>PC(Mac/Windows 앱)와 모바일</b>에서 쓸 수 있습니다.</p>';
     html += '<ul class="mt-cta-li"><li>“이 후보 3개를 임대료·공실·WALE 기준으로 비교해 줘”</li>' +
       '<li>“용인 물류 후보 중 2027년 입주 가능한 곳만 남겨 줘”</li></ul>';
     html += '</div>';

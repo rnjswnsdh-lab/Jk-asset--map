@@ -1,12 +1,14 @@
 /* =============================================================================
    딜브릿지 (DealBridge) — ai_inline.js  (딜브릿지 창 내 인라인 AI 분석, 2026-11-29 초안)
    -----------------------------------------------------------------------------
-   · 기존 ai.js 의 ✨ AI 심층분석(Pickle)·Gemini·Claude CTA 는 그대로 두고,
+   · 기존 ai.js 의 ✨ AI 심층분석(Pickle)·바깥 AI(모두의 AI 3종) CTA 는 그대로 두고,
      같은 자리에 [⚡ 인라인 AI 분석] 버튼을 더합니다. (ai.js 수정 없이 동작)
+     ★ 2026-12-15 — 바깥 AI 버튼을 Gemini·Claude 에서 모두의 AI(에이닷올·톡톡박사·이음큐브)로
+       바꿨고, 피클 버튼은 모바일 전용 차단을 풀었습니다(PC Mac/Windows 앱도 프롬프트 복사 + pickle.com/app 열기).
    · 누르면 새 탭을 열지 않고, 현재 물건(또는 AI 매칭 조건) 프롬프트가 채워진
      패널에서 바로 질의 → 마크다운·표로 렌더링합니다.
    · 서버는 Apps Script AiProxy.gs (ai_analyze). 키가 없거나 서버 미배포면
-     ok:false(code:'no_api_key' 등) 를 받아 "프롬프트 복사 + Gemini/Claude 새 창"
+     ok:false(code:'no_api_key' 등) 를 받아 "프롬프트 복사 + 모두의 AI 새 창"
      폴백을 그대로 안내합니다. (기존 방식 유지 = 실패해도 일은 굴러감)
    · 공개 API
        NAI_AI_INLINE.open({prompt, title, scope, assetId})  패널 열기(+바로 실행 옵션)
@@ -320,7 +322,8 @@
       '      <button type="button" class="aii-x" id="aiiClose" data-close aria-label="닫기">×</button>',
       '    </div>',
       '  </div>',
-      '  <div class="aii-note">물건 스펙·매스 스터디 수치를 서버 AI(Gemini/Claude)로 보내 이 창에서 바로 분석합니다. ',
+      '  <div class="aii-note">물건 스펙·매스 스터디 수치를 서버 AI(Gemini)로 보내 이 창에서 바로 분석합니다. ',
+      '    서버 AI가 꺼져 있으면 프롬프트를 복사해 모두의 AI(에이닷올·톡톡박사·이음큐브)나 피클에서 이어가면 됩니다.',
       '    확인된 사실과 추정을 구분해 표시하고, 수치는 가정을 밝힙니다.</div>',
       '  <div class="aii-row">',
       '    <label class="aii-lbl" for="aiiPrompt">질의·프롬프트</label>',
@@ -332,14 +335,15 @@
       '    <button type="button" class="aii-btn" id="aiiStop" hidden>■ 중지</button>',
       '    <label class="aii-sel"><span>AI</span><select id="aiiProvider"><option value="auto">자동</option><option value="gemini">Gemini</option><option value="anthropic">Claude</option></select></label>',
       '    <button type="button" class="aii-btn ghost" id="aiiCopy">프롬프트 복사</button>',
-      '    <button type="button" class="aii-btn ghost" id="aiiGemini">Gemini 새 창</button>',
-      '    <button type="button" class="aii-btn ghost" id="aiiClaude">Claude 새 창</button>',
-      '    <button type="button" class="aii-btn ghost" id="aiiPickle" title="피클은 모바일 전용입니다">📱 Pickle</button>',
+      '    <button type="button" class="aii-btn ghost" id="aiiAdot" title="모두의 AI · 에이닷올(SKT) — 프롬프트를 복사하고 새 창을 엽니다">에이닷올 ↗</button>',
+      '    <button type="button" class="aii-btn ghost" id="aiiKakao" title="모두의 AI · 톡톡박사(카카오) — 프롬프트를 복사하고 새 창을 엽니다">톡톡박사 ↗</button>',
+      '    <button type="button" class="aii-btn ghost" id="aiiKt" title="모두의 AI · 이음큐브(KT) — 프롬프트를 복사하고 새 창을 엽니다">이음큐브 ↗</button>',
+      '    <button type="button" class="aii-btn ghost" id="aiiPickle" title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 프롬프트를 복사하고 pickle.com/app 을 엽니다">✨ Pickle ↗</button>',
       '  </div>',
       '  <div class="aii-meta" id="aiiMeta"></div>',
       '  <div class="aii-result" id="aiiResult">',
       '    <div class="aii-empty">왼쪽(위) 프롬프트를 확인하고 <b>⚡ 분석 실행</b>을 누르면 결과가 여기에 표로 정리됩니다.<br>',
-      '      서버 AI가 꺼져 있으면 <b>프롬프트 복사 → Gemini/Claude 새 창</b> 폴백을 그대로 쓰시면 됩니다.</div>',
+      '      서버 AI가 꺼져 있으면 <b>프롬프트 복사 → 모두의 AI(에이닷올·톡톡박사·이음큐브)·피클 새 창</b> 폴백을 그대로 쓰시면 됩니다.</div>',
       '  </div>',
       '  <div class="aii-foot">',
       '    <span>결과는 참고용 분석입니다. 투자 판단 전 원문·공시로 재확인하세요.</span>',
@@ -359,15 +363,24 @@
     });
     $('#aiiCopy', root).addEventListener('click', function () {
       copyText($('#aiiPrompt', root).value).then(function (ok) {
-        toast(ok ? '프롬프트를 복사했습니다. Gemini·Claude 창에 붙여넣기(Ctrl+V) 하세요.' : '복사가 차단되었습니다 — 자물쇠 아이콘에서 클립보드 권한을 허용하세요.', !ok);
+        toast(ok ? '프롬프트를 복사했습니다. 열린 창에 붙여넣기(Ctrl+V) 하세요.' : '복사가 차단되었습니다 — 자물쇠 아이콘에서 클립보드 권한을 허용하세요.', !ok);
       });
     });
-    $('#aiiGemini', root).addEventListener('click', function () { openExternal('gemini'); });
-    $('#aiiClaude', root).addEventListener('click', function () { openExternal('claude'); });
+    /* 바깥 AI — 모두의 AI 3종 (2026-12-15) */
+    $('#aiiAdot', root).addEventListener('click', function () { openExternal('adot'); });
+    $('#aiiKakao', root).addEventListener('click', function () { openExternal('kakao'); });
+    $('#aiiKt', root).addEventListener('click', function () { openExternal('kt'); });
+    /* 피클 — 모바일·PC 공통: 프롬프트 복사 + pickle.com/app 새 창 */
     $('#aiiPickle', root).addEventListener('click', function () {
       var u = (window.NAI_AI && window.NAI_AI.pickleUrl) ? window.NAI_AI.pickleUrl() : 'https://pickle.com/app';
-      copyText(u).then(function (ok) {
-        toast(ok ? '📱 피클은 모바일 전용입니다 — 주소를 복사했으니 휴대폰으로 열어 주세요.' : '피클은 모바일 전용입니다(휴대폰에서 pickle.com/app).', false);
+      var text = $('#aiiPrompt', root) ? $('#aiiPrompt', root).value : '';
+      var win = null;
+      try { win = window.open(u, 'oaabPickle'); } catch (e) { win = null; }
+      try { if (win) win.opener = null; } catch (e2) { /* noop */ }
+      copyText(text).then(function (ok) {
+        if (ok) toast('프롬프트가 복사되었습니다 — 피클 대화창에 붙여넣기(Ctrl+V) 하세요');
+        else toast('복사가 차단되었습니다 — 피클 대화창에서 물건명으로 다시 물어보세요.', true);
+        if (!win) toast('새 창이 차단되었습니다 — pickle.com/app 을 직접 열어 붙여넣기(Ctrl+V) 하세요.', true);
       });
     });
     $('#aiiPrompt', root).addEventListener('input', function () {
@@ -380,15 +393,23 @@
     return root;
   }
 
+  /* 바깥 AI — 모두의 AI 3종 (2026-12-15 정식 오픈 · 전 국민 무료). 참고 허브: https://ai4all.go.kr */
+  var MOAI = {
+    adot:  { name: '에이닷올(SKT)',   url: 'https://all.adot.ai',       win: 'oaabAdot' },
+    kakao: { name: '톡톡박사(카카오)', url: 'https://ai4all.kakao.com',  win: 'oaabKakao' },
+    kt:    { name: '이음큐브(KT)',    url: 'https://ai.daum.net/moai', win: 'oaabKT' }
+  };
   function openExternal(key) {
-    var map = { gemini: 'https://gemini.google.com/app', claude: 'https://claude.ai/new' };
-    var url = map[key]; if (!url) return;
+    var p = MOAI[key];
+    if (!p) return;
     var text = $('#aiiPrompt') ? $('#aiiPrompt').value : '';
     var win = null;
-    try { win = window.open(url, key === 'gemini' ? 'oaabGemini' : 'oaabClaude'); } catch (e) { win = null; }
+    try { win = window.open(p.url, p.win); } catch (e) { win = null; }
+    try { if (win) win.opener = null; } catch (e2) { /* noop */ }
     copyText(text).then(function (ok) {
-      if (ok) toast('프롬프트를 복사했습니다. 열린 창에 붙여넣기(Ctrl+V) 하세요.');
-      if (!win) toast('새 창이 차단되었습니다 — 주소를 직접 열어 붙여넣기 하세요.', true);
+      if (ok) toast('프롬프트가 복사되었습니다 — 대화창에 붙여넣기(Ctrl+V) 하세요');
+      else toast('복사가 차단되었습니다 — 자물쇠 아이콘에서 클립보드 권한을 허용하세요.', true);
+      if (!win) toast('새 창이 차단되었습니다 — ' + p.name + '을(를) 직접 열어 붙여넣기(Ctrl+V) 하세요.', true);
     });
   }
 
@@ -406,7 +427,7 @@
     $('#aiiMeta', root).innerHTML = '';
     if (!S.last || (S.last.prompt !== ta.value)) {
       $('#aiiResult', root).innerHTML = '<div class="aii-empty">프롬프트를 확인하고 <b>⚡ 분석 실행</b>을 누르세요. ' +
-        '서버 AI가 꺼져 있으면 프롬프트 복사 → Gemini/Claude 새 창으로 그대로 진행할 수 있습니다.</div>';
+        '서버 AI가 꺼져 있으면 프롬프트 복사 → 모두의 AI(에이닷올·톡톡박사·이음큐브)·피클 새 창으로 그대로 진행할 수 있습니다.</div>';
     }
     root.classList.remove('hidden');
     S.open = true;
@@ -541,7 +562,7 @@
 
   /* 구버전 서버(라우팅 미배포)에서 특히 도움이 되는 안내 */
   var FAIL_HINT = {
-    unknown_action: 'Apps Script 에 AiProxy.gs 를 추가하고 Code.gs 라우팅 4줄을 넣은 뒤 새 버전(v17)으로 배포하면 이 창에서 바로 분석됩니다. 지금은 아래 [프롬프트 복사] → Gemini·Claude 로 그대로 진행할 수 있습니다.',
+    unknown_action: 'Apps Script 에 AiProxy.gs 를 추가하고 Code.gs 라우팅 4줄을 넣은 뒤 새 버전(v17)으로 배포하면 이 창에서 바로 분석됩니다. 지금은 아래 [프롬프트 복사] → 모두의 AI(에이닷올·톡톡박사·이음큐브)·피클 로 그대로 진행할 수 있습니다.',
     readonly: '관리자·사용 제한 계정으로 접속하거나 관리자에게 AI 범위(valuation·map) 부여를 요청하세요.',
     unauthorized: '접속코드로 다시 로그인한 뒤 시도해 주세요.'
   };
@@ -562,8 +583,9 @@
       hint ? '  <div class="aii-fail-hint">' + esc(hint) + '</div>' : '',
       '  <div class="aii-fail-acts">',
       '    <button type="button" class="aii-btn main" data-fb="copy">프롬프트 복사</button>',
-      '    <button type="button" class="aii-btn" data-fb="gemini">Gemini 새 창</button>',
-      '    <button type="button" class="aii-btn" data-fb="claude">Claude 새 창</button>',
+      '    <button type="button" class="aii-btn" data-fb="adot">에이닷올</button>',
+      '    <button type="button" class="aii-btn" data-fb="kakao">톡톡박사</button>',
+      '    <button type="button" class="aii-btn" data-fb="kt">이음큐브</button>',
       '    <button type="button" class="aii-btn ghost" data-fb="retry">다시 시도</button>',
       '  </div>',
       '  <div class="aii-fail-note">기존 방식(프롬프트 복사 → 새 창)은 그대로 쓸 수 있습니다. 서버 AI가 켜지면 이 창에서 바로 결과가 나옵니다.</div>',
@@ -573,7 +595,7 @@
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-fb');
         if (k === 'copy') { copyText($('#aiiPrompt').value).then(function (ok) { toast(ok ? '프롬프트를 복사했습니다.' : '복사가 차단되었습니다.', !ok); }); return; }
-        if (k === 'gemini' || k === 'claude') { openExternal(k); return; }
+        if (k === 'adot' || k === 'kakao' || k === 'kt') { openExternal(k); return; }
         if (k === 'retry') run();
       });
     });

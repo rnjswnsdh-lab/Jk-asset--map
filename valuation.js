@@ -797,19 +797,20 @@
       '</div></div>' +
 
       '<div class="va-vh-sec"><h4>③ 호텔 운영 가정 — ADR · OCC · 운영원가 · GOP 마진</h4><div class="va-grid">' +
-      vhField('ADR(원/실)', 'adr', v.adr, 50000, 600000, 1000, '원', '서울 2024 실적 200,703원') +
-      vhField('OCC(%)', 'occ', v.occ, 30, 95, 0.5, '%', '서울 2024 실적 78.6%') +
+      vhField('ADR(원/실)', 'adr', v.adr, 50000, 600000, 1000, '원', '서울 2025 248,000(CoStar) · 2024 200,703(협회) → CBD 4성 230,000 [가정]') +
+      vhField('OCC(%)', 'occ', v.occ, 30, 95, 0.5, '%', '서울 2025 76.0 · 2024 78.6 · 4성 78.5 → 77.0 [가정]') +
       vhField('식음 수익(객실매출 대비 %)', 'fb_pct', v.fb_pct, 0, 40, 0.5, '%', '도심 4성 10~15%') +
       vhField('근생·주차·기타(억/년)', 'other_rev', v.other_rev, 0, 100, 0.5, '억', '객실 수에 따라 자동 제안') +
       vhField('GOP 마진(%)', 'gop_pct', v.gop_pct, 0, 60, 0.5, '%', '0 이면 실당 원가 상세로 계산') +
       vhField('FF&E 적립(매출 대비 %)', 'ffe_pct', v.ffe_pct, 0, 8, 0.1, '%', '연간 FF&E 적립') +
       vhField('건물 운영비(원/평·월)', 'bldg_per_py', v.bldg_per_py, 0, 20000, 50, '원', 'PM+FM+수선 합계') +
       vhField('보험·제세(억/년)', 'tax_ins', v.tax_ins, 0, 200, 0.5, '억', '매입가의 0.3% 수준으로 제안') +
-      vhField('Exit Cap(%)', 'exit_cap_pct', v.exit_cap_pct, 3, 12, 0.05, '%', '서울 도심 4성 5.0~6.0%') +
+      vhField('Exit Cap(%)', 'exit_cap_pct', v.exit_cap_pct, 3, 12, 0.05, '%', '서울 호텔 Cap 4.7~5.5%(2026 중간 5.1) → 5.3 [가정]') +
       vhField('보유기간(년)', 'hold_years', v.hold_years, 3, 10, 1, '년', '') +
       vhField('선순위 LTV(%)', 'ltv_senior', v.ltv_senior, 0, 80, 0.5, '%', '조달 금리는 As-Is 입력을 그대로 씁니다') +
       '</div>' +
-      '<p class="mt-hint">호텔 밸류에이션은 valsec.js HOTEL 엔진과 <b>같은 식</b>입니다: 객실매출(' + n0(v.rooms) + '실×365×OCC×ADR) + 식음 + 기타 = 매출 → 운영비(GOP 마진) = GOP → 건물비·FF&E 차감 = NOI. Y1 NOI <b>' + n1(r.noi) + '억</b>(매출의 ' + pct1(r.noiMargin) + '), GOP <b>' + n1(r.gop) + '억</b>(' + pct1(r.gopPct) + ').</p></div>' +
+      '<p class="mt-hint">호텔 밸류에이션은 valsec.js HOTEL 엔진과 <b>같은 식</b>입니다: 객실매출(' + n0(v.rooms) + '실×365×OCC×ADR) + 식음 + 기타 = 매출 → 운영비(GOP 마진) = GOP → 건물비·FF&E 차감 = NOI. Y1 NOI <b>' + n1(r.noi) + '억</b>(매출의 ' + pct1(r.noiMargin) + '), GOP <b>' + n1(r.gop) + '억</b>(' + pct1(r.gopPct) + '). ' +
+      '참고: Exit 가치 ' + n1(r.exitValue) + '억 ÷ ' + n0(v.rooms) + '실 = <b>' + (num(v.rooms) > 0 ? n1(r.exitValue / num(v.rooms)) : '-') + '억/실</b> (서울 운영 호텔 거래 중앙값 5.0억/실 · CBRE 2024~26 41건).</p></div>' +
 
       '<div class="val-table-wrap"><table class="vt va-table"><thead><tr><th>지표</th><th>오피스 As-Is</th><th>호텔 컨버전</th></tr></thead><tbody>' +
       cmp.map(function (x) { return '<tr><th>' + esc(x[0]) + '</th><td>' + x[1] + '</td><td class="b">' + x[2] + '</td></tr>'; }).join('') +

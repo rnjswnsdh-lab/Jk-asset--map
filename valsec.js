@@ -533,7 +533,13 @@
     });
     return o;
   }
-  /** 호텔 컨버전 입력 일괄 (면적·매입가 → 객실수·CAPEX·ADR/OCC/GOP) */
+  /** 호텔 컨버전 입력 일괄 (면적·매입가 → 객실수·CAPEX·ADR/OCC/GOP)
+     ADR·OCC·Exit Cap 기본값은 앱의 시장자료 두 세트를 함께 보고 정한 가정치입니다:
+       · 서울 전체 2025(CoStar·CBRE) ADR 248,000원 · OCC 76.0% — 체인스케일 전체(5성 포함)
+       · 서울 전체 2024(한국호텔업협회) ADR 200,703원 · OCC 78.6% · 4성 OCC 78.5%
+       · 서울 호텔 Cap 2026 중간값 5.1%(범위 4.7~5.5%, CBRE)
+     CBD 핵심입지 4성 업스케일 기준으로 ADR 230,000 · OCC 77.0 · Exit Cap 5.3% 를 기본값으로 둡니다 [가정].
+     · 공사비는 평당 전환 단가(만원/평)와 FF&E(만원/실)를 따로 받습니다. */
   function conversionDefaults(areaPy, priceEok, opt) {
     var o = opt || {};
     var g = CONV_GRADE[o.grade || 'g4'] || CONV_GRADE.g4;
@@ -552,7 +558,7 @@
       engine: 'hotel', mode: 'hotel', grade: o.grade || 'g4', name: (o.name || '호텔 컨버전'), asset_id: o.asset_id || '',
       area_py: py,
       rooms: rooms, roomM2: roomM2, blockPct: blockPct, roomEff: roomEff, roomGross: roomGross, areaSqm: Math.round(sqm),
-      occ: mk.occ, adr: mk.adr, fb_pct: 10.0, other_rev: Math.max(3, Math.round(rooms * 0.012)),
+      occ: 77.0, adr: 230000, fb_pct: 10.0, other_rev: Math.max(3, Math.round(rooms * 0.012)),
       gop_pct: 32, ffe_pct: 3.0,
       c_staff: 72, c_house: 142, c_util: 201, c_cons: 75, c_comm: 12, c_repair: 141, c_etc: 35,
       c_ota: 5.4, c_mgmt: 1.0, c_fb: 6.2,
@@ -560,7 +566,7 @@
       b_ins: Math.round(price * 0.0005 * 10) / 10, b_tax: Math.round(price * 0.003 * 10) / 10,
       capexPerPy: capexPerPy, ffePerKey: ffePerKey, convCapex: convCapex, ffeCapex: ffeCapex,
       price_eok: price, capex_eok: Math.round((convCapex + ffeCapex) * 10) / 10,
-      acq_cost_pct: 6.4, exit_cost_pct: 0.5, exit_cap_pct: 5.5,
+      acq_cost_pct: 6.4, exit_cost_pct: 0.5, exit_cap_pct: 5.3,
       noi_growth_pct: 2.5, hold_years: 5, ltv_senior: 55, ltv_mezz: 0,
       s_rate1: 5.0, s_rate2: 4.7, s_rate3: 4.5, m_rate1: 7.0, m_rate2: 6.5, m_rate3: 6.2,
       target_irr: 10, mktAsOf: mk.asOf

@@ -5,6 +5,10 @@
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
      으로 비워 둡니다.
+   - 예외(2026-12-16): 업계 전언만 있고 공개 보도로 확인되지 않은 자문사는
+     advisors 에 등록 id 와 함께 advUnconfirmed:true 로 넣고 advNote 에
+     '업계 전언·확인 중' 취지를 적습니다. 화면에서는 자문사 명패를 점선으로,
+     옆에 advNote 칩을 함께 표시해 확정된 자문사와 구분합니다.
    - 단계: tf(티저·마케팅) → rfp(RFP·입찰) → ex(우협) → spa(매매계약)
            → done(완료·종결).  'rfp' 는 자문사 RFP 와 자산 본입찰을 모두 포함.
    - 값(val, 억원)은 보도·공시에 나온 수치만. 추산치는 est:true 로 표시.
@@ -758,7 +762,7 @@ window.NAI_ADVISOR_DATA = {
     { id: 'stt-seoul1', asset_id: 'dc-121', name: 'STT 서울 1 (가산 데이터센터)', sector: 'dc', region: '서울',
       where: '서울 금천구 가산동 (가산디지털단지)', size: '연면적 약 4만㎡(1만2,100평) · IT 부하 최대 30MW · 2026-06 상업운영 · LEED Gold',
       price: '미공개(최근 안정화 DC 거래 최대 8,400억원 수준 참고)', val: null,
-      advisors: [], advNote: '매각 주관사 미확인(2026-12-15 보도 기준)', stage: 'tf',
+      advisors: ['cbre'], advUnconfirmed: true, advNote: '업계 전언·확인 중(2026-12-15 보도상 주관사 미공개)', stage: 'tf',
       seller: '삼성SRA자산운용·GIC·STT GDC (STT GDC 코리아 — STT GDC 60%·효성중공업 40%)',
       point: '12/15 IM 배포와 현장 자산투어 개시. Core&Shell + 트리플넷(100% 마스터리스) 구조로 내부 MEP·CAPEX를 임차인이 부담해 자산 진부화 리스크를 임대 구조로 이전한 국내 희소 사례. 하남 DC(맥쿼리인프라 7,340억원)·가산 아이윌(캡스톤 우협)·에포크 안양(액티스, 경쟁입찰)과 함께 국내 하이퍼스케일 DC 실물거래 파이프라인의 한 축.',
       asOf: '2026-12-15',

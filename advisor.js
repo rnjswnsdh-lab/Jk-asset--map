@@ -326,14 +326,17 @@
     return '<span class="adx-pill" style="--adx-c:' + esc(st.color) + '">' + esc(st.label) + '</span>';
   }
   function advChips(d) {
+    var noteChip = d.advNote ? '<span class="adx-advchip none">' + esc(d.advNote) + '</span>' : '';
     if (!d.advisors || !d.advisors.length) {
       return '<span class="adx-advchip none">' + esc(d.advNote || '자문사 선정 중') + '</span>' +
         (d.co && d.co.length ? '<span class="adx-advchip co">공동·중개 ' + esc(d.co.join('·')) + '</span>' : '');
     }
     var out = d.advisors.map(function (id) {
       var a = advOf(id);
-      return '<span class="adx-advchip" style="--adx-c:' + esc(a.color) + '">' + esc(a.name) + '</span>';
+      return '<span class="adx-advchip' + (d.advUnconfirmed ? ' is-rumor' : '') + '" style="--adx-c:' + esc(a.color) + '"' +
+        (d.advUnconfirmed ? ' title="공개 보도로 확인되지 않은 업계 전언입니다"' : '') + '>' + esc(a.name) + '</span>';
     }).join('');
+    out += noteChip;
     if (d.co && d.co.length) out += '<span class="adx-advchip co">＋' + esc(d.co.join('·')) + '</span>';
     return out;
   }
@@ -398,7 +401,7 @@
             naiBadge(d) + '<span>' + esc(d.where || '') + '</span></td>' +
           '<td class="nowrap">' + (sec.icon ? sec.icon + ' ' : '') + esc(sec.label) + ' · ' + esc(d.region || '') + '</td>' +
           '<td>' + (d.size ? esc(d.size) + '<br>' : '') + '<b>' + esc(d.price || '미공개') + '</b></td>' +
-          '<td>' + (advNames(d) || '<span class="muted">' + esc(d.advNote || '자문사 선정 중') + '</span>') + ((d.co && d.co.length) ? '<span class="adx-co">+' + esc(d.co.join('·')) + '</span>' : '') + '</td>' +
+          '<td>' + (advNames(d) ? esc(advNames(d)) + (d.advNote ? '<span class="adx-co">' + esc(d.advNote) + '</span>' : '') : '<span class="muted">' + esc(d.advNote || '자문사 선정 중') + '</span>') + ((d.co && d.co.length) ? '<span class="adx-co">+' + esc(d.co.join('·')) + '</span>' : '') + '</td>' +
           '<td>' + esc(d.seller || '—') + '</td>' +
           '<td class="adx-src-cell">' + esc(d.asOf || '') + '<br>' + srcLinks(d) + '</td>' +
           '</tr>';
@@ -823,7 +826,7 @@
     var q = function (v) { var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var csv = '\ufeff' + head.join(',') + '\n' + list.map(function (d) {
       var cells = [STAGE[d.stage] ? STAGE[d.stage].label : d.stage, d.name, SECTOR[d.sector] ? SECTOR[d.sector].label : d.sector, d.region,
-        d.where, d.size, d.price, advNames(d) || (d.advNote || '자문사 선정 중'), (d.co || []).join('·'), d.seller, d.point, d.asOf,
+        d.where, d.size, d.price, (advNames(d) ? advNames(d) + (d.advNote ? ' (' + d.advNote + ')' : '') : (d.advNote || '자문사 선정 중')), (d.co || []).join('·'), d.seller, d.point, d.asOf,
         d.asset_id || '', d.nai ? (d.naiRole === '제안' ? 'NAI 제안' : 'NAI 공동') : ''];
       if (canSeeSource()) cells.push((d.src || []).map(function (s) { return s.label; }).join(' / '));
       return cells.map(q).join(',');

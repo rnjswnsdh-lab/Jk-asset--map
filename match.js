@@ -448,6 +448,38 @@
     return '<span class="mt-chip' + (ok === false ? ' off' : '') + '"><b>' + esc(label) + '</b> ' + esc(val) + '</span>';
   }
 
+  /* ─────────── 🧭 판정 근거·단계 점검 연계 (2026-12-16) ───────────
+     match.js 는 물건을 채점합니다. 그 물건이 딜(자문사 딜)로 등록돼 있으면
+     dealsteps.js 의 단계별 점검과 investors_evidence.js 의 후보 판정을 같이 읽어
+     "이 물건에 왜 이 후보를 붙이고 왜 빼는가"를 카드에 한 줄로 보여 줍니다. */
+  function evidenceOf(a) {
+    var D = window.NAI_DEALSTEPS, E = window.NAI_INV_EVIDENCE;
+    if (!D || !D.byAssetId || !a) return null;
+    if (D.canSee && !D.canSee()) return null;   /* 사내만 */
+    var hit = null;
+    try { hit = D.byAssetId(a.id); } catch (e) { return null; }
+    if (!hit) return null;
+    var out = { deal: hit.id, steps: D.counts(hit.deal) };
+    try {
+      if (E && E.canSee && E.canSee()) {
+        var c1 = (E.candidates(hit.id, {}) || []).length;
+        var c2 = (E.candidates(hit.id, { includeSecond: true }) || []).length;
+        out.tier1 = c1; out.tier2 = Math.max(0, c2 - c1);
+      }
+    } catch (e2) { /* noop */ }
+    return out;
+  }
+  function evidenceLine(a) {
+    var ev = evidenceOf(a);
+    if (!ev) return '';
+    var bits = ['<span class="mt-ev-i">🧭 단계 점검 <b>' + ev.steps.open + '</b>' + (ev.steps.gaps ? ' · 미확인 ' + ev.steps.gaps : '') + '</span>'];
+    if (ev.tier1 != null) {
+      bits.push('<span class="mt-ev-i t1">1차 후보 <b>' + ev.tier1 + '</b></span>');
+      bits.push('<span class="mt-ev-i">2차 <b>' + ev.tier2 + '</b></span>');
+    }
+    return '<div class="mt-ev">' + bits.join('') + '</div>';
+  }
+
   function renderParsed(p) {
     var host = $('#mtParsed');
     if (!host) return;
@@ -500,6 +532,7 @@
         return '<span class="mt-why-i' + (w.ok ? '' : ' partial') + '">' + (w.ok ? '✓ ' : '△ ') + esc(w.t) + '</span>';
       }).join('') + '</div>';
       html += '<div class="mt-addr">' + esc(a.address || '') + '</div>';
+      html += evidenceLine(a);
       html += '</div>';
       html += '<div class="mt-acts">' +
         '<button type="button" class="mini-btn" data-mt-open="' + esc(a.id) + '">📄 내용 보기</button>' +
@@ -542,6 +575,23 @@
   }
 
   window.NAI_MATCH = { show: show, run: run, parse: parseQuery, score: scoreAsset, query: runQuery, areaOf: areaOf, priceOf: priceOf,
+    /* 🧭 판정 근거·단계 점검 (2026-12-16) — 다른 화면·AI 프롬프트가 같은 값을 읽습니다 */
+    evidenceOf: evidenceOf,
+    evidenceByDeal: function (dealId) {
+      var E = window.NAI_INV_EVIDENCE, D = window.NAI_DEALSTEPS;
+      if (!E || !E.dealOf) return null;
+      var d = E.dealOf(dealId);
+      if (!d) return null;
+      var out = { deal: dealId, need: d.need || null, asof: d.asof };
+      try {
+        if (E.canSee && E.canSee()) {
+          out.candidates = E.candidates(dealId, { includeSecond: true }) || [];
+          out.one = (E.candidates(dealId, {}) || []).length;
+        }
+      } catch (e) { /* noop */ }
+      if (D && D.keys) out.keys = D.keys(dealId);
+      return out;
+    },
     /* ai.js 가 프롬프트를 만들 때 쓰는 현재 조건·후보 (2026-11-28) */
     context: function () { return { q: S.q, parsed: S.parsed, results: S.results || [], total: S.total }; } };
 

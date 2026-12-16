@@ -150,6 +150,7 @@
     kind: 'all',
     region: 'ALL',
     strat: 'ALL',
+    tier: 'ALL',        /* 🧭 판정 필터 — ALL 은 '제외'를 숨깁니다 (2026-12-16) */
     q: '',
     onlyEmail: false,
     fundOnly: false,
@@ -919,6 +920,138 @@
     }).length;
   }
 
+  /* ═══════════ 🧭 판정 근거 — investors_evidence.js (2026-12-16) ═══════════
+     투자자 1건마다 "왜 이 후보인가 / 왜 아닌가"를 근거·기준시점과 함께 보여 줍니다.
+     데이터가 없는 투자자는 아무것도 그리지 않습니다(기존 화면 그대로). */
+  var EV_DEAL = 'jongno-place';     /* 지금 판정 데이터가 있는 딜 */
+  function ev_() { return window.NAI_INV_EVIDENCE || null; }
+  function tierInfo_(r) {
+    var E = ev_();
+    if (!E || !E.tierOf || !r || !r.id) return null;
+    /* 판정·사유는 사내 판단값 — 사내(관리자·CM팀·물류TF)에게만 보입니다 */
+    if (!isSa_()) return null;
+    try { return E.tierOf(EV_DEAL, r.id); } catch (e) { return null; }
+  }
+  function tierOfRow_(r) { var t = tierInfo_(r); return t ? t.t : ''; }
+  function tierRank_(r) {
+    var t = tierOfRow_(r);
+    return t === '1차' ? 0 : t === '2차' ? 1 : (t === '제외' ? 3 : 2);
+  }
+  function tierCls_(t) { return t === '1차' ? 't-1' : (t === '제외' ? 't-x' : 't-2'); }
+  function tierBadge_(r) {
+    var t = tierInfo_(r);
+    if (!t) return '';
+    return '<span class="pr-tier ' + tierCls_(t.t) + '" title="' + esc(t.t + ' — ' + (t.r || '') + ' (' + (t.s || '') + ' ' + (t.a || '') + ')') + '">'
+      + '🧭 ' + esc(t.t) + '</span>';
+  }
+  /** 카드에 붙는 근거 배지 — 여력·연락 신선도·이력 */
+  function evBadges_(r) {
+    var E = ev_();
+    if (!E || !E.flags || !r) return '';
+    var f = [];
+    try { f = E.flags(r.id) || []; } catch (e) { return ''; }
+    if (!f.length) return '';
+    return '<span class="pr-ev">' + f.map(function (x) {
+      var cls = x.warn ? (x.k === 'cap' ? 'na' : 'warn') : (x.k === 'cap' ? 'ok' : '');
+      return '<span class="pr-ev-i ' + cls + '">' + esc(x.t) + '</span>';
+    }).join('') + '</span>';
+  }
+  function countTier_(t) {
+    return state.rows.filter(function (r) {
+      if (!inMode(r)) return false;
+      var v = tierOfRow_(r);
+      return t === 'ALL' ? true : v === t;
+    }).length;
+  }
+  /* 이 회사(그룹)의 판정 — 같은 회사 여러 행이면 첫 값 */
+  function groupTier_(g) {
+    var ids = (g && g.rows) || [];
+    for (var i = 0; i < ids.length; i++) { var t = tierInfo_(ids[i]); if (t) return t; }
+    return null;
+  }
+
+  /** 상세 패널 — 판정 근거·성향·이력·여력·신선도 + 채움 규칙 5개 블록 */
+  function evSectionHtml(r) {
+    var E = ev_();
+    if (!E || !r || !r.id) return '';
+    if (!E.get) return '';
+    if (!isSa_()) return '';      /* 판정·근거는 사내 전용 (외부 회원에게는 그리지 않음) */
+    var rec = null, t = null;
+    try { rec = E.get(r.id); t = E.tierOf(EV_DEAL, r.id); } catch (e) { return ''; }
+    if (!rec && !t) return '';
+    var h = '';
+    /* ① 판정 */
+    if (t) {
+      h += '<div class="dc-sec"><h4>🧭 판정 — ' + esc((E.dealOf(EV_DEAL) || {}).label || '이 딜') +
+        ' <span class="pr-tier ' + tierCls_(t.t) + '">' + esc(t.t) + '</span></h4>';
+      h += '<div class="dc-text">' + esc(t.r || '사유 미기재') + '</div>';
+      h += '<dl class="ev-kv"><dt>근거</dt><dd>' + esc(t.s || '—') + ' <span class="ev-tag g-확인">확인</span></dd>' +
+        '<dt>기준시점</dt><dd>' + esc(t.a || '—') + '</dd>' +
+        (t.tags ? '<dt>갈래 태그</dt><dd>' + t.tags.split('').map(function (c) { return c.trim() ? '<span class="ev-tag">' + esc(c) + '</span>' : ''; }).join('') + '</dd>' : '') +
+        '</dl></div>';
+    }
+    /* ② 성향 */
+    if (rec && rec.profile) {
+      var tg = (rec.profile.tags || []).join(' ');
+      h += '<div class="dc-sec"><h4>📈 성향</h4><dl class="ev-kv">' +
+        '<dt>유형</dt><dd>' + esc(rec.profile.kind || '미확인') + '</dd>' +
+        '<dt>태그</dt><dd>' + esc(tg || '—') + '</dd>' +
+        '<dt>근거</dt><dd>' + esc(rec.profile.src || '—') + ' · ' + esc(rec.profile.asof || '') + '</dd>' +
+        '<dt>규모대·전략</dt><dd>미확인 — 공시·보도로 확인된 것만 채움</dd>' +
+        '</dl></div>';
+    }
+    /* ③ 이력 */
+    if (rec && rec.track && rec.track.length) {
+      h += '<div class="dc-sec"><h4>🧾 이력 <span class="pr-cnt">' + rec.track.length + '건</span></h4>' +
+        '<table class="ev-tbl"><thead><tr><th>연도</th><th>물건</th><th>결과</th><th>출처</th></tr></thead><tbody>' +
+        rec.track.map(function (x) {
+          return '<tr><td>' + esc(x.y) + '</td><td>' + esc(x.asset) + '</td><td class="' +
+            (String(x.result).indexOf('포기') >= 0 ? 'no' : 'ok') + '">' + esc(x.result) + '</td><td>' + esc(x.src) +
+            ' <span class="ev-tag g-' + esc(x.grade || '미확인') + '">' + esc(x.grade || '미확인') + '</span></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    /* ④ 투자 여력·현황 */
+    if (rec) {
+      var cap = rec.cap || {};
+      var stale = 0;
+      try { stale = E.staleDays ? E.staleDays(r.id) : 0; } catch (e2) { stale = 0; }
+      h += '<div class="dc-sec"><h4>💰 투자 여력·현황</h4>' +
+        (stale !== null && stale > 180 ? '<div class="ev-stale">갱신 ' + stale + '일 경과 — 다시 확인이 필요합니다</div>' : '') +
+        '<dl class="ev-kv">' +
+        '<dt>드라이파우더</dt><dd>' + (cap.fund ? esc(cap.fund) + ' <span class="ev-tag g-' + esc(cap.grade || '미확인') + '">' + esc(cap.grade || '미확인') + '</span>' : '<span class="ev-tag g-미확인">미확인</span>') + '</dd>' +
+        '<dt>펀드 잔여</dt><dd><span class="ev-tag g-미확인">미확인</span> — 만기·소진율은 공시(리츠 투자보고서)로 채움</dd>' +
+        '<dt>최근 클로징</dt><dd><span class="ev-tag g-미확인">미확인</span></dd>' +
+        '<dt>매입 의사</dt><dd><span class="ev-tag g-미확인">미확인</span> — 영업 접촉으로만 갱신</dd>' +
+        '<dt>갱신일</dt><dd>' + esc(rec.refresh || '—') + '</dd>' +
+        '</dl></div>';
+    }
+    /* ⑤ 연락 신선도 */
+    if (rec && rec.contact) {
+      var c = rec.contact;
+      var lvl = c.level === '장기' ? '장기 경과 — 퇴사·이직 위험' : (c.level === '주의' ? '2년 이상 경과 — 확인 필요' : '최근');
+      h += '<div class="dc-sec"><h4>☎ 연락 신선도</h4><dl class="ev-kv">' +
+        '<dt>명함 최신</dt><dd>' + esc(c.latest) + ' (' + Math.round((c.months || 0) / 12 * 10) / 10 + '년 전) <span class="ev-tag ' +
+          (c.level === '최근' ? 'g-확인' : 'g-추정') + '">' + esc(lvl) + '</span></dd>' +
+        '<dt>명함 수</dt><dd>' + (c.n || 0) + '명 · 리멤버 등록일 기준</dd>' +
+        '</dl></div>';
+    }
+    /* ⑥ 채움 규칙 — 필드별로 어디서 채우는지 */
+    var M = E.META;
+    if (M && M.fieldDefs) {
+      h += '<div class="dc-sec"><details class="ev-legend"><summary>📋 이 값들은 어디서 채우나 (필드·출처 규칙)</summary>' +
+        '<table class="ev-tbl"><thead><tr><th>필드</th><th>범위</th><th>채우는 곳</th></tr></thead><tbody>' +
+        M.fieldDefs.map(function (f) {
+          var srcs = (f.fill || []).map(function (k) {
+            var s = (M.sources || []).filter(function (x) { return x.k === k; })[0];
+            return s ? s.label : k;
+          }).join(' · ');
+          return '<tr><td><b>' + esc(f.label) + '</b></td><td>' + esc(f.scope) + '</td><td>' + esc(srcs) +
+            (f.note ? '<br><span style="color:#98a2b3">' + esc(f.note) + '</span>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></details></div>';
+    }
+    return h;
+  }
+
   function renderChips() {
     var def = modeDef(state.mode);
     var kc = $('#poolKindChips');
@@ -951,6 +1084,24 @@
         sc.innerHTML = html.join('');
       } else {
         sc.innerHTML = '';
+      }
+    }
+
+    var tc = $('#poolTierChips');
+    if (tc) {
+      var n1 = countTier_('1차'), n2 = countTier_('2차'), nx = countTier_('제외'), nAll = countTier_('ALL');
+      if (!ev_() || (!n1 && !n2 && !nx)) { tc.innerHTML = ''; tc.classList.add('hidden'); }
+      else {
+        tc.classList.remove('hidden');
+        var th = ['<span class="seg-label">🧭 판정</span>'];
+        var tdefs = [['ALL', '판정 전체', nAll, ''], ['1차', '1차', n1, 'tier-1'], ['2차', '2차', n2, 'tier-2'], ['제외', '제외', nx, 'tier-x']];
+        tdefs.forEach(function (x) {
+          if (x[0] !== 'ALL' && !x[2]) return;
+          var on = state.tier === x[0];
+          th.push('<button type="button" class="chip ' + x[3] + ' ' + (on ? 'is-on' : 'is-off') + '" data-tier="' + esc(x[0]) + '" aria-pressed="' + on + '">' +
+            '<span>' + esc(x[1]) + '</span><span class="cnt">' + x[2] + '</span></button>');
+        });
+        tc.innerHTML = th.join('');
       }
     }
 
@@ -1024,21 +1175,24 @@
 
   /** 🏭 물류TFT — 원문 출처(메신저·명함 등)는 파일에도 남기지 않습니다 */
   function tftSrc_(v) { return isLogiTft_() ? '' : v; }
+  /* 🧭 판정 내보내기 칸 — 데이터가 없는 탭은 빈 값 */
+  function tierCell_(r) { var t = tierInfo_(r); return t ? t.t : ''; }
+  function tierReason_(r) { var t = tierInfo_(r); return t ? t.r : ''; }
   function exportRows() {
     var rows = filtered();
     var mode = state.mode;
     var m = {
       si: {
-        name: 'SI', head: ['분류', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처'],
-        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source)]; }
+        name: 'SI', head: ['분류', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처', '판정', '판정 사유'],
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
       },
       ship: {
-        name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처'],
-        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source)]; }
+        name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처', '판정', '판정 사유'],
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
       },
       fi: {
-        name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고'],
-        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes]; }
+        name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고', '판정', '판정 사유'],
+        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes, tierCell_(r), tierReason_(r)]; }
       },
       partner: {
         name: '파트너', head: ['분류', '회사·기관', '직함·부서', '담당자', '이메일', '전화', 'NAI 담당자', '비고', '분류근거', '출처'],
@@ -1095,7 +1249,7 @@
 
   function filtered() {
     var q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return state.rows.filter(function (r) {
+    var out = state.rows.filter(function (r) {
       if (!inMode(r)) return false;
       if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
       if (state.region !== 'ALL' && r.region !== state.region) return false;
@@ -1117,12 +1271,27 @@
         if (state.fundOnly && !d.funds.length) return false;
         if (state.strat !== 'ALL' && d.tags.indexOf(state.strat) < 0) return false;
       }
+      /* 🧭 판정 — 전체는 '제외'를 숨기고, 1차/2차/제외 칩은 그 값만 */
+      if (ev_()) {
+        var tv = tierOfRow_(r);
+        if (state.tier === 'ALL') { if (tv === '제외') return false; }
+        else if (tv !== state.tier) return false;
+      }
       if (q.length) {
         var hay = haystack(r);
         for (var i = 0; i < q.length; i++) if (hay.indexOf(q[i]) === -1) return false;
       }
       return true;
     });
+    /* 🧭 판정이 있는 탭은 1차 → 2차 → 미판정 순으로 정렬(같은 회사는 붙여서) */
+    if (ev_() && out.some && out.some(function (x) { return !!tierOfRow_(x); })) {
+      out.sort(function (a, b) {
+        var d0 = tierRank_(a) - tierRank_(b);
+        if (d0) return d0;
+        return String(a.company || '').localeCompare(String(b.company || ''), 'ko');
+      });
+    }
+    return out;
   }
 
   /* ─────────────── 목록 ─────────────── */
@@ -1282,6 +1451,8 @@
           '<span class="pr-region">' + esc(g.region || '-') + '</span>' +
           finBadge(g.first) +
           siBadge(g.first) +
+          tierBadge_(g.first) +
+          evBadges_(g.first) +
           (g.industry ? '<span class="pr-role">' + esc(g.industry) + '</span>' : '') +
           (g.year ? '<span class="pr-year">' + esc(g.year) + '</span>' : '') +
           (g.amount ? '<span class="pr-amount">' + esc(g.amount) + '억</span>' : '') +
@@ -1348,6 +1519,8 @@
         '<div class="pr-top">' + kindBadge(r) +
           '<span class="pr-region">' + esc(r.region || '-') + '</span>' +
           finBadge(r) +
+          tierBadge_(r) +
+          evBadges_(r) +
           (r.industry ? '<span class="pr-role">' + esc(r.industry) + '</span>' : '') +
           tags +
           (r.amount ? '<span class="pr-amount">D/P ' + esc(r.amount) + '억</span>' : '') +
@@ -1528,6 +1701,7 @@
 
     body += siSectionHtml(r);
     body += finSectionHtml(r);
+    body += evSectionHtml(r);      /* 🧭 판정 근거·성향·이력·여력·신선도 (2026-12-16) */
 
     var canEdRow = canEditRow(r);
     /* 같은 회사의 컨택포인트를 모두 모아 보여 줍니다 (행 1개 = 담당자 1명) */
@@ -2232,6 +2406,16 @@
         var s = b.getAttribute('data-strat');
         state.strat = (s === 'ALL' || state.strat === s) ? 'ALL' : s;
         savePref(); renderChips(); render();
+      });
+    }
+    var tchip = $('#poolTierChips');
+    if (tchip) {
+      tchip.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tier]');
+        if (!b) return;
+        var v = b.getAttribute('data-tier');
+        state.tier = (v === 'ALL' || state.tier === v) ? 'ALL' : v;
+        renderChips(); render();
       });
     }
     $('#poolRegionChips').addEventListener('click', function (e) {

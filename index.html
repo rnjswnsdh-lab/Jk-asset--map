@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261216a">
+<link rel="stylesheet" href="style.css?v=20261216b">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261215b">
 <link rel="stylesheet" href="mass_study.css?v=20261210a">
@@ -365,6 +365,7 @@
 
   <div class="pool-filters">
     <div id="poolKindChips" class="chip-wrap pf-chips"></div>
+    <div id="poolTierChips" class="chip-wrap pf-chips hidden"></div>
     <div id="poolStratChips" class="chip-wrap pf-chips hidden"></div>
     <div id="poolRegionChips" class="chip-wrap pf-chips"></div>
     <div class="pf-search">
@@ -685,15 +686,18 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="ai.js?v=20261215b"></script>
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="app.js?v=20261216a"></script>
+<!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
+<script src="investors_evidence.js?v=20261216a"></script>
+<script src="dealsteps.js?v=20261216a"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261215a"></script>
+<script src="investors.js?v=20261216a"></script>
 <script src="valsec.js?v=20261215c"></script>
 <script src="valuation.js?v=20261215c"></script>
 <script src="modalgrow.js?v=20261129f"></script>
 <script src="home.js?v=20261213d"></script>
 <script src="advisordata.js?v=20261216b"></script>
 <script src="home-bid.js?v=20261209b"></script>
-<script src="advisor.js?v=20261216a"></script>
+<script src="advisor.js?v=20261216b"></script>
 <script src="entlink.js?v=20261208b"></script>
 <script src="nai.js?v=20261209b"></script>
 <script src="market_review_2026q3.js?v=20261127z"></script>
@@ -719,7 +723,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="services.js?v=20261129f"></script>
 <script src="portal.js?v=20261215a"></script>
 <!-- vdr.js 는 위(460줄)에서 이미 한 번 로드됩니다. 캐시 버전만 다른 중복 로드라 제거(2026-12-01) -->
-<script src="match.js?v=20261215b"></script>
+<script src="match.js?v=20261216a"></script>
 <script src="adminlogs.js?v=20261209b"></script>
 <script src="adminhq.js?v=20261213d"></script>
 <script src="settle.js?v=20261205a"></script>
@@ -736,7 +740,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="demand_data.js?v=20261209a"></script>
 <script src="demand.js?v=20261209a"></script>
 <script src="insurance.js?v=20261206c"></script>
-<script src="cm.js?v=20261215r"></script>
+<script src="cm.js?v=20261216a"></script>
 <!-- 🧩 파트너 매칭 — 종류별 카테고리·호텔 운영사·요청 저장 (2026-12-08) -->
 <script src="partners-data.js?v=20261210b"></script>
 <script src="partners-ui.js?v=20261215a"></script>

@@ -1874,6 +1874,10 @@
     if (window.NAI_ADVISE_LINKS && window.NAI_ADVISE_LINKS.section) {
       try { html += window.NAI_ADVISE_LINKS.section(a); } catch (eAdv) { /* noop */ }
     }
+    /* 🧭 딜 단계별 점검 — dealsteps.js (2026-12-16). 이 물건이 딜로 등록돼 있을 때만 그립니다. */
+    if (window.NAI_DEALSTEPS && window.NAI_DEALSTEPS.section) {
+      try { html += window.NAI_DEALSTEPS.section(a); } catch (eSteps) { /* noop */ }
+    }
     html += '<section class="detail-section"><div class="detail-source" style="font-size:10.5px">ID ' + esc(a.id) + '</div></section>';
     html += '</div>';
 

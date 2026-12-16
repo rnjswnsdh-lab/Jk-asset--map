@@ -5259,3 +5259,69 @@ html.mg-panel-lock { overflow: hidden; }
 @media (max-width: 620px) {
   .va-vh .va-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   🧭 판정 근거 · 딜 단계 점검 (2026-12-16) — investors_evidence.js · dealsteps.js
+   ══════════════════════════════════════════════════════════════════ */
+/* 투자자 카드 배지 */
+.pr-tier { display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:6px; border:1px solid transparent; white-space:nowrap; }
+.pr-tier.t-1 { background:#e8f6ee; color:#15803d; border-color:#b7e2c6; }
+.pr-tier.t-2 { background:#f1f5f9; color:#475569; border-color:#dbe3ec; }
+.pr-tier.t-x { background:#fdeaea; color:#b91c1c; border-color:#f3c9c9; }
+.pr-ev { display:inline-flex; gap:3px; flex-wrap:wrap; align-items:center; }
+.pr-ev-i { font-size:10px; padding:1px 5px; border-radius:5px; background:#f4f6f9; color:#5b6475; border:1px solid #e6eaf1; white-space:nowrap; }
+.pr-ev-i.warn { background:#fff6e8; color:#b45309; border-color:#f4ddb4; }
+.pr-ev-i.ok { background:#eef7f2; color:#15803d; border-color:#cfe8da; }
+.pr-ev-i.na { background:#f7f7f8; color:#98a2b3; border-color:#eceef2; }
+/* 상세 근거 블록 */
+.ev-kv { display:grid; grid-template-columns:92px 1fr; gap:4px 10px; font-size:12px; }
+.ev-kv dt { color:#6b7280; }
+.ev-kv dd { margin:0; color:#1f2937; }
+.ev-tag { display:inline-block; font-size:10px; padding:0 5px; border-radius:5px; border:1px solid #e3e8ef; color:#5b6475; margin:0 3px 3px 0; }
+.ev-tag.g-확인 { color:#15803d; border-color:#cfe8da; background:#f2faf6; }
+.ev-tag.g-추정 { color:#b45309; border-color:#f4ddb4; background:#fff8ee; }
+.ev-tag.g-미확인 { color:#98a2b3; }
+.ev-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
+.ev-tbl th { text-align:left; color:#6b7280; font-weight:600; border-bottom:1px solid #e6eaf1; padding:4px 6px; }
+.ev-tbl td { border-bottom:1px solid #f1f3f7; padding:5px 6px; vertical-align:top; }
+.ev-tbl td.ok { color:#15803d; } .ev-tbl td.no { color:#b91c1c; } .ev-tbl td.na { color:#98a2b3; }
+.ev-legend { margin-top:8px; }
+.ev-legend summary { cursor:pointer; font-size:11px; color:#6b7280; }
+.ev-stale { font-size:11px; color:#b45309; background:#fff8ee; border:1px solid #f4ddb4; border-radius:6px; padding:4px 8px; }
+/* 판정 필터 칩 */
+.chip.tier-1.is-on { background:#e8f6ee; border-color:#b7e2c6; color:#15803d; }
+.chip.tier-2.is-on { background:#eef2f7; border-color:#dbe3ec; color:#334155; }
+.chip.tier-x.is-on { background:#fdeaea; border-color:#f3c9c9; color:#b91c1c; }
+/* 딜 단계 점검 */
+.dst-line { display:flex; align-items:center; gap:6px; margin:6px 0 2px; }
+.dst-dots { display:inline-flex; gap:2px; }
+.dst-dot { width:7px; height:7px; border-radius:2px; background:#e5e9f0; display:inline-block; }
+.dst-dot.on { background:#0ea5e9; } .dst-dot.gap { background:#f59e0b; } .dst-dot.na { background:#eceef2; }
+.dst-txt { font-size:10.5px; color:#6b7280; }
+.dst-txt b { color:#334155; }
+.dst-sec h4 { display:flex; align-items:center; gap:6px; }
+.dst-n { font-size:10.5px; background:#eef6fb; color:#0369a1; border:1px solid #cfe6f3; border-radius:6px; padding:0 5px; }
+.dst-asof { margin-left:auto; font-size:10.5px; color:#98a2b3; font-weight:400; }
+.dst-hint { font-size:11.5px; color:#6b7280; margin:2px 0 6px; }
+.dst-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+.dst-table th { text-align:left; color:#6b7280; font-weight:600; border-bottom:1px solid #e6eaf1; padding:4px 6px; }
+.dst-table td { border-bottom:1px solid #f1f3f7; padding:6px; vertical-align:top; }
+.dst-table .dst-stage { white-space:nowrap; font-weight:700; color:#334155; }
+.dst-table .dst-issue b { display:block; color:#111827; font-size:12px; }
+.dst-table .dst-issue span { display:block; color:#5b6475; margin-top:2px; line-height:1.5; }
+.dst-table .dst-src { color:#6b7280; font-size:10.5px; }
+.dst-table .dst-src em { display:block; font-style:normal; color:#98a2b3; }
+.dst-badge { display:inline-block; margin-top:3px; font-style:normal; font-size:9.5px; padding:0 4px; border-radius:4px; background:#fff8ee; color:#b45309; border:1px solid #f4ddb4; }
+.dst-table.small td, .dst-table.small th { padding:3px 6px; font-size:11px; }
+.dst-tier.t-1 { color:#15803d; font-weight:700; } .dst-tier.t-2 { color:#64748b; }
+.dst-inv { margin-top:8px; } .dst-inv > b { font-size:11.5px; color:#334155; }
+.dst-foot { margin-top:6px; font-size:10.5px; color:#98a2b3; }
+@media (max-width: 620px) {
+  .dst-table .dst-src { display:none; }
+  .ev-kv { grid-template-columns:80px 1fr; }
+}
+/* 매칭 결과 카드의 판정·단계 참조 줄 */
+.mt-ev { display:flex; gap:5px; flex-wrap:wrap; margin-top:5px; }
+.mt-ev-i { font-size:10.5px; padding:1px 6px; border-radius:6px; background:#f4f6f9; color:#5b6475; border:1px solid #e6eaf1; }
+.mt-ev-i b { color:#334155; }
+.mt-ev-i.t1 { background:#e8f6ee; color:#15803d; border-color:#b7e2c6; }

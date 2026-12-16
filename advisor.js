@@ -360,6 +360,13 @@
     return '<span class="adx-matmini" title="만기 예상 목록: ' + esc(e.mat + ' · ' + (e.matType || '') + ' · ' + (e.status || '')) + '">' +
       '⏰ ' + esc(e.mat) + '</span>';
   }
+  /* 🧭 딜 단계별 점검 — dealsteps.js 가 없으면 아무것도 그리지 않습니다(2026-12-16) */
+  function dstepsLine(id) {
+    try {
+      if (!window.NAI_DEALSTEPS || !window.NAI_DEALSTEPS.cardLine) return '';
+      return window.NAI_DEALSTEPS.cardLine(id);
+    } catch (e) { return ''; }
+  }
   function cardHTML(d) {
     var st = STAGE[d.stage] || {};
     var sec = SECTOR[d.sector] || { label: d.sector, icon: '' };
@@ -383,6 +390,7 @@
         '<dt>매도자</dt><dd>' + esc(d.seller || '—') + '</dd>' +
         '<dt>포인트</dt><dd>' + esc(d.point || '') + '</dd>' +
       '</dl>' +
+      dstepsLine(d.id) +
       '<div class="adx-foot"><span class="adx-date">' + esc(d.asOf || '') + ' 기준</span>' +
         (linked ? '<span class="adx-goto">📍 물건 내용 보기</span>' : '') +
         '<span class="adx-srcs">' + srcLinks(d) + '</span></div>' +

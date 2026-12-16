@@ -428,8 +428,7 @@
     var y = yearOf(d);
     if (y >= 2025) { sc += 3; why.push('최근 ' + y + '년 사례'); }
     else if (y === 2024) { sc += 2; why.push('2024년 사례'); }
-    else if (y) { sc += 1; }
-    var amt = amountOf(d);
+    else if (y) { sc += 1; }    var amt = amountOf(d);
     if (amt != null) {
       if (amt >= 3000) { sc += 3; why.push('3,000억원 이상'); }
       else if (amt >= 1000) { sc += 2; why.push('1,000억원 이상'); }
@@ -437,6 +436,17 @@
     }
     if (d.case_info) { sc += 1; }
     if (d.email || d.contact) { sc += 1; why.push('컨택 보유'); }
+    /* 🧭 판정 근거(2026-12-16) — 여력·연락 신선도만 점수에 더합니다(딜별 1차/2차는 여기서 쓰지 않음) */
+    try {
+      var EV = window.NAI_INV_EVIDENCE;
+      if (EV && EV.get) {
+        var rec = EV.get(d.id);
+        if (rec) {
+          if (rec.cap && rec.cap.fund) { sc += 1; why.push('여력 확인'); }
+          if (rec.contact && rec.contact.level === '장기') { sc -= 1; why.push('연락 장기 경과'); }
+        }
+      }
+    } catch (eEv) { /* noop */ }
     return { sc: sc, why: why };
   }
   /* 같은 회사(운용사·SI)가 펀드·담당자별로 여러 줄 있어 회사 단위로 묶습니다 */

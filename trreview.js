@@ -298,12 +298,12 @@
       lo = Number(man[1]) * 10000 + (man[2] ? Number(String(man[2]).replace(/,/g, '')) : 0);
       hi = lo;
     } else {
-      var ran = s.match(/([\d,]{2,})\s*~\s*([\d,]{2,})\s*평/);
+      var ran = s.match(/([\d,]+(?:\.\d+)?)\s*~\s*([\d,]+(?:\.\d+)?)\s*평(?!방)/);
       if (ran) {
         lo = Number(String(ran[1]).replace(/,/g, ''));
         hi = Number(String(ran[2]).replace(/,/g, ''));
       } else {
-        var one = s.match(/([\d,]{2,})\s*평/);
+        var one = s.match(/([\d,]+(?:\.\d+)?)\s*평(?!방)/);   /* 소수점 평도 읽습니다 (2026-12-17) */
         if (!one) return null;
         lo = Number(String(one[1]).replace(/,/g, ''));
         hi = lo;
@@ -419,12 +419,13 @@
   }
   function areaOf(a) {
     var s = String(a.scale_info || '');
-    var m = s.match(/([\d,]{2,})\s*평/);
+    /* 소수점 평(164.01평·19,510.95평)을 온전히 읽습니다 — 앞자리만 잡으면 1평·95평으로 잘못 표시됨 (2026-12-17) */
+    var m = s.match(/([\d,]+(?:\.\d+)?)\s*평(?!방)/);
     if (m) return Number(String(m[1]).replace(/,/g, ''));
     var m2 = s.match(/([\d,]{3,})\s*㎡/);
     if (m2) return Math.round(Number(String(m2[1]).replace(/,/g, '')) / 3.3058);
     var f = factOf(a, ['연면적', '매각면적', '대지면적', '전용면적']);
-    var fm = String(f).match(/([\d,]{2,})\s*평/);
+    var fm = String(f).match(/([\d,]+(?:\.\d+)?)\s*평(?!방)/);
     if (fm) return Number(String(fm[1]).replace(/,/g, ''));
     return null;
   }

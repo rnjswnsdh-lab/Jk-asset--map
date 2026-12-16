@@ -1144,7 +1144,57 @@
     if (a.facts) a.facts.forEach(function (f) { parts.push(f.label + ' ' + f.value); });
     if (a.links) a.links.forEach(function (l) { parts.push((l.label || '') + ' ' + (l.url || '')); });
     a._hay = parts.join(' ').toLowerCase();
+    jibunIndex(a);          /* 지번 보조 색인도 같은 시점에 만들어 둡니다 (2026-12-16) */
     return a._hay;
+  }
+
+  /* ─────────── 🔢 지번 검색 보조 색인 (2026-12-16) ───────────
+     같은 지번을 '사창리 647-4' / '647-4' / '647 - 4' / '647–4' / '647-4번지' /
+     '6474' / '사창리647-4' 어느 표기로 쳐도 같은 물건이 걸리게 합니다.
+     · 시트 assets 에 별도 지번 컬럼이 없어 address(도로명 + 괄호 지번)와 name 을 그대로 씁니다.
+     · 원문 색인(hayOf)으로 못 찾은 토큰만 여기서 다시 보므로 기존 검색 결과는 그대로입니다.
+       예) '경기도 화성시 양감면 사창리 647-4' → '|경기도|화성시|양감면|사창리|647|4|'
+     · _jib 은 숨김 프로퍼티로 붙여 JSON 캐시·내보내기·수정 복사본에 딸려 가지 않게 합니다. */
+  var JIB_BOUND = /[^0-9a-z\uac00-\ud7a3]+/g;
+  function jibunKeyOf(s) {
+    var t = String(s == null ? '' : s).toLowerCase().replace(/번지/g, '');
+    /* 한글↔숫자 경계도 끊어 '사창리647-4'·'산647-4' 같은 붙여쓰기를 살립니다 */
+    t = t.replace(/([0-9a-z])(?=[\uac00-\ud7a3])/g, '$1|').replace(/([\uac00-\ud7a3])(?=[0-9a-z])/g, '$1|');
+    t = t.replace(JIB_BOUND, '|').replace(/\|+/g, '|').replace(/^\|/, '').replace(/\|$/, '');
+    return '|' + t + '|';
+  }
+  function jibunIndex(a) {
+    if (!a) return '|';
+    if (a._jib != null) return a._jib;
+    var v = jibunKeyOf([a.address, a.name, a.region].join(' '));
+    try {
+      Object.defineProperty(a, '_jib', { value: v, writable: true, configurable: true, enumerable: false });
+    } catch (e) { a._jib = v; }
+    return v;
+  }
+  /* 토큰 하나를 지번 색인에서 확인 — 표기(공백·하이픈·'번지')만 다른 지번을 잡습니다. */
+  function jibunHas(a, tok) {
+    var idx = jibunIndex(a);
+    var sq = jibunKeyOf(tok).replace(/^\|/, '').replace(/\|$/, '');
+    if (!sq) return false;
+    if (idx.indexOf('|' + sq + '|') !== -1) return true;
+    /* '6474' 처럼 하이픈 없이 붙여 쓴 지번은 본번/부번으로 끊어서 봅니다
+       (부번은 1~2자리만 — '1,000평' 같은 숫자를 지번으로 오해하지 않도록) */
+    if (/^\d{4,6}$/.test(sq)) {
+      for (var i = sq.length - 2; i < sq.length; i++) {
+        if (i < 1) continue;
+        if (idx.indexOf('|' + sq.slice(0, i) + '|' + sq.slice(i) + '|') !== -1) return true;
+      }
+    }
+    return false;
+  }
+  /* 검색어 정규화 — '647 - 4'·'647–4' → '647-4', '647-4번지' → '647-4', '산 647' → '산647' */
+  var DASH_BETWEEN_DIGITS = /(\d)\s*[\u2010-\u2015\u2212\u30FC\uFF0D-]\s*(?=\d)/g;
+  function normalizeQuery(q) {
+    return String(q == null ? '' : q)
+      .replace(DASH_BETWEEN_DIGITS, '$1-')
+      .replace(/번지/g, '')
+      .replace(/(^|\s)산\s+(?=\d)/g, '$1산');
   }
 
   /** 참고 판정 — 참고 IM·벤치마크 자료 (2026-11-27부터 물건 지도에서는 표시하지 않음) */
@@ -1348,7 +1398,8 @@
 
   function applyFilters() {
     var f = state.filters;
-    var tokens = f.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    /* 지번 표기(공백·하이픈·'번지')를 먼저 정규화한 뒤 토큰으로 나눕니다 (2026-12-16) */
+    var tokens = normalizeQuery(f.query).trim().toLowerCase().split(/\s+/).filter(Boolean);
 
     state.filtered = state.assets.filter(function (a) {
       if (isNaiRef(a)) return false;   /* 📎 참고자료는 물건 지도에서 제외 (2026-11-27) */
@@ -1377,7 +1428,10 @@
       if (tokens.length) {
         var hay = hayOf(a);
         for (var i = 0; i < tokens.length; i++) {
-          if (hay.indexOf(tokens[i]) === -1) return false;
+          if (hay.indexOf(tokens[i]) !== -1) continue;
+          /* 원문 색인에 없으면 표기만 다른 지번인지 보조 색인으로 한 번 더 봅니다 (2026-12-16) */
+          if (jibunHas(a, tokens[i])) continue;
+          return false;
         }
       }
       return true;

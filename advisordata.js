@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — advisordata.js
-   자문사별 매각 자문 진행현황판 데이터 (2026-12-16 기준)
+   자문사별 매각 자문 진행현황판 데이터 (2026-12-17 기준)
    -------------------------------------------------------------------------
    - 원칙: 공개 보도·딜북·SPI·각사 발표와 딜브릿지 자산 DB(assets)에서 확인된
      건만 수록합니다. 확인되지 않은 자문사·단계는 넣지 않고 '자문사 미정'
@@ -32,7 +32,7 @@
      원문에 없는 값은 만들지 않고 null 로 둡니다. 연도는 asOf 기준입니다.
    ========================================================================= */
 window.NAI_ADVISOR_DATA = {
-  asOf: '2026-12-16',
+  asOf: '2026-12-17',
   stageDefs: [
     { id: 'tf',  label: '티저·마케팅', short: '마케팅', color: '#0ea5e9' },
     { id: 'rfp', label: 'RFP·입찰',    short: '입찰',   color: '#8b5cf6' },
@@ -157,10 +157,12 @@ window.NAI_ADVISOR_DATA = {
       where: '서울 서초구 (GS건설 연구개발센터)', size: '9,000평 / 연면적 2만9,785㎡',
       price: '2,400억원 안팎', val: 2400, est: true,
       advisors: ['zenstar'], co: ['에스원'], stage: 'ex', seller: '신한알파리츠(신한리츠운용)',
-      point: '10/27 GRE자산운용(한화갤러리아·우미글로벌 컨소) 우협, 캡스톤 차순위.',
-      asOf: '2026-10-27',
+      point: '10/27 GRE자산운용(한화갤러리아·우미글로벌 컨소) 우협, 캡스톤 차순위. 12/16 한화갤러리아가 인수전에서 발을 빼고 H스퀘어 매각 전까지 투자를 숨고르기하는 것으로 보도 — 우협 컨소시엄 구성 변동 가능성. H스퀘어는 한화갤러리아가 2025-04 GRE파트너스에서 875억원에 매입한 합정 오피스로, 2026-09부터 매각(재매각) 타진.',
+      asOf: '2026-12-16',
       bid: { date: null, when: null, bidders: null, winner: 'GRE자산운용(한화갤러리아·우미글로벌 컨소시엄)', winnerKind: '매수', winnerDate: '2026-10-27', src: '서울경제 2026-10-27', note: '차순위 캡스톤' },
       src: [ { label: '서울경제 2026-10-27', url: 'https://www.sedaily.com/article/20106579' },
+             { label: '서울경제SPI 2026-12-16(한화갤러리아 이탈)', url: 'https://seoulpi.io/article/00629816247253491712' },
+             { label: '딜사이트 2026-09-05(H스퀘어 재매각 타진)', url: 'https://news.nate.com/view/20260905n03136' },
              { label: '딜북뉴스 2026-10-01', url: 'https://www.dealbook.co.kr/tag/opiseumaegag/' } ] },
     { id: 'gwangmyeong-u', name: '광명 U타워', sector: 'office', region: '수도권',
       where: '경기 광명시 신기로 20 (KTX 광명역 도보권)', size: '1만6,164평',
@@ -229,10 +231,11 @@ window.NAI_ADVISOR_DATA = {
       size: '2개동 / 대지 666평 / 각 연면적 약 2,880·2,975평 / 통합 재건축 후 약 1만1,800평',
       price: '총 4,400억원 수준(2개동 합계·보도 기준)', val: 4400, est: true,
       advisors: [], stage: 'tf', seller: '동경흥업(동경빌딩)·상경물산(상경빌딩)',
-      point: '하나대체투자운용·삼성물산이 매입 추진 — 두 동을 통합해 대지 666평·지하 6층~지상 22층·연면적 약 1만1,800평 대형 오피스로 재건축. 12/13 매입가 총 4,400억원 수준 보도, 당초 11월 말 계약 예정이 기존 임차인 명도 문제로 지연. 하나대체투자운용은 2026년 7월·8월 각각 MOU 체결. 7월에는 코람코자산운용이 인수단을 꾸려 재개발 MOU(연면적 1만2,390평·관광숙박 포함 복합)를 맺었으나 개발원가 상승으로 확정하지 못했습니다. 상경빌딩 1986년·동경빌딩 1991년 준공(40년 안팎 노후). GBD 프라임 임대료 2026 2Q 3.3㎡당 13만6,200원으로 CBD(13만5,200원)를 처음 추월.',
-      asOf: '2026-12-14',
+      point: '하나대체투자운용·삼성물산이 매입 추진 — 두 동을 통합해 대지 666평·지하 6층~지상 22층·연면적 약 1만1,800평 대형 오피스로 재건축. 12/13 매입가 총 4,400억원 수준 보도, 당초 11월 말 계약 예정이 기존 임차인 명도 문제로 지연. 하나대체투자운용은 2026년 7월·8월 각각 MOU 체결. 7월에는 코람코자산운용이 인수단을 꾸려 재개발 MOU(연면적 1만2,390평·관광숙박 포함 복합)를 맺었으나 개발원가 상승으로 확정하지 못했습니다. 상경빌딩 1986년·동경빌딩 1991년 준공(40년 안팎 노후). GBD 프라임 임대료 2026 2Q 3.3㎡당 13만6,200원으로 CBD(13만5,200원)를 처음 추월. 12/16 빌딩로그인 정리로 역할 분담 확인 — 하나대체투자운용은 펀드 설정·AMC, 삼성물산은 보통주 투자·개발 PM. 대지 3.3㎡당 약 6억6,000만원, 새 연면적 기준 땅값 3.3㎡당 약 3,730만원. 남은 변수는 임차인 명도(상가임대차 10년 갱신요구권)·공사비·금리.',
+      asOf: '2026-12-16',
       bid: { date: null, when: null, bidders: null, winner: '하나대체투자운용·삼성물산', winnerKind: '매수', winnerDate: null, src: '딜북뉴스 2026-12-13 · 월간빌딩 2026-12-14', note: '7·8월 각각 MOU · 매입가 총 4,400억원 수준 · 11월 말 계약 예정이 임차인 명도 문제로 지연' },
       src: [ { label: '딜북뉴스 2026-12-13', url: 'https://www.dealbook.co.kr/hanadaecetuja-samseongmulsan-teheranro-donggyeong-sanggyeongbilding-maeib-cujin-daehyeong-opiseu-jaegeoncug/' },
+             { label: '빌딩로그인 2026-12-16(4,400억·재건축 구조)', url: 'https://bdlogin.co.kr/insight/donggyeong-sanggyeong-buildings-gangnam-station-sale-2026' },
              { label: '월간빌딩 브리핑 2026-12-14', url: 'https://www.bdmonth.com/briefing/?bmode=view&idx=176988566' },
              { label: '서울경제 2026-07-26', url: 'https://www.sedaily.com/article/20071914' } ] },
     { id: 'esr-ks-three', name: 'ESR켄달스퀘어리츠 물류 3개동 (용인·이천·안성)', sector: 'logistics', region: '수도권',
@@ -732,13 +735,14 @@ window.NAI_ADVISOR_DATA = {
     /* ───────── 2026-12-16 추가(12/15 보도 기반) ───────── */
     { id: 'jw-hwaseong', asset_id: 'log-028', name: '화성 JW물류센터 (코람코)', sector: 'logistics', region: '수도권',
       where: '경기 화성시 안녕동 146-38 일원 (평택화성고속도로 안녕IC·수도권제2순환로 정남IC)', size: '냉장·상온 복합 2개동 / 연면적 약 12만892㎡(3만6,570평) / 2022-12 준공',
-      price: '매각 추진 상한 2,900억원(3.3㎡당 약 793만원)', val: 2900, est: true,
-      advisors: [], advNote: '매각 주관사·일정 미확인(2026-12-15 보도 기준)', stage: 'tf',
+      price: '예상 거래가 2,800억~2,900억원(3.3㎡당 약 793만원)', val: 2900, est: true,
+      advisors: [], advNote: '이번 주 매각자문사 선정 예정(2026-12-16 보도) — 자문사명·입찰 일정 미확인', stage: 'tf',
       seller: '코람코자산운용(코람코전문투자형사모부동산신탁 제126호·코람코 JW물류펀드)',
-      point: '2021년 2,300억원 규모 펀드로 개발(시공 신세계건설, 2023-01 가동)한 자산으로, 펀드 만기 도래를 앞두고 물류 임대시장 회복 국면에서 매각 추진. 쿠팡·JW중외제약이 임차하며 JW중외제약은 전체 임대면적 약 32%를 세일앤리스백으로 재임차. 3Q 수도권 물류 순흡수 12만6,762평·공실률 13.1%(JLL)로 수급은 개선됐으나 냉장 비중이 높아 상온 전용 대비 단가 할인이 반영된 가격.',
-      asOf: '2026-12-15',
-      bid: { date: null, when: null, bidders: null, winner: null, src: '한국경제 글로벌 2026-12-15', note: '매각 추진 보도 · 주관사·입찰 일정 미확인' },
+      point: '2021년 2,300억원 규모 펀드로 개발(시공 신세계건설, 2023-01 가동)한 자산으로, 펀드 만기 도래를 앞두고 물류 임대시장 회복 국면에서 매각 추진. 쿠팡·JW중외제약이 임차하며 JW중외제약은 전체 임대면적 약 32%를 세일앤리스백으로 재임차. 3Q 수도권 물류 순흡수 12만6,762평·공실률 13.1%(JLL)로 수급은 개선됐으나 냉장 비중이 높아 상온 전용 대비 단가 할인이 반영된 가격. 12/16 보도로 임차인에 동원홈푸드 추가 확인, 임대율 86%·임차인별 잔여 임대차 7~10년, 부지는 2021년 펀드로 608억원 매입, 이번 주 매각자문사 선정 예정으로 구체화.',
+      asOf: '2026-12-16',
+      bid: { date: null, when: null, bidders: null, winner: null, src: '한국경제 글로벌 2026-12-15 · 뉴밍 2026-12-16', note: '매각 추진 · 이번 주 자문사 선정 예정 · 입찰 일정 미확인' },
       src: [ { label: '한국경제 글로벌(KED Global) 2026-12-15', url: 'https://www.kedglobal.com/real-estate/newsView/ked202612150007' },
+             { label: '뉴밍 2026-12-16(임대율 86%·자문사 선정 예정)', url: 'https://newming.io/news-block/284f598f23835b58b2ea3d477fa2d46d' },
              { label: '연합뉴스 2021-02-09(개발 착수·펀드 2,300억)', url: 'https://www.yna.co.kr/view/AKR20210209076500002' } ] },
     { id: 'daedong-seocho', name: '대동 서초 사옥', sector: 'office', region: 'GBD',
       where: '서울 서초구 남부순환로 2493(서초동 1422-1)', size: '대지 2,326.5㎡(703평) / 연면적 4,014㎡(1,214평) / B1~5F / 1982년 준공',
@@ -768,7 +772,36 @@ window.NAI_ADVISOR_DATA = {
       asOf: '2026-12-15',
       bid: { date: null, when: null, bidders: null, winner: null, src: '서울경제SPI 2026-12-15', note: 'IM 배포·자산투어 개시 · 입찰 일정 미공개' },
       src: [ { label: '서울경제SPI 2026-12-15(IM·투어 개시)', url: 'https://seoulpi.io/article/00629445023759605760' },
-             { label: '데이터넷 2026-06-16(개소·30MW)', url: 'https://www.datanet.co.kr/news/articleView.html?idxno=212389' } ] }
+             { label: '데이터넷 2026-06-16(개소·30MW)', url: 'https://www.datanet.co.kr/news/articleView.html?idxno=212389' } ] }    ,
+    { id: 'goyang-samsong-dc', asset_id: 'dc-120', name: '고양삼송 데이터센터 (이지스)', sector: 'dc', region: '경기',
+      where: '경기 고양시 덕양구 오금동 690 (삼송지구)', size: '수전 80MW · IT 부하 최대 54MW / 연면적 7만8,278㎡ / 사용승인 2026-05-22',
+      price: '시장 거론 2조원 중반대', val: null,
+      advisors: [], advNote: '매각 주관사·입찰 일정 미확인(2026-12-16 보도)', stage: 'tf', seller: '이지스자산운용',
+      point: '12/16 매각 준비 착수 — 2027년 내 종결 목표, 시장 거론 2조원 중반대. 2024년 매각한 하남 데이터센터(맥쿼리인프라, 7,340억원)의 약 2배 규모. 네이버클라우드가 전체 용량을 통임대하고 LG CNS가 위탁운영하는 안정화(stabilized) 자산으로, 매수자는 사실상 장기 임대차 현금흐름을 인수하는 구조. 준공 후 담보대출 전환 1조1,500억원(고정 연 5% 이하 제시에도 오버부킹, 2026-07 보도). 2026-10-30 LEED Gold·2026-11 액체냉각 적용. 같은 시기 STT 서울 1(IT 30MW)·가산 아이윌·에포크 안양이 함께 시장에 있어 매수자는 DC 파이프라인 전체를 비교할 수 있는 상태.',
+      asOf: '2026-12-16',
+      bid: { date: null, when: null, bidders: null, winner: null, src: '딜북뉴스 2026-12-16', note: '매각 준비 착수 · 2027년 종결 목표 · 주관사·일정 미확인' },
+      src: [ { label: '딜북뉴스 2026-12-16(매각 준비)', url: 'https://www.dealbook.co.kr/80mwgeub-goyangsamsong-deiteosenteo-maemulro-naonda/' },
+             { label: '딜북뉴스 2026-05-05(네이버클라우드 통임대·LG CNS 운영)', url: 'https://www.dealbook.co.kr/tag/neibeokeulraudeu/' },
+             { label: '딜북뉴스 2026-07-08(담보대출 1조1,500억)', url: 'https://www.dealbook.co.kr/tag/goyangsamsongdeiteosenteo/' } ] },
+    { id: 'boeun-clubd', asset_id: 'golf-208', name: '클럽디보은CC (한강에셋)', sector: 'golf', region: '충북 보은',
+      where: '충북 보은군 보은읍 (부지 약 95만㎡·28만8,000평)', size: '대중제 18홀(이스트·웨스트 각 9홀) / 2018-08 개장',
+      price: '매각 희망가 900억원(홀당 50억원)', val: 900,
+      advisors: ['pwc'], stage: 'tf', seller: '한강에셋자산운용(한강 국내17호·GIC LP)',
+      point: '12/16 삼일PwC를 매각 주관사로 선정하고 잠재 인수 후보에 티저레터 발송, 희망가 900억원(홀당 50억원). 매도 측은 2021-10 한강 국내17호 전문투자형 사모부동산투자회사로 약 1,000억원(홀당 약 56억원)에 인수 — GIC가 LP로 참여, 5년 만의 엑시트로 희망가가 인수가를 밑돈다. 소유·운영 분리 구조로 이도(YIDO)가 책임임대차로 운영권 유지. 내장객 9만3,248명(2023)·9만1,932명(2024)·9만2,146명(2025), 가동률 85% 안팎이나 매출은 136억5,400만원 → 115억3,400만원(-15.5%), 객단가 14만6,422원 → 12만5,174원(-14.5%). 비교 사례: 클럽디속리산CC 900억원(2024-05)·세일CC 900억원(2025-07)·프린세스CC 1,040억원(2025-01)·떼제베CC 2,200억원(2024-08).',
+      asOf: '2026-12-16',
+      bid: { date: null, when: null, bidders: null, winner: '삼일PwC', winnerKind: '자문', winnerDate: null, src: '조선비즈 2026-12-16', note: '매각 주관사 선정·티저 발송 · 희망가 900억원 · 입찰 일정 미공개' },
+      src: [ { label: '조선비즈 2026-12-16 15:48(단독)', url: 'https://biz.chosun.com/stock/market_trend/2026/12/16/KIYYYHPR65CMTHTFB7NH4CJ4TA/' } ] },
+    { id: 'daehakro-cgv', asset_id: 'ret-fnd-103', name: '대학로 CGV (이지스299호)', sector: 'retail', region: 'CBD',
+      where: '서울 종로구 대명길 28 (명륜2가 41-9)', size: 'CGV 책임임차(마스터리스) 영화관 전용',
+      price: '공정가치 401억원(2026-12-16, 506억원 대비 -20.75%)', val: 401,
+      advisors: [], advNote: '매각자문 부동산플래닛(2026-03 쿠시먼에서 교체) — advisors 목록 미등록', stage: 'rfp',
+      seller: '이지스자산운용(이지스리테일부동산투자신탁299호)',
+      point: '12/3 5차 입찰도 응찰자 없이 유찰, 이지스운용이 공정가치를 506억원 → 401억원으로 20.75% 하향. 책임임차인 CJ CGV가 2026-06-22 5년 자동연장을 거부하고 2027-06-27 계약 종료를 통보해 후속 임차인 미정. 2022년 이후 5차례 매각 추진(2026-03 자문사 쿠시먼 → 부동산플래닛 교체). 담보대출 410억원(메트라이프 선순위 380억·연 5.0%, SBI저축은행 후순위 30억·연 8.5%)은 2026-10-16 약정변경으로 만기 2027-10-18(1년 연장). 영화관 전용 설계로 원매자 풀이 좁고, 매수 후보군을 기관에서 실수요자·개발사업자로 확대한 상태.',
+      asOf: '2026-12-16',
+      bid: { date: '2026-12-03', when: null, bidders: 0, winner: null, src: '딜북뉴스 2026-12-16', note: '5차 입찰(12/3) 응찰 0곳 유찰 · 공정가치 401억원으로 하향' },
+      src: [ { label: '딜북뉴스 2026-12-16(5차 유찰·공정가치 하향)', url: 'https://www.dealbook.co.kr/daehagro-cgv-5ca-maegagdo-yucal-gongjeonggaci-401eogweoneuro-harag/' },
+             { label: '이데일리 2026-10-30(대출 1년 연장)', url: 'https://www.edaily.co.kr/News/Read?newsId=05831846645618168' },
+             { label: '매일경제 2026-06-24(CGV 종료 통보)', url: 'https://www.mk.co.kr/news/realestate/12081608' } ] }
   ],
 
 

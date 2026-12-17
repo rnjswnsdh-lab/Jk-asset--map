@@ -643,6 +643,51 @@
   }
   function currentRun(rec) { return (rec.runs && rec.runs.length) ? rec.runs[rec.runs.length - 1] : null; }
 
+  /* ───────────────────────── 관리자 지정 보강 후보(trmatch_seed.js) ─────────────────────────
+     접수 건별로 반드시 보여 줄 자산을 공통 시드(window.NAI_TRMATCH_SEED)에서 읽어
+     현재 회차(run)의 '② AI 매칭 후보'에 넣습니다(2026-12-17).
+     · 후보 점수·근거는 rule-v1 과 같은 scoreAsset()으로 계산하고, 판단(승인/제외)은 비워 둡니다.
+     · 이미 같은 assetId 가 후보에 있으면 중복으로 넣지 않습니다. */
+  function seedOf(rec) {
+    var S = window.NAI_TRMATCH_SEED;
+    if (!S || !S.seeds || !rec) return null;
+    var id = String(rec.rid || rec.requestId || (rec.request && rec.request.id) || '');
+    return (id && S.seeds[id]) ? S.seeds[id] : null;
+  }
+  function applySeeds(rec) {
+    var seed = seedOf(rec); if (!seed) return false;
+    var run = currentRun(rec); if (!run || !run.candidates) return false;
+    var items = (seed.items || []).slice();
+    if (!items.length) return false;
+    var added = 0;
+    items.forEach(function (it) {
+      var aid = String((it && it.assetId) || '');
+      if (!aid) return;
+      if (run.candidates.some(function (c) { return String(c.assetId) === aid; })) return;
+      var a = assetOf(aid); if (!a) return;
+      var s = scoreAsset(rec.request.norm, a, SET().weights) || {};
+      run.candidates.push({
+        assetId: String(a.id), name: String(a.name || ''), sector: a.sector, region: a.region || '',
+        score: { pct: s.pct || 0, fit: s.fit || 0, coverage: s.coverage || 0, earned: s.earned || 0, max: s.max || 0,
+          total: s.total || 0, unknown: s.unknown || 0 },
+        evidence: (s.evidence || []).concat([
+          { k: 'manual', label: '관리자 지정', state: 'match', pts: 0, max: 0, detail: it.label || seed.label || '관리자 지정 후보' }
+        ]),
+        decision: '', decidedAt: '', note: it.note || '', seeded: true
+      });
+      added++;
+    });
+    if (!added) return false;
+    /* 점수 높은 순으로 다시 정렬 — runMatch 와 같은 기준(점수 → 확보율 → 이름) */
+    run.candidates.sort(function (x, y) {
+      if (y.score.pct !== x.score.pct) return y.score.pct - x.score.pct;
+      if ((y.score.coverage || 0) !== (x.score.coverage || 0)) return (y.score.coverage || 0) - (x.score.coverage || 0);
+      return String(x.name).localeCompare(String(y.name), 'ko');
+    });
+    pushHistory(rec, 'candidate_seed', (seed.label || '관리자 지정') + ' 후보 ' + added + '건 추가');
+    return true;
+  }
+
   function pushHistory(rec, action, note, stage) {
     rec.history = rec.history || [];
     rec.history.push({ at: nowISO(), stage: stage || rec.stage, action: action, by: '관리자', note: note || '' });
@@ -677,6 +722,10 @@
       /* 승인 정책 훅 — auto 모드에서는 후보 생성 직후 상위 1건을 자동 승인합니다(구조만) */
       var run = runMatch(DB.reviews[id]);
       applyApprovalPolicy(DB.reviews[id], run);
+      applySeeds(DB.reviews[id]);
+      saveStore();
+    } else if (DB.reviews[id] && applySeeds(DB.reviews[id])) {
+      /* 이미 만든 검토 기록에도 시드 후보가 빠졌으면 채워 넣습니다(기기·시점 차이 보정) */
       saveStore();
     }
     return DB.reviews[id] || null;
@@ -1020,7 +1069,7 @@
 
   var ACTION_LABEL = {
     review_opened: '검토 시작', candidates_generated: 'AI 후보 생성', candidate_approved: '후보 승인',
-    candidate_excluded: '후보 제외', candidate_cleared: '판단 취소', candidate_alternative: '대체 후보 지정',
+    candidate_excluded: '후보 제외', candidate_cleared: '판단 취소', candidate_alternative: '대체 후보 지정', candidate_seed: '지정 후보 추가',
     review_saved: '메모·담당자 저장', approved_by_admin: '관리자 승인 확정', approved_auto: '자동 승인(설정)',
     routed: '담당자 큐로 이동', assignee_confirmed: '담당자 확인 완료', draft_built: '전달 초안 생성',
     draft_saved: '초안 저장', draft_mail_opened: '메일 초안 열기', delivered: '전달 완료 표시', closed: '종결'
@@ -1419,6 +1468,7 @@
     }
     if (act === 'rematch') {
       if (!runMatch(r, true)) { toast('담당자·전달 단계로 넘어간 건은 후보를 다시 만들 수 없습니다.', true); return; }
+      applySeeds(r);
       saveStore(); render(); toast('후보를 다시 만들었습니다(이전 결과는 이력에 남습니다).');
       return;
     }

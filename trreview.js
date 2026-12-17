@@ -684,7 +684,7 @@
       if ((y.score.coverage || 0) !== (x.score.coverage || 0)) return (y.score.coverage || 0) - (x.score.coverage || 0);
       return String(x.name).localeCompare(String(y.name), 'ko');
     });
-    pushHistory(rec, 'candidate_seed', (seed.label || '관리자 지정') + ' 후보 ' + added + '건 추가');
+    pushHistory(rec, 'candidate_seed', (seed.label || '관리자 지정') + ' ' + added + '건 추가');
     return true;
   }
 

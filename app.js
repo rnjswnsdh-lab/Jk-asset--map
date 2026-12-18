@@ -4258,6 +4258,18 @@
     sync: { connect: connect, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },
     select: function (id) { selectAsset(id, { pan: true }); },
+    /* 좌표로 지도 중심 이동+확대 — 화면이 아직 안 보이면 지도 탭이 열릴 때(onShow) 반영되도록 예약.
+       dc.js 의 변전소 목록 클릭(goMap)이 씁니다. @returns {boolean} 지금 이동했는지 여부 */
+    focusPoint: function (lat, lng, level) {
+      var p = coordOf({ lat: lat, lng: lng });
+      if (!p) return false;
+      if (!state.map || !mapVisible()) {
+        state._pendingFocus = { lat: p.lat, lng: p.lng, level: level || 5 };
+        return false;
+      }
+      centerOn(p, { level: level || 0 });
+      return true;
+    },
     role: function () { return curRole(); },
     realRole: function () { return state.role; },
     previewPublic: function () { return !!state.previewPublic; },

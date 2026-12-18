@@ -25,6 +25,20 @@
   var CAP_TIP = '수전 용량이 공개 자료에 없습니다(null) — 0(여유 없음)과 다릅니다.';
   var DIFF_TIP = '사전 판정 — 현장·인허가 실사 전 스크리닝 단계의 판정입니다.';
 
+  /* ── 한전ON 공개 조회(2026-12-18) — 변전소 여유용량 연도별 값 · 링크 ──────────
+     · 전력공급 여유용량(EWM104D04): 154kV·22.9kV 연도별(2026~2032) 표. 단위 표기 없음(규모상 MW).
+     · 차단기 여유 Bay(EWM100D00) · 배전선로 여유용량(EWM092D00) — 로그인 없이 조회 가능.
+     · 공개 조회값만 저장: power_slack_154/22 · power_slack_asof · power_slack_saved · power_slack_bay_*. */
+  var KEPCO = META.kepco_on || {};
+  var KEPCO_SUPPLY_URL = KEPCO.supply_url || 'https://online.kepco.co.kr/EWM104D04';
+  var KEPCO_BAY_URL = KEPCO.bay_url || 'https://online.kepco.co.kr/EWM100D00';
+  var KEPCO_ASOF = KEPCO.asof || '2026-12-18';
+  var KEPCO_LOGIN = KEPCO.login_required === true;
+  var KEPCO_LOGIN_TXT = KEPCO_LOGIN ? '로그인 필요' : '로그인 불필요';
+  var KEPCO_SUPPLY_TITLE = '한전ON 전력공급 여유용량 공개 화면 — 시/도·시군구를 선택해 조회 · ' + KEPCO_LOGIN_TXT + ' (2026-12-18 확인)';
+  var KEPCO_BAY_TITLE = '한전ON 22.9kV·154kV 변전소 차단기 여유 Bay 현황 — 시/도·시군구를 선택해 조회 · ' + KEPCO_LOGIN_TXT;
+  var SLACK_YEARS = ['2026', '2027', '2028', '2029', '2030', '2031', '2032'];
+
   var TYPE_ORDER = ['기존DC', '인허가', '거래', '국공유지·공공후보지', '민간공매·유휴부지'];
   var TYPE_LABEL = {
     '기존DC': '기존 DC',
@@ -83,6 +97,149 @@
     var cls = kv === 765 ? 'zero' : (kv === 345 ? 'warn' : 'soft');
     return '<span class="dcs-badge ' + cls + '"><span class="dcs-kvn">' + esc(kv) + '</span>kV</span>';
   }
+
+  /* ─────────────── 변전소 여유용량 표기 (한전ON 연도별 + 기존 공시값) ─────────────── */
+  function hasPowerSlack(r) { return !!(r && (r.power_slack_154 || r.power_slack_22)); }
+  function powerVal(r, kv, y) {
+    var o = r && (kv === 22 ? r.power_slack_22 : r.power_slack_154);
+    if (!o) return null;
+    var v = o[String(y)];
+    return (v == null || v === '') ? null : v;
+  }
+  function powerPairs(r) {
+    var out = [];
+    [154, 22].forEach(function (kv) {
+      SLACK_YEARS.forEach(function (y) { var v = powerVal(r, kv, y); if (v != null) out.push({ kv: kv, y: y, v: v }); });
+    });
+    return out;
+  }
+  function powerAsOf(r) { return (r && r.power_slack_asof) || KEPCO_ASOF; }
+  /** 짧은 값 — 이름 옆·지도 라벨용. 예 '19MW(2026)' / '미공시(조회 2026-12-18)' */
+  function powerShort(r) {
+    if (hasPowerSlack(r)) {
+      var p = powerPairs(r);
+      if (!p.length) return '미공시(조회 ' + powerAsOf(r) + ')';
+      var a = p[0];
+      return fmt(a.v, 1) + 'MW(' + a.y + ')' + (a.kv === 22 && p.some(function (x) { return x.kv === 154; }) ? '' : '');
+    }
+    if (r && isNum(r.slack_mw)) return fmt(r.slack_mw, 1) + 'MW(' + (r.slack_asof || SLACK_ASOF) + ')';
+    if (r && isNum(r.grid345_slack_mw)) return fmt(r.grid345_slack_mw, 1) + 'MW(2026-11-22)';
+    return '미공시(' + (META.slack_asof || SLACK_ASOF) + ' 기준)';
+  }
+  /** 연도 칸을 압축한 조각들 — [{y,v}] 또는 {miss:{a,b}} */
+  function yearParts(r, kv) {
+    var out = [], miss = null;
+    SLACK_YEARS.forEach(function (y) {
+      var v = powerVal(r, kv, y);
+      if (v != null) { if (miss) { out.push({ miss: miss }); miss = null; } out.push({ y: y, v: v }); }
+      else { if (!miss) miss = { a: y, b: y }; else miss.b = y; }
+    });
+    if (miss) out.push({ miss: miss });
+    return out;
+  }
+  function powerLineHtml(r, kv) {
+    var parts = yearParts(r, kv);
+    var any = parts.some(function (p) { return p.v != null; });
+    if (!any) return '<span class="dcs-dim">미공시</span>';
+    return parts.map(function (p) {
+      if (p.v != null) return p.y + ' <b>' + esc(fmt(p.v, 1)) + '</b>';
+      return '<span class="dcs-dim">' + esc(p.miss.a === p.miss.b ? p.miss.a : p.miss.a + '~' + p.miss.b) + ' 미공시</span>';
+    }).join(' · ');
+  }
+  function powerLineText(r, kv) {
+    var parts = yearParts(r, kv);
+    return parts.map(function (p) {
+      if (p.v != null) return p.y + ' ' + fmt(p.v, 1);
+      return (p.miss.a === p.miss.b ? p.miss.a : p.miss.a + '~' + p.miss.b) + ' 미공시';
+    }).join(' · ');
+  }
+  function kepcoLink(url, label, title) {
+    return '<a class="dcs-onlink" href="' + esc(url) + '" target="_blank" rel="noopener" title="' + esc(title || '') + '">' + esc(label) + ' ↗</a>';
+  }
+  function kepcoFoot(r, withBay) {
+    var out = '<span class="dcs-yfoot">조회 <b>' + esc(powerAsOf(r)) + '</b>'
+      + (r.power_slack_saved ? ' · DB 저장 ' + esc(r.power_slack_saved) : '')
+      + ' · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE)
+      + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span>';
+    if (withBay) out += ' · ' + kepcoLink(KEPCO_BAY_URL, '차단기 여유 Bay', KEPCO_BAY_TITLE);
+    return out + '</span>';
+  }
+  /** 변전소 목록 행의 여유용량 셀 — 연도 칸을 함께 보여 주고, 값이 없어도 조회일·링크를 남긴다. */
+  function subSlackCell(r) {
+    if (hasPowerSlack(r)) {
+      return '<div class="dcs-subslack">' +
+        '<div class="dcs-yrow"><span class="dcs-ykv">154kV</span> ' + powerLineHtml(r, 154) + '</div>' +
+        '<div class="dcs-yrow"><span class="dcs-ykv">22.9kV</span> ' + powerLineHtml(r, 22) + '</div>' +
+        kepcoFoot(r, false) + '</div>';
+    }
+    if (isNum(r.slack_mw)) {
+      return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-ykv">연계 ' + fmt(r.slack_mw, 1) + 'MW</span> <span class="dcs-dim">· 기준일 ' + esc(r.slack_asof || SLACK_ASOF) + ' · 분산전원 연계 공시</span></div>' +
+        '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
+    }
+    if (isNum(r.grid345_slack_mw)) {
+      return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-ykv">345kV ' + fmt(r.grid345_slack_mw, 1) + 'MW</span> <span class="dcs-dim">· 345kV 여유지도 2026-11-22</span></div>' +
+        '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
+    }
+    return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-badge gray">미공시</span> <span class="dcs-dim">(' + esc(META.slack_asof || SLACK_ASOF) + ' 기준)</span></div>' +
+      '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
+  }
+  function subSlackHead(r) {
+    var kv = r.voltage_kv ? r.voltage_kv + 'kV' : '';
+    return (kv ? kv + ' · ' : '') + powerShort(r);
+  }
+  function subSlackDetail(r) {
+    if (hasPowerSlack(r)) {
+      var rows = [154, 22].map(function (kv) {
+        return '<tr><th>' + (kv === 22 ? '22.9kV' : '154kV') + '</th>' + SLACK_YEARS.map(function (y) {
+          var v = powerVal(r, kv, y);
+          return '<td' + (v != null ? ' class="has"' : ' class="na"') + '>' + (v != null ? esc(fmt(v, 1)) : '-') + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      var bays = [];
+      if (r.power_slack_bay_154) bays.push('154kV ' + r.power_slack_bay_154.free + '/' + r.power_slack_bay_154.total + '대(사용중 ' + r.power_slack_bay_154.used + ' · 예정 ' + r.power_slack_bay_154.planned + ')');
+      if (r.power_slack_bay_22) bays.push('22.9kV ' + r.power_slack_bay_22.free + '/' + r.power_slack_bay_22.total + '대(사용중 ' + r.power_slack_bay_22.used + ' · 예정 ' + r.power_slack_bay_22.planned + ')');
+      return '<div class="dcs-sec"><h4>여유용량 — 한전ON 전력공급 여유용량 (연도별 · 부하)</h4>' +
+        '<table class="dcs-years"><thead><tr><th>전압</th>' + SLACK_YEARS.map(function (y) { return '<th>' + y.slice(2) + '년</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<p class="dcs-ynote">단위: 한전ON 화면에 표기 없음(규모상 MW) · <b>-</b> = 한전ON 공란(미공시) · 조회일 <b>' + esc(powerAsOf(r)) + '</b>' +
+          (r.power_slack_saved ? ' · DB 저장 ' + esc(r.power_slack_saved) : '') + '</p>' +
+        '<p class="dcs-ynote">출처: ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량에서 조회', KEPCO_SUPPLY_TITLE) +
+          ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span> — 시/도·시군구 선택 후 조회</p>' +
+        (bays.length ? '<p class="dcs-ynote">차단기 여유 Bay: <b>' + esc(bays.join(' · ')) + '</b> · ' + kepcoLink(KEPCO_BAY_URL, '한전ON 차단기 여유 Bay', KEPCO_BAY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></p>' : '') +
+        '<p class="dcs-ynote">' + esc(KEPCO.note || '한전ON 계통여유정보 공개 화면 조회값. 전력공급 가능 여부를 최종 확정하는 참고자료가 아닙니다.') + '</p></div>';
+    }
+    return '';
+  }
+  function siteSub(r) { return findSubByName(r && r.substation_name); }
+  function findSubByName(name) {
+    if (!name) return null;
+    var full = String(name).replace(/\s+/g, '');
+    var key = full.replace(/변전소$/, '');
+    for (var i = 0; i < SUBS.length; i++) {
+      if (SUBS[i].name_key === key || String(SUBS[i].name || '').replace(/\s+/g, '') === full) return SUBS[i];
+    }
+    return null;
+  }
+  function subJumpBtn(name, sub) {
+    if (!name) return '';
+    if (!sub) return esc(name);
+    return '<button type="button" class="dcs-linkbtn" data-dcsubjump="' + esc(sub.id) + '" title="지도에서 이 변전소 위치 보기">' + esc(name) + ' <span>· 지도</span></button>';
+  }
+  function siteSlackCell(r) {
+    var s = siteSub(r);
+    if (s && hasPowerSlack(s)) {
+      return '<button type="button" class="dcs-linkbtn" data-dcsubjump="' + esc(s.id) + '" title="지도에서 ' + esc(s.name) + ' 보기"><b>' + esc(powerShort(s)) + '</b></button>';
+    }
+    return slackCell(r.substation_slack_mw);
+  }
+  function siteSlackKpi(r) {
+    var s = siteSub(r);
+    if (s && hasPowerSlack(s)) {
+      return '<button type="button" class="dcs-linkbtn" data-dcsubjump="' + esc(s.id) + '" title="지도에서 ' + esc(s.name) + ' 보기"><b>' + esc(powerShort(s)) + '</b></button> <small>한전ON ' + esc(powerAsOf(s)) + '</small>';
+    }
+    if (r.substation_slack_mw == null) return '<span class="dcs-badge gray">미공시</span>';
+    if (r.substation_slack_mw === 0) return '<span class="dcs-badge zero">0 · 여유 없음</span>';
+    return fmt(r.substation_slack_mw, 1) + '<small>MW</small>';
+  }
   function areaCell(r) {
     var t = isNum(r.site_area_m2) ? fmt(r.site_area_m2, 0) + '㎡' : (r.area_note ? '' : '');
     if (!t) return r.area_note ? '<span class="dcs-dim" title="' + esc(r.area_note) + '">' + esc(String(r.area_note).slice(0, 18)) + '</span>' : '<span class="dcs-dim">-</span>';
@@ -139,7 +296,7 @@
             '<h2>⚡ DC 스크리닝 — 전국 데이터센터 수전·후보지</h2>' +
             '<p>공개 자료 기준 <b>' + ALL.length + '건</b> · DC·후보지 <b>' + nSites + '</b> (기존DC ' + (cnt['기존DC'] || 0) +
               ' · 인허가 ' + (cnt['인허가'] || 0) + ' · 거래 ' + (cnt['거래'] || 0) + ' · 국공유지·공공 ' + (cnt['국공유지·공공후보지'] || 0) +
-              ' · 민간공매·유휴 ' + (cnt['민간공매·유휴부지'] || 0) + ') · 변전소 <b>' + nSubs + '</b> (154/345/765kV) · 기준일 ' + SLACK_ASOF + '</p>' +
+              ' · 민간공매·유휴 ' + (cnt['민간공매·유휴부지'] || 0) + ') · 변전소 <b>' + nSubs + '</b> (154/345/765kV) · 분산전원연계 기준일 ' + SLACK_ASOF + ' · 한전ON 여유용량 조회일 ' + KEPCO_ASOF + '</p>' +
           '</div>' +
           '<div class="dcs-top-actions">' +
             '<button type="button" class="dcs-btn" id="dcBtnSector" title="데이터센터 섹터의 물건 목록(매각중·진행 예정·임대중)을 엽니다">📋 물건 목록에서 보기</button>' +
@@ -151,7 +308,8 @@
         '<div class="dcs-notes">' +
           '<b>읽는 법</b>' +
           '<ul>' +
-            '<li>변전소 여유(<b>slack_mw</b>)는 <b>기준일 ' + SLACK_ASOF + ' · 분산전원 연계 공시값</b>입니다. <b>발전 연계 공시값이며 수전(부하) 확정 용량이 아닙니다.</b> 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</li>' +
+            '<li>변전소 여유는 <b>한전ON 전력공급 여유용량 공개 조회값(연도별 2026~2032, 조회일 ' + KEPCO_ASOF + ' 저장)</b>을 우선 표시합니다. 화면에 단위 표기가 없어 <b>규모상 MW</b>로 읽으며, 공란(-)은 <b>미공시</b>로 표시합니다. 조회는 <b>' + KEPCO_LOGIN_TXT + '</b>입니다.</li>' +
+            '<li>한전ON 값이 없는 변전소는 <b>분산전원 연계 여유(slack_mw, 기준일 ' + SLACK_ASOF + ')</b>를 표시합니다. <b>발전 연계 공시값이며 수전(부하) 확정 용량이 아닙니다.</b> 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</li>' +
             '<li><b>수전 미확인</b> = 공개 자료에 수전 용량이 없는 건(null)이며, <b>0(여유 없음)</b>과 다릅니다. 여유 0MW는 변전소 공시값 기준입니다.</li>' +
             '<li><b>난이도</b>는 현장·인허가 실사 전 <b>사전 판정</b>입니다. <b>345kV 여유</b>는 관할 변전소가 여러 곳이면 <b>합계</b>입니다.</li>' +
             '<li><b>근사 좌표</b> 건은 지도에서 점선·반투명 마커로 표시됩니다. 특정 파트너명 없이 공개 자료 기준으로만 정리한 중립 데이터입니다.</li>' +
@@ -245,9 +403,9 @@
       if (window.naiShowView) window.naiShowView('sectorlist');
     });
     $('#dcBtnMapLayer').addEventListener('click', function () {
-      setLayer('sites', true); setLayer('subs', false);
+      setLayer('sites', true); setLayer('subs', true);
       if (window.naiShowView) window.naiShowView('map');
-      toast('물건 지도에 DC·후보지 레이어를 켰습니다. 변전소 레이어는 지도 우측 패널에서 켜세요.');
+      toast('물건 지도에 DC·후보지·변전소 레이어를 켰습니다.');
     });
     $('#dcDetail').addEventListener('click', function (e) {
       var t = e.target;
@@ -311,11 +469,40 @@
       renderTable();
       return;
     }
+    /* 변전소 바로 지도로 — 목록·상세의 변전소 항목을 누르면 그 위치로 이동·확대·핀 강조 */
+    var sj = t.closest('[data-dcsubjump]');
+    if (sj) { e.preventDefault(); var sr = byId(sj.getAttribute('data-dcsubjump')); if (sr) goMap(sr); return; }
+    var dbtn = t.closest('[data-dcdetail]');
+    if (dbtn) { var dr = byId(dbtn.getAttribute('data-dcdetail')); if (dr) { S.sel = dr.id; openDetail(dr); paintSelected(); } return; }
+    if (t.closest('a')) return;   /* 한전ON 링크 등은 그대로 새 탭으로 */
     var row = t.closest('[data-dcid]');
     if (row) {
       var r = byId(row.getAttribute('data-dcid'));
-      if (r) { S.sel = r.id; openDetail(r); paintSelected(); }
+      if (!r) return;
+      if (S.tab === 'subs') { goMap(r); return; }
+      S.sel = r.id; openDetail(r); paintSelected();
     }
+  }
+
+  /** 탭 전환(다른 화면에서 "스크리닝 상세 보기"로 들어올 때도 사용) */
+  function switchTab(tab) {
+    S.tab = tab === 'subs' ? 'subs' : 'sites';
+    $$('#dcView [data-dctab]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-dctab') === S.tab); });
+    var sf = $('#dcSiteFilters'), sbf = $('#dcSubFilters');
+    if (sf) sf.classList.toggle('hidden', S.tab !== 'sites');
+    if (sbf) sbf.classList.toggle('hidden', S.tab !== 'subs');
+  }
+
+  /** DC 스크리닝 화면에서 그 항목의 상세를 바로 연다(지도 팝업의 버튼). */
+  function showInScreening(rec) {
+    if (!rec) return;
+    if (window.naiShowView) window.naiShowView('dc');
+    setTimeout(function () {
+      buildView();
+      switchTab(rec.type === '변전소' ? 'subs' : 'sites');
+      renderTable();
+      S.sel = rec.id; openDetail(rec); paintSelected();
+    }, 120);
   }
 
   function paintSelected() {
@@ -383,21 +570,33 @@
     return out;
   }
 
+  /** 정렬·필터용 대푯값 — 한전ON 연도별 값 우선, 없으면 분산전원연계·345kV 여유 */
+  function subSlackVal(r) {
+    if (hasPowerSlack(r)) { var p = powerPairs(r); return p.length ? p[0].v : -1; }
+    if (isNum(r.slack_mw)) return r.slack_mw;
+    if (isNum(r.grid345_slack_mw)) return r.grid345_slack_mw;
+    return -1;
+  }
+  function subHasVal(r) {
+    if (hasPowerSlack(r)) return powerPairs(r).length > 0;
+    return isNum(r.slack_mw) || isNum(r.grid345_slack_mw);
+  }
   function filteredSubs() {
     var out = SUBS.filter(function (r) {
       if (S.sido !== 'ALL' && r.sido !== S.sido) return false;
       if (S.kv !== 'ALL' && String(r.voltage_kv) !== S.kv) return false;
-      if (S.slack === 'yes' && !(isNum(r.slack_mw) && r.slack_mw > 0)) return false;
-      if (S.slack === 'zero' && r.slack_mw !== 0) return false;
-      if (S.slack === 'none' && r.slack_mw != null) return false;
-      return matchText(r, S.q);
+      if (S.slack === 'yes' && !(subHasVal(r) && subSlackVal(r) > 0)) return false;
+      if (S.slack === 'zero' && !(subHasVal(r) && subSlackVal(r) === 0)) return false;
+      if (S.slack === 'none' && subHasVal(r)) return false;
+      if (S.q && !matchText(r, S.q)) return false;
+      return true;
     });
     var k = S.ssort.key, d = S.ssort.dir;
     out.sort(function (a, b) {
       var va, vb;
       if (k === 'name') { va = String(a.name || ''); vb = String(b.name || ''); }
       else if (k === 'kv') { va = a.voltage_kv || 0; vb = b.voltage_kv || 0; }
-      else if (k === 'slack') { va = a.slack_mw == null ? -1 : a.slack_mw; vb = b.slack_mw == null ? -1 : b.slack_mw; }
+      else if (k === 'slack') { va = subSlackVal(a); vb = subSlackVal(b); }
       else if (k === 'g345') { va = a.grid345_slack_mw == null ? -1 : a.grid345_slack_mw; vb = b.grid345_slack_mw == null ? -1 : b.grid345_slack_mw; }
       else { va = String(a.sido || ''); vb = String(b.sido || ''); }
       if (typeof va === 'number' || typeof vb === 'number') return ((va || 0) - (vb || 0)) * d;
@@ -451,10 +650,10 @@
         '<td class="num">' + areaCell(r) + '</td>' +
         '<td class="num">' + (r.capacity_mw == null ? capBadge() : '<b>' + fmt(r.capacity_mw, 1) + '</b><span class="dcs-dim">MW</span>') + '</td>' +
         '<td>' + clip(r.capacity_text || r.capacity_raw, 26) + '</td>' +
-        '<td>' + (r.substation_name ? esc(r.substation_name) : '<span class="dcs-dim">-</span>') + '</td>' +
+        '<td>' + (r.substation_name ? subJumpBtn(r.substation_name, siteSub(r)) : '<span class="dcs-dim">-</span>') + '</td>' +
         '<td>' + kvBadge(r.substation_voltage_kv) + '</td>' +
         '<td class="num">' + (isNum(r.substation_distance_km) ? fmt(r.substation_distance_km, 2) : '<span class="dcs-dim">-</span>') + '</td>' +
-        '<td class="num">' + slackCell(r.substation_slack_mw) + '</td>' +
+        '<td class="num">' + siteSlackCell(r) + '</td>' +
         '<td>' + clip(r.power_program || r.grid_scope, 24) + '</td>' +
         '<td>' + clip(r.residential, 14) + '</td>' +
         '<td>' + clip(r.civil_risk, 10) + '</td>' +
@@ -472,24 +671,28 @@
     var rows = filteredSubs();
     $('#dcCount').innerHTML = '결과 <b>' + rows.length + '</b> / ' + SUBS.length + '곳';
     var head = '<thead><tr>' +
-      '<th data-dcssort="name"' + thCls('name', 1) + '>변전소' + sortMark('name', 1) + '</th>' +
+      '<th data-dcssort="name"' + thCls('name', 1) + '>변전소 · 여유용량' + sortMark('name', 1) + '</th>' +
       '<th data-dcssort="sido"' + thCls('sido', 1) + '>시도 · 시군구' + sortMark('sido', 1) + '</th>' +
       '<th data-dcssort="kv"' + thCls('kv', 1) + '>전압' + sortMark('kv', 1) + '</th>' +
-      '<th data-dcssort="slack"' + thCls('slack', 1) + '>분산전원 연계 여유(MW)' + infoTip(SLACK_TIP) + sortMark('slack', 1) + '</th>' +
+      '<th data-dcssort="slack"' + thCls('slack', 1) + '>여유용량 — 한전ON 공개 조회' + infoTip('한전ON 전력공급 여유용량 공개 화면(EWM104D04)의 연도별 값(2026~2032, 조회일 2026-12-18 저장). 화면에 단위 표기가 없어 규모상 MW로 읽습니다. 공란(-)은 미공시입니다. 조회는 로그인 없이 가능합니다.') + sortMark('slack', 1) + '</th>' +
       '<th data-dcssort="g345"' + thCls('g345', 1) + '>345kV 여유(MW)' + infoTip(META.grid345_note) + sortMark('g345', 1) + '</th>' +
       '<th>좌표</th><th>기준일</th></tr></thead>';
     var body = rows.map(function (r) {
-      return '<tr data-dcid="' + esc(r.id) + '">' +
-        '<td class="dcs-c-name"><span class="dcs-nm">' + esc(r.name || '-') + '</span></td>' +
+      var kv = r.voltage_kv ? r.voltage_kv + 'kV' : '';
+      var asof = hasPowerSlack(r) ? powerAsOf(r) : (r.slack_asof || '');
+      return '<tr class="dcs-subrow" data-dcid="' + esc(r.id) + '" title="눌러서 지도에서 이 변전소 위치 보기">' +
+        '<td class="dcs-c-name"><div class="dcs-nmline"><span class="dcs-nm">' + esc(r.name || '-') + '</span>' +
+          '<span class="dcs-subval">' + esc((kv ? kv + ' · ' : '') + powerShort(r)) + '</span>' +
+          '<button type="button" class="dcs-minilink" data-dcdetail="' + esc(r.id) + '" title="상세 정보 보기">상세</button></div></td>' +
         '<td>' + esc([r.sido, r.sigungu].filter(Boolean).join(' ')) + '</td>' +
         '<td>' + kvBadge(r.voltage_kv) + '</td>' +
-        '<td class="num">' + slackCell(r.slack_mw) + '</td>' +
+        '<td>' + subSlackCell(r) + '</td>' +
         '<td class="num">' + (r.grid345_slack_mw == null ? '<span class="dcs-dim">-</span>' : '<b>' + fmt(r.grid345_slack_mw, 1) + '</b>') + '</td>' +
         '<td>' + clip(isApprox(r) ? '근사 좌표' : '지도 좌표', 12) + '</td>' +
-        '<td>' + (r.slack_asof ? esc(r.slack_asof) : '<span class="dcs-dim">-</span>') + '</td>' +
+        '<td>' + (asof ? esc(asof) : '<span class="dcs-dim">-</span>') + '</td>' +
       '</tr>';
     }).join('');
-    wrap.innerHTML = '<table class="dcs-table subs" style="min-width:900px">' + head + '<tbody>' + (body || '') + '</tbody></table>' +
+    wrap.innerHTML = '<table class="dcs-table subs" style="min-width:1100px">' + head + '<tbody>' + (body || '') + '</tbody></table>' +
       (rows.length ? '' : '<div class="dcs-empty">조건에 맞는 변전소가 없습니다.</div>');
   }
 
@@ -506,22 +709,25 @@
     var sec = [];
 
     if (isSub) {
+      var psec = subSlackDetail(r);
+      if (psec) sec.push(psec);
       sec.push('<div class="dcs-sec"><h4>변전소</h4><dl class="dcs-kv">' +
         kvRow('전압', kvBadge(r.voltage_kv)) +
-        kvRow('분산전원 연계 여유', slackCell(r.slack_mw) ) +
+        (hasPowerSlack(r) ? '' : kvRow('분산전원 연계 여유', isNum(r.slack_mw) ? slackCell(r.slack_mw) : '<span class="dcs-badge gray">한전ON 미공시</span> <span class="dcs-dim">· 분산전원연계 기준일 ' + esc(META.slack_asof || SLACK_ASOF) + '</span>')) +
         kvRow('345kV 여유', r.grid345_slack_mw == null ? null : '<b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b> <span class="dcs-dim">관할 합계</span>', META.grid345_note) +
+        kvRow('한전ON 조회', kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span>' + (hasPowerSlack(r) ? ' <span class="dcs-dim">· 마지막 조회 ' + esc(powerAsOf(r)) + '</span>' : ' <span class="dcs-dim">· 저장된 한전ON 값 없음 — 위 링크에서 확인</span>')) +
         kvRow('운영기관', r.operator ? esc(r.operator) : null) +
         kvRow('소재', esc([r.sido, r.sigungu].filter(Boolean).join(' ')) || null) +
         kvRow('좌표 정밀도', esc(r.coord_precision) + (isApprox(r) ? ' <span class="dcs-badge warn">근사 좌표</span>' : '')) +
         kvRow('공시 기준일', r.slack_asof ? esc(r.slack_asof) : null) +
         kvRow('출처', r.slack_src ? esc(r.slack_src) : null) +
         '</dl></div>');
-      sec.push('<div class="dcs-notes" style="margin-bottom:0"><b>주의</b> — 여유 값은 ' + SLACK_ASOF + ' 기준 한전 분산전원연계정보 공시값(발전 연계)이며 수전 확정 용량이 아닙니다. 실제 수전 가능 용량은 한전ON 접속가능용량 조회·전기사용신청으로 확인해야 합니다.</div>');
+      sec.push('<div class="dcs-notes" style="margin-bottom:0"><b>주의</b> — 한전ON 여유용량은 ' + esc(powerAsOf(r)) + ' 공개 조회값(연도별, 화면에 단위 표기 없음·규모상 MW)이고, 분산전원 연계 공시값은 ' + SLACK_ASOF + ' 기준(발전 연계)입니다. 모두 수전 확정 용량이 아니며 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</div>');
     } else {
       var addr = r.address || [r.sido, r.sigungu, r.dong].filter(Boolean).join(' ');
       var kpi = '<div class="dcs-kpis">' +
         '<div class="dcs-kpi"><div class="k">수전 용량</div><div class="v">' + (r.capacity_mw == null ? capBadge() : fmt(r.capacity_mw, 1) + '<small>MW</small>') + '</div></div>' +
-        '<div class="dcs-kpi"><div class="k">변전소 여유' + infoTip(SLACK_TIP) + '</div><div class="v">' + (r.substation_slack_mw == null ? '<span class="dcs-badge gray">미공시</span>' : (r.substation_slack_mw === 0 ? '<span class="dcs-badge zero">0 · 여유 없음</span>' : fmt(r.substation_slack_mw, 1) + '<small>MW</small>')) + '</div></div>' +
+        '<div class="dcs-kpi"><div class="k">변전소 여유' + infoTip(SLACK_TIP) + '</div><div class="v">' + siteSlackKpi(r) + '</div></div>' +
         '<div class="dcs-kpi"><div class="k">면적</div><div class="v">' + (isNum(r.site_area_m2) ? fmt(r.site_area_m2, 0) + '<small>㎡</small>' : '<span class="dcs-badge gray">-</span>') + '</div></div>' +
         '<div class="dcs-kpi"><div class="k">난이도' + infoTip(DIFF_TIP) + '</div><div class="v">' + (r.difficulty ? esc(r.difficulty) + ' <span class="dcs-badge soft">사전 판정</span>' : '<span class="dcs-badge gray">-</span>') + '</div></div>' +
       '</div>';
@@ -549,7 +755,11 @@
         '</dl></div>');
 
       sec.push('<div class="dcs-sec"><h4>수전 · 계통</h4><dl class="dcs-kv">' +
-        kvRow('최근접 변전소', r.substation_name ? esc(r.substation_name) + ' ' + (r.substation_voltage_kv ? esc(r.substation_voltage_kv) + 'kV' : '') : null) +
+        kvRow('최근접 변전소', r.substation_name ? (function () {
+          var ss = siteSub(r);
+          var label = esc(r.substation_name) + (r.substation_voltage_kv ? ' ' + esc(r.substation_voltage_kv) + 'kV' : '');
+          return ss ? '<button type="button" class="dcs-linkbtn" data-dcmap="' + esc(ss.id) + '" title="지도에서 이 변전소 위치 보기 — 눌러서 확대">' + label + ' · 🗺️ 지도에서 보기</button> <span class="dcs-dim">' + esc(powerShort(ss)) + '</span>' : label;
+        })() : null) +
         kvRow('거리', isNum(r.substation_distance_km) ? fmt(r.substation_distance_km, 2) + 'km' : null) +
         kvRow('변전소 여유', slackCell(r.substation_slack_mw)) +
         kvRow('345kV 여유(합계)', r.grid345_slack_mw == null ? null : '<b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b>' + (r.grid345_substations ? ' <span class="dcs-dim">' + esc(r.grid345_substations) + '</span>' : ''), META.grid345_note) +
@@ -593,7 +803,7 @@
         '<button type="button" class="dcs-dclose" data-dcclose aria-label="닫기">×</button>' +
         '<div class="dcs-dtop">' + (isSub ? '<span class="dcs-badge t-sub">변전소</span>' : typeBadge(r.type)) +
           (r.difficulty ? '<span class="dcs-badge soft" title="' + esc(DIFF_TIP) + '">사전 판정</span>' : '') + '</div>' +
-        '<h3>' + esc(r.name || '-') + '</h3>' +
+        '<h3>' + esc(r.name || '-') + (isSub ? ' <small class="dcs-hval">' + esc(subSlackHead(r)) + '</small>' : '') + '</h3>' +
         '<div class="dcs-daddr">' + esc(isSub ? ([r.sido, r.sigungu].filter(Boolean).join(' ') + ' · ' + (r.voltage_kv || '') + 'kV') : (r.address || [r.sido, r.sigungu, r.dong].filter(Boolean).join(' '))) + '</div>' +
       '</div>' +
       '<div class="dcs-dbody">' + sec.join('') + '</div>' +
@@ -650,13 +860,14 @@
   }
 
   /* ─────────────── 물건 지도 — DC·수전 레이어 (토글) ─────────────── */
-  var LKEY = 'nai-map:dcs-layers:v2';   /* 2026-12-08 v2 — 기본은 모든 DC 레이어 OFF(섹터 선택 때만 켬) */
-  var L = store(LKEY) || { types: [], subs: false, kv: [154, 345, 765], collapsed: true };
+  var LKEY = 'nai-map:dcs-layers:v3';   /* 2026-12-18 v3 — 변전소 레이어 기본 ON(이전 v2 의 OFF 저장값 무시) */
+  var L = store(LKEY) || { types: [], subs: true, kv: [154, 345, 765], collapsed: true };
   if (L.collapsed === undefined) L.collapsed = true;   /* 레이어 패널은 기본 접힘 */
-  if (!L.kv) L.kv = [154, 345, 765];
+  if (!L.kv || !L.kv.length) L.kv = [154, 345, 765];
   if (!L.types) L.types = [];
+  if (L.subs === undefined) L.subs = true;
 
-  var M = { map: null, overlays: [], panel: null, info: null, infoKey: '' };
+  var M = { map: null, evMap: null, overlays: [], items: [], panel: null, info: null, infoKey: '', infoRec: null, infoPos: null, focusSubId: '' };
 
   /* ⚡ DC 스크리닝은 관리자·내부(CM팀) 전용 (2026-12-02) — 탭과 같은 규칙(app.js canSeeInternalOps).
      지도 레이어 패널·오버레이도 같은 규칙으로 막습니다. */
@@ -700,12 +911,12 @@
           }).join('') +
         '</div>' +
         '<div class="dcs-llegend">' +
-          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#3b82f6"></span>변전소 154kV</span>' +
-          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#d97706"></span>변전소 345kV</span>' +
-          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#dc2626"></span>765kV · 여유 0</span>' +
-          '<span class="dcs-ll"><span class="dcs-ring" style="border-style:dashed;border-color:#94a3b8"></span>여유 미공시(작은 원)</span>' +
+          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#2563eb;background:#2563eb"></span>변전소 154kV · ⚡ 원형 배지 + 이름·값 라벨</span>' +
+          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#d97706;background:#d97706"></span>변전소 345kV (더 큼)</span>' +
+          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#dc2626;background:#dc2626"></span>변전소 765kV (가장 큼)</span>' +
+          '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#1d4ed8;background:#1d4ed8"></span>축소 시 숫자 = 묶인 변전소 수(눌러서 확대)</span>' +
         '</div>' +
-        '<div class="dcs-lnote">원 반경 = <b>slack_mw</b> 크기(클수록 큼). 값은 <b>기준일 ' + SLACK_ASOF + ' · 분산전원 연계 공시값</b>이며 수전 확정 용량이 아닙니다(발전 연계 기준). 점선·반투명 DC 마커 = 근사 좌표.</div>' +
+        '<div class="dcs-lnote">라벨 = 이름 · 전압 · <b>한전ON 여유용량</b>(예: 산막 154kV · 19MW(2026)). 값이 없으면 미공시(조회일 표기). 고배율에서는 확대해야 개별 핀과 라벨을 보여 주고, 라벨은 전압 높은 순으로 표시합니다. 점선·반투명 DC 마커 = 근사 좌표.</div>' +
       '</div>';
     area.appendChild(el);
     M.panel = el;
@@ -733,6 +944,7 @@
         if (!t.checked && i >= 0) L.kv.splice(i, 1);
       }
       store(LKEY, L);
+      M.infoRec = null;
       drawLayers(true);
     });
   }
@@ -751,49 +963,166 @@
     buildLayerPanel();
     var el = $('#dcLayerPanel');
     if (el) {
-      if (kind === 'sites' || TYPE_ORDER.indexOf(kind) >= 0) {
-        TYPE_ORDER.forEach(function (t) {
-          var cb = el.querySelector('[data-dctype-layer="' + t + '"]');
-          if (cb) cb.checked = L.types.indexOf(t) >= 0;
-        });
-      }
-      if (kind === 'subs') {
-        var cb2 = el.querySelector('[data-dclayer="subs"]');
-        if (cb2) cb2.checked = !!on;
-      }
+      TYPE_ORDER.forEach(function (t) {
+        var cb = el.querySelector('[data-dctype-layer="' + t + '"]');
+        if (cb) cb.checked = L.types.indexOf(t) >= 0;
+      });
+      var cb2 = el.querySelector('[data-dclayer="subs"]');
+      if (cb2) cb2.checked = !!L.subs;
+      [154, 345, 765].forEach(function (kv) {
+        var ckv = el.querySelector('[data-dckv="' + kv + '"]');
+        if (ckv) ckv.checked = L.kv.indexOf(kv) >= 0;
+      });
     }
     drawLayers(true);
   }
 
-  function clearOverlays() {
+  function clearOverlays(keepInfo) {
     M.overlays.forEach(function (o) { try { o.setMap(null); } catch (e) { /* noop */ } });
     M.overlays = [];
+    M.items = [];
     if (M.info) { try { M.info.setMap(null); } catch (e2) { /* noop */ } M.info = null; M.infoKey = ''; }
+    if (!keepInfo) { M.infoRec = null; M.infoPos = null; }
   }
 
-  function subDiameter(r) {
-    var s = r.slack_mw;
-    if (s == null) return 7;
-    if (s === 0) return 9;
-    return Math.max(8, Math.min(46, 6 + Math.sqrt(s) * 2.6));
+  /* ── 변전소 마커 (2026-12-18) ────────────────────────────────────────────
+     · 전압별 색·크기: 154kV 파랑(20px) · 345kV 주황(25px) · 765kV 빨강(30px), ⚡ 원형 배지.
+     · 이름 옆에 여유용량 값을 붙인 라벨 상시 표시 — 예) 산막 154kV · 19MW(2026).
+     · 축소(레벨 8 이상)에서는 격자 클러스터(숫자 배지) → 눌러서 확대하면 개별 핀·라벨.
+     · 개별 핀에서 라벨이 겹치면 전압 높은 순(765 → 345 → 154) 우선으로 표시. */
+  var CLUSTER_LEVEL = 8;   /* 이 레벨 이상(더 축소)이면 클러스터 숫자 배지 */
+
+  function subMarkSize(kv) { return kv >= 765 ? 30 : (kv >= 345 ? 25 : 20); }
+  function subKvClass(kv) { return kv >= 765 ? ' kv765' : (kv >= 345 ? ' kv345' : ''); }
+  function subLabelText(r) {
+    var nm = String(r.name || '').replace(/\s*변전소$/, '');
+    return nm + ' ' + (r.voltage_kv || '') + 'kV · ' + powerShort(r);
+  }
+  function subPriority(r) {
+    if (M.focusSubId === r.id) return 1000;
+    var kv = Number(r.voltage_kv) || 154;
+    var p = kv >= 765 ? 900 : (kv >= 345 ? 800 : 500);
+    if (hasPowerSlack(r)) p += 80;
+    if (isNum(r.slack_mw) || isNum(r.grid345_slack_mw)) p += 20;
+    return p;
   }
 
   function makeSub(r, map) {
-    var d = subDiameter(r);
+    var kv = Number(r.voltage_kv) || 154;
+    var d = subMarkSize(kv);
+    var isFocus = (M.focusSubId === r.id);
     var el = document.createElement('div');
-    el.className = 'dcs-sub-dot' + (r.voltage_kv === 345 ? ' kv345' : (r.voltage_kv === 765 ? ' kv765' : '')) +
-      (r.slack_mw == null ? ' noslack' : (r.slack_mw === 0 ? ' zero' : ''));
+    el.className = 'dcs-sub-ov' + subKvClass(kv) + (isFocus ? ' is-focus' : '');
     el.style.width = d + 'px';
     el.style.height = d + 'px';
-    el.title = (r.name || '변전소') + ' · ' + (r.voltage_kv || '') + 'kV · ' +
-      (r.slack_mw == null ? '여유 미공시' : '여유 ' + fmt(r.slack_mw, 1) + 'MW (기준일 ' + SLACK_ASOF + ' 공시)');
+    var mark = document.createElement('div');
+    mark.className = 'dcs-sub-mark' + subKvClass(kv);
+    mark.style.width = d + 'px';
+    mark.style.height = d + 'px';
+    mark.innerHTML = '<span class="dcs-sub-bolt">⚡</span>';
+    var lab = document.createElement('span');
+    lab.className = 'dcs-slabel';
+    lab.textContent = subLabelText(r);
+    el.appendChild(mark);
+    el.appendChild(lab);
+    el.title = subLabelText(r);
     var ov = new kakao.maps.CustomOverlay({
       position: new kakao.maps.LatLng(r.lat, r.lng),
-      content: el, zIndex: 1, clickable: true, xAnchor: 0.5, yAnchor: 0.5
+      content: el, zIndex: isFocus ? 30 : (kv >= 765 ? 12 : (kv >= 345 ? 10 : 8)),
+      clickable: true, xAnchor: 0.5, yAnchor: 0.5
     });
     ov.setMap(map);
-    el.addEventListener('click', function (ev) { if (ev) ev.stopPropagation(); showInfo(r, new kakao.maps.LatLng(r.lat, r.lng), map); });
-    return ov;
+    var openInfo = function (ev) { if (ev) ev.stopPropagation(); showInfo(r, new kakao.maps.LatLng(r.lat, r.lng), map); };
+    mark.addEventListener('click', openInfo);
+    lab.addEventListener('click', openInfo);
+    M.overlays.push(ov);
+    M.items.push({ r: r, el: el, kv: kv, priority: subPriority(r), size: d, text: el.title });
+  }
+
+  /** 라벨 겹침 방지 — 우선순위(전압 높은 순, 선택 변전소 최우선)대로 배치하고 겹치면 낮은 쪽 라벨을 숨긴다. */
+  function applyLabelDeclutter(map) {
+    if (!map || !M.items.length) return;
+    var proj = null; try { proj = map.getProjection(); } catch (e) { /* noop */ }
+    if (!proj) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    try { var cont = map.getContainer(); if (cont) { w = cont.clientWidth || w; h = cont.clientHeight || h; } } catch (e2) { /* noop */ }
+    var placed = [];
+    var sorted = M.items.slice().sort(function (a, b) { return b.priority - a.priority; });
+    sorted.forEach(function (it) {
+      var lab = it.el.querySelector('.dcs-slabel');
+      if (!lab) return;
+      var pt = null;
+      try { pt = proj.containerPointFromCoords(new kakao.maps.LatLng(it.r.lat, it.r.lng)); } catch (e3) { lab.style.display = ''; return; }
+      if (!pt) return;
+      var half = it.size / 2;
+      var tw = Math.max(48, Math.round((it.text || lab.textContent || '').length * 6.5 + 14));
+      var box = { x: pt.x + half + 3, y: pt.y - 11, w: tw, h: 22 };
+      if (box.x + box.w < 8 || box.x > w - 8 || box.y + box.h < 8 || box.y > h - 8) { lab.style.display = 'none'; return; }
+      var hit = false;
+      for (var i = 0; i < placed.length; i++) {
+        var b = placed[i];
+        if (!(box.x + box.w <= b.x || b.x + b.w <= box.x || box.y + box.h <= b.y || b.y + b.h <= box.y)) { hit = true; break; }
+      }
+      if (hit && it.priority < 1000) { lab.style.display = 'none'; }
+      else { lab.style.display = ''; placed.push(box); }
+    });
+  }
+
+  function renderSubClusters(map, list, proj) {
+    var cells = {}, keys = [];
+    list.forEach(function (s) {
+      var pt = null;
+      try { pt = proj.containerPointFromCoords(new kakao.maps.LatLng(s.lat, s.lng)); } catch (e) { return; }
+      if (!pt) return;
+      var k = Math.floor(pt.x / 70) + ',' + Math.floor(pt.y / 70);
+      var c = cells[k];
+      if (!c) { c = cells[k] = { lat: 0, lng: 0, n: 0, maxKv: 0, hasFocus: false }; keys.push(k); }
+      c.lat += Number(s.lat); c.lng += Number(s.lng); c.n++;
+      c.maxKv = Math.max(c.maxKv, Number(s.voltage_kv) || 154);
+      if (M.focusSubId === s.id) c.hasFocus = true;
+    });
+    keys.forEach(function (k) {
+      var c = cells[k];
+      var lat = c.lat / c.n, lng = c.lng / c.n;
+      var el = document.createElement('div');
+      el.className = 'dcs-cluster' + subKvClass(c.maxKv) + (c.hasFocus ? ' is-focus' : '');
+      el.innerHTML = '<span class="dcs-cl-n">' + c.n + '</span><span class="dcs-cl-u">곳</span>';
+      el.title = '변전소 ' + c.n + '곳(최고 ' + c.maxKv + 'kV) — 눌러서 확대';
+      var ov = new kakao.maps.CustomOverlay({
+        position: new kakao.maps.LatLng(lat, lng), content: el, zIndex: c.hasFocus ? 25 : 14,
+        clickable: true, xAnchor: 0.5, yAnchor: 0.5
+      });
+      ov.setMap(map);
+      el.addEventListener('click', function (ev) {
+        if (ev) ev.stopPropagation();
+        try { map.setLevel(6); map.panTo(new kakao.maps.LatLng(lat, lng)); } catch (e) { /* noop */ }
+      });
+      M.overlays.push(ov);
+    });
+  }
+
+  function renderSubsLayer(map) {
+    var kvOn = L.kv || [];
+    var list = SUBS.filter(function (s) {
+      return s.lat && s.lng && kvOn.indexOf(Number(s.voltage_kv)) >= 0;
+    });
+    if (!list.length) return;
+    var level = 0; try { level = map.getLevel(); } catch (e) { /* noop */ }
+    var proj = null; try { proj = map.getProjection(); } catch (e2) { /* noop */ }
+    if (level >= CLUSTER_LEVEL && proj) { renderSubClusters(map, list, proj); return; }
+    var sw = null, ne = null;
+    try { var b = map.getBounds(); sw = b.getSouthWest(); ne = b.getNorthEast(); } catch (e3) { /* noop */ }
+    var padLat = sw ? (ne.getLat() - sw.getLat()) * 0.3 : 0;
+    var padLng = sw ? (ne.getLng() - sw.getLng()) * 0.3 : 0;
+    var vis = list.filter(function (s) {
+      if (!sw) return true;
+      return s.lat >= sw.getLat() - padLat && s.lat <= ne.getLat() + padLat &&
+        s.lng >= sw.getLng() - padLng && s.lng <= ne.getLng() + padLng;
+    });
+    /* 우선순위 낮은 것부터 DOM에 넣어 높은 것(765kV·포커스)이 위에 그려지게 */
+    vis.sort(function (a, b) { return subPriority(a) - subPriority(b); });
+    vis.forEach(function (s) { makeSub(s, map); });
+    applyLabelDeclutter(map);
   }
 
   function makeSite(r, map) {
@@ -810,35 +1139,72 @@
   }
 
   function showInfo(r, pos, map) {
-    if (M.info) { try { M.info.setMap(null); } catch (e) { /* noop */ } }
+    M.infoRec = r; M.infoPos = pos;
+    renderInfo(map);
+  }
+
+  function renderInfo(map) {
+    var r = M.infoRec;
+    if (!r || !map) return;
+    if (M.info) { try { M.info.setMap(null); } catch (e) { /* noop */ } M.info = null; }
     var el = document.createElement('div');
     el.className = 'dcs-mapinfo';
     var rows = [];
+    var head = '<b>' + esc(r.name || '-') + '</b>';
     if (r.type === '변전소') {
-      rows.push('<div class="dcs-mi-row">' + esc(r.voltage_kv || '') + 'kV · ' + esc(r.operator || '한국전력공사') + '</div>');
-      rows.push('<div class="dcs-mi-row">여유 <b>' + (r.slack_mw == null ? '미공시' : fmt(r.slack_mw, 1) + 'MW') + '</b></div>');
-      rows.push('<div class="dcs-mi-note">기준일 ' + SLACK_ASOF + ' · 분산전원 연계 공시값(수전 확정 아님)</div>');
+      head += ' <span class="dcs-mi-val">' + esc(subSlackHead(r)) + '</span>';
+      rows.push('<div class="dcs-mi-row">' + esc((r.voltage_kv || '') + 'kV') + ' · ' + esc(r.operator || '한국전력공사') + '</div>');
+      if (hasPowerSlack(r)) {
+        rows.push('<div class="dcs-mi-row">154kV ' + powerLineHtml(r, 154) + '</div>');
+        rows.push('<div class="dcs-mi-row">22.9kV ' + powerLineHtml(r, 22) + '</div>');
+        rows.push('<div class="dcs-mi-note">조회 ' + esc(powerAsOf(r)) + (r.power_slack_saved ? ' · 저장 ' + esc(r.power_slack_saved) : '') + ' · 한전ON 연도별 공개 조회값(규모상 MW) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
+      } else if (isNum(r.slack_mw)) {
+        rows.push('<div class="dcs-mi-row">연계 여유 <b>' + fmt(r.slack_mw, 1) + 'MW</b></div>');
+        rows.push('<div class="dcs-mi-note">기준일 ' + esc(r.slack_asof || SLACK_ASOF) + ' · 분산전원 연계 공시값(수전 확정 아님) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
+      } else if (isNum(r.grid345_slack_mw)) {
+        rows.push('<div class="dcs-mi-row">345kV 여유 <b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b></div>');
+        rows.push('<div class="dcs-mi-note">한전 345kV 여유지도(2026-11-22) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + '</div>');
+      } else {
+        rows.push('<div class="dcs-mi-row">여유 <b>미공시</b> <span class="dcs-dim">(분산전원연계 ' + esc(META.slack_asof || SLACK_ASOF) + ' 기준)</span></div>');
+        rows.push('<div class="dcs-mi-note">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
+      }
+      rows.push('<button type="button" class="dcs-mi-act" data-dcopen="' + esc(r.id) + '">⚡ 스크리닝 상세 보기</button>');
     } else {
       rows.push('<div class="dcs-mi-row">' + typeBadge(r.type) + ' ' + (r.scale ? esc(r.scale) : '') + '</div>');
+      var ss = siteSub(r);
       rows.push('<div class="dcs-mi-row">수전 ' + (r.capacity_mw == null ? '<b>미확인</b>' : fmt(r.capacity_mw, 1) + 'MW') +
-        (r.substation_slack_mw == null ? '' : ' · 변전소 여유 ' + (r.substation_slack_mw === 0 ? '0' : fmt(r.substation_slack_mw, 1)) + 'MW') + '</div>');
+        (ss && hasPowerSlack(ss) ? ' · 최근접 변전소 여유 <b>' + esc(powerShort(ss)) + '</b>' :
+          (r.substation_slack_mw == null ? '' : ' · 변전소 여유 ' + (r.substation_slack_mw === 0 ? '0' : fmt(r.substation_slack_mw, 1)) + 'MW')) + '</div>');
       if (r.capacity_text) rows.push('<div class="dcs-mi-row">' + esc(String(r.capacity_text).slice(0, 46)) + '</div>');
-      rows.push('<div class="dcs-mi-note">여유는 ' + SLACK_ASOF + ' 분산전원 연계 공시값</div>');
+      rows.push('<div class="dcs-mi-note">여유는 ' + SLACK_ASOF + ' 분산전원 연계 공시값' + (ss && hasPowerSlack(ss) ? ' · 한전ON ' + esc(powerAsOf(ss)) + ' 조회값' : '') + '</div>');
       rows.push('<button type="button" class="dcs-mi-act" data-dcopen="' + esc(r.id) + '">⚡ 스크리닝에서 보기</button>');
     }
-    el.innerHTML = '<b>' + esc(r.name || '-') + '</b>' + rows.join('');
+    el.innerHTML = head + rows.join('');
     var ov = new kakao.maps.CustomOverlay({
-      position: pos, content: el, zIndex: 20, clickable: true, yAnchor: 1.25, xAnchor: 0.5
+      position: M.infoPos, content: el, zIndex: 60, clickable: true, yAnchor: 1.25, xAnchor: 0.5
     });
     ov.setMap(map);
     M.info = ov; M.infoKey = r.id;
     var btn = el.querySelector('[data-dcopen]');
     if (btn) btn.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      var rec = byId(btn.getAttribute('data-dcopen'));
-      if (window.naiShowView) window.naiShowView('dc');
-      setTimeout(function () { buildView(); if (rec) { S.sel = rec.id; openDetail(rec); paintSelected(); } }, 120);
+      showInScreening(byId(btn.getAttribute('data-dcopen')));
     });
+  }
+
+  var redrawTimer = null;
+  function scheduleRedraw() {
+    if (redrawTimer) clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(function () { redrawTimer = null; if (allowed()) drawLayers(true); }, 70);
+  }
+  function bindMapEvents(map) {
+    if (!map || map === M.evMap) return;
+    M.evMap = map;
+    try {
+      kakao.maps.event.addListener(map, 'idle', scheduleRedraw);
+      kakao.maps.event.addListener(map, 'zoom_changed', scheduleRedraw);
+      kakao.maps.event.addListener(map, 'resize', scheduleRedraw);
+    } catch (e) { /* noop */ }
   }
 
   function drawLayers(force) {
@@ -847,17 +1213,11 @@
     if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
     if (!force && M.map === st.map) return;
     M.map = st.map;
-    clearOverlays();
+    bindMapEvents(st.map);
+    clearOverlays(true);
     var map = st.map;
     var i;
-    if (L.subs) {
-      for (i = 0; i < SUBS.length; i++) {
-        var s = SUBS[i];
-        if (!s.lat || !s.lng) continue;
-        if (L.kv.indexOf(Number(s.voltage_kv)) < 0) continue;
-        M.overlays.push(makeSub(s, map));
-      }
-    }
+    if (L.subs) renderSubsLayer(map);
     if (L.types && L.types.length) {
       for (i = 0; i < SITES.length; i++) {
         var r = SITES[i];
@@ -866,6 +1226,7 @@
         M.overlays.push(makeSite(r, map));
       }
     }
+    if (M.infoRec) renderInfo(map);
   }
 
   /** 지도가 새로 만들어졌는지 확인하고(탭 진입·재생성) 레이어를 다시 그립니다. */
@@ -875,25 +1236,59 @@
     drawLayers(false);
   }
 
+  /** 변전소 항목 클릭 → 지도 탭으로 전환 · 해당 위치 중심 이동 + 확대(레벨 4) + 핀 강조(라벨·팝업).
+      DC 후보지(사이트)면 그 물건의 최근접 변전소를 함께 강조합니다. */
   function goMap(r) {
     if (!r) return;
     if (!allowed()) { toast('DC 스크리닝은 사용 제한 화면입니다.'); return; }
-    if (r.type === '변전소') { setLayer('subs', true); } else { setLayer(r.type, true); }
+    var isSub = r.type === '변전소';
+    var focusLevel = 4;
+    if (isSub) {
+      var kv = Number(r.voltage_kv) || 154;
+      if (L.kv.indexOf(kv) < 0) L.kv.push(kv);
+      M.focusSubId = r.id;
+      setLayer('subs', true);
+    } else {
+      var ss = siteSub(r);
+      M.focusSubId = ss ? ss.id : '';
+      if (!L.subs) setLayer('subs', true);
+      setLayer(r.type, true);
+    }
     if (window.naiShowView) window.naiShowView('map');
     var tries = 0;
     (function focus() {
-      var st = mapState();
       tries++;
-      if (st && st.map && typeof kakao !== 'undefined' && kakao.maps) {
-        drawLayers(true);
-        try {
-          st.map.setLevel(r.type === '변전소' ? 5 : 6);
-          st.map.panTo(new kakao.maps.LatLng(r.lat, r.lng));
-        } catch (e) { /* noop */ }
-        showInfo(r, new kakao.maps.LatLng(r.lat, r.lng), st.map);
+      var st = mapState();
+      if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) {
+        if (tries < 30) setTimeout(focus, 250);
         return;
       }
-      if (tries < 12) setTimeout(focus, 300);
+      var pos = new kakao.maps.LatLng(r.lat, r.lng);
+      var done = false;
+      if (window.naiMap && typeof window.naiMap.focusPoint === 'function') {
+        try { done = !!window.naiMap.focusPoint(r.lat, r.lng, focusLevel); } catch (e) { done = false; }
+      }
+      if (!done) {
+        var el = document.getElementById('map');
+        var vis = !!(el && el.clientWidth > 0 && el.clientHeight > 0 && !el.classList.contains('hidden'));
+        if (vis) {
+          try { st.map.setLevel(focusLevel); st.map.panTo(pos); done = true; } catch (e2) { /* noop */ }
+        }
+      }
+      if (!done) { if (tries < 30) setTimeout(focus, 250); return; }
+      drawLayers(true);
+      showInfo(r, pos, st.map);
+      setTimeout(function () {
+        var s2 = mapState(); if (!s2 || !s2.map) return;
+        try { s2.map.relayout(); } catch (e3) { /* noop */ }
+        drawLayers(true);
+        showInfo(r, pos, s2.map);
+      }, 420);
+      setTimeout(function () {
+        var s3 = mapState(); if (!s3 || !s3.map) return;
+        drawLayers(true);
+        showInfo(r, pos, s3.map);
+      }, 900);
     })();
   }
 
@@ -927,7 +1322,7 @@
       if (!allowed()) return;
       buildLayerPanel();
       setLayer('sites', true);   /* 패널 체크박스·오버레이를 함께 갱신 */
-      setLayer('subs', false);
+      setLayer('subs', true);    /* 변전소 레이어는 기본 ON (2026-12-18) */
     },
     clearLayers: function () {
       if (!allowed()) return;

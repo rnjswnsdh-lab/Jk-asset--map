@@ -35,6 +35,7 @@
     { k: 'dist_com', n: '유통상업지역', bcr: 80, far: 1100 },
     { k: 'quasi_res', n: '준주거지역', bcr: 70, far: 500 },
     { k: 'jun_ind', n: '준공업지역', bcr: 70, far: 400 },
+    { k: 'gen_ind', n: '일반공업지역', bcr: 70, far: 300 },
     { k: 'r2', n: '제2종일반주거지역', bcr: 60, far: 250 },
     { k: 'r3', n: '제3종일반주거지역', bcr: 50, far: 300 },
     { k: 'r1', n: '제1종일반주거지역', bcr: 60, far: 200 },
@@ -2498,6 +2499,7 @@
     if (/근린상업/.test(s)) return 'neu_com';
     if (/준주거/.test(s)) return 'quasi_res';
     if (/준공업/.test(s)) return 'jun_ind';
+    if (/일반공업/.test(s)) return 'gen_ind';
     if (/3종/.test(s)) return 'r3';
     if (/2종/.test(s)) return 'r2';
     if (/자연녹지/.test(s)) return 'nat_green';

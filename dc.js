@@ -465,6 +465,8 @@
       if (t.closest('[data-dcclose]')) { closeDetail(); return; }
       var go = t.closest('[data-dcmap]');
       if (go) { goMap(byId(go.getAttribute('data-dcmap'))); return; }
+      var sim = t.closest('[data-dcsim]');
+      if (sim) { openDcFeas(byId(sim.getAttribute('data-dcsim'))); return; }
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeDetail();
@@ -862,7 +864,8 @@
       '<div class="dcs-dbody">' + sec.join('') + '</div>' +
       '<div class="dcs-dfoot">' +
         '<button type="button" class="dcs-btn" data-dcmap="' + esc(r.id) + '">🗺️ 지도에서 보기</button>' +
-        (isSub ? '<button type="button" class="dcs-btn" data-dcclose>닫기</button>' : '<button type="button" class="dcs-btn" data-dcclose>닫기</button>') +
+        (isSub ? '' : '<button type="button" class="dcs-btn" data-dcsim="' + esc(r.id) + '" title="평당 매입가·MW로 DC 전환 사업수지(마진·IRR·민감도)를 계산합니다">🖥 DC 전환 사업수지</button>') +
+        '<button type="button" class="dcs-btn" data-dcclose>닫기</button>' +
       '</div>';
     el.classList.remove('hidden');
   }
@@ -872,6 +875,44 @@
     if (el) el.classList.add('hidden');
     S.sel = null;
     paintSelected();
+  }
+
+  /* 🖥 DC 전환 사업수지 열기 (2026-12-18) — 레코드의 대지면적·평당 매입가·MW를 넘겨
+     딜브릿지 DC 전환 사업수지(valuation.js 의 같은 화면 흐름 + DC 전환 블록)로 연결한다. */
+  function openDcFeas(r) {
+    if (!r) return;
+    var siteM2 = isNum(r.site_area_m2) ? r.site_area_m2 : 0;
+    var sitePy = siteM2 > 0 ? Math.round(siteM2 / 3.305785 * 10) / 10 : 0;
+    var txt = [r.price_text, r.deal_terms, r.capacity_text].filter(Boolean).join(' ');
+    var pm = txt.match(/평당\s*([\d,]+(?:\.\d+)?)\s*만원/);
+    var landp = pm ? Number(String(pm[1]).replace(/,/g, '')) : NaN;
+    var em = String(r.price_text || '').match(/([\d,]+(?:\.\d+)?)\s*억/);
+    var priceEok = em ? Number(String(em[1]).replace(/,/g, '')) : NaN;
+    if (!(landp > 0) && priceEok > 0 && sitePy > 0) landp = Math.round(priceEok * 1e4 / sitePy * 10) / 10;
+    var mm = String(r.capacity_text || '').match(/(\d+(?:\.\d+)?)\s*MW/);
+    var mw = mm ? Number(mm[1]) : NaN;
+    var info = [];
+    if (siteM2 > 0) info.push('대지 ' + siteM2.toLocaleString('ko-KR') + '㎡(' + Math.round(sitePy).toLocaleString('ko-KR') + '평)');
+    if (r.area_note) info.push(r.area_note);
+    var pseudo = {
+      id: r.id || '', name: r.name || 'DC 후보지', address: r.address || '',
+      region: [r.sido, r.sigungu].filter(Boolean).join(' '),
+      sector: 'datacenter', sub_type: '데이터센터',
+      scale_info: info.join(' · '), price_info: r.price_text || '', notes: r.note || '',
+      facts: [{ label: '용도지역', value: r.zoning || '' }]
+    };
+    var dc = {};
+    if (sitePy > 0) dc.land = sitePy;
+    if (landp > 0) dc.landp = landp;
+    if (mw > 0) dc.mw = mw;
+    var payload = {
+      asset: pseudo,
+      inp: { use: 'dc', siteM2: siteM2, zone: 'gen_ind', bcr: 70, far: 300, donation: 0, hotelGrade: '4' },
+      dc: dc
+    };
+    if (window.NAI_VAL && window.NAI_VAL.openDcFeas) { try { window.NAI_VAL.openDcFeas(payload); return; } catch (e) { /* noop */ } }
+    if (window.NAI_DEVCASE) { try { window.NAI_DEVCASE.open(payload); return; } catch (e2) { /* noop */ } }
+    toast('DC 사업수지 모듈을 불러오지 못했습니다.');
   }
 
   function exportCsv() {

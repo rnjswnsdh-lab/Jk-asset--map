@@ -133,6 +133,81 @@
   };
   var TYPE_ORDER = ['hotel', 'office', 'logistics', 'dc', 'retail', 'mixed'];
 
+  /* ═══════════════ 🖥 DC 전환 사업수지 (2026-12-18) ═══════════════
+     개략 가설계 → 데이터센터 → [📊 사업수지] 로 들어오거나, DC 후보지 상세의
+     [🖥 DC 전환 사업수지] 로 열면 이 모델을 쓴다. 계산은 valuation.js 의 NAI_DCFEAS
+     (참조 구현 mini-apps/dc-feasibility 의 calc/irrOf 그대로) 하나로 모은다.
+     핵심 변수는 평당 매입가. 면적·MW·건설비·임대료를 바꿔 부지별로 반복 사용한다. */
+  function dcEngine() { return window.NAI_DCFEAS || null; }
+  function dcDefaults(asset, siteM2) {
+    var E = dcEngine();
+    var D = (E && E.DEFAULTS) || { land: 6779, landp: 249, mw: 20, ppmw: 290, bld: 1100, fee: 8, rent: 34, vac: 5, opex: 20, cap: 6, yrs: 2, tgt: 15 };
+    var d = {};
+    for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) d[k] = D[k];
+    var sitePy = num(siteM2) / PY;
+    if (sitePy > 50) d.land = Math.round(sitePy * 10) / 10;
+    /* 평당 매입가 — 물건·레코드의 '평당 N만원' 또는 가격(억) ÷ 대지평 */
+    var s = String((asset && (asset.price_info || '')) || '') + ' ' + String((asset && asset.notes) || '');
+    var m = s.match(/평당\s*([\d,]+(?:\.\d+)?)\s*만원/);
+    if (m) d.landp = num(String(m[1]).replace(/,/g, ''));
+    else {
+      var la = landFromAsset(asset);
+      if (la.v > 0 && sitePy > 0) d.landp = Math.round(la.v * 1e4 / sitePy * 10) / 10;
+    }
+    var wm = String((asset && ((asset.name || '') + ' ' + (asset.scale_info || '') + ' ' + (asset.notes || ''))) || '').match(/(\d+(?:\.\d+)?)\s*MW/i);
+    if (wm) d.mw = Math.max(1, Math.round(num(wm[1])));
+    return d;
+  }
+  function dcField(label, key, val, unit, step) {
+    return '<div class="dc-f"><label for="dcf_' + key + '">' + esc(label) + '</label><div class="dc-fw">' +
+      '<input id="dcf_' + key + '" data-dcf="' + key + '" type="number" step="' + step + '" value="' + esc(val) + '">' +
+      '<span class="dc-u">' + esc(unit) + '</span></div></div>';
+  }
+  function dcAreaLine(v) {
+    var E = dcEngine();
+    if (!E) return '';
+    var r = E.calc(v);
+    return '연면적 <b>' + n0(r.areaPy) + '평</b> (' + n0(v.mw) + 'MW × ' + n0(v.ppmw) + '평/MW) · 토지비 <b>' + n1(r.land) + '억</b> (' + n0(v.land) + '평 × ' + n0(v.landp) + '만원/평)';
+  }
+  function dcInputsHtml() {
+    var x = S.x;
+    var v = x.dc || (x.dc = dcDefaults(S.asset, x.siteM2));
+    var E = dcEngine();
+    var pr = (E && E.PRESETS) || {};
+    var h = '';
+    h += '<section class="dc-grp"><h4>DC 전환 조건 <span class="dc-grp-s">평당 매입가가 핵심 변수</span></h4>';
+    h += '<p class="dc-ctx2">대지면적·평당 매입가·개발 규모(MW)를 바꾸면 사업성이 바로 다시 계산됩니다. 부지별로 바꿔 반복 사용하세요. 수치는 가정치 기준 추정입니다.</p>';
+    h += '<div class="dc-chips">' + Object.keys(pr).map(function (k) {
+      return '<button type="button" class="dc-chip sm" data-dcpreset="' + k + '">' + esc(pr[k].name) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="dc-grid2">' + dcField('대지면적', 'land', v.land, '평', 10) + dcField('평당 매입가', 'landp', v.landp, '만원/평', 1) + '</div>';
+    h += '<div class="dc-grid2">' + dcField('개발 규모(MW, IT)', 'mw', v.mw, 'MW', 1) + dcField('1MW당 연면적', 'ppmw', v.ppmw, '평/MW', 10) + '</div>';
+    h += '<div class="dc-ro" id="dcAreaLine">' + dcAreaLine(v) + '</div></section>';
+    h += '<section class="dc-grp"><h4>사업비 · 수입 가정</h4>';
+    h += '<div class="dc-grid2">' + dcField('평당 건설비', 'bld', v.bld, '만원/평', 50) + dcField('인입·인허가·부대비', 'fee', v.fee, '%', 1) + '</div>';
+    h += '<div class="dc-grid2">' + dcField('평당 월 임대료', 'rent', v.rent, '만원/평·월', 1) + dcField('공실률', 'vac', v.vac, '%', 1) + '</div>';
+    h += '<div class="dc-grid2">' + dcField('운영비(임대수입 대비)', 'opex', v.opex, '%', 1) + dcField('Cap', 'cap', v.cap, '%', 0.25) + '</div>';
+    h += '<div class="dc-grid2">' + dcField('공사기간', 'yrs', v.yrs, '년', 1) + dcField('목표 마진', 'tgt', v.tgt, '%', 5) + '</div>';
+    h += '</section>';
+    return h;
+  }
+  function dcAssumptions(v, r) {
+    var rows = [];
+    function push(k, val, src, asOf, grade) { rows.push({ k: k, v: val, src: src, asOf: asOf || '', grade: grade || '미확인' }); }
+    push('대지면적', n0(v.land) + '평', S.asset ? '물건·후보지 레코드' : '직접 입력', '2026-12-18', S.asset ? '확정(시트)' : '미확인');
+    push('평당 매입가', n0(v.landp) + '만원/평', '직접 입력 — 부지별 핵심 변수(매도 희망가·실거래로 보정)', '2026-12-18', '추정(근거)');
+    push('개발 규모', n1(v.mw) + 'MW(IT) × ' + n0(v.ppmw) + '평/MW = ' + n0(r.areaPy) + '평', '1MW당 연면적 기본 290평/MW', '2026-12-18', '추정(근거)');
+    push('평당 건설비', n0(v.bld) + '만원/평', '셸+MEP 가정 — 시공사 견적 필요', '2026-12-18', '추정(근거)');
+    push('인입·인허가·부대비', n1(v.fee) + '% (건설비 대비)', '가정 — 전력 인입·인허가 실비로 보정', '2026-12-18', '추정(근거)');
+    push('평당 월 임대료', n1(v.rent) + '만원/평·월', '상면 기준 가정 — 앵커 임차 조건으로 보정', '2026-12-18', '추정(근거)');
+    push('공실률', n1(v.vac) + '%', '가정', '2026-12-18', '추정(근거)');
+    push('운영비', n1(v.opex) + '% (임대수입 대비)', '가정', '2026-12-18', '추정(근거)');
+    push('Cap', n1(v.cap) + '%', '환원수익률 가정', '2026-12-18', '추정(근거)');
+    push('공사기간', n1(v.yrs) + '년', '연 단위 단일 트랜치', '2026-12-18', '추정(근거)');
+    push('목표 마진', n1(v.tgt) + '%', '허용지가 역산 기준', '2026-12-18', '추정(근거)');
+    return rows;
+  }
+
   /* 목표 수익률 — valuation.js VA_PROFILE 과 같은 기준(기존 화면 값 재사용) */
   var PROFILES = [
     { k: '코어', irr: 5.5, desc: '안정 임대 · 장기 보유 · 우량 임차인' },
@@ -231,6 +306,7 @@
       out.opexPct = 8;
     } else if (use === 'dc' || use === 'retail') {
       out.opexPct = 12;   /* 출처 없음 — 미확인 표기 */
+      if (use === 'dc') out.dc = dcDefaults(asset, out.siteM2);
     } else if (use === 'hotel') {
       var o = md('hotel', 'occ'), a = md('hotel', 'adr');
       if (o) out.occ = o.v;
@@ -579,6 +655,14 @@
       S.autoLand = saved.autoLand !== false;
     }
     S.x = base;
+    if (S.x.use === 'dc' && !S.x.dc) S.x.dc = dcDefaults(asset, S.x.siteM2);
+    if (payload.dc) {
+      var dc0 = S.x.dc || dcDefaults(asset, S.x.siteM2);
+      for (var dk in payload.dc) {
+        if (Object.prototype.hasOwnProperty.call(payload.dc, dk) && payload.dc[dk] !== null && payload.dc[dk] !== undefined) dc0[dk] = payload.dc[dk];
+      }
+      S.x.dc = dc0;
+    }
     S.d = massOf(base) || massCalc || { siteM2: base.siteM2, aboveGfa: 0, totalGfa: 0, zone: { n: '', far: base.far }, rooms: 0, eff: base.effPct, siteW: 0, siteD: 0 };
 
     /* 매입가 기본값 — ① 물건 시트에 값이 있으면 그 값을 제시 ② 없으면 역산값 */
@@ -655,6 +739,13 @@
         h += '<button type="button" class="dc-chip sm' + (x.hotelGrade === g ? ' on' : '') + '" data-dcgrade="' + g + '">' + g + '성</button>';
       });
       h += '</div>';
+    }
+    /* 🖥 DC 전환 — 평당 매입가·MW 기반 사업수지 전용 입력 (2026-12-18) */
+    if (x.use === 'dc') {
+      h += '</section>' + dcInputsHtml();
+      $('#dcIn').innerHTML = h;
+      bindInputs();
+      return;
     }
     h += '<div class="dc-grid3">' + field('용적률', 'far', x.far, { unit: '%', step: 10, grade: '확정' }) +
       field('건폐율', 'bcr', x.bcr, { unit: '%', step: 1, grade: '확정' }) +
@@ -813,6 +904,25 @@
       close();
       if (window.NAI_MASS && NAI_MASS.openForAsset) NAI_MASS.openForAsset(S.asset);
     });
+    /* 🖥 DC 전환 사업수지 입력 (2026-12-18) */
+    $$('#dcIn [data-dcf]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        if (!S.x.dc) S.x.dc = dcDefaults(S.asset, S.x.siteM2);
+        S.x.dc[el.getAttribute('data-dcf')] = num(el.value, 0);
+        var al = $('#dcAreaLine'); if (al) al.innerHTML = dcAreaLine(S.x.dc);
+        renderDcOut();
+      });
+    });
+    $$('#dcIn [data-dcpreset]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var E = dcEngine();
+        var p = (E && E.PRESETS) ? E.PRESETS[b.getAttribute('data-dcpreset')] : null;
+        if (!p) return;
+        if (!S.x.dc) S.x.dc = dcDefaults(S.asset, S.x.siteM2);
+        S.x.dc.land = p.land; S.x.dc.landp = p.landp; S.x.dc.mw = p.mw; S.x.dc.ppmw = p.ppmw;
+        renderInputs(); renderDcOut();
+      });
+    });
   }
 
   function applyUse(k) {
@@ -834,6 +944,7 @@
       S.x.occ = o ? o.v : 0; S.x.adr = a ? a.v : 0; S.x.capPct = 7.6;   /* 원문 매각 Cap 7.64% */
     } else if (k === 'dc' || k === 'retail') {
       S.x.rentPerPy = 0; S.x.vacPct = 0; S.x.capPct = 0; S.x.opexPct = 12;
+      if (k === 'dc') S.x.dc = dcDefaults(S.asset, S.x.siteM2);
     } else if (k === 'mixed') {
       S.x.salePricePy = 0;
     }
@@ -857,8 +968,66 @@
   /* ── 결과 패널 ── */
   function pct(v, cls) { return '<b class="' + (cls || '') + '">' + (isFinite(v) ? n1(v) + '%' : '—') + '</b>'; }
 
+  function renderDcOut() {
+    var x = S.x, E = dcEngine();
+    if (!E) { $('#dcOut').innerHTML = '<div class="dc-gate">DC 사업수지 모듈을 불러오지 못했습니다.</div>'; return; }
+    var v = x.dc || (x.dc = dcDefaults(S.asset, x.siteM2));
+    var r = E.calc(v);
+    var h = '';
+    h += '<div class="dc-kpis">';
+    h += kpi('총사업비', n1(r.total) + '억', '토지 ' + n1(r.land) + ' + 건설 ' + n1(r.bld) + ' + 부대 ' + n1(r.fee), '');
+    h += kpi('준공가치', n1(r.value) + '억', 'NOI ' + n1(r.noi) + ' ÷ Cap ' + n1(v.cap) + '%', '');
+    h += kpi('개발이익', n1(r.profit) + '억', '준공가치 − 총사업비', r.profit >= 0 ? 'good' : 'bad');
+    h += kpi('마진', n1(r.margin) + '%', '목표 ' + n1(v.tgt) + '%', r.margin >= 0 ? 'good' : 'bad');
+    h += kpi('사업 IRR', isFinite(r.irr) ? n1(r.irr) + '%' : '—', '연 단위 · 단일 트랜치', isFinite(r.irr) ? (r.irr >= 0 ? 'good' : 'bad') : '');
+    h += kpi('NOI (연)', n1(r.noi) + '억', '연 임대수입 ' + n1(r.gross) + '억', '');
+    h += kpi('허용지가', isFinite(r.maxLand) ? n0(r.maxLand) + '억' : '—', '목표 마진 ' + n1(v.tgt) + '% 기준', 'strong');
+    h += kpi('허용 평당가', isFinite(r.maxPerPy) ? n0(r.maxPerPy) + '만원/평' : '—', '현재 ' + n0(v.landp) + '만원/평', 'strong');
+    h += '</div>';
+    h += '<p class="dc-note">연면적 ' + n0(r.areaPy) + '평 · MW당 사업비 ' + n1(r.costPerMw) + '억 · MW당 연 임대 ' + n1(r.rentPerMw) + '억 · 공실 후 임대수입(EGI) ' + n1(r.egi) + '억</p>';
+
+    h += '<section class="dc-block"><h3>① 사업비 구성 <span>(억원)</span></h3><div class="dc-scroll"><table class="dc-t"><thead><tr><th>항목</th><th>금액</th><th>산식</th></tr></thead><tbody>';
+    h += '<tr><th>토지비</th><td class="b">' + n1(r.land) + '</td><td class="dc-src2">' + n0(v.land) + '평 × ' + n0(v.landp) + '만원/평</td></tr>';
+    h += '<tr><th>건설비</th><td class="b">' + n1(r.bld) + '</td><td class="dc-src2">' + n0(r.areaPy) + '평(' + n0(v.mw) + 'MW × ' + n0(v.ppmw) + '평/MW) × ' + n0(v.bld) + '만원/평</td></tr>';
+    h += '<tr><th>인입·인허가·부대비</th><td class="b">' + n1(r.fee) + '</td><td class="dc-src2">건설비 × ' + n1(v.fee) + '%</td></tr>';
+    h += '<tr class="sum"><th>총사업비</th><td class="b">' + n1(r.total) + '</td><td class="dc-src2">토지 + 건설 + 부대</td></tr>';
+    h += '</tbody></table></div></section>';
+
+    h += '<section class="dc-block"><h3>② 연 임대수입 · NOI · 준공가치 <span>(억원/년)</span></h3><div class="dc-scroll"><table class="dc-t"><thead><tr><th>항목</th><th>금액</th><th>산식</th></tr></thead><tbody>';
+    h += '<tr><th>연 임대수입(총)</th><td class="b">' + n1(r.gross) + '</td><td class="dc-src2">' + n0(r.areaPy) + '평 × ' + n1(v.rent) + '만원/평·월 × 12</td></tr>';
+    h += '<tr><th>공실 ' + n1(v.vac) + '% 차감</th><td>-' + n1(r.gross - r.egi) + '</td><td class="dc-src2">유효임대수입 ' + n1(r.egi) + '억</td></tr>';
+    h += '<tr><th>운영비 ' + n1(v.opex) + '%</th><td>-' + n1(r.egi - r.noi) + '</td><td class="dc-src2">유효임대수입 × ' + n1(v.opex) + '%</td></tr>';
+    h += '<tr class="sum"><th>NOI</th><td class="b">' + n1(r.noi) + '</td><td class="dc-src2">EGI × (1 − ' + n1(v.opex) + '%)</td></tr>';
+    h += '<tr class="sum"><th>준공가치</th><td class="b">' + n1(r.value) + '</td><td class="dc-src2">NOI ÷ Cap ' + n1(v.cap) + '%</td></tr>';
+    h += '<tr class="sum"><th>개발이익</th><td class="b ' + (r.profit >= 0 ? 'pos' : 'neg') + '">' + n1(r.profit) + '</td><td class="dc-src2">준공가치 − 총사업비 · 마진 ' + n1(r.margin) + '%</td></tr>';
+    h += '</tbody></table></div></section>';
+
+    h += '<section class="dc-block"><h3>③ 평당 매입가 민감도 <span>(−30% ~ +30%, 7단)</span></h3><div class="dc-scroll"><table class="dc-t sens"><thead><tr><th>평당 매입가</th><th>토지비</th><th>총사업비</th><th>개발이익</th><th>마진</th><th>사업 IRR</th></tr></thead><tbody>';
+    [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].forEach(function (m) {
+      var p2 = {};
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) p2[k] = v[k];
+      p2.landp = num(v.landp) * (1 + m);
+      var s = E.calc(p2);
+      h += '<tr class="' + (m === 0 ? 'me' : '') + '"><th>' + n0(p2.landp) + '만' + (m === 0 ? ' (현재)' : '') + '</th>' +
+        '<td>' + n1(s.land) + '</td><td>' + n1(s.total) + '</td>' +
+        '<td class="' + (s.profit >= 0 ? 'pos' : 'neg') + '">' + n1(s.profit) + '</td>' +
+        '<td class="' + (s.margin >= 0 ? 'pos' : 'neg') + '">' + n1(s.margin) + '%</td>' +
+        '<td class="' + (isFinite(s.irr) ? (s.irr >= 0 ? 'pos' : 'neg') : '') + '">' + (isFinite(s.irr) ? n1(s.irr) + '%' : '—') + '</td></tr>';
+    });
+    h += '</tbody></table></div><p class="dc-note">행 = 평당 매입가 기준 ±30%(7단) · 토지비·총사업비·개발이익·마진·사업 IRR. 현재 입력 행을 강조했습니다.</p></section>';
+
+    h += '<section class="dc-block"><h3>④ 가정치 · 출처 · 등급</h3><div class="dc-scroll"><table class="dc-t ass"><thead><tr><th>항목</th><th>값</th><th>출처</th><th>기준시점</th><th>등급</th></tr></thead><tbody>';
+    dcAssumptions(v, r).forEach(function (row) {
+      h += '<tr><th>' + esc(row.k) + '</th><td class="b">' + esc(row.v) + '</td><td class="dc-src2">' + esc(row.src) + '</td><td>' + esc(row.asOf) + '</td><td><span class="dc-g ' + gradeCls(row.grade) + '">' + esc(shortGrade(row.grade)) + '</span></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<p class="dc-note">DC 전환 사업수지는 평당 매입가·MW·건설비·임대료 가정으로 계산하는 간이 모델입니다(연 단위·단일 트랜치·세금·금융비용 제외). 확정 = 시트·원문 / 실측 = 산출 / 추정 = 근거 있는 가정 / 미확인 = 출처 없음(직접 확인 필요).</p></section>';
+    $('#dcOut').innerHTML = h;
+  }
+
   function renderOut() {
     var o = S.out, x = S.x, d = S.d, T = TYPES[x.use] || TYPES.office;
+    if (x.use === 'dc') { renderDcOut(); return; }
     var h = '';
     /* 경고 */
     if (!o.ok) {

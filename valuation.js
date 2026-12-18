@@ -35,6 +35,66 @@
   function irrPct(v) { return (v === null || !isFinite(v)) ? '-' : pct2(v * 100); }
   function nEok(v) { return (v === null || v === undefined || !isFinite(v)) ? '-' : (Math.abs(v - Math.round(v)) < 0.05 ? n0(v) : n1(v)); }
 
+  /* ═══════════════ 🖥 DC 전환 사업수지 — 단일 계산 모듈 (2026-12-18) ═══════════════
+     준오님 지시: "평당 매입가를 부지별로 했을 때 사업성이 어떻게 나오는지" 돌려본다.
+     참조 구현 mini-apps/dc-feasibility/index.html 의 calc / irrOf 를 그대로 옮겼다.
+     단위: 면적 평 · 평당가/건설비/임대료 만원 · 결과 억원 / % .
+     valuation.js(DC 전환 블록) · devcase.js(개발 사업수지 DC 유형) 가 같이 쓴다. */
+  var DCF = (function () {
+    var D = { land: 6779, landp: 249, mw: 20, ppmw: 290, bld: 1100, fee: 8,
+              rent: 34, vac: 5, opex: 20, cap: 6, yrs: 2, tgt: 15 };
+    var P = {
+      ys20: { name: '양산 20MW', land: 6779, landp: 249, mw: 20, ppmw: 290 },
+      ys30: { name: '양산 30MW', land: 6779, landp: 249, mw: 30, ppmw: 290 },
+      ys10: { name: '양산 10MW', land: 6779, landp: 249, mw: 10, ppmw: 290 }
+    };
+    function npv(r, f) {
+      var s = 0;
+      for (var i = 0; i < f.length; i++) s += f[i] / Math.pow(1 + r, i);
+      return s;
+    }
+    function irrOf(f) {
+      var lo = -0.95, hi = 3;
+      if (npv(lo, f) * npv(hi, f) > 0) return NaN;
+      for (var i = 0; i < 200; i++) {
+        var m = (lo + hi) / 2, v = npv(m, f);
+        if (v > 0) lo = m; else hi = m;
+      }
+      return (lo + hi) / 2 * 100;
+    }
+    function calc(p) {
+      p = p || {};
+      var areaPy = num(p.mw) * num(p.ppmw);
+      var land = num(p.land) * num(p.landp) / 1e4;
+      var bld = areaPy * num(p.bld) / 1e4;
+      var fee = bld * num(p.fee) / 100;
+      var total = land + bld + fee;
+      var gross = areaPy * num(p.rent) * 12 / 1e4;
+      var egi = gross * (1 - num(p.vac) / 100);
+      var noi = egi * (1 - num(p.opex) / 100);
+      var value = num(p.cap) > 0 ? noi / (num(p.cap) / 100) : 0;
+      var profit = value - total;
+      var margin = total > 0 ? profit / total * 100 : 0;
+      var yrs = num(p.yrs);
+      var flows = [-land - fee * 0.3];
+      for (var y = 1; y <= Math.max(1, yrs); y++) {
+        var share = y < yrs ? 0.55 : 0.45;
+        var cf = -bld * share;
+        if (y === yrs) cf += value;
+        flows.push(cf - (y === 1 ? fee * 0.5 : fee * 0.2));
+      }
+      var irr = irrOf(flows);
+      var maxLand = value / (1 + num(p.tgt) / 100) - bld - fee;
+      var maxPerPy = num(p.land) > 0 ? maxLand * 1e4 / num(p.land) : NaN;
+      return { areaPy: areaPy, land: land, bld: bld, fee: fee, total: total, gross: gross, egi: egi, noi: noi,
+               value: value, profit: profit, margin: margin, irr: irr, maxLand: maxLand, maxPerPy: maxPerPy,
+               costPerMw: num(p.mw) > 0 ? total / num(p.mw) : NaN,
+               rentPerMw: num(p.mw) > 0 ? gross / num(p.mw) : NaN, flows: flows };
+    }
+    return { DEFAULTS: D, PRESETS: P, calc: calc, irrOf: irrOf, npv: npv };
+  })();
+  if (!window.NAI_DCFEAS) window.NAI_DCFEAS = DCF;
+
   function toast(msg, isErr) {
     var el = $('#toast');
     if (!el) return;
@@ -882,10 +942,172 @@
     });
   }
 
+  /* ═════════════🖥 DC 전환 — 개략설계 · 사업수지 (2026-12-18) ═════════════
+     밸류애드 전환 전략의 '오피스→데이터센터' · '물류→데이터센터' 를 고르면(또는
+     DC 후보지 상세의 [🖥 DC 전환 사업수지] 로 바로 열면) 이 블록이 열린다.
+     호텔 컨버전 블록(va-vh)과 같은 화면 흐름·같은 css 를 쓰고, 계산은 NAI_DCFEAS 하나로 모은다. */
+  var VD = null;
+  function isDcStrategy() {
+    return VA.strategy === '오피스→데이터센터' || VA.strategy === '물류→데이터센터';
+  }
+  function vdEnsure() {
+    if (VD) return VD;
+    var D = window.NAI_DCFEAS.DEFAULTS, d = {};
+    for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) d[k] = D[k];
+    var a = (S.inp && S.inp.asset_id) ? assetById(S.inp.asset_id) : null;
+    if (!a && S.assetRef) a = S.assetRef;
+    if (a) {
+      var ar = 0;
+      try { ar = (window.NAI_MASS && window.NAI_MASS.areaPy) ? window.NAI_MASS.areaPy(a) : 0; } catch (e) { ar = 0; }
+      if (ar > 50) d.land = Math.round(ar * 10) / 10;
+      var pi = String(a.price_info || '');
+      var m = pi.match(/평당\s*([\d,]+(?:\.\d+)?)\s*만원/);
+      if (m) d.landp = num(String(m[1]).replace(/,/g, ''));
+    }
+    d.name = (S.inp && S.inp.name) || 'DC 전환 검토';
+    VD = d;
+    return VD;
+  }
+  function vdField(label, key, val, min, max, step, unit, hint) {
+    return '<div class="va-f"><div class="va-fhead"><span>' + esc(label) + '</span>' +
+      '<b><input type="number" data-vd="' + key + '" value="' + esc(val) + '" step="' + step + '" min="' + min + '" max="' + max + '">' + unit + '</b></div>' +
+      (hint ? '<em>' + esc(hint) + '</em>' : '') + '</div>';
+  }
+  function vdSensRows(p) {
+    var mult = [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3];
+    return mult.map(function (m) {
+      var p2 = clone(p);
+      p2.landp = num(p.landp) * (1 + m);
+      var x = window.NAI_DCFEAS.calc(p2);
+      var cur = (m === 0) ? ' class="is-base"' : '';
+      return '<tr' + cur + '><td>' + n0(p2.landp) + '만' + (m === 0 ? ' (현재)' : '') + '</td>' +
+        '<td>' + nEok(x.land) + '</td><td>' + nEok(x.total) + '</td>' +
+        '<td class="' + (x.profit >= 0 ? 'pos' : 'neg') + '">' + nEok(x.profit) + '</td>' +
+        '<td class="' + (x.margin >= 0 ? 'pos' : 'neg') + '">' + pct1(x.margin) + '</td>' +
+        '<td class="' + (isFinite(x.irr) ? (x.irr >= 0 ? 'pos' : 'neg') : '') + '">' + (isFinite(x.irr) ? pct1(x.irr) : '-') + '</td></tr>';
+    }).join('');
+  }
+  function vdHTML() {
+    if (!window.NAI_DCFEAS || !window.NAI_DCFEAS.calc) return '';
+    var v = vdEnsure();
+    var r = window.NAI_DCFEAS.calc(v);
+    var pr = window.NAI_DCFEAS.PRESETS || {};
+    var pbtns = Object.keys(pr).map(function (k) {
+      return '<button type="button" class="va-strat-btn" data-vdpre="' + k + '">' + esc(pr[k].name) + '</button>';
+    }).join('');
+    return '<section class="val-block va-vh" id="valVD"><div class="val-block-head"><h3>🖥 DC 전환 — 개략설계 · 사업수지</h3>' +
+      '<span class="va-tag on">DC 전환</span><span class="va-tag">개략 가정</span></div>' +
+
+      '<div class="va-vh-sec"><h4>① 부지 · 매입 조건 — 평당 매입가가 핵심 변수</h4><div class="va-strat">' + pbtns + '</div>' +
+      '<div class="va-grid">' +
+      vdField('대지면적(평)', 'land', v.land, 100, 200000, 10, '평', '부지별로 바꿔 반복 사용') +
+      vdField('평당 매입가(만원/평)', 'landp', v.landp, 1, 5000, 1, '만원/평', '부지별 핵심 변수') +
+      vdField('개발 규모(MW, IT)', 'mw', v.mw, 1, 300, 1, 'MW', '전력 인입·수전 한도 안에서') +
+      vdField('1MW당 연면적(평/MW)', 'ppmw', v.ppmw, 50, 600, 10, '평/MW', '기본 290평/MW') +
+      '</div>' +
+      '<p class="mt-hint">연면적 <b>' + n0(r.areaPy) + '평</b> = ' + n0(v.mw) + 'MW × ' + n0(v.ppmw) + '평/MW · 토지비 <b>' + nEok(r.land) + '억</b> = ' + n0(v.land) + '평 × ' + n0(v.landp) + '만원/평</p></div>' +
+
+      '<div class="va-vh-sec"><h4>② 사업비 · 수입 가정</h4><div class="va-grid">' +
+      vdField('평당 건설비(만원/평)', 'bld', v.bld, 100, 5000, 50, '만원/평', '셸+MEP · 기본 1,100만원/평') +
+      vdField('인입·인허가·부대비(%)', 'fee', v.fee, 0, 50, 1, '%', '건설비 대비 · 기본 8%') +
+      vdField('평당 월 임대료(만원)', 'rent', v.rent, 1, 200, 1, '만원/평·월', '상면 기준 · 기본 34만원') +
+      vdField('공실률(%)', 'vac', v.vac, 0, 50, 1, '%', '기본 5%') +
+      vdField('운영비(임대수입 대비 %)', 'opex', v.opex, 0, 60, 1, '%', '기본 20%') +
+      vdField('Cap(%)', 'cap', v.cap, 1, 20, 0.25, '%', '환원수익률 · 기본 6.0%') +
+      vdField('공사기간(년)', 'yrs', v.yrs, 1, 10, 1, '년', '연 단위 단일 트랜치 · 기본 2년') +
+      vdField('목표 마진(%)', 'tgt', v.tgt, 0, 60, 5, '%', '허용지가 역산 · 기본 15%') +
+      '</div></div>' +
+
+      '<div class="va-summary">' +
+      '<div class="va-sum"><span>총사업비</span><b>' + nEok(r.total) + '억</b><em>토지 ' + nEok(r.land) + ' + 건설 ' + nEok(r.bld) + ' + 부대 ' + nEok(r.fee) + '</em></div>' +
+      '<div class="va-sum"><span>준공가치</span><b>' + nEok(r.value) + '억</b><em>NOI ' + nEok(r.noi) + '억 ÷ Cap ' + n1(v.cap) + '%</em></div>' +
+      '<div class="va-sum"><span>개발이익</span><b class="' + (r.profit >= 0 ? 'good' : 'bad') + '">' + nEok(r.profit) + '억</b><em>준공가치 − 총사업비</em></div>' +
+      '<div class="va-sum"><span>마진</span><b class="' + (r.margin >= 0 ? 'good' : 'bad') + '">' + pct1(r.margin) + '</b><em>개발이익 ÷ 총사업비</em></div>' +
+      '<div class="va-sum"><span>사업 IRR</span><b class="' + (isFinite(r.irr) ? (r.irr >= 0 ? 'good' : 'bad') : 'bad') + '">' + (isFinite(r.irr) ? pct1(r.irr) : '-') + '</b><em>연 단위 · 단일 트랜치</em></div>' +
+      '<div class="va-sum"><span>연 임대수입</span><b>' + nEok(r.gross) + '억</b><em>공실 후 ' + nEok(r.egi) + '억</em></div>' +
+      '<div class="va-sum"><span>허용지가</span><b>' + nEok(r.maxLand) + '억</b><em>목표 마진 ' + n1(v.tgt) + '% 기준</em></div>' +
+      '<div class="va-sum"><span>허용 평당가</span><b>' + (isFinite(r.maxPerPy) ? n0(r.maxPerPy) + '만원/평' : '-') + '</b><em>현재 ' + n0(v.landp) + '만원/평</em></div>' +
+      '</div>' +
+      '<p class="mt-hint">연면적 ' + n0(r.areaPy) + '평 · 토지비 ' + nEok(r.land) + '억 · 건설비 ' + nEok(r.bld) + '억 · 부대비 ' + nEok(r.fee) + '억 · MW당 사업비 ' + n1(r.costPerMw) + '억 · MW당 연 임대 ' + n1(r.rentPerMw) + '억</p>' +
+
+      '<div class="val-block-head" style="margin-top:14px"><h3>평당 매입가 민감도 (−30% ~ +30%, 7단)</h3></div>' +
+      '<div class="val-table-wrap dcf-scroll"><table class="vt va-table dcf-sens"><thead><tr><th>평당 매입가</th><th>토지비</th><th>총사업비</th><th>개발이익</th><th>마진</th><th>사업 IRR</th></tr></thead><tbody>' +
+      vdSensRows(v) + '</tbody></table></div>' +
+      '<p class="va-note">DC 전환 사업수지 — 연 단위·단일 트랜치·세금·금융비용을 제외한 간이 모델입니다. 건설비·임대료·Cap 은 시장 가정치이므로 실제 견적·임대 조건으로 보정하세요.</p>' +
+      '</section>';
+  }
+
+  function bindVD() {
+    var host = $('#valView');
+    if (!host || !$('#valVD')) return;
+    $$('[data-vd]', host).forEach(function (el) {
+      if (el._vdBound) return;
+      el._vdBound = 1;
+      el.addEventListener('change', function () {
+        if (!VD) return;
+        VD[el.getAttribute('data-vd')] = num(el.value);
+        recalcOnly();
+      });
+    });
+    $$('[data-vdpre]', host).forEach(function (el) {
+      if (el._vdBound) return;
+      el._vdBound = 1;
+      el.addEventListener('click', function () {
+        if (!VD) return;
+        var p = window.NAI_DCFEAS.PRESETS[el.getAttribute('data-vdpre')];
+        if (!p) return;
+        VD.land = p.land; VD.landp = p.landp; VD.mw = p.mw; VD.ppmw = p.ppmw;
+        recalcOnly();
+      });
+    });
+  }
+
+  /* DC 후보지 레코드 등에서 'DC 전환 사업수지' 로 바로 열기 (하단 window.NAI_VAL.openDcFeas) */
+  function dcIncomeInp(name, assetId, priceEok) {
+    return normalizeInp({
+      mode: 'income', name: name || 'DC 전환 검토', sector: 'datacenter',
+      area_py: 0, hold_years: 5, anchor: 'price', price_eok: num(priceEok),
+      entry_cap: 0, acq_cost_pct: 6.4, exit_cost_pct: 0.5, exit_cap_pct: 6,
+      rent_mode: 'pyeong', rent_annual: 0, rent_per_py_month: 0, rf_months: 0, other_income: 0,
+      vacancy_pct: 5, rent_growth_pct: 0, opex: 0, opex_growth_pct: 0, other_cost: 0,
+      capex_initial: 0, capex_annual: 0, exit_capex: 0, add_noi: 0, add_noi_start: 2,
+      ltv_senior: 60, ltv_mezz: 0, deposit_eok: 0,
+      s_rate1: 5.2, s_rate2: 4.8, s_rate3: 4.5, m_rate1: 6.7, m_rate2: 6.2, m_rate3: 5.8,
+      target_irr: 10, asset_id: assetId || ''
+    });
+  }
+  function openDcFeas(payload) {
+    payload = payload || {};
+    loadPrefs();
+    var a = payload.asset || null;
+    if (a) S.assetRef = { id: a.id, name: a.name, address: a.address, region: a.region, scale_info: a.scale_info, price_info: a.price_info, sector: a.sector };
+    S.presetId = '';
+    VA.strategy = '오피스→데이터센터';
+    VA.uplift = 150; VA.vacancy = 0; VA.exitCap = 0.5; VA.growth = 1.5; VA.capex = 0;
+    S.inp = dcIncomeInp(a ? a.name : 'DC 전환 검토', a ? a.id : '', num(payload.price_eok, 0));
+    if (payload.area_py) S.inp.area_py = num(payload.area_py);
+    VD = null;
+    var v = vdEnsure();
+    if (payload.dc) {
+      for (var k in payload.dc) {
+        if (Object.prototype.hasOwnProperty.call(payload.dc, k) && payload.dc[k] !== null && payload.dc[k] !== undefined) v[k] = payload.dc[k];
+      }
+    }
+    if (a && a.id && assetById(a.id)) pushRecent(a, 'income');   /* 시트 인덱스에 있는 물건만 최근 검토에 누적 */
+    showView();
+    renderAll();
+    setTimeout(function () {
+      var el = document.getElementById('valVD');
+      if (el && el.scrollIntoView) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* noop */ } }
+    }, 140);
+    toast('🖥 DC 전환 사업수지로 열었습니다 — 평당 매입가·MW를 바꾸면 사업성이 바로 다시 계산됩니다.');
+  }
+
   function vaSectionHTML(r) {
     var base = vaInput(S.inp);
     var vr = calc(base);
     var isHotel = (VA.strategy === '오피스→호텔');
+    var isDC = isDcStrategy();
     var rows = [
       ['Y1 NOI (억/년)', n1(r.noi1), n1(vr.noi1), vaDelta(r.noi1, vr.noi1, function (v) { return n1(v); })],
       ['연 임대수입 (억)', n1(r.d.eff), n1(vr.d.eff), vaDelta(r.d.eff, vr.d.eff, function (v) { return n1(v); })],
@@ -922,6 +1144,12 @@
     if (isHotel) {
       return head + '<div class="va-hotel-link">🏨 <b>호텔 컨버전</b>은 개략설계(객실 수·공사비)와 호텔 밸류에이션(ADR · OCC · 운영원가 · GOP 마진)으로 계산합니다 — 바로 아래 <b>호텔 컨버전 블록</b>에서 입력하고 결과를 보세요. ' +
         '오피스 임대료에 uplift 를 얹는 근사치는 호텔 수익 구조와 맞지 않아 이 전략에서는 쓰지 않습니다.</div></section>';
+    }
+
+    /* DC 전환은 오피스/물류 임대료 uplift 근사 대신 🖥 DC 전환 사업수지 블록에서 계산한다 (2026-12-18) */
+    if (isDC) {
+      return head + '<div class="va-hotel-link">🖥 <b>DC 전환</b>은 평당 매입가·MW·건설비·임대료로 계산하는 사업수지입니다 — 바로 아래 <b>DC 전환 블록</b>에서 입력하고 결과를 보세요. ' +
+        '오피스/물류 임대료에 uplift 를 얹는 근사치는 DC 수익 구조와 맞지 않아 이 전략에서는 쓰지 않습니다.</div></section>';
     }
 
     return head +
@@ -1745,6 +1973,8 @@
       html += vaSectionHTML(r);
       /* 호텔 전환은 오피스 uplift 근사 대신 호텔 엔진 블록을 쓴다 — 역산 매수가도 호텔 기준으로 낸다 (2026-12-15) */
       if (VA.strategy === '오피스→호텔' && window.NAI_VALSEC && window.NAI_VALSEC.calc) html += vhHTML(r);
+      /* DC 전환은 오피스 uplift 근사 대신 DC 전환 사업수지 블록에서 계산한다 (2026-12-18) */
+      else if (isDcStrategy()) html += vdHTML(r);
       else html += vaReverseHTML(r);
     }
     else html += vaLockedHTML();
@@ -1822,6 +2052,7 @@
     var label = { hotel: '🏨 호텔', logistics: '🚚 물류', office: '🏢 오피스', datacenter: '🖥 DC', golf: '⛳ 골프장', resort: '🏖 리조트', dev_res: '🏗 공동주택(RLV)', retail: '🛍 리테일' };
     return '<div class="val-launch"><span class="vl-t">섹터 계산기</span><div class="vl-chips">' +
       keys.map(function (k) { return '<button type="button" class="vl-chip' + (engineOf(S.inp) === k ? ' on' : '') + '" data-launch="' + k + '">' + label[k] + '</button>'; }).join('') +
+      '<button type="button" class="vl-chip' + (isDcStrategy() ? ' on' : '') + '" data-launch="dcfeas" title="평당 매입가·MW로 DC 전환 사업수지(마진·IRR·민감도)를 계산합니다">🖥 DC 전환 수지</button>' +
       '</div><details class="val-presets-fold"><summary>기존 검토 프리셋 6종</summary><div class="val-presets">' + presetHTML() + '</div></details></div>';
   }
 
@@ -1880,6 +2111,11 @@
     if (vh && VA.strategy === '오피스→호텔' && window.NAI_VALSEC && window.NAI_VALSEC.calc) {
       var t3 = document.createElement('div'); t3.innerHTML = vhHTML(r);
       if (t3.firstChild) { vh.parentNode.replaceChild(t3.firstChild, vh); bindVH(); }
+    }
+    var vd = $('#valVD');
+    if (vd && isDcStrategy()) {
+      var t4 = document.createElement('div'); t4.innerHTML = vdHTML(r);
+      if (t4.firstChild) { vd.parentNode.replaceChild(t4.firstChild, vd); bindVD(); }
     }
     var m1 = $('#valM1'); if (m1) m1.innerHTML = matrix1(r);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = matrix2(r);
@@ -2115,6 +2351,7 @@
 
     bindVA();
     if (VA.strategy === '오피스→호텔') bindVH();
+    if (isDcStrategy()) bindVD();
     if (isDev(S.inp)) bindDevInputs();
     else if (isSector(S.inp)) {
       if (window.NAI_VALSEC) window.NAI_VALSEC.bind(host, function () { return S.inp; }, function () { recalcOnly(); });
@@ -2125,6 +2362,15 @@
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-launch');
         loadPrefs();
+        if (k === 'dcfeas') {
+          if (isDev(S.inp) || isSector(S.inp)) S.inp = dcIncomeInp(S.inp.name || 'DC 전환 검토', S.inp.asset_id || '', 0);
+          VA.strategy = '오피스→데이터센터';
+          VA.uplift = 150; VA.vacancy = 0; VA.exitCap = 0.5; VA.growth = 1.5; VA.capex = 0;
+          VD = null;
+          renderAll();
+          toast('🖥 DC 전환 사업수지 블록을 열었습니다 — 평당 매입가·MW를 바꾸면 바로 다시 계산됩니다.');
+          return;
+        }
         if (k === 'dev_res') {
           S.presetId = '';
           S.inp = normalizeInp({ mode: 'dev_res', name: '공동주택 개발 검토' });
@@ -2571,6 +2817,7 @@
     loadPrefs();
     S.estNote = null;          // 물건을 열 때마다 추정 안내는 새로 판단 (프리셋·섹터 엔진은 원문·엔진 기준)
     VH = null; VH_METRIC = 'coc';   // 호텔 컨버전 입력도 물건 단위로 초기화 (2026-12-15)
+    VD = null;                       // DC 전환 사업수지 입력도 물건 단위로 초기화 (2026-12-18)
 
     /* 섹터 엔진 (호텔·골프·리조트·DC) */
     if (window.NAI_VALSEC && window.NAI_VALSEC.has(eng)) {
@@ -2719,6 +2966,8 @@
 
   /* 노드 테스트용 코어 노출 */
   window.NAI_VAL_CORE = { calc: calc, derive: derive, irr: irr, PRESETS: PRESETS, devCalc: devCalc, isDev: isDev,
+    /* DC 전환 사업수지 검증용 (2026-12-18) */
+    dcfeas: function (p) { return window.NAI_DCFEAS.calc(p || window.NAI_DCFEAS.DEFAULTS); },
     /* 호텔 컨버전(밸류애드) 입력·결과 검증용 (2026-12-15) */
     vaHotel: function () {
       VA.strategy = '오피스→호텔';
@@ -2736,6 +2985,7 @@
   window.NAI_VAL = {
     show: show,
     openForAsset: openForAsset,
+    openDcFeas: openDcFeas,
     /* 개략설계 등 바깥 화면에서 섹터 계산기로 바로 열기 (2026-12-09) */
     launch: function (k) {
       k = String(k || '');

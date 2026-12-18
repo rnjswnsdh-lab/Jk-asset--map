@@ -5260,6 +5260,17 @@ html.mg-panel-lock { overflow: hidden; }
   .va-vh .va-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 
+/* 🖥 DC 전환 사업수지 (2026-12-18) — valuation.js #valVD · devcase.js DC 유형 공용 */
+table.vt.dcf-sens td.pos { color: #0b7a50; font-weight: 700; }
+table.vt.dcf-sens td.neg { color: #b3262c; font-weight: 700; }
+table.vt.dcf-sens tr.is-base td { background: #eef4ff; font-weight: 700; }
+table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
+.dcf-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) {
+  .dcf-scroll table.vt { min-width: 560px; }
+  .dc-scroll table.dc-t.sens { min-width: 560px; }
+}
+
 /* ══════════════════════════════════════════════════════════════════
    🧭 판정 근거 · 딜 단계 점검 (2026-12-16) — investors_evidence.js · dealsteps.js
    ══════════════════════════════════════════════════════════════════ */

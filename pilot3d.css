@@ -192,3 +192,7 @@
   .p3-actions .p3-rot { display: none; }
   .p3-title span { display: none; }
 }
+
+.p3-detail-row { margin-top: 9px; }
+.p3-detail-btn { background: #0f766e; }
+.p3-detail-btn:hover { background: #0b5f59; }

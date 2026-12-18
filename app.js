@@ -1490,12 +1490,18 @@
       var rowMeta = auc
         ? [a.price_info, (ai && ai.fails) ? '유찰 ' + ai.fails : ''].filter(Boolean).join(' · ')
         : (a.maturity_schedule && a.maturity_schedule !== '미기재' ? a.maturity_schedule : (a.sub_type || ''));
+      /* 💰 최근 공개 거래가 · 등락률 · 💵 배당수익률 칩 (공개 데이터만, price_chart_20y.js) */
+      var pcChips = '';
+      if (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset) {
+        try { pcChips = window.NAI_PC20Y.chipsForAsset(a, false); } catch (ePCc) { pcChips = ''; }
+      }
       html.push(
         '<button type="button" class="asset-row' + (a.id === state.selectedId ? ' is-selected' : '') + (auc ? ' is-auction' : '') + '" data-id="' + esc(a.id) + '" role="listitem">' +
         '<span class="bar" style="background:' + color + '"></span>' +
         '<span class="row-main">' +
         '<span class="row-name">' + (auc ? '<span class="auc-tag">🏛️ 경공매</span> ' : '') + (isNaiDeal(a) ? '<span class="nai-tag">' + (isDualTrade(a) ? '🏷️ NAI' : (isNaiLm(a) ? '🔑 LM' : '🏷️ NAI')) + '</span> ' : '') + tradeBadgeHTML(a, true) + esc(a.name) + (hasDiscFact(a) ? ' <span class="disc-mini" title="공시자료 연동됨">📋</span>' : '') + (teamCount(a.id) ? ' <span class="team-mini" title="팀장회의 안건 있음(관리자)">🔒</span>' : '') + '</span>' +
         '<span class="row-sub">' + esc(rowSub) + '</span>' +
+        (pcChips ? '<span class="row-pc">' + pcChips + '</span>' : '') +
         '</span>' +
         '<span class="row-right">' +
         '<span class="pill" style="background:' + displayStatusColor(a) + '">' + esc(auc ? (a.status || a.status_group) : displayStatus(a)) + '</span>' +
@@ -1821,6 +1827,13 @@
     html += '<div class="detail-lede">';
     html += '<div class="detail-addr">' + esc(cleanAddress(a.address) || '주소 미기재') + '</div>';
     html += '<div class="badges">' + badges.join('') + '</div>';
+    /* 💰 최근 공개 거래가 · 등락률 · 💵 배당수익률 칩 — 누르면 20년 차트 모달 (공개 데이터만) */
+    if (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset) {
+      try {
+        var pcChipsD = window.NAI_PC20Y.chipsForAsset(a, true);
+        if (pcChipsD) html += '<div class="detail-pc20y">' + pcChipsD + '</div>';
+      } catch (ePCd) { /* noop */ }
+    }
     html += '</div>';
     html += '<div class="detail-actions">';
     /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */

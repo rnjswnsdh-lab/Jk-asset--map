@@ -730,6 +730,10 @@
         '<h3>' + esc(a.name || '이름 없음') + '</h3>' +
         '<p class="p3-addr">' + esc(a.address || '주소 미등록') + (a.region ? ' · ' + esc(a.region) : '') + '</p>' +
         '<dl class="p3-kv">' + kv.join('') + '</dl>' +
+        (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset ? window.NAI_PC20Y.chipsForAsset(a, false) : '') +
+        '<div class="p3-detail-row">' +
+          '<button type="button" class="p3-join p3-detail-btn" data-act="open-detail" title="이 물건의 딜브릿지 자산 상세(임대·공시·배당·20년 차트)를 엽니다 — 현재 권한에 맞는 내용만 표시됩니다">📋 자산 상세 보기</button>' +
+        '</div>' +
         sibs +
         (window.NAI_PC20Y && window.NAI_PC20Y.pilotSection ? window.NAI_PC20Y.pilotSection(a) : '') +
       '</div>' +
@@ -817,6 +821,19 @@
     }
     var act = b.getAttribute('data-act');
     if (act === 'close-card') { closeCard(); return; }
+    if (act === 'open-detail') {
+      /* 3D 카드 → 딜브릿지 자산 상세 패널(#detailPanel, 렌더 권한 가드 그대로 적용)을 3D 위에 띄웁니다.
+         닫기(×·Esc)하면 상세만 닫히고 3D 시범 화면과 카드는 그대로 남습니다. */
+      var gd = S.groups[S.cardKey] || [];
+      var idd = gd[0] && gd[0].id;
+      if (idd && window.naiMap && window.naiMap.select) {
+        try { window.naiMap.select(idd); } catch (eDT) { /* noop */ }
+      } else if (window.naiToast) {
+        window.naiToast('자산 상세를 열 수 없습니다.', true);
+      }
+      if (e && e.stopPropagation) e.stopPropagation();
+      return;
+    }
     if (act === 'pc20y') {
       var gpc = S.groups[S.cardKey] || [];
       var idpc = gpc[0] && gpc[0].id;

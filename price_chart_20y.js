@@ -9,11 +9,11 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261218a';
+  var VERSION = '20261219a';
   var CFG = window.NAI_MAP_CONFIG || {};
   var STORE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pc20y-badges:v1';
-  var NOW_YEAR = 2026.98;            /* 기준일 2026-12-18 */
-  var BADGE_MAX_LEVEL = 8;           /* 카카오 지도 레벨 8 이하(줌인)에서 배지 표시 */
+  var NOW_YEAR = 2026.97;            /* 기준일 2026-12-19 */
+  var BADGE_MAX_LEVEL = 10;          /* 카카오 지도 레벨 10 이하(줌인)에서 배지 표시 */
   var DISCLAIMER = '공개 공시·실거래·보도 기준 참고용이며 투자 판단의 책임은 본인에게 있습니다.';
 
   function esc(s) {
@@ -137,395 +137,312 @@
      · approx:true → 보도된 "약/안팎" 금액
      · assetIds : 딜브릿지 공개 자산 DB의 id (지도 배지·상세 패널 연결) */
   var ASSETS = [
-    {
-      key: "k-twin",
-      name: "더케이트윈타워",
-      aliases: ["케이트윈타워", "K-Twin Tower", "케이트윈"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-010"],
-      gfaPy: 25380,
-      gfaNote: "연면적 8만3,899㎡(2만5,380평)",
-      tx: [
-        { date: "2014", priceEok: 5000, perPy: 1970, src: "이데일리 2018-02-08 — KKR·림어드바이저스 매입(평당 약 2,000만원)" },
-        { date: "2018-02", priceEok: 7132, perPy: 2810, src: "한국경제 2026-10-23 — 삼성SRA자산운용 매입(국민연금 코어 펀드)" },
-        { date: "2026-10-30", priceEok: 10500, perPy: 4137, src: "한국경제 2026-10-23·헤럴드경제 2026-11-26 — 이지스자산운용 인수(10-30 종결)" },
-      ]
-    },
-    {
-      key: "seoul-square",
-      name: "서울스퀘어",
-      aliases: ["서울스퀘어(구 대우빌딩)"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-031"],
-      gfaPy: 40174,
-      gfaNote: "연면적 13만2,806㎡(4만174평)·지하2~지상23층",
-      tx: [
-        { date: "2007-07", priceEok: 9600, perPy: 2390, src: "이데일리 2011-01-21·워커스 2019-10-30 — 모건스탠리 매입(9,600억)" },
-        { date: "2011-01", priceEok: 8000, perPy: 1991, src: "이데일리 2011-01-21·워커스 2019-10-30 — 알파인베스트먼트(8,000억·보도 기준)", approx: true },
-        { date: "2019-03", priceEok: 9882, perPy: 2460, src: "워커스 2019-10-30 — NH투자증권 인수(9,882억)" },
-        { date: "2026-02", priceEok: 12855, perPy: 3200, src: "연합뉴스 2026-03-04·세빌스 2026 Q1 — 한국투자리얼에셋운용 인수(1조2,855억)" },
-      ]
-    },
-    {
-      key: "state-tower-namsan",
-      name: "스테이트타워 남산",
-      aliases: ["스테이트남산", "State Tower Namsan"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-057"],
-      gfaPy: 20204,
-      gfaNote: "연면적 66,799.1㎡(2만204평)·지하6~지상24층",
-      tx: [
-        { date: "2012-06", priceEok: 4000, perPy: 1980, src: "파이낸셜뉴스 2026-11-11·매일경제 2026-10-21 — 신한BNP파리바자산운용 선매입(약 4,000억)", approx: true },
-        { date: "2015-01", priceEok: 5030, perPy: 2490, src: "서울경제 2019-04-25 — 아부다비투자청(ADIA) 인수(5,030억·평당 2,500만)" },
-        { date: "2019-04", priceEok: 5886, perPy: 2913, src: "서울경제 2019-04-25·연합뉴스 2026-10-07 — 미래에셋자산운용 인수(5,886억)" },
-      ]
-    },
-    {
-      key: "taegwang-tower",
-      name: "태광타워",
-      aliases: ["태광타워(역삼동)"],
-      sector: "office",
-      zone: "GBD",
-      assetIds: ["off-rst-018", "nai-lm-025"],
-      gfaPy: 5262,
-      gfaNote: "연면적 17,396㎡(5,262평)·지하8~지상15층",
-      tx: [
-        { date: "2025-04", priceEok: 1750, perPy: 3326, src: "아시아경제·딜사이트 인용 빌딩로그인 — 하나오피스역삼리츠 인수(1,750억·평당 3,326만)" },
-        { date: "2026-11-20", priceEok: 2050, perPy: 3896, approx: true, src: "파이낸셜뉴스 2026-11-17 — 미래에셋자산운용 펀드(2,000억원대·매입가 대비 약 +300억, 11-20 종결)" },
-      ]
-    },
-    {
-      key: "city-center-tower",
-      name: "씨티센터타워",
-      aliases: ["씨티센터타워(옛 쌍용양회빌딩)"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-015"],
-      gfaPy: 11063,
-      gfaNote: "매매대상 3만6,573㎡(1만1,063평)",
-      tx: [
-        { date: "2007", priceEok: 1000, perPy: 904, src: "서울파이낸스 인용 빌딩로그인 — 쌍용양회 매각(1,000억·보도 기준)" },
-        { date: "2015-03", priceEok: 2060, perPy: 1862, src: "더벨 2018-05-30·빌딩로그인 — 이지스자산운용 인수(2,060억·당시 보도 평당 1,800만)" },
-        { date: "2018-05", priceEok: 2377, perPy: 2149, src: "한국경제 2026-08-28·더벨 2018-05-30 — 하나대체투자자산운용 인수(2,377억)" },
-        { date: "2026-07-30", priceEok: 2927, perPy: 2645, src: "한국경제 2026-08-28·세빌스코리아 — 페트라빌자산운용 인수(2,927억·평당 2,645만)" },
-      ]
-    },
-    {
-      key: "pacific-tower",
-      name: "퍼시픽타워",
-      aliases: ["퍼시픽타워(옛 명지빌딩·올리브타워)"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-011"],
-      gfaPy: 17999,
-      gfaNote: "연면적 59,500.43㎡(1만7,998평)·지하7~지상23층",
-      tx: [
-        { date: "2007", priceEok: 2600, perPy: 1445, src: "빌딩로그인 2026-12-02 — 마이다스에셋자산운용 인수(약 2,600억)" },
-        { date: "2014-12", priceEok: 3500, perPy: 1945, src: "빌딩로그인·서울경제 — 도이치자산운용·알파인베스트먼트 인수(약 3,500억·평당 약 1,920만)", approx: true },
-        { date: "2018", priceEok: 4300, perPy: 2389, src: "딜사이트 인용 빌딩로그인 — 페블스톤자산운용 인수(약 4,300억)", approx: true },
-        { date: "2026-11-30", priceEok: 6975, perPy: 3875, src: "뉴스탑코리아 2026-11-30 — 신한은행 인수(6,975억·평당 3,875만)" },
-      ]
-    },
-    {
-      key: "we-work-building",
-      name: "위워크빌딩",
-      aliases: ["삼성동 위워크빌딩"],
-      sector: "office",
-      zone: "GBD",
-      assetIds: ["off-fnd-075"],
-      gfaPy: 6088,
-      gfaNote: "연면적 2만126㎡(6,088평)·지하6~지상19층",
-      tx: [
-        { date: "2017", priceEok: 1250, perPy: 2053, src: "파이낸셜뉴스 2025-04-04 — 다올자산운용(옛 KTB자산운용) 인수(약 1,250억)", approx: true },
-        { date: "2020", priceEok: 1680, perPy: 2760, src: "파이낸셜뉴스 2025-04-04 — 하나대체투자자산운용 인수(약 1,680억)", approx: true },
-        { date: "2025-08", priceEok: 2160, perPy: 3550, src: "딜북뉴스 2025-08-29 — 아시아프라퍼티·어반자산운용 인수(2,160억·평당 3,550만)" },
-      ]
-    },
-    {
-      key: "rosedale",
-      name: "로즈데일빌딩",
-      aliases: ["수서 로즈데일빌딩"],
-      sector: "office",
-      zone: "ALL",
-      assetIds: ["off-fnd-104"],
-      gfaPy: 16777,
-      gfaNote: "매각대상 오피스·상업시설 55,463㎡(1만6,777평)",
-      tx: [
-        { date: "2019-05", priceEok: 1880, perPy: 1121, src: "더벨 2019-05-01·연합뉴스 2026-12-09 — 인트러스투자운용 인수(1,880억)" },
-        { date: "2026-11-25", priceEok: 2700, perPy: 1609, src: "연합뉴스 2026-12-09·한국경제 2026-12-09 — 스틱얼터너티브자산운용 인수(약 2,700억·평당 1,609만)" },
-      ]
-    },
-    {
-      key: "arenas-yangji",
-      name: "아레나스 양지 물류센터",
-      aliases: ["양지 물류센터", "양지복합물류센터"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-023"],
-      gfaPy: 105791,
-      gfaNote: "연면적 34만9,722㎡(10만5,791평)·지하2~지상10층",
-      tx: [
-        { date: "2017-05", priceEok: 4100, perPy: 387, src: "매일경제 2017-05-23 — 이지스자산운용 선매입(약 4,100억, CJ대한통운 15년 장기 임차)" },
-        { date: "2026-11-25", priceEok: 6200, perPy: 586, src: "디지털데일리·이데일리 2026-11-26 — 코람코자산신탁 인수(6,200억·평당 582~586만, 11-25 종결)" },
-      ]
-    },
-    {
-      key: "cheongna-logistics",
-      name: "청라 로지스틱스 센터",
-      aliases: ["청라물류센터", "청라 로지스틱스 물류센터"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-086", "log-084"],
-      gfaPy: 130000,
-      gfaNote: "연면적 약 43만㎡(13만평)·지하1~지상10층",
-      tx: [
-        { date: "2023-02", priceEok: 6590, perPy: 507, src: "마켓인사이트 2025-12-30·더벨 — 브룩필드자산운용 인수(6,590억, 준공 후 소유권이전)" },
-        { date: "2025-12-30", priceEok: 10300, perPy: 792, src: "이투데이·서울경제 2025-12-30 — KKR·크리에이트자산운용 인수(1조300억·평당 791만)" },
-      ]
-    },
-    {
-      key: "tmark-grand-myeongdong",
-      name: "티마크그랜드호텔 명동",
-      aliases: ["티마크그랜드호텔 명동"],
-      sector: "hotel",
-      zone: "서울",
-      assetIds: ["hotel-op-014"],
-      gfaPy: null,
-      gfaNote: "4성 호텔(명동)",
-      tx: [
-        { date: "2016", priceEok: 1980, src: "Savills Korea 1H2024 호텔 리포트 — 하나대체투자자산운용 인수(1,980억)" },
-        { date: "2024", priceEok: 2282, src: "Savills Korea 1H2024 호텔 리포트 — 그라비티AMC·엔젤고든 인수(2,282억)" },
-      ]
-    },
-    {
-      key: "voco-myeongdong",
-      name: "VOCO 서울 명동",
-      aliases: ["보코 서울 명동"],
-      sector: "hotel",
-      zone: "서울",
-      assetIds: ["hotel-op-016"],
-      gfaPy: null,
-      gfaNote: "576실",
-      tx: [
-        { date: "2023-11", priceEok: 2282, src: "한국경제 2026-11-20 — 2023-11 인수(2,282억)" },
-        { date: "2026-06", priceEok: 3686, src: "한국경제 2026-11-20 — 2026-06 매각(3,686억·객실당 약 6.4억)" },
-      ]
-    },
-    {
-      key: "fine-avenue-a",
-      name: "파인에비뉴 A동",
-      aliases: ["파인에비뉴"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-105"],
-      gfaPy: 19897,
-      gfaNote: "연면적 6만5,774㎡(약 1만9,897평)",
-      tx: [
-        { date: "2026-09", priceEok: 8000, perPy: 4021, src: "파이낸셜뉴스 2026-11-11·RSQUARE 2026 Q3 — MDM자산운용 인수(약 8,000억·평당 약 4,020만)" },
-      ]
-    },
-    {
-      key: "signature-tower",
-      name: "시그니처타워",
-      aliases: ["시그니처타워(종로)"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-005"],
-      gfaPy: 30251,
-      gfaNote: "평당 3,420만원 기준 환산(약 3.0만평)",
-      tx: [
-        { date: "2025", priceEok: 10346, perPy: 3420, src: "뉴시스 2026-07-13 — 2025년 매각 1조346억원·추산 평당 약 3,420만원" },
-      ]
-    },
-    {
-      key: "metro-tower",
-      name: "메트로타워",
-      aliases: [],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-fnd-088"],
-      gfaPy: 12445,
-      gfaNote: "평당 3,339만원 기준 환산(약 1만2,445평)",
-      tx: [
-        { date: "2024-03", priceEok: 4155, perPy: 3339, src: "Savills 서울 프라임 오피스 2024 Q1 — 이지스자산운용 인수(4,155억·평당 3,339만)" },
-      ]
-    },
-    {
-      key: "majestar-1",
-      name: "마제스타시티 타워1",
-      aliases: ["마제스타시티타워원"],
-      sector: "office",
-      zone: "ALL",
-      assetIds: ["off-rst-019"],
-      gfaPy: 14090,
-      gfaNote: "연면적 46,581㎡(1만4,090평)",
-      tx: [
-        { date: "2023-12", priceEok: 5200, perPy: 3690, src: "Savills 서울 프라임 오피스 2023 Q4 — 코람코자산신탁·NH투자증권 인수(5,200억·평당 3,690만)" },
-      ]
-    },
-    {
-      key: "samsung-sds-tower",
-      name: "삼성SDS 잠실타워",
-      aliases: ["삼성SDS타워"],
-      sector: "office",
-      zone: "ALL",
-      assetIds: ["off-048"],
-      gfaPy: 30110,
-      gfaNote: "매각면적 3만110평",
-      tx: [
-        { date: "2023-12", priceEok: 8500, perPy: 2823, src: "Savills 서울 프라임 오피스 2023 Q4 — KB자산운용 인수(8,500억·평당 2,823만)" },
-      ]
-    },
-    {
-      key: "musinsa-e1",
-      name: "무신사 캠퍼스 E1",
-      aliases: ["무신사캠퍼스 E1"],
-      sector: "office",
-      zone: "ALL",
-      assetIds: ["off-056"],
-      gfaPy: 3186,
-      gfaNote: "매각면적 3,186평",
-      tx: [
-        { date: "2023-12", priceEok: 1115, perPy: 3500, src: "Savills 서울 프라임 오피스 2023 Q4 — 매각 후 재임대(1,115억·평당 3,500만)" },
-      ]
-    },
-    {
-      key: "etibus-tower",
-      name: "에티버스 타워",
-      aliases: ["에티버스타워"],
-      sector: "office",
-      zone: "CBD",
-      assetIds: ["off-rst-051"],
-      gfaPy: 13757,
-      gfaNote: "연면적 45,477㎡(1만3,757평)",
-      tx: [
-        { date: "2026-03", priceEok: 2647, perPy: 1924, src: "RSQUARE 2026 Q1 오피스 마켓리포트 — 코람코자산신탁 인수(2,647억·보도 평당 2,271만; 연면적 13,757평 기준 환산 1,924만)" },
-      ]
-    },
-    {
-      key: "ksquare-gangnam2",
-      name: "케이스퀘어 강남Ⅱ",
-      aliases: ["케이스퀘어강남2", "K스퀘어 강남2"],
-      sector: "office",
-      zone: "GBD",
-      assetIds: ["off-fnd-024"],
-      gfaPy: 6638,
-      gfaNote: "연면적 6,638평",
-      tx: [
-        { date: "2026-03", priceEok: 3550, perPy: 5348, src: "RSQUARE 2026 Q1 오피스 마켓리포트 — 한웰(다이소) 인수(3,550억·평당 5,348만·GBD 역대 2위)" },
-      ]
-    },
-    {
-      key: "semicolon-mullae",
-      name: "세미콜론 문래",
-      aliases: ["세미콜론문래"],
-      sector: "office",
-      zone: "ALL",
-      assetIds: ["off-fnd-063"],
-      gfaPy: null,
-      gfaNote: "",
-      tx: [
-        { date: "2026-08", priceEok: 6148, src: "Savills 서울 프라임 오피스 2026 Q3 — KB자산운용 인수(6,148억·Share Deal)" },
-      ]
-    },
-    {
-      key: "icheon-deokpyeong",
-      name: "이천 덕평 물류센터",
-      aliases: ["이천 덕평 물류센터 (롯데 덕평물류밸류애드PFV)"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-fnd-032"],
-      gfaPy: 17712,
-      gfaNote: "기존 연면적 17,712평(A·B·C동)",
-      tx: [
-        { date: "2022-02", priceEok: 1300, perPy: 734, src: "딜브릿지 공개 DB·공개 보도 — 2022-02 인수 1,300억원" },
-      ]
-    },
-    {
-      key: "logiport-osan",
-      name: "로지포트 오산 물류센터",
-      aliases: ["로지포트 오산", "로지포트 오산 (퍼시픽)"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-060", "log-090"],
-      gfaPy: 12078,
-      gfaNote: "연면적 39,927㎡(1만2,078평)",
-      tx: [
-        { date: "2024-02", priceEok: 1250, perPy: 1035, src: "딜브릿지 공개 DB — 퍼시픽 1,250억원 인수(2024-02)" },
-      ]
-    },
-    {
-      key: "arenas-yeongjong",
-      name: "아레나스 영종 항공물류센터",
-      aliases: ["아레나스 영종"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-068"],
-      gfaPy: 56297,
-      gfaNote: "연면적 5만6,297평",
-      tx: [
-        { date: "2026-03", priceEok: 4320, perPy: 767, src: "한국경제 2026-09-22 — 2026 1분기 4,320억·평당 767만(신영에셋 보고서 인용)" },
-      ]
-    },
-    {
-      key: "logispoint-hobeop",
-      name: "로지스포인트 호법A",
-      aliases: ["로지스포인트 호법", "로지스포인트 호법A (마스턴에서 인수)"],
-      sector: "logistics",
-      zone: "수도권",
-      assetIds: ["log-091"],
-      gfaPy: 15015,
-      gfaNote: "연면적 1만5,015평",
-      tx: [
-        { date: "2026-03", priceEok: 790, perPy: 526, src: "한국경제 2026-09-22 — 2026 1분기 790억·평당 523만(스타우드캐피털 투자)" },
-      ]
-    },
-    {
-      key: "mighty-myeongdong",
-      name: "명동 마이티빌딩",
-      aliases: ["명동 마이티빌딩 (호텔·리테일)"],
-      sector: "hotel",
-      zone: "서울",
-      assetIds: ["hotel-mighty-myeongdong"],
-      gfaPy: 1326.3,
-      gfaNote: "연면적 4,384.45㎡(1,326.3평)·지하2~지상9층",
-      tx: [
-        { date: "2026-12-10", priceEok: 700, perPy: 5278, src: "딜브릿지 공개 DB — 실거래 신고 700억원(계약 2026-11-23·2026-12-10 완료); 대지 평당 4억6,663만" },
-      ]
-    },
-    {
-      key: "maison-glad-jeju",
-      name: "메종글래드 제주",
-      aliases: ["메종글래드 제주 (매수 파라다이스 출자 펀드)"],
-      sector: "hotel",
-      zone: "제주",
-      assetIds: ["hotel-op-118"],
-      gfaPy: null,
-      gfaNote: "510실",
-      tx: [
-        { date: "2026-12-03", priceEok: 2200, src: "딜브릿지 공개 DB — 2026-12-03 공시 2,200억원(토지·건물, 잔금 2026-12-18)" },
-      ]
-    },
-    {
-      key: "shilla-stay-gwanghwamun",
-      name: "신라스테이 광화문(광화문 G타워)",
-      aliases: ["신라스테이 광화문"],
-      sector: "hotel",
-      zone: "서울",
-      assetIds: ["hotel-op-003"],
-      gfaPy: null,
-      gfaNote: "338실 · 3성",
-      tx: [
-        { date: "2024-02", priceEok: 1460, approx: true, src: "Savills Korea 1H2024 호텔 리포트 — 신한리츠운용, 광화문 G타워 2,890억 중 호텔 부분 약 1,460억(면적비 추정)" },
-      ]
-    },
+    {"key":"k-twin","name":"더케이트윈타워","aliases":["케이트윈타워","K-Twin Tower","케이트윈"],"sector":"office","zone":"CBD","assetIds":["off-fnd-010"],"gfaPy":25380,"gfaNote":"연면적 8만3,899㎡(2만5,380평)","tx":[{"date":"2014","priceEok":5000,"perPy":1970,"src":"이데일리 2018-02-08 — KKR·림어드바이저스 매입(평당 약 2,000만원)"},{"date":"2018-02","priceEok":7132,"perPy":2810,"src":"한국경제 2026-10-23 — 삼성SRA자산운용 매입(국민연금 코어 펀드)"},{"date":"2026-10-30","priceEok":10500,"perPy":4137,"src":"한국경제 2026-10-23·헤럴드경제 2026-11-26 — 이지스자산운용 인수(10-30 종결)"}]},
+    {"key":"seoul-square","name":"서울스퀘어","aliases":["서울스퀘어(구 대우빌딩)"],"sector":"office","zone":"CBD","assetIds":["off-fnd-031"],"gfaPy":40174,"gfaNote":"연면적 13만2,806㎡(4만174평)·지하2~지상23층","tx":[{"date":"2007-07","priceEok":9600,"perPy":2390,"src":"이데일리 2011-01-21·워커스 2019-10-30 — 모건스탠리 매입(9,600억)"},{"date":"2011-01","priceEok":8000,"perPy":1991,"src":"이데일리 2011-01-21·워커스 2019-10-30 — 알파인베스트먼트(8,000억·보도 기준)","approx":true},{"date":"2019-03","priceEok":9882,"perPy":2460,"src":"워커스 2019-10-30 — NH투자증권 인수(9,882억)"},{"date":"2026-02","priceEok":12855,"perPy":3200,"src":"연합뉴스 2026-03-04·세빌스 2026 Q1 — 한국투자리얼에셋운용 인수(1조2,855억)"}]},
+    {"key":"state-tower-namsan","name":"스테이트타워 남산","aliases":["스테이트남산","State Tower Namsan"],"sector":"office","zone":"CBD","assetIds":["off-057"],"gfaPy":20204,"gfaNote":"연면적 66,799.1㎡(2만204평)·지하6~지상24층","tx":[{"date":"2012-06","priceEok":4000,"perPy":1980,"src":"파이낸셜뉴스 2026-11-11·매일경제 2026-10-21 — 신한BNP파리바자산운용 선매입(약 4,000억)","approx":true},{"date":"2015-01","priceEok":5030,"perPy":2490,"src":"서울경제 2019-04-25 — 아부다비투자청(ADIA) 인수(5,030억·평당 2,500만)"},{"date":"2019-04","priceEok":5886,"perPy":2913,"src":"서울경제 2019-04-25·연합뉴스 2026-10-07 — 미래에셋자산운용 인수(5,886억)"}]},
+    {"key":"taegwang-tower","name":"태광타워","aliases":["태광타워(역삼동)"],"sector":"office","zone":"GBD","assetIds":["off-rst-018","nai-lm-025"],"gfaPy":5262,"gfaNote":"연면적 17,396㎡(5,262평)·지하8~지상15층","tx":[{"date":"2025-04","priceEok":1750,"perPy":3326,"src":"아시아경제·딜사이트 인용 빌딩로그인 — 하나오피스역삼리츠 인수(1,750억·평당 3,326만)"},{"date":"2026-11-20","priceEok":2050,"perPy":3896,"approx":true,"src":"파이낸셜뉴스 2026-11-17 — 미래에셋자산운용 펀드(2,000억원대·매입가 대비 약 +300억, 11-20 종결)"}]},
+    {"key":"city-center-tower","name":"씨티센터타워","aliases":["씨티센터타워(옛 쌍용양회빌딩)"],"sector":"office","zone":"CBD","assetIds":["off-fnd-015"],"gfaPy":11063,"gfaNote":"매매대상 3만6,573㎡(1만1,063평)","tx":[{"date":"2007","priceEok":1000,"perPy":904,"src":"서울파이낸스 인용 빌딩로그인 — 쌍용양회 매각(1,000억·보도 기준)"},{"date":"2015-03","priceEok":2060,"perPy":1862,"src":"더벨 2018-05-30·빌딩로그인 — 이지스자산운용 인수(2,060억·당시 보도 평당 1,800만)"},{"date":"2018-05","priceEok":2377,"perPy":2149,"src":"한국경제 2026-08-28·더벨 2018-05-30 — 하나대체투자자산운용 인수(2,377억)"},{"date":"2026-07-30","priceEok":2927,"perPy":2645,"src":"한국경제 2026-08-28·세빌스코리아 — 페트라빌자산운용 인수(2,927억·평당 2,645만)"}]},
+    {"key":"pacific-tower","name":"퍼시픽타워","aliases":["퍼시픽타워(옛 명지빌딩·올리브타워)"],"sector":"office","zone":"CBD","assetIds":["off-fnd-011"],"gfaPy":17999,"gfaNote":"연면적 59,500.43㎡(1만7,998평)·지하7~지상23층","tx":[{"date":"2007","priceEok":2600,"perPy":1445,"src":"빌딩로그인 2026-12-02 — 마이다스에셋자산운용 인수(약 2,600억)"},{"date":"2014-12","priceEok":3500,"perPy":1945,"src":"빌딩로그인·서울경제 — 도이치자산운용·알파인베스트먼트 인수(약 3,500억·평당 약 1,920만)","approx":true},{"date":"2018","priceEok":4300,"perPy":2389,"src":"딜사이트 인용 빌딩로그인 — 페블스톤자산운용 인수(약 4,300억)","approx":true},{"date":"2025-07-28","priceEok":5740,"perPy":3189,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"},{"date":"2026-11-30","priceEok":6975,"perPy":3875,"src":"뉴스탑코리아 2026-11-30 — 신한은행 인수(6,975억·평당 3,875만)"}]},
+    {"key":"we-work-building","name":"위워크빌딩","aliases":["삼성동 위워크빌딩"],"sector":"office","zone":"GBD","assetIds":["off-fnd-075"],"gfaPy":6088,"gfaNote":"연면적 2만126㎡(6,088평)·지하6~지상19층","tx":[{"date":"2017","priceEok":1250,"perPy":2053,"src":"파이낸셜뉴스 2025-04-04 — 다올자산운용(옛 KTB자산운용) 인수(약 1,250억)","approx":true},{"date":"2020","priceEok":1680,"perPy":2760,"src":"파이낸셜뉴스 2025-04-04 — 하나대체투자자산운용 인수(약 1,680억)","approx":true},{"date":"2025-08","priceEok":2160,"perPy":3550,"src":"딜북뉴스 2025-08-29 — 아시아프라퍼티·어반자산운용 인수(2,160억·평당 3,550만)"}]},
+    {"key":"rosedale","name":"로즈데일빌딩","aliases":["수서 로즈데일빌딩"],"sector":"office","zone":"ALL","assetIds":["off-fnd-104"],"gfaPy":16777,"gfaNote":"매각대상 오피스·상업시설 55,463㎡(1만6,777평)","tx":[{"date":"2019-05","priceEok":1880,"perPy":1121,"src":"더벨 2019-05-01·연합뉴스 2026-12-09 — 인트러스투자운용 인수(1,880억)"},{"date":"2026-11-25","priceEok":2700,"perPy":1609,"src":"연합뉴스 2026-12-09·한국경제 2026-12-09 — 스틱얼터너티브자산운용 인수(약 2,700억·평당 1,609만)"}]},
+    {"key":"arenas-yangji","name":"아레나스 양지 물류센터","aliases":["양지 물류센터","양지복합물류센터"],"sector":"logistics","zone":"수도권","assetIds":["log-023"],"gfaPy":105791,"gfaNote":"연면적 34만9,722㎡(10만5,791평)·지하2~지상10층","tx":[{"date":"2017-05","priceEok":4100,"perPy":387,"src":"매일경제 2017-05-23 — 이지스자산운용 선매입(약 4,100억, CJ대한통운 15년 장기 임차)"},{"date":"2026-11-25","priceEok":6200,"perPy":586,"src":"디지털데일리·이데일리 2026-11-26 — 코람코자산신탁 인수(6,200억·평당 582~586만, 11-25 종결)"}]},
+    {"key":"cheongna-logistics","name":"청라 로지스틱스 센터","aliases":["청라물류센터","청라 로지스틱스 물류센터"],"sector":"logistics","zone":"수도권","assetIds":["log-086","log-084"],"gfaPy":130000,"gfaNote":"연면적 약 43만㎡(13만평)·지하1~지상10층","tx":[{"date":"2023-02","priceEok":6590,"perPy":507,"src":"마켓인사이트 2025-12-30·더벨 — 브룩필드자산운용 인수(6,590억, 준공 후 소유권이전)"},{"date":"2025-12-30","priceEok":10300,"perPy":792,"src":"이투데이·서울경제 2025-12-30 — KKR·크리에이트자산운용 인수(1조300억·평당 791만)"}]},
+    {"key":"tmark-grand-myeongdong","name":"티마크그랜드호텔 명동","aliases":["티마크그랜드호텔 명동"],"sector":"hotel","zone":"서울","assetIds":["hotel-op-014"],"gfaPy":null,"gfaNote":"4성 호텔(명동)","tx":[{"date":"2016","priceEok":1980,"src":"Savills Korea 1H2024 호텔 리포트 — 하나대체투자자산운용 인수(1,980억)"},{"date":"2024","priceEok":2282,"src":"Savills Korea 1H2024 호텔 리포트 — 그라비티AMC·엔젤고든 인수(2,282억)"}]},
+    {"key":"voco-myeongdong","name":"VOCO 서울 명동","aliases":["보코 서울 명동"],"sector":"hotel","zone":"서울","assetIds":["hotel-op-016"],"gfaPy":null,"gfaNote":"576실","tx":[{"date":"2023-11","priceEok":2282,"src":"한국경제 2026-11-20 — 2023-11 인수(2,282억)"},{"date":"2026-06","priceEok":3686,"src":"한국경제 2026-11-20 — 2026-06 매각(3,686억·객실당 약 6.4억)"}]},
+    {"key":"fine-avenue-a","name":"파인에비뉴 A동","aliases":["파인에비뉴"],"sector":"office","zone":"CBD","assetIds":["off-fnd-105"],"gfaPy":19897,"gfaNote":"연면적 6만5,774㎡(약 1만9,897평)","tx":[{"date":"2026-09","priceEok":8000,"perPy":4021,"src":"파이낸셜뉴스 2026-11-11·RSQUARE 2026 Q3 — MDM자산운용 인수(약 8,000억·평당 약 4,020만)"}]},
+    {"key":"signature-tower","name":"시그니처타워","aliases":["시그니처타워(종로)"],"sector":"office","zone":"CBD","assetIds":["off-fnd-005"],"gfaPy":30251,"gfaNote":"평당 3,420만원 기준 환산(약 3.0만평)","tx":[{"date":"2025","priceEok":10346,"perPy":3420,"src":"뉴시스 2026-07-13 — 2025년 매각 1조346억원·추산 평당 약 3,420만원"}],"divYieldPct":5.53,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — KB스타리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"metro-tower","name":"메트로타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-088"],"gfaPy":12445,"gfaNote":"평당 3,339만원 기준 환산(약 1만2,445평)","tx":[{"date":"2024-03","priceEok":4155,"perPy":3339,"src":"Savills 서울 프라임 오피스 2024 Q1 — 이지스자산운용 인수(4,155억·평당 3,339만)"}]},
+    {"key":"majestar-1","name":"마제스타시티 타워1","aliases":["마제스타시티타워원"],"sector":"office","zone":"ALL","assetIds":["off-rst-019"],"gfaPy":14090,"gfaNote":"연면적 46,581㎡(1만4,090평)","tx":[{"date":"2023-12","priceEok":5200,"perPy":3690,"src":"Savills 서울 프라임 오피스 2023 Q4 — 코람코자산신탁·NH투자증권 인수(5,200억·평당 3,690만)"}]},
+    {"key":"samsung-sds-tower","name":"삼성SDS 잠실타워","aliases":["삼성SDS타워"],"sector":"office","zone":"ALL","assetIds":["off-048"],"gfaPy":30110,"gfaNote":"매각면적 3만110평","tx":[{"date":"2023-12","priceEok":8500,"perPy":2823,"src":"Savills 서울 프라임 오피스 2023 Q4 — KB자산운용 인수(8,500억·평당 2,823만)"}]},
+    {"key":"musinsa-e1","name":"무신사 캠퍼스 E1","aliases":["무신사캠퍼스 E1"],"sector":"office","zone":"ALL","assetIds":["off-056"],"gfaPy":3186,"gfaNote":"매각면적 3,186평","tx":[{"date":"2023-12","priceEok":1115,"perPy":3500,"src":"Savills 서울 프라임 오피스 2023 Q4 — 매각 후 재임대(1,115억·평당 3,500만)"}]},
+    {"key":"etibus-tower","name":"에티버스 타워","aliases":["에티버스타워"],"sector":"office","zone":"CBD","assetIds":["off-rst-051"],"gfaPy":13757,"gfaNote":"연면적 45,477㎡(1만3,757평)","tx":[{"date":"2026-03","priceEok":2647,"perPy":1924,"src":"RSQUARE 2026 Q1 오피스 마켓리포트 — 코람코자산신탁 인수(2,647억·보도 평당 2,271만; 연면적 13,757평 기준 환산 1,924만)"}]},
+    {"key":"ksquare-gangnam2","name":"케이스퀘어 강남Ⅱ","aliases":["케이스퀘어강남2","K스퀘어 강남2"],"sector":"office","zone":"GBD","assetIds":["off-fnd-024"],"gfaPy":6638,"gfaNote":"연면적 6,638평","tx":[{"date":"2026-03","priceEok":3550,"perPy":5348,"src":"RSQUARE 2026 Q1 오피스 마켓리포트 — 한웰(다이소) 인수(3,550억·평당 5,348만·GBD 역대 2위)"}]},
+    {"key":"semicolon-mullae","name":"세미콜론 문래","aliases":["세미콜론문래"],"sector":"office","zone":"ALL","assetIds":["off-fnd-063"],"gfaPy":29990.1,"gfaNote":"","tx":[{"date":"2026-08","priceEok":6148,"src":"Savills 서울 프라임 오피스 2026 Q3 — KB자산운용 인수(6,148억·Share Deal)"}]},
+    {"key":"icheon-deokpyeong","name":"이천 덕평 물류센터","aliases":["이천 덕평 물류센터 (롯데 덕평물류밸류애드PFV)"],"sector":"logistics","zone":"수도권","assetIds":["log-fnd-032"],"gfaPy":17712,"gfaNote":"기존 연면적 17,712평(A·B·C동)","tx":[{"date":"2022-02","priceEok":1300,"perPy":734,"src":"딜브릿지 공개 DB·공개 보도 — 2022-02 인수 1,300억원"}]},
+    {"key":"logiport-osan","name":"로지포트 오산 물류센터","aliases":["로지포트 오산","로지포트 오산 (퍼시픽)"],"sector":"logistics","zone":"수도권","assetIds":["log-060","log-090"],"gfaPy":12078,"gfaNote":"연면적 39,927㎡(1만2,078평)","tx":[{"date":"2024-02","priceEok":1250,"perPy":1035,"src":"딜브릿지 공개 DB — 퍼시픽 1,250억원 인수(2024-02)"}]},
+    {"key":"arenas-yeongjong","name":"아레나스 영종 항공물류센터","aliases":["아레나스 영종"],"sector":"logistics","zone":"수도권","assetIds":["log-068"],"gfaPy":56297,"gfaNote":"연면적 5만6,297평","tx":[{"date":"2026-03","priceEok":4320,"perPy":767,"src":"한국경제 2026-09-22 — 2026 1분기 4,320억·평당 767만(신영에셋 보고서 인용)"}]},
+    {"key":"logispoint-hobeop","name":"로지스포인트 호법A","aliases":["로지스포인트 호법","로지스포인트 호법A (마스턴에서 인수)"],"sector":"logistics","zone":"수도권","assetIds":["log-091"],"gfaPy":15015,"gfaNote":"연면적 1만5,015평","tx":[{"date":"2026-03","priceEok":790,"perPy":526,"src":"한국경제 2026-09-22 — 2026 1분기 790억·평당 523만(스타우드캐피털 투자)"}]},
+    {"key":"mighty-myeongdong","name":"명동 마이티빌딩","aliases":["명동 마이티빌딩 (호텔·리테일)"],"sector":"hotel","zone":"서울","assetIds":["hotel-mighty-myeongdong"],"gfaPy":1326.3,"gfaNote":"연면적 4,384.45㎡(1,326.3평)·지하2~지상9층","tx":[{"date":"2026-12-10","priceEok":700,"perPy":5278,"src":"딜브릿지 공개 DB — 실거래 신고 700억원(계약 2026-11-23·2026-12-10 완료); 대지 평당 4억6,663만"}]},
+    {"key":"maison-glad-jeju","name":"메종글래드 제주","aliases":["메종글래드 제주 (매수 파라다이스 출자 펀드)"],"sector":"hotel","zone":"제주","assetIds":["hotel-op-118"],"gfaPy":null,"gfaNote":"510실","tx":[{"date":"2026-12-03","priceEok":2200,"src":"딜브릿지 공개 DB — 2026-12-03 공시 2,200억원(토지·건물, 잔금 2026-12-18)"}]},
+    {"key":"shilla-stay-gwanghwamun","name":"신라스테이 광화문(광화문 G타워)","aliases":["신라스테이 광화문"],"sector":"hotel","zone":"서울","assetIds":["hotel-op-003"],"gfaPy":null,"gfaNote":"338실 · 3성","tx":[{"date":"2024-02","priceEok":1460,"approx":true,"src":"Savills Korea 1H2024 호텔 리포트 — 신한리츠운용, 광화문 G타워 2,890억 중 호텔 부분 약 1,460억(면적비 추정)"}],"divYieldPct":5.72,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한서부티엔디리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-035","name":"BNK금융타워(구. 삼성생명 여의도빌딩)","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-035"],"gfaPy":12209.2,"gfaNote":"매각면적 11,994평","tx":[{"date":"2019-12-20","priceEok":2715,"perPy":2224,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-054","name":"오렌지센터","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-054"],"gfaPy":10337.2,"gfaNote":"","tx":[{"date":"2020-01-15","priceEok":2520,"perPy":2438,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"},{"date":"2026-05-20","priceEok":3500,"perPy":3386,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":6.98,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 한화리츠 연환산배당률","divAsOf":"2026-04-30"},
+    {"key":"off-004","name":"그랜드센트럴","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-004"],"gfaPy":37925.3,"gfaNote":"매각면적 37,925평","tx":[{"date":"2020-07-17","priceEok":9393.3,"perPy":2477,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-015","name":"신한L타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-015"],"gfaPy":9327.1,"gfaNote":"매각면적 9,327평","tx":[{"date":"2020-09-11","priceEok":2798.1,"perPy":3000,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-fnd-076","name":"KB금융타워","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-fnd-076"],"gfaPy":12233.1,"gfaNote":"","tx":[{"date":"2020-10-15","priceEok":2666,"perPy":2179,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-011","name":"하나증권빌딩","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-rst-011"],"gfaPy":21122.5,"gfaNote":"연면적 69,826㎡","tx":[{"date":"2020-11-06","priceEok":4858,"perPy":2300,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"},{"date":"2026-06-09","priceEok":8112,"perPy":3840,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-034","name":"오투타워(구. HP빌딩)","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-034"],"gfaPy":13569.9,"gfaNote":"매각면적 13,260평","tx":[{"date":"2021-04-02","priceEok":3360,"perPy":2476,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-012","name":"삼일빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-012"],"gfaPy":10590.7,"gfaNote":"매각면적 10,649평","tx":[{"date":"2021-05-31","priceEok":4420,"perPy":3500,"src":"파이낸셜뉴스 2021-05-31·이데일리 2021-07-23 — NH아문디자산운용 인수(4,420억)"}]},
+    {"key":"off-023","name":"강남P타워(SPC1945)","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-023"],"gfaPy":13360.7,"gfaNote":"매각면적 13,338평","tx":[{"date":"2022-01-18","priceEok":4252,"perPy":3187,"src":"딜사이트 2022-02-15 — 코람코지속성장오피스리츠 인수(약 4,245억)"}]},
+    {"key":"off-066","name":"에이프로스퀘어","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-066"],"gfaPy":8234.2,"gfaNote":"매각면적 8,234평","tx":[{"date":"2022-05-18","priceEok":3080,"perPy":3741,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-026","name":"에이플러스에셋타워(DF타워)","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-026"],"gfaPy":9049.6,"gfaNote":"매각면적 9,050평","tx":[{"date":"2022-06-03","priceEok":4300,"perPy":4752,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-016","name":"웨스트게이트타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-016"],"gfaPy":9113.3,"gfaNote":"매각면적 9,113평","tx":[{"date":"2022-06-08","priceEok":2280,"perPy":2502,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-018","name":"순화타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-018"],"gfaPy":6586.2,"gfaNote":"매각면적 6,586평","tx":[{"date":"2022-06-21","priceEok":1860,"perPy":2824,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-059","name":"서울시티타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-059"],"gfaPy":18096,"gfaNote":"매각면적 18,153평","tx":[{"date":"2022-07-18","priceEok":4901.4,"perPy":2709,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-057","name":"종로타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-057"],"gfaPy":18331.7,"gfaNote":"연면적 60,601㎡","tx":[{"date":"2022-10-19","priceEok":6215,"perPy":3390,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — SK리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-006","name":"콘코디언 빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-006"],"gfaPy":18360.4,"gfaNote":"매각면적 18,360평","tx":[{"date":"2023-04-13","priceEok":6291.8,"perPy":3427,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-066","name":"동화빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-066"],"gfaPy":5742.4,"gfaNote":"","tx":[{"date":"2023-04-13","priceEok":1310.6,"perPy":2282,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-021","name":"오토웨이타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-021"],"gfaPy":14435.7,"gfaNote":"매각면적 14,311평","tx":[{"date":"2023-04-23","priceEok":1906,"perPy":4122,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-058","name":"남산소월타워(구. SK남산그린빌","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-058"],"gfaPy":17416.3,"gfaNote":"매각면적 17,747평","tx":[{"date":"2023-04-30","priceEok":4790,"perPy":2750,"src":"서울경제 2025-03-25·매일경제 2025-03-25 — KKR 인수(약 4,790억)"}]},
+    {"key":"off-019","name":"씨티뱅크센터","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-019"],"gfaPy":5974.6,"gfaNote":"매각면적 5,975평","tx":[{"date":"2023-10-23","priceEok":1673,"perPy":2800,"src":"쿠시먼앤드웨이크필드 2023 Q3·파이낸셜투데이 2024-01-31 — KB스타리츠 편입(1,673억)"}],"divYieldPct":5.53,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — KB스타리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-023","name":"HSBC빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-023"],"gfaPy":11406.7,"gfaNote":"연면적 24,812㎡","tx":[{"date":"2023-11-30","priceEok":1810,"perPy":1587,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-fnd-074","name":"아이콘역삼","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-074"],"gfaPy":5922.8,"gfaNote":"","tx":[{"date":"2024-03-29","priceEok":2043.4,"perPy":3450,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-037","name":"위워크타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-037"],"gfaPy":4559.8,"gfaNote":"","tx":[{"date":"2024-05-10","priceEok":1470,"perPy":3224,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-041","name":"보령빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-041"],"gfaPy":9256.7,"gfaNote":"연면적 30,601㎡","tx":[{"date":"2024-06-26","priceEok":1315,"perPy":1421,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-063","name":"다동 패스트파이브타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-063"],"gfaPy":4567.3,"gfaNote":"매각면적 4,572평","tx":[{"date":"2024-07-18","priceEok":1192.6,"perPy":2611,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-007","name":"센터플레이스","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-007"],"gfaPy":12868.9,"gfaNote":"연면적 32,718㎡","tx":[{"date":"2024-10-15","priceEok":2513,"perPy":1953,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-096","name":"NH농협캐피탈빌딩","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-fnd-096"],"gfaPy":6261.9,"gfaNote":"","tx":[{"date":"2024-11-15","priceEok":1405,"perPy":2244,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-043","name":"코레이트타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-043"],"gfaPy":10582.6,"gfaNote":"연면적 34,984㎡","tx":[{"date":"2024-12-10","priceEok":4459,"perPy":4214,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-101","name":"센터포인트강남","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-101"],"gfaPy":8181.4,"gfaNote":"","tx":[{"date":"2024-12-13","priceEok":3519,"perPy":4301,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-081","name":"삼성중공업 판교 R&D센터","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-081"],"gfaPy":17381.8,"gfaNote":"연면적 57,685㎡","tx":[{"date":"2024-12-16","priceEok":4000,"perPy":2301,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":7.2,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이지스밸류플러스리츠 연환산배당률","divAsOf":"2026-08-31"},
+    {"key":"off-fnd-019","name":"강남파이낸스플라자","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-019"],"gfaPy":7314.3,"gfaNote":"","tx":[{"date":"2024-12-27","priceEok":2760,"perPy":3773,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-099","name":"방배빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-099"],"gfaPy":5628.2,"gfaNote":"","tx":[{"date":"2025-01-10","priceEok":750,"perPy":1333,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-083","name":"크리스탈스퀘어","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-083"],"gfaPy":5573,"gfaNote":"","tx":[{"date":"2025-02-14","priceEok":2068,"perPy":3711,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-059","name":"363강남타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-fnd-059"],"gfaPy":3452.6,"gfaNote":"연면적 3,452.57평 · 지상16층 / 지하5층","tx":[{"date":"2025-02-20","priceEok":1486,"perPy":4304,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-055","name":"남산스퀘어","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-055"],"gfaPy":22764,"gfaNote":"","tx":[{"date":"2025-02-26","priceEok":5805,"perPy":2550,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-092","name":"정안빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-092"],"gfaPy":4745.5,"gfaNote":"","tx":[{"date":"2025-03-21","priceEok":1315.7,"perPy":2773,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-042","name":"크레센도빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-042"],"gfaPy":16538.4,"gfaNote":"연면적 54,672㎡","tx":[{"date":"2025-04-15","priceEok":5566.9,"perPy":3366,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-004","name":"수송스퀘어","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-004"],"gfaPy":15219.7,"gfaNote":"","tx":[{"date":"2025-04-22","priceEok":5225.5,"perPy":3433,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-037","name":"하이트진로 서초사옥","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-037"],"gfaPy":11215.6,"gfaNote":"연면적 27,421㎡","tx":[{"date":"2025-05-14","priceEok":2400,"perPy":2140,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":7.1,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH올원리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-053","name":"삼원타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-053"],"gfaPy":12512.9,"gfaNote":"연면적 18,954㎡","tx":[{"date":"2025-05-27","priceEok":2006,"perPy":3484,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-013","name":"KDB생명타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-013"],"gfaPy":24936.4,"gfaNote":"","tx":[{"date":"2025-05-30","priceEok":6744,"perPy":2704,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-032","name":"BNK디지털타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-032"],"gfaPy":11277.9,"gfaNote":"연면적 37,182㎡","tx":[{"date":"2025-06-25","priceEok":4578,"perPy":4059,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-fnd-072","name":"CJ제일제당센터","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-072"],"gfaPy":24316.6,"gfaNote":"","tx":[{"date":"2025-06-27","priceEok":6580,"perPy":2706,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-078","name":"판교테크원타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-078"],"gfaPy":59664.1,"gfaNote":"연면적 197,237㎡","tx":[{"date":"2025-09-11","priceEok":19820.4,"perPy":3322,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":34.94,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH프라임리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"off-080","name":"을지파이낸스센터","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-080"],"gfaPy":20416.3,"gfaNote":"연면적 67,508㎡(2만420평) · 지하8~지상24층 · 2029년 준공 예정","tx":[{"date":"2026-12-08","priceEok":8439,"perPy":4130,"src":"두산 이사회 2026-11-26·블로터 2026-11-29 — 두산 매수(8,439억·평당 4,130만원)"}]},
+    {"key":"off-fnd-006","name":"씨티플라자","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-fnd-006"],"gfaPy":4495.6,"gfaNote":"","tx":[{"date":"2025-10-15","priceEok":1350,"perPy":3003,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-061","name":"흥국생명빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-061"],"gfaPy":21796.4,"gfaNote":"연면적 72,054㎡","tx":[{"date":"2025-10-17","priceEok":7193,"perPy":3300,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-056","name":"알파빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-056"],"gfaPy":4089.5,"gfaNote":"","tx":[{"date":"2025-10-30","priceEok":1175,"perPy":2873,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-048","name":"삼성동빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-048"],"gfaPy":9279.4,"gfaNote":"연면적 30,676㎡","tx":[{"date":"2025-11-04","priceEok":3507,"perPy":3779,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-034","name":"소노타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-034"],"gfaPy":10327.5,"gfaNote":"연면적 34,140㎡","tx":[{"date":"2025-11-14","priceEok":2500,"perPy":2421,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-071","name":"분당두산타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-071"],"gfaPy":38886.5,"gfaNote":"연면적 128,551㎡","tx":[{"date":"2025-12-15","priceEok":7900,"perPy":2032,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-079","name":"여의도파이낸스타워","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-fnd-079"],"gfaPy":13210,"gfaNote":"","tx":[{"date":"2025-12-17","priceEok":3567,"perPy":2700,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":5.53,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — KB스타리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-049","name":"유진마포빌딩","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-049"],"gfaPy":6850.7,"gfaNote":"연면적 22,647㎡","tx":[{"date":"2026-01-07","priceEok":1330,"perPy":1941,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"deal-1130-baseseongsu","name":"베이스성수 2~4층 (거래완료)","aliases":[],"sector":"office","zone":"ALL","assetIds":["deal-1130-baseseongsu"],"gfaPy":5059.8,"gfaNote":"1,643평","tx":[{"date":"2026-02-13","priceEok":1610,"perPy":3182,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-fnd-033","name":"을지트윈타워 서관","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-033"],"gfaPy":26149.8,"gfaNote":"","tx":[{"date":"2026-04-22","priceEok":6570,"perPy":2512,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-045","name":"한누리 빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-045"],"gfaPy":3934.9,"gfaNote":"연면적 13,008㎡","tx":[{"date":"2026-06-12","priceEok":1080,"perPy":2745,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"off-rst-036","name":"에이원타워 당산","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-rst-036"],"gfaPy":8467.6,"gfaNote":"연면적 27,992㎡","tx":[{"date":"2026-07-31","priceEok":1630,"perPy":1925,"src":"CM DA1 거래사례 261030 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}],"divYieldPct":6.05,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 삼성FN리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"log-024","name":"인천 항동 드림물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-024"],"gfaPy":40326.2,"gfaNote":"연면적 40,326평","tx":[{"date":"2025-01-07","priceEok":2300,"perPy":570,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"rs-cum-073","name":"메가와이즈 청라","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-073"],"gfaPy":43213,"gfaNote":"연면적 43,213평(142,853㎡) · 대지 7,907평 · 지상10/지하1","tx":[{"date":"2025-02-11","priceEok":2250,"perPy":521,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"log-fnd-101","name":"삼성로지스 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-fnd-101"],"gfaPy":10350.3,"gfaNote":"연면적 약 10,350.3평","tx":[{"date":"2025-03-10","priceEok":538,"perPy":520,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"uflow-RG202510245098","name":"이천 회억리 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["uflow-RG202510245098"],"gfaPy":13530.8,"gfaNote":"연면적 44,730.47㎡(13,531평) · 임대가용 12,319.8평","tx":[{"date":"2025-01-23","priceEok":800,"perPy":591,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"uflow-RG202506264982","name":"시흥 시화 MTV 2BL 복합물류센터(그린웨이브)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["uflow-RG202506264982"],"gfaPy":71277.1,"gfaNote":"연면적 235,626.84㎡(71,277.1평) · 임대가용 51,268.4평","tx":[{"date":"2025-03-06","priceEok":4750,"perPy":666,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"rs-cum-016","name":"애월읍 장전리 772-1 창고","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-016"],"gfaPy":4942.2,"gfaNote":"연면적 1,499평(4,957㎡) · 대지 2,993평 · 지상2/지하1","tx":[{"date":"2025-06-19","priceEok":485,"perPy":981,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"uflow-RG202506204977","name":"천안 율금리 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["uflow-RG202506204977"],"gfaPy":18910.2,"gfaNote":"연면적 62,513.2㎡(18,910.2평) · 임대가용 19,497.5평","tx":[{"date":"2025-08-21","priceEok":1030,"perPy":545,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"uflow-RG202601225167","name":"광주 연산동 TIL물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["uflow-RG202601225167"],"gfaPy":27804.3,"gfaNote":"연면적 91,915.13㎡(27,804.3평) · 임대가용 81,498.2평","tx":[{"date":"2025-09-19","priceEok":920,"perPy":331,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"rs-cum-072","name":"로지스포인트 대구 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-072"],"gfaPy":22712.4,"gfaNote":"연면적 22,712평(75,082㎡) · 대지 5,332평 · 지상5/지하2","tx":[{"date":"2025-08-29","priceEok":1790,"perPy":788,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"deal-1116-jincheon","name":"진천 삼덕리 물류센터 (거래완료)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["deal-1116-jincheon"],"gfaPy":15192.7,"gfaNote":"2,903평","tx":[{"date":"2025-09-26","priceEok":525.1,"perPy":346,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"rs-cum-062","name":"로지스포인트 서운 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-062"],"gfaPy":16432.7,"gfaNote":"연면적 16,433평(54,323㎡) · 대지 7,739평 · 지상3/지하2","tx":[{"date":"2025-09-25","priceEok":1000,"perPy":609,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"rs-cum-093","name":"여주 점봉동 621 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-093"],"gfaPy":36949.3,"gfaNote":"연면적 36,949평(122,147㎡) · 대지 15,170평 · 지상4/지하3","tx":[{"date":"2025-11-17","priceEok":2200,"perPy":595,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"log-072","name":"안성 성은리 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-072"],"gfaPy":null,"gfaNote":"연면적 35,019평","tx":[{"date":"2026-1H","priceEok":2150,"src":"Rsquare 물류 DB 25.4Q 매매사례·보도 확정(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"log-042","name":"로지스포인트 신해리","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-042"],"gfaPy":null,"gfaNote":"연면적 15,997평(52,882㎡)","tx":[{"date":"2026-07","priceEok":1190,"perPy":744,"src":"딜사이트 2026-07-06·서울경제 2026-08-27 — 1,190억 인수"}]},
+    {"key":"rs-cum-056","name":"화도 저온물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["rs-cum-056"],"gfaPy":null,"gfaNote":"연면적 12,194평(40,311㎡) · 대지 4,757평 · 지상4/지하2","tx":[{"date":"2026-1H","priceEok":1050,"src":"Rsquare 물류 DB 25.4Q 매매사례 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"hotel-op-024","name":"하얏트 리젠시 인천 파라다이스시티(구 그랜드 하얏트 인천 웨스트타워)","aliases":[],"sector":"hotel","zone":"기타","assetIds":["hotel-op-024"],"gfaPy":null,"gfaNote":"501실 · 5성","tx":[{"date":"2026-1Q","priceEok":2100,"src":"더벨 리그테이블 2026-03-31 / 딜사이트 2026-04-10 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"hotel-op-005","name":"신라스테이 서대문","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-005"],"gfaPy":null,"gfaNote":"319실 · 3성","tx":[{"date":"2026-1Q","priceEok":1460,"src":"딜사이트 리그테이블 2026-04-10 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"hotel-op-013","name":"호텔 U5(→머큐어 앰배서더 동대문)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-013"],"gfaPy":null,"gfaNote":"297실 · 2성","tx":[{"date":"2026-1H","priceEok":1450,"src":"더벨 리그테이블 2026-08-24 — 거래종결(딜브릿지 시장분석 대시보드 공개)"}]},
+    {"key":"ret-fnd-056","name":"이마트 천호점-구분소유","aliases":[],"sector":"retail","zone":"서울","assetIds":["ret-fnd-056"],"gfaPy":null,"gfaNote":"","tx":[{"date":"2026-08","priceEok":1666,"src":"테넌트뉴스(알스퀘어 RA 실거래 집계) 2026-10-14 — 거래종결"}]},
+    {"key":"off-082","name":"여의도 JB금융그룹 사옥 (매수 KT에스테이트)","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-082"],"gfaPy":null,"gfaNote":"대지 1,398㎡(약 423평) · 연면적 1만1,508㎡(약 3,481평) · 지하4~지상14층 · 현 용적률 511.23%(여의도 금융특정개발진흥지구 최대 1,200% 이상 가능)","tx":[{"date":"2026-12-04","priceEok":1510,"perPy":4330,"src":"마켓인사이트 2026-12-04·SPI 2026-12-04 — KT에스테이트 인수(클로징)"}]},
+    {"key":"log-fnd-115","name":"롯데 덕평 물류센터 (매수 코람코자산신탁)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-fnd-115"],"gfaPy":null,"gfaNote":"지하3층~지상4층 · 연면적 12만9,390㎡(3만9,140평) · 2016년 준공","tx":[{"date":"2026-12-04","priceEok":2622,"perPy":670,"src":"연합뉴스 2026-12-05·SPI 2026-12-04 — 코람코자산신탁 인수(클로징)"}]},
+    {"key":"log-20261208-wonchang","name":"그레이트 원창 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-20261208-wonchang"],"gfaPy":null,"gfaNote":"대지 27,351㎡(8,274평) · 연면적 111,959㎡(3만3,868평) · 지하1~지상10층 · 2023-11-02 준공 · 100% 저온","tx":[{"date":"2026-11-11","priceEok":1580,"perPy":466,"src":"파이낸셜뉴스 2026-12-07·이데일리 2026-12-07 — 큐브인더스트리얼자산운용 인수(소유권 이전)"}]},
+    {"key":"deal-1019-vblex","name":"브이블렉스빌딩 (거래완료)","aliases":[],"sector":"office","zone":"GBD","assetIds":["deal-1019-vblex"],"gfaPy":null,"gfaNote":"건물 8,119평 / 토지 512평","tx":[{"date":"2026-10-07","priceEok":4230,"perPy":5210,"src":"매일경제 2026-08-10·NAI 주간계약현황 2026-10-19 — 비즈코 인수(거래완료)"}]},
+    {"key":"off-083","name":"KB영등포타워 (SSG닷컴 본사)","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-083"],"gfaPy":null,"gfaNote":"연면적 1만3,786㎡(약 4,170평) / 지하5~지상8층 / 2024-09-05 사용승인","tx":[{"date":"2024-06-30","priceEok":831,"perPy":2000,"src":"파이낸셜뉴스 2026-12-04 — 2024년 KB자산운용 인수(831억원)"}]},
+    {"key":"off-rst-079","name":"그레이츠 판교","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-079"],"gfaPy":null,"gfaNote":"연면적 99,416㎡","tx":[{"date":"2018-04","priceEok":5182,"src":"신한알파리츠 사업보고서(DART)·대신증권 Corp Day 2026.03 — 그레이츠 판교 취득"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-020","name":"그레이츠 청계(구. 대일빌딩)","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-020"],"gfaPy":null,"gfaNote":"매각면적 2,688평","tx":[{"date":"2020-03","priceEok":680,"src":"신한알파리츠 사업보고서(DART)·대신증권 Corp Day 2026.03 — 그레이츠 청계 취득"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-002","name":"트윈시티 남산","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-002"],"gfaPy":null,"gfaNote":"연면적 91,299㎡","tx":[{"date":"2020-08","priceEok":2386,"src":"신한알파리츠 사업보고서(DART)·대신증권 Corp Day 2026.03 — 트윈시티 남산 취득"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-003","name":"삼성화재 역삼빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-003"],"gfaPy":null,"gfaNote":"연면적 17,447㎡","tx":[{"date":"2021-03","priceEok":1584,"src":"신한알파리츠 사업보고서(DART)·대신증권 Corp Day 2026.03 — 삼성화재 역삼빌딩 취득"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-010","name":"그레이츠 숭례(구. 와이즈타워)","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-010"],"gfaPy":null,"gfaNote":"매각면적 12,802평","tx":[{"date":"2021-09","priceEok":3330,"src":"신한알파리츠 사업보고서(DART)·대신증권 Corp Day 2026.03 — 그레이츠 숭례 취득"}],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"hotel-op-001","name":"콘래드 서울","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-001"],"gfaPy":null,"gfaNote":"434실 · 5성","tx":[{"date":"","priceEok":4150,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-007","name":"나인트리 호텔 동대문","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-007"],"gfaPy":null,"gfaNote":"219실 · 3성","tx":[{"date":"","priceEok":540,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-008","name":"그랜드 머큐어 앰배서더 서울 용산","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-008"],"gfaPy":null,"gfaNote":"202실 · 5성","tx":[{"date":"","priceEok":1808,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.72,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한서부티엔디리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"hotel-op-010","name":"포포인츠 바이 쉐라톤 서울 구로","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-010"],"gfaPy":null,"gfaNote":"201실 · 4성","tx":[{"date":"","priceEok":859,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-011","name":"L7 강남타워(L7 호텔 강남)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-011"],"gfaPy":null,"gfaNote":"333실 · 4성","tx":[{"date":"","priceEok":3300,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"hotel-op-012","name":"L7 홍대(롯데호텔 L7 홍대)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-012"],"gfaPy":null,"gfaNote":"340실 · 4성","tx":[{"date":"","priceEok":2650,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"hotel-op-015","name":"머큐어 앰배서더 서울 홍대","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-015"],"gfaPy":null,"gfaNote":"270실 · 4성","tx":[{"date":"","priceEok":2620,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-017","name":"유니언호텔(선유도)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-017"],"gfaPy":null,"gfaNote":"146실(공유오피스 95실 → 146실 용도전환) · 힐튼 소프트브랜드","tx":[{"date":"","priceEok":530,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-019","name":"이비스 앰배서더 서울 명동","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-019"],"gfaPy":null,"gfaNote":"279실 · 3성","tx":[{"date":"","priceEok":4085,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-022","name":"맹그로브 신설(호텔업)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-022"],"gfaPy":null,"gfaNote":"311실 · 2성","tx":[{"date":"","priceEok":723,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-023","name":"맹그로브 동대문(호텔업)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-023"],"gfaPy":null,"gfaNote":"177실 · 2성","tx":[{"date":"","priceEok":391,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"hotel-op-065","name":"파라스파라 서울(구 그랜드힐튼)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-065"],"gfaPy":null,"gfaNote":"5성","tx":[{"date":"","priceEok":4200,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-001","name":"고양 물류센터(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-001"],"gfaPy":null,"gfaNote":"연면적 60,402평","tx":[{"date":"","priceEok":4780,"perPy":791,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-002","name":"부천 저온물류센터(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-002"],"gfaPy":null,"gfaNote":"연면적 17,625평","tx":[{"date":"","priceEok":1970,"perPy":1118,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-003","name":"안성 물류센터 1(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-003"],"gfaPy":null,"gfaNote":"연면적 28,818평","tx":[{"date":"","priceEok":1600,"perPy":555,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-004","name":"안성 물류센터 2(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-004"],"gfaPy":null,"gfaNote":"연면적 46,885평","tx":[{"date":"","priceEok":3245,"perPy":692,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-005","name":"용인 물류센터 1(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-005"],"gfaPy":null,"gfaNote":"연면적 21,183평","tx":[{"date":"","priceEok":1290,"perPy":609,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-006","name":"이천 물류센터 2(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-006"],"gfaPy":null,"gfaNote":"연면적 10,093평","tx":[{"date":"","priceEok":490,"perPy":485,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-007","name":"이천 물류센터 3(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-007"],"gfaPy":null,"gfaNote":"연면적 5,572평","tx":[{"date":"","priceEok":285,"perPy":511,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-008","name":"이천 물류센터 5(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-008"],"gfaPy":null,"gfaNote":"연면적 25,575평","tx":[{"date":"","priceEok":1983,"perPy":775,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-009","name":"평택 물류센터(REF)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-009"],"gfaPy":null,"gfaNote":"연면적 13,071평","tx":[{"date":"","priceEok":845,"perPy":646,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-010","name":"김해 물류센터 1(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-010"],"gfaPy":null,"gfaNote":"연면적 7,785평","tx":[{"date":"","priceEok":460,"perPy":591,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-011","name":"안성 물류센터 3(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-011"],"gfaPy":null,"gfaNote":"연면적 19,262평","tx":[{"date":"","priceEok":1270,"perPy":659,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-012","name":"안성 물류센터 4(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-012"],"gfaPy":null,"gfaNote":"연면적 8,180평","tx":[{"date":"","priceEok":590,"perPy":721,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-013","name":"김해 물류센터 2(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-013"],"gfaPy":null,"gfaNote":"연면적 12,082평","tx":[{"date":"","priceEok":712,"perPy":589,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-014","name":"용인 물류센터 2(REF)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-014"],"gfaPy":null,"gfaNote":"연면적 13,061평","tx":[{"date":"","priceEok":770,"perPy":590,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-015","name":"용인 물류센터 3(BRIC)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-015"],"gfaPy":null,"gfaNote":"연면적 13,021평","tx":[{"date":"","priceEok":939,"perPy":721,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-016","name":"이천 물류센터 6(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-016"],"gfaPy":null,"gfaNote":"연면적 18,814평","tx":[{"date":"","priceEok":1143,"perPy":608,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-017","name":"이천 물류센터 7(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-017"],"gfaPy":null,"gfaNote":"연면적 13,928평","tx":[{"date":"","priceEok":1271,"perPy":913,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-018","name":"이천 물류센터 8(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-018"],"gfaPy":null,"gfaNote":"연면적 13,129평","tx":[{"date":"","priceEok":764,"perPy":582,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-019","name":"천안 물류센터 1(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-019"],"gfaPy":null,"gfaNote":"연면적 16,596평","tx":[{"date":"","priceEok":860,"perPy":518,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-020","name":"이천 물류센터 9(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-020"],"gfaPy":null,"gfaNote":"연면적 13,560평","tx":[{"date":"","priceEok":813,"perPy":600,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-021","name":"이천 물류센터 10(LP)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-021"],"gfaPy":null,"gfaNote":"연면적 11,950평","tx":[{"date":"","priceEok":721,"perPy":603,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":5.56,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — ESR켄달스퀘어리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-022","name":"안양물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-022"],"gfaPy":null,"gfaNote":"연면적 28,881평","tx":[{"date":"","priceEok":2700,"perPy":935,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":6.46,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 코람코라이프인프라리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"log-025","name":"티제이(TJ)물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-025"],"gfaPy":null,"gfaNote":"연면적 26,690평","tx":[{"date":"","priceEok":3500,"perPy":1311,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-033","name":"롯데마트몰 김포물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-033"],"gfaPy":null,"gfaNote":"연면적 9,338평","tx":[{"date":"","priceEok":955,"perPy":1023,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"log-035","name":"분당 야탑 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-035"],"gfaPy":null,"gfaNote":"연면적 21,175평","tx":[{"date":"","priceEok":2226,"perPy":1051,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-036","name":"경산 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-036"],"gfaPy":null,"gfaNote":"연면적 29,848평","tx":[{"date":"","priceEok":1559,"perPy":522,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-040","name":"안성 개정리 쿠팡 저온물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-040"],"gfaPy":null,"gfaNote":"연면적 7,640평","tx":[{"date":"","priceEok":720,"perPy":942,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-045","name":"서안성물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-045"],"gfaPy":null,"gfaNote":"연면적 16,758평","tx":[{"date":"","priceEok":601,"perPy":359,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-046","name":"안산 그레이박스 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-046"],"gfaPy":null,"gfaNote":"연면적 33,311평","tx":[{"date":"","priceEok":3300,"perPy":991,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-047","name":"로지스포인트 평택 (컬리 평택물류센터)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-047"],"gfaPy":null,"gfaNote":"연면적 60,428평","tx":[{"date":"","priceEok":5789,"perPy":958,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-048","name":"대상 용인물류센터(대상YDC)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-048"],"gfaPy":null,"gfaNote":"연면적 14,999평","tx":[{"date":"","priceEok":1176,"perPy":784,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-052","name":"평택 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-052"],"gfaPy":null,"gfaNote":"연면적 57,475평","tx":[{"date":"","priceEok":3430,"perPy":597,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-058","name":"브릭 서이천 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-058"],"gfaPy":null,"gfaNote":"연면적 10,195평","tx":[{"date":"","priceEok":1100,"perPy":1079,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-059","name":"천안 물류센터 (케이리츠에서 인수)","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-059"],"gfaPy":null,"gfaNote":"연면적 16,810평","tx":[{"date":"","priceEok":900,"perPy":535,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-062","name":"휠라물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-062"],"gfaPy":null,"gfaNote":"연면적 15,009평","tx":[{"date":"","priceEok":971,"perPy":647,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-063","name":"BLK 평택 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-063"],"gfaPy":null,"gfaNote":"연면적 37,225평","tx":[{"date":"","priceEok":1977,"perPy":531,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-064","name":"로지스허브 인천","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-064"],"gfaPy":null,"gfaNote":"연면적 38,115평","tx":[{"date":"","priceEok":3100,"perPy":813,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-065","name":"로지스허브 여주 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-065"],"gfaPy":null,"gfaNote":"연면적 48,000평","tx":[{"date":"","priceEok":2840,"perPy":592,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-066","name":"김포 성광로지스틱스 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-066"],"gfaPy":null,"gfaNote":"연면적 8,050평","tx":[{"date":"","priceEok":640,"perPy":795,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-074","name":"천안 바이오피아 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-074"],"gfaPy":null,"gfaNote":"연면적 14,632평","tx":[{"date":"","priceEok":970,"perPy":663,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-075","name":"이천 죽당리 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-075"],"gfaPy":null,"gfaNote":"연면적 14,840평","tx":[{"date":"","priceEok":1090,"perPy":735,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-076","name":"곤지암 JWL 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-076"],"gfaPy":null,"gfaNote":"연면적 21,175평","tx":[{"date":"","priceEok":1050,"perPy":496,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"log-077","name":"이천 이니셜 물류창고","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-077"],"gfaPy":null,"gfaNote":"연면적 14,835평","tx":[{"date":"","priceEok":685,"perPy":462,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"off-001","name":"그랑서울","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-001"],"gfaPy":null,"gfaNote":"매각면적 52,300평","tx":[{"date":"2014","priceEok":12369,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-002","name":"센터원","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-002"],"gfaPy":null,"gfaNote":"매각면적 50,835평","tx":[{"date":"2010","priceEok":5500,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-003","name":"센트로폴리스","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-003"],"gfaPy":null,"gfaNote":"매각면적 42,796평","tx":[{"date":"2018-10","priceEok":11221,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-005","name":"파인에비뉴 B동","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-005"],"gfaPy":null,"gfaNote":"매각면적 19,427평","tx":[{"date":"2021-01","priceEok":6200,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-007","name":"타워8","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-007"],"gfaPy":null,"gfaNote":"매각면적 15,625평","tx":[{"date":"2023-07","priceEok":5490,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-008","name":"종로플레이스","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-008"],"gfaPy":null,"gfaNote":"매각면적 13,835평","tx":[{"date":"2022-04","priceEok":3321,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-009","name":"에이스타워(KG타워)","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-009"],"gfaPy":null,"gfaNote":"매각면적 13,144평","tx":[{"date":"2018-04","priceEok":1998,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-011","name":"용산 더프라임타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-011"],"gfaPy":null,"gfaNote":"매각면적 11,801평","tx":[{"date":"2023-07","priceEok":2384,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-013","name":"노스게이트 빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-013"],"gfaPy":null,"gfaNote":"매각면적 10,380평","tx":[{"date":"2016-10","priceEok":1770,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-014","name":"타워50(구. 골든브릿지빌딩)","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-014"],"gfaPy":null,"gfaNote":"매각면적 9,648평","tx":[{"date":"2021","priceEok":579,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-017","name":"iM금융센터","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-017"],"gfaPy":null,"gfaNote":"매각면적 7,585평","tx":[{"date":"2018-04","priceEok":2054,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-022","name":"더피나클 강남(구. 포바강남타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-022"],"gfaPy":null,"gfaNote":"매각면적 13,718평","tx":[{"date":"2020-10","priceEok":4520,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-024","name":"린스퀘어(구. SEI타워)","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-024"],"gfaPy":null,"gfaNote":"매각면적 12,535평","tx":[{"date":"2020-04","priceEok":2713,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-025","name":"카이트타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-025"],"gfaPy":null,"gfaNote":"매각면적 10,424평","tx":[{"date":"2012","priceEok":2109,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-027","name":"오퍼스459(구. 백암빌딩)","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-027"],"gfaPy":null,"gfaNote":"매각면적 8,183평","tx":[{"date":"2020","priceEok":3400,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-028","name":"위워크타워 역삼","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-028"],"gfaPy":null,"gfaNote":"매각면적 5,942평","tx":[{"date":"2020-10","priceEok":1723,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-029","name":"강남KG타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-029"],"gfaPy":null,"gfaNote":"매각면적 3,861평","tx":[{"date":"2023-07","priceEok":1236,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}],"divYieldPct":5.67,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 미래에셋맵스리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"off-030","name":"바른빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-030"],"gfaPy":null,"gfaNote":"매각면적 3,433평","tx":[{"date":"2021-07","priceEok":1310,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-031","name":"원센티널(구. 신한금융투자타워)","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-031"],"gfaPy":null,"gfaNote":"매각면적 21,226평","tx":[{"date":"2022-07","priceEok":6395,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-032","name":"SK증권빌딩","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-032"],"gfaPy":null,"gfaNote":"매각면적 14,335평","tx":[{"date":"2018-04","priceEok":2951,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-033","name":"NH투자증권빌딩","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-033"],"gfaPy":null,"gfaNote":"매각면적 13,763평","tx":[{"date":"2019-10","priceEok":2549,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-037","name":"카카오 판교아지트","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-037"],"gfaPy":null,"gfaNote":"매각면적 49,226평","tx":[{"date":"2020-10","priceEok":4800,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-038","name":"알파리움타워 1·2동","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-038"],"gfaPy":null,"gfaNote":"매각면적 33,957평","tx":[{"date":"2022-01","priceEok":10206,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-039","name":"알파돔타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-039"],"gfaPy":null,"gfaNote":"매각면적 26,590평","tx":[{"date":"2023-04","priceEok":7284,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-040","name":"분당퍼스트타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-040"],"gfaPy":null,"gfaNote":"매각면적 17,824평","tx":[{"date":"2021-10","priceEok":4410,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-041","name":"분당 M타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-041"],"gfaPy":null,"gfaNote":"매각면적 13,953평","tx":[{"date":"2022-04","priceEok":2700,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-042","name":"판교 미래에셋센터","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-042"],"gfaPy":null,"gfaNote":"매각면적 12,560평","tx":[{"date":"","priceEok":1071,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"off-043","name":"다산타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-043"],"gfaPy":null,"gfaNote":"매각면적 7,083평","tx":[{"date":"2022-01","priceEok":1560,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-044","name":"구미동 오피스","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-044"],"gfaPy":null,"gfaNote":"매각면적 6,584평","tx":[{"date":"","priceEok":500,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"off-045","name":"미래에셋플레이스","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-045"],"gfaPy":null,"gfaNote":"매각면적 5,753평","tx":[{"date":"","priceEok":631,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"off-046","name":"판교 이노밸리 A동","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-046"],"gfaPy":null,"gfaNote":"매각면적 4,264평","tx":[{"date":"2021-07","priceEok":843,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-047","name":"아크로 서울포레스트 디타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-047"],"gfaPy":null,"gfaNote":"매각면적 33,331평","tx":[{"date":"2020-10","priceEok":6000,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-049","name":"이레빌딩","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-049"],"gfaPy":null,"gfaNote":"매각면적 17,042평","tx":[{"date":"2022-07","priceEok":3075,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-050","name":"상암 S-City","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-050"],"gfaPy":null,"gfaNote":"매각면적 14,106평","tx":[{"date":"2019-07","priceEok":1670,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-051","name":"서울숲 GC스퀘어(구. 서울숲 엔터식스","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-051"],"gfaPy":null,"gfaNote":"매각면적 10,909평","tx":[{"date":"2023-10","priceEok":1160,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-052","name":"재화스퀘어빌딩","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-052"],"gfaPy":null,"gfaNote":"매각면적 10,203평","tx":[{"date":"2016-04","priceEok":1189,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-053","name":"마포 T타운(구. 태영빌딩)","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-053"],"gfaPy":null,"gfaNote":"매각면적 10,006평","tx":[{"date":"2019-07","priceEok":1491,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-054","name":"상암 한솔빌딩","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-054"],"gfaPy":null,"gfaNote":"매각면적 6,879평","tx":[{"date":"2023-04","priceEok":800,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-060","name":"태평로빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-060"],"gfaPy":null,"gfaNote":"매각면적 12,101평","tx":[{"date":"2020-01","priceEok":3025,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}],"divYieldPct":7.2,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이지스밸류플러스리츠 연환산배당률","divAsOf":"2026-08-31"},
+    {"key":"off-065","name":"두산건설 논현사옥(지분 80%)","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-065"],"gfaPy":null,"gfaNote":"매각면적 12,062평","tx":[{"date":"2021-01","priceEok":2362,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-067","name":"역삼 멀티캠퍼스","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-067"],"gfaPy":null,"gfaNote":"매각면적 6,435평","tx":[{"date":"2022-04","priceEok":2582,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-068","name":"토스뱅크타워(구. 더피나클 역삼","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-068"],"gfaPy":null,"gfaNote":"매각면적 5,050평","tx":[{"date":"2021-04","priceEok":1670,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-069","name":"티맥스수내타워(구. BS타워)","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-069"],"gfaPy":null,"gfaNote":"매각면적 5,015평","tx":[{"date":"2020-10","priceEok":687,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-070","name":"탑빌딩","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-070"],"gfaPy":null,"gfaNote":"매각면적 3,685평","tx":[{"date":"2021-10","priceEok":579,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-071","name":"N타워가든","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-071"],"gfaPy":null,"gfaNote":"매각면적 3,465평","tx":[{"date":"2022-01","priceEok":567,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-072","name":"후너스빌딩","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-072"],"gfaPy":null,"gfaNote":"매각면적 2,999평","tx":[{"date":"2021-07","priceEok":550,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-073","name":"센터포인트 웨스트(3~40F)","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-073"],"gfaPy":null,"gfaNote":"매각면적 92,545평","tx":[{"date":"2021-07","priceEok":3830,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-074","name":"이스트센트럴타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-074"],"gfaPy":null,"gfaNote":"매각면적 30,378평","tx":[{"date":"2021-07","priceEok":5316,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-075","name":"타임스퀘어 오피스동","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-075"],"gfaPy":null,"gfaNote":"매각면적 11,800평","tx":[{"date":"2019-10","priceEok":2550,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-076","name":"TCC동양타워","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-076"],"gfaPy":null,"gfaNote":"매각면적 8,803평","tx":[{"date":"2021-07","priceEok":1370,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-077","name":"마곡 KG스퀘어(구. 메이플레이스","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-077"],"gfaPy":null,"gfaNote":"매각면적 7,455평","tx":[{"date":"2021-10","priceEok":1400,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-078","name":"강동세종빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-078"],"gfaPy":null,"gfaNote":"매각면적 6,482평","tx":[{"date":"2020-04","priceEok":720,"src":"딜브릿지 공개 물건 DB(예상매물대장 2026-10) — 매입가"}]},
+    {"key":"off-081","name":"한화손해보험 서소문 사옥","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-081"],"gfaPy":null,"gfaNote":"연면적 약 8,830㎡","tx":[{"date":"","priceEok":815,"src":"딜브릿지 공개 물건 DB — 매입가(취득 시점 미상)"}]},
+    {"key":"rtms-001","name":"한남동 50-1 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-001"],"gfaPy":null,"gfaNote":"연면적 9,602.12㎡ (2,905평) · 2015년 준공","tx":[{"date":"2024-03","priceEok":965,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-002","name":"전농동 620-47 (숙박)","aliases":[],"sector":"hotel","zone":"서울","assetIds":["rtms-002"],"gfaPy":null,"gfaNote":"연면적 13,764.58㎡ (4,164평)","tx":[{"date":"2026-09","priceEok":741,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-003","name":"인사동 280 (업무)","aliases":[],"sector":"office","zone":"CBD","assetIds":["rtms-003"],"gfaPy":null,"gfaNote":"연면적 2,580.45㎡ (781평) · 2026년 준공","tx":[{"date":"2026-06","priceEok":539.3,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-004","name":"구로동 832 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-004"],"gfaPy":null,"gfaNote":"연면적 3,744.68㎡ (1,133평) · 2020년 준공","tx":[{"date":"2026-06","priceEok":353.2,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-005","name":"서교동 354-19 (기타)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-005"],"gfaPy":null,"gfaNote":"연면적 1,176㎡ (356평) · 1984년 준공","tx":[{"date":"2026-10","priceEok":310,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-006","name":"서교동 371-14 (기타)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-006"],"gfaPy":null,"gfaNote":"연면적 1,853.90㎡ (561평) · 1981년 준공","tx":[{"date":"2025-04","priceEok":292.2,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-007","name":"을지로4가 323 (업무)","aliases":[],"sector":"office","zone":"CBD","assetIds":["rtms-007"],"gfaPy":null,"gfaNote":"연면적 2,006.87㎡ (607평) · 2019년 준공","tx":[{"date":"2026-04","priceEok":282.4,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-008","name":"을지로6가 18-21 (기타)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-008"],"gfaPy":null,"gfaNote":"연면적 5,764.36㎡ (1,744평) · 2008년 준공","tx":[{"date":"2026-05","priceEok":280.7,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-009","name":"마곡동 767 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-009"],"gfaPy":null,"gfaNote":"연면적 2,038㎡ (616평) · 2024년 준공","tx":[{"date":"2025-07","priceEok":251.5,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-010","name":"서소문동 75-95 (업무)","aliases":[],"sector":"office","zone":"CBD","assetIds":["rtms-010"],"gfaPy":null,"gfaNote":"연면적 1,978.81㎡ (599평) · 1985년 준공","tx":[{"date":"2026-01","priceEok":250,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-011","name":"삼성동 144-17 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-011"],"gfaPy":null,"gfaNote":"연면적 744.33㎡ (225평) · 1995년 준공","tx":[{"date":"2024-07","priceEok":237.1,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-012","name":"문정동 634 (기타)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-012"],"gfaPy":null,"gfaNote":"연면적 5,335.76㎡ (1,614평) · 2008년 준공","tx":[{"date":"2025-07","priceEok":235.1,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-013","name":"서초동 1321-6 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-013"],"gfaPy":null,"gfaNote":"연면적 1,253.20㎡ (379평) · 1996년 준공","tx":[{"date":"2025-06","priceEok":190,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-014","name":"상대원동 5471 (기타)","aliases":[],"sector":"land","zone":"경기","assetIds":["rtms-014"],"gfaPy":null,"gfaNote":"연면적 2,868.31㎡ (868평) · 2024년 준공","tx":[{"date":"2024-12","priceEok":185.8,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-015","name":"상동 539-1 (기타)","aliases":[],"sector":"retail","zone":"경기","assetIds":["rtms-015"],"gfaPy":null,"gfaNote":"연면적 4,280.20㎡ (1,295평) · 2007년 준공","tx":[{"date":"2025-12","priceEok":175.8,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-016","name":"삼성동 147-17 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-016"],"gfaPy":null,"gfaNote":"연면적 660.58㎡ (200평) · 2007년 준공","tx":[{"date":"2026-07","priceEok":168.9,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-017","name":"수내동 11-4 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-017"],"gfaPy":null,"gfaNote":"연면적 1,223.65㎡ (370평) · 2006년 준공","tx":[{"date":"2026-01","priceEok":167.2,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-018","name":"서초동 1685-3 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-018"],"gfaPy":null,"gfaNote":"연면적 411.51㎡ (124평) · 2004년 준공","tx":[{"date":"2025-03","priceEok":160,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-019","name":"논현동 152-5 (판매)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-019"],"gfaPy":null,"gfaNote":"연면적 1,093.69㎡ (331평) · 2003년 준공","tx":[{"date":"2026-03","priceEok":147.2,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-020","name":"삼성동 147-10 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-020"],"gfaPy":null,"gfaNote":"연면적 668.16㎡ (202평) · 2007년 준공","tx":[{"date":"2026-07","priceEok":145.2,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-021","name":"삼평동 680 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-021"],"gfaPy":null,"gfaNote":"연면적 1,013.71㎡ (307평) · 2011년 준공","tx":[{"date":"2026-04","priceEok":142,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-022","name":"삼평동 631 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-022"],"gfaPy":null,"gfaNote":"연면적 996.32㎡ (301평) · 2011년 준공","tx":[{"date":"2026-09","priceEok":140,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-023","name":"태평로2가 120 (업무)","aliases":[],"sector":"office","zone":"CBD","assetIds":["rtms-023"],"gfaPy":null,"gfaNote":"연면적 1,683.26㎡ (509평) · 1989년 준공","tx":[{"date":"2024-02","priceEok":137.3,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-024","name":"역삼동 662-9 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-024"],"gfaPy":null,"gfaNote":"연면적 663.27㎡ (201평) · 2008년 준공","tx":[{"date":"2026-02","priceEok":128.7,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-025","name":"삼평동 622 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-025"],"gfaPy":null,"gfaNote":"연면적 845.82㎡ (256평) · 2011년 준공","tx":[{"date":"2024-03","priceEok":122.1,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-026","name":"삼평동 694-1 (교육연구)","aliases":[],"sector":"land","zone":"경기","assetIds":["rtms-026"],"gfaPy":null,"gfaNote":"연면적 1,046.62㎡ (317평) · 2011년 준공","tx":[{"date":"2024-08","priceEok":118,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-027","name":"서교동 490 (기타)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-027"],"gfaPy":null,"gfaNote":"연면적 2,217.93㎡ (671평) · 2012년 준공","tx":[{"date":"2026-05","priceEok":114.6,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-028","name":"충무로1가 24-1 (판매)","aliases":[],"sector":"retail","zone":"서울","assetIds":["rtms-028"],"gfaPy":null,"gfaNote":"연면적 1,266.09㎡ (383평) · 2000년 준공","tx":[{"date":"2024-08","priceEok":114.3,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-032","name":"대치동 940-8 (교육연구)","aliases":[],"sector":"land","zone":"서울","assetIds":["rtms-032"],"gfaPy":null,"gfaNote":"연면적 429.29㎡ (130평) · 2021년 준공","tx":[{"date":"2025-07","priceEok":101.8,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 직거래"}]},
+    {"key":"rtms-031","name":"삼평동 670 (업무)","aliases":[],"sector":"office","zone":"ALL","assetIds":["rtms-031"],"gfaPy":null,"gfaNote":"연면적 766.25㎡ (232평) · 2012년 준공","tx":[{"date":"2026-04","priceEok":103.9,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-030","name":"서초동 1337-20 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-030"],"gfaPy":null,"gfaNote":"연면적 692.53㎡ (209평) · 1994년 준공","tx":[{"date":"2026-04","priceEok":107,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"rtms-029","name":"역삼동 701-7 (업무)","aliases":[],"sector":"office","zone":"GBD","assetIds":["rtms-029"],"gfaPy":null,"gfaNote":"연면적 685.15㎡ (207평) · 2002년 준공","tx":[{"date":"2026-08","priceEok":110,"src":"국토교통부 상업업무용 부동산 실거래가(RTMS) — 중개거래"}]},
+    {"key":"off-rst-024","name":"그레이츠 청계 (舊 대일빌딩)","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-024"],"gfaPy":null,"gfaNote":"연면적 8,889㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-005","name":"신한엘타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-005"],"gfaPy":null,"gfaNote":"연면적 30,833㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-006","name":"그레이츠숭례","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-006"],"gfaPy":null,"gfaNote":"연면적 42,322㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-004","name":"캠브리지 강남빌딩","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-004"],"gfaPy":null,"gfaNote":"연면적 2,985㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-001","name":"아스테리움용산","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-001"],"gfaPy":null,"gfaNote":"연면적 89,465㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-025","name":"GS서초타워","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-025"],"gfaPy":null,"gfaNote":"연면적 29,785㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-033","name":"씨티스퀘어","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-033"],"gfaPy":null,"gfaNote":"연면적 38,251㎡","tx":[],"divYieldPct":6.61,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한알파리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-020","name":"에프엔타워 대치","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-020"],"gfaPy":null,"gfaNote":"연면적 45,192㎡","tx":[],"divYieldPct":6.05,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 삼성FN리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-021","name":"에프엔타워 순화","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-021"],"gfaPy":null,"gfaNote":"연면적 27,612㎡","tx":[],"divYieldPct":6.05,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 삼성FN리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-073","name":"에프엔타워 판교","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-073"],"gfaPy":null,"gfaNote":"연면적 17,321㎡","tx":[],"divYieldPct":6.05,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 삼성FN리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-022","name":"에프엔타워 잠실","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-022"],"gfaPy":null,"gfaNote":"연면적 24,531㎡","tx":[],"divYieldPct":6.05,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 삼성FN리츠 연환산배당률","divAsOf":"2026-07-31"},
+    {"key":"off-rst-026","name":"SK-C 타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-026"],"gfaPy":null,"gfaNote":"연면적 21,641㎡","tx":[],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — SK리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-027","name":"서린빌딩","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-027"],"gfaPy":null,"gfaNote":"연면적 83,828㎡","tx":[],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — SK리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-074","name":"SK U-타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-074"],"gfaPy":null,"gfaNote":"연면적 86,804㎡","tx":[],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — SK리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-075","name":"SK-P 타워","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-075"],"gfaPy":null,"gfaNote":"연면적 49,679㎡","tx":[],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — SK리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-007","name":"롯데백화점 강남점","aliases":[],"sector":"retail","zone":"서울","assetIds":["ret-rst-007","ret-fnd-034"],"gfaPy":null,"gfaNote":"연면적 67,517㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-029","name":"롯데백화점 구리점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-029","ret-fnd-035"],"gfaPy":null,"gfaNote":"연면적 79,271㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-014","name":"롯데백화점 광주점","aliases":[],"sector":"retail","zone":"전남광주","assetIds":["ret-rst-014"],"gfaPy":null,"gfaNote":"연면적 92,997㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-038","name":"롯데백화점 창원점","aliases":[],"sector":"retail","zone":"경남","assetIds":["ret-rst-038"],"gfaPy":null,"gfaNote":"연면적 140,977㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-028","name":"롯데마트 의왕점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-028","ret-fnd-036"],"gfaPy":null,"gfaNote":"연면적 36,879㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-037","name":"롯데마트 장유점","aliases":[],"sector":"retail","zone":"경남","assetIds":["ret-rst-037"],"gfaPy":null,"gfaNote":"연면적 38,838㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-fnd-006","name":"롯데프리미엄아울렛 이천점 키즈&패션관","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-fnd-006"],"gfaPy":null,"gfaNote":"","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-fnd-039","name":"단천리 868 롯데프리미엄아울렛 이천점 백자동·청자동","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-fnd-039"],"gfaPy":null,"gfaNote":"","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-030","name":"롯데백화점 안산점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-030"],"gfaPy":null,"gfaNote":"연면적 54,887㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-031","name":"롯데백화점 중동점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-031","ret-fnd-038"],"gfaPy":null,"gfaNote":"연면적 93,419㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-040","name":"롯데마트 춘천점","aliases":[],"sector":"retail","zone":"강원","assetIds":["ret-rst-040"],"gfaPy":null,"gfaNote":"연면적 40,570㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-017","name":"롯데마트 계양점","aliases":[],"sector":"retail","zone":"인천","assetIds":["ret-rst-017"],"gfaPy":null,"gfaNote":"연면적 58,119㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-006","name":"L7 HOTELS 강남타워","aliases":[],"sector":"retail","zone":"서울","assetIds":["ret-rst-006"],"gfaPy":null,"gfaNote":"연면적 33,584㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-008","name":"롯데호텔 L7 홍대","aliases":[],"sector":"retail","zone":"서울","assetIds":["ret-rst-008"],"gfaPy":null,"gfaNote":"연면적 27,852㎡","tx":[],"divYieldPct":6.12,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 롯데리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-015","name":"스퀘어원 인천","aliases":[],"sector":"retail","zone":"인천","assetIds":["ret-rst-015"],"gfaPy":null,"gfaNote":"연면적 169,074㎡","tx":[],"divYieldPct":5.72,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한서부티엔디리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"hotel-op-004","name":"신라스테이 마포","aliases":[],"sector":"hotel","zone":"서울","assetIds":["hotel-op-004"],"gfaPy":null,"gfaNote":"382실 · 4성","tx":[],"divYieldPct":5.72,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 신한서부티엔디리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-fnd-089","name":"트윈트리타워","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-fnd-089"],"gfaPy":null,"gfaNote":"","tx":[],"divYieldPct":7.2,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이지스밸류플러스리츠 연환산배당률","divAsOf":"2026-08-31"},
+    {"key":"log-037","name":"이천 YM 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-037"],"gfaPy":null,"gfaNote":"연면적 8,684평","tx":[],"divYieldPct":7.2,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이지스밸류플러스리츠 연환산배당률","divAsOf":"2026-08-31"},
+    {"key":"off-rst-028","name":"대신343","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-028"],"gfaPy":null,"gfaNote":"연면적 53,369㎡","tx":[],"divYieldPct":5.93,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 대신밸류리츠 연환산배당률","divAsOf":"2026-08-31"},
+    {"key":"ret-rst-020","name":"뉴코아야탑점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-020"],"gfaPy":null,"gfaNote":"연면적 77,031㎡","tx":[],"divYieldPct":21.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이리츠코크렙 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-021","name":"뉴코아일산점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-021"],"gfaPy":null,"gfaNote":"연면적 60,148㎡","tx":[],"divYieldPct":21.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이리츠코크렙 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-022","name":"뉴코아평촌점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-022"],"gfaPy":null,"gfaNote":"연면적 70,155㎡","tx":[],"divYieldPct":21.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이리츠코크렙 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-023","name":"2001아울렛 분당점","aliases":[],"sector":"retail","zone":"경기","assetIds":["ret-rst-023"],"gfaPy":null,"gfaNote":"연면적 46,036㎡","tx":[],"divYieldPct":21.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이리츠코크렙 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"ret-rst-004","name":"2001아울렛 중계점","aliases":[],"sector":"retail","zone":"서울","assetIds":["ret-rst-004"],"gfaPy":null,"gfaNote":"연면적 29,017㎡","tx":[],"divYieldPct":21.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 이리츠코크렙 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-030","name":"세미콜론명동","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-030"],"gfaPy":null,"gfaNote":"연면적 12,128㎡","tx":[],"divYieldPct":5.67,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 디앤디플랫폼리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-031","name":"세미콜론수송","aliases":[],"sector":"office","zone":"CBD","assetIds":["off-rst-031"],"gfaPy":null,"gfaNote":"연면적 50,362㎡","tx":[],"divYieldPct":5.67,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 디앤디플랫폼리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"off-rst-064","name":"에이원타워 금남로","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-064"],"gfaPy":null,"gfaNote":"연면적 14,957㎡","tx":[],"divYieldPct":7.1,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH올원리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-063","name":"에이원타워 광주역","aliases":[],"sector":"office","zone":"ALL","assetIds":["off-rst-063"],"gfaPy":null,"gfaNote":"연면적 8,992㎡","tx":[],"divYieldPct":7.1,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH올원리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"log-rst-028","name":"도지물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-rst-028"],"gfaPy":null,"gfaNote":"연면적 45,876㎡","tx":[],"divYieldPct":7.1,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH올원리츠 연환산배당률","divAsOf":"2026-06-30"},
+    {"key":"off-rst-059","name":"여의도 사옥","aliases":[],"sector":"office","zone":"YBD","assetIds":["off-rst-059"],"gfaPy":null,"gfaNote":"연면적 59,641㎡","tx":[],"divYieldPct":6.98,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 한화리츠 연환산배당률","divAsOf":"2026-04-30"},
+    {"key":"log-rst-003","name":"항동 스마트 물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-rst-003"],"gfaPy":null,"gfaNote":"연면적 88,235㎡","tx":[],"divYieldPct":2.25,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 마스턴프리미어리츠 연환산배당률","divAsOf":"2026-03-31"},
+    {"key":"log-026","name":"남청라 스마트물류센터","aliases":[],"sector":"logistics","zone":"수도권","assetIds":["log-026"],"gfaPy":null,"gfaNote":"","tx":[],"divYieldPct":6.46,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — 코람코라이프인프라리츠 연환산배당률","divAsOf":"2026-05-31"},
+    {"key":"off-rst-047","name":"하나금융그룹 강남사옥","aliases":[],"sector":"office","zone":"GBD","assetIds":["off-rst-047"],"gfaPy":null,"gfaNote":"연면적 24,530㎡","tx":[],"divYieldPct":34.94,"divSource":"국토교통부 리츠정보시스템(K-REITS) 상장리츠현황 — NH프라임리츠 연환산배당률","divAsOf":"2026-05-31"}
   ];
 
-  var AS_OF = "2026-12-18";
-  var META = { version: "20261218a", title: "딜브릿지 20년 Cap Rate 지수 · 종목 차트", built: AS_OF };
+  var AS_OF = "2026-12-19";
+  var META = { version: "20261219a", title: "딜브릿지 20년 Cap Rate 지수 · 종목 차트", built: AS_OF };
 
 
   /* ───────────────────────────── 1. 유틸 ───────────────────────────── */
@@ -600,7 +517,7 @@
       t._t = d.t; t._label = d.label;
       if (t.perPy == null && rec.gfaPy && t.priceEok) t.perPy = Math.round(t.priceEok * 10000 / rec.gfaPy);
     });
-    rec.tx.sort(function (a, b) { return a._t - b._t; });
+    rec.tx.sort(function (a, b) { return (a._t || 9999) - (b._t || 9999); });
     (rec.assetIds || []).forEach(function (id) { byAssetId[id] = rec; });
     byName[normName(rec.name)] = rec;
     (rec.aliases || []).forEach(function (n) { byName[normName(n)] = rec; });
@@ -618,7 +535,7 @@
     return null;
   }
 
-  var SECTOR_KO = { office: '오피스', logistics: '물류센터', hotel: '호텔' };
+  var SECTOR_KO = { office: '오피스', logistics: '물류센터', hotel: '호텔', retail: '리테일', datacenter: '데이터센터', land: '토지', living: '주거' };
   function sectorKo(k) { return SECTOR_KO[k] || k || ''; }
 
   /* ───────────────────────────── 3. 시장 지수 ───────────────────────────── */
@@ -691,30 +608,57 @@
 
   function summarize(rec) {
     if (rec._summary) return rec._summary;
-    var tx = rec.tx, last = tx[tx.length - 1], prev = tx[tx.length - 2], first = tx[0];
-    var out = { last: last, prev: prev, first: first };
-    out.chg = prev ? (last.priceEok / prev.priceEok - 1) * 100 : null;
-    out.chgPp = (prev && last.perPy && prev.perPy) ? (last.perPy / prev.perPy - 1) * 100 : null;
-    out.cum = tx.length > 1 ? (last.priceEok / first.priceEok - 1) * 100 : null;
-    out.years = tx.length > 1 ? (last._t - first._t) : 0;
-    out.cagr = (tx.length > 1 && out.years > 0.4 && first.priceEok > 0)
-      ? (Math.pow(last.priceEok / first.priceEok, 1 / out.years) - 1) * 100 : null;
+    var tx = rec.tx || [];
+    var last = tx.length ? tx[tx.length - 1] : null;
+    var prev = tx.length > 1 ? tx[tx.length - 2] : null;
+    var first = tx.length ? tx[0] : null;
+    var out = { last: last, prev: prev, first: first, n: tx.length, chg: null, chgPp: null, cum: null, years: 0, cagr: null };
+    if (last) {
+      var both = !!(prev && last._t > 0.001 && prev._t > 0.001);
+      out.chg = both ? (last.priceEok / prev.priceEok - 1) * 100 : null;
+      out.chgPp = (both && last.perPy && prev.perPy) ? (last.perPy / prev.perPy - 1) * 100 : null;
+      var span = !!(first && last._t > 0.001 && first._t > 0.001 && tx.length > 1);
+      out.cum = span ? (last.priceEok / first.priceEok - 1) * 100 : null;
+      out.years = span ? (last._t - first._t) : 0;
+      out.cagr = (span && out.years > 0.4 && first.priceEok > 0)
+        ? (Math.pow(last.priceEok / first.priceEok, 1 / out.years) - 1) * 100 : null;
+    }
     var cs = capSeriesFor(rec);
     out.cap = cs;
     if (cs && cs.points.length) {
       var latest = cs.points[cs.points.length - 1];
       out.capNow = latest;
-      var base = capAt(cs, first._t);
-      if (base) { out.capBase = base; out.capChangeBp = Math.round((latest.v - base.v) * 100); }
+      if (first && first._t > 0.001) {
+        var base = capAt(cs, first._t);
+        if (base) { out.capBase = base; out.capChangeBp = Math.round((latest.v - base.v) * 100); }
+      }
     }
     rec._summary = out;
     return out;
   }
 
+  function divOf(rec) {
+    if (!rec || rec.divYieldPct == null || isNaN(Number(rec.divYieldPct))) return null;
+    return Number(rec.divYieldPct);
+  }
+  function divTextOf(rec) {
+    var d = divOf(rec);
+    return d == null ? '' : '배당 ' + d.toFixed(1) + '%';
+  }
+  function priceTextOf(rec, s) {
+    if (!s || !s.last) return '';
+    return fmtEokShort(s.last.priceEok) + (s.chg == null ? '' : ' · ' + (s.chg >= 0 ? '▲' : '▼') + Math.abs(s.chg).toFixed(0) + '%');
+  }
+
   function badgeFor(rec) {
     var s = summarize(rec);
-    var text = fmtEokShort(s.last.priceEok) + (s.chg == null ? '' : ' · ' + (s.chg >= 0 ? '▲' : '▼') + Math.abs(s.chg).toFixed(0) + '%');
-    return { text: text, dir: dirOf(s.chg), rec: rec, summary: s };
+    var pt = priceTextOf(rec, s);
+    var dt = divTextOf(rec);
+    var parts = [];
+    if (pt) parts.push(pt);
+    if (dt) parts.push(dt);
+    if (!parts.length) return null;
+    return { text: parts.join(' · '), priceText: pt, divText: dt, dir: dirOf(s.chg), rec: rec, summary: s, div: divOf(rec) };
   }
   function badgeForAssetObject(a) {
     var rec = recordForAsset(a);
@@ -806,20 +750,31 @@
       try { pt = proj.containerPointFromCoords(new window.kakao.maps.LatLng(lat, lng)); } catch (e) { return; }
       if (!pt || pt.x < -70 || pt.x > w + 70 || pt.y < -20 || pt.y > h + 40) return;
       var b = badgeFor(it.rec);
+      if (!b) return;
       var sel = a.id === st.selectedId;
+      var sm = b.summary || {};
+      /* 우선순위: 선택 > 상승률(변동률) > 배당수익률 > 거래건수 (겹침 시 이 순서로 표시) */
+      var pri = (sel ? 100000 : 0)
+        + (sm.chg != null ? 20000 + Math.min(Math.abs(sm.chg), 200) * 10 : 0)
+        + (b.div != null ? 10000 + b.div * 10 : 0)
+        + (it.rec.tx ? it.rec.tx.length : 0) * 100
+        + (b.dir === 'flat' ? 0 : 50);
       items.push({
-        x: pt.x, y: pt.y, text: b.text, dir: b.dir, rec: it.rec, assetId: it.assetId, sel: sel,
-        pri: (sel ? 1000 : 0) + (b.dir === 'flat' ? 0 : 10) + it.rec.tx.length
+        x: pt.x, y: pt.y, text: b.text, priceText: b.priceText, divText: b.divText, dir: b.dir, div: b.div,
+        rec: it.rec, assetId: it.assetId, sel: sel, pri: pri
       });
     });
     items.sort(function (p, q) { return q.pri - p.pri; });
 
     var html = '';
     items.forEach(function (it, i) {
-      html += '<button type="button" class="pc20y-badge ' + it.dir + (it.sel ? ' sel' : '') +
+      var inner = esc(it.priceText || '') + (it.divText ? '<span class="pc20y-bdiv">' + esc(it.divText) + '</span>' : '');
+      var tip = it.rec.name + ' — ' + (it.priceText ? '최근 공개 거래 ' + it.priceText : '공개 거래 이력 없음') +
+        (it.divText ? ' · ' + it.divText : '') + ' · 눌러서 20년 차트 보기';
+      html += '<button type="button" class="pc20y-badge ' + it.dir + (it.sel ? ' sel' : '') + (it.div != null ? ' has-div' : '') + (it.priceText ? '' : ' div-only') +
         '" data-pc20y-open="' + esc(it.assetId) + '" data-pc20y-idx="' + i + '"' +
-        ' title="' + esc(it.rec.name + ' — 최근 공개 거래 ' + it.text + ' · 눌러서 20년 차트 보기') + '"' +
-        ' style="left:' + it.x.toFixed(1) + 'px;top:' + it.y.toFixed(1) + 'px">' + esc(it.text) + '</button>';
+        ' title="' + esc(tip) + '"' +
+        ' style="left:' + it.x.toFixed(1) + 'px;top:' + it.y.toFixed(1) + 'px">' + inner + '</button>';
     });
     el.innerHTML = html;
 
@@ -1243,11 +1198,11 @@
   function txTable(rec, s) {
     var rows = rec.tx.map(function (p, i) {
       var prev = rec.tx[i - 1];
-      var chg = prev ? (p.priceEok / prev.priceEok - 1) * 100 : null;
+      var chg = (prev && prev._t > 0.001 && p._t > 0.001) ? (p.priceEok / prev.priceEok - 1) * 100 : null;
       var chgH = chg == null ? '<span class="pc20y-dim">—</span>'
         : '<span class="' + dirOf(chg) + '">' + esc(fmtDelta(chg)) + '</span>';
       return '<tr' + (i === rec.tx.length - 1 ? ' class="last"' : '') + '>' +
-        '<td class="dt">' + esc(p._label) + (p.approx ? ' <span class="pc20y-approx">약</span>' : '') + '</td>' +
+        '<td class="dt">' + esc(p._label || '기준일 미상') + (p.approx ? ' <span class="pc20y-approx">약</span>' : '') + '</td>' +
         '<td class="num">' + esc(fmtEok(p.priceEok)) + '</td>' +
         '<td class="num">' + (p.perPy != null ? esc(fmtPerPy(p.perPy)) : '—') + '</td>' +
         '<td class="num">' + chgH + '</td>' +
@@ -1264,14 +1219,15 @@
     var zoneTxt = rec.zone === 'ALL' ? '서울 전체 기준' : (rec.zone + (rec.sector === 'office' ? '' : ''));
     if (title) title.textContent = rec.name;
     if (sub) {
-      sub.innerHTML = esc(sectorKo(rec.sector) + ' · ' + zoneTxt + ' · 공개 거래 ' + rec.tx.length + '건') +
+      sub.innerHTML = esc(sectorKo(rec.sector) + ' · ' + zoneTxt + ' · ' + (rec.tx.length ? '공개 거래 ' + rec.tx.length + '건' : '공개 거래 이력 없음')) +
         (rec.gfaNote ? ' · ' + esc(rec.gfaNote) : '');
     }
     var last = s.last, prev = s.prev;
     var chgDir = dirOf(s.chg);
-    var chgTxt = s.chg == null ? '<span class="pc20y-dim">공개 이력 1건</span>'
+    var chgTxt = s.chg == null ? '<span class="pc20y-dim">' + (last ? '공개 이력 1건' : '공개 이력 없음') + '</span>'
       : '<span class="pc20y-num ' + chgDir + '">' + esc(fmtDelta(s.chg)) + '</span>';
-    var chgSub = prev ? (prev._label + ' → ' + last._label + (s.chgPp != null && Math.abs(s.chgPp - s.chg) > 0.2 ? ' · 평당 ' + fmtDelta(s.chgPp) : '')) : '직전 공개 거래 없음';
+    var chgSub = s.chg != null ? ((prev._label || '기준일 미상') + ' → ' + (last._label || '기준일 미상') + (s.chgPp != null && Math.abs(s.chgPp - s.chg) > 0.2 ? ' · 평당 ' + fmtDelta(s.chgPp) : ''))
+      : (last ? '직전 공개 거래 없음' : '공개 거래 이력 없음');
 
     var capNow = s.capNow;
     var capTitle = capNow ? (s.cap ? s.cap.short : '') + ' Cap Rate' : '권역 Cap Rate';
@@ -1279,8 +1235,10 @@
     var capSub = capNow ? (capNow.label + ' 기준' + (s.capChangeBp != null ? ' · ' + (s.capChangeBp <= 0 ? '▼ ' : '▲ +') + Math.abs(s.capChangeBp) + 'bp (' + s.capBase.label + ' ' + s.capBase.v.toFixed(2) + '%' + (s.capBase.before ? '·시계열 시작' : '') + ')' : '')) : '시장 지수 미확보';
 
     var cumTxt = s.cum == null ? '—' : (s.cum >= 0 ? '+' : '') + s.cum.toFixed(1) + '%';
-    var cumSub = s.cum == null ? '이력 1건' : ('CAGR ' + (s.cagr == null ? '—' : fmtPct(s.cagr, 1)) + ' · ' + s.years.toFixed(1) + '년');
+    var cumSub = s.cum == null ? (last ? '이력 1건' : '공개 이력 없음') : ('CAGR ' + (s.cagr == null ? '—' : fmtPct(s.cagr, 1)) + ' · ' + s.years.toFixed(1) + '년');
 
+    var divY = divOf(rec);
+    var hasDiv = divY != null;
     var hasPerPy = rec.tx.some(function (p) { return p.perPy != null; });
     if (M.metric === 'perpy' && (!prev && rec.tx.length === 1 && !hasPerPy)) M.metric = 'eok';
     if (M.metric === 'perpy' && !rec.tx.every(function (p) { return p.perPy != null; })) M.metric = 'eok';
@@ -1288,13 +1246,18 @@
     var view = buildAssetView(rec, s, M.period, M.metric);
 
     var html = '';
-    html += '<div class="pc20y-summary">';
-    html += '<div class="pc20y-card hero"><span class="pc20y-lab">최근 공개 거래가' + (last.approx ? ' <span class="pc20y-approx">약</span>' : '') + '</span>' +
-      '<strong class="pc20y-num">' + esc(fmtEok(last.priceEok)) + '</strong>' +
-      '<span class="pc20y-sub2">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label) + '</span></div>';
+    html += '<div class="pc20y-summary' + (hasDiv ? ' five' : '') + '">';
+    html += '<div class="pc20y-card hero"><span class="pc20y-lab">최근 공개 거래가' + (last && last.approx ? ' <span class="pc20y-approx">약</span>' : '') + '</span>' +
+      '<strong class="pc20y-num">' + (last ? esc(fmtEok(last.priceEok)) : '—') + '</strong>' +
+      '<span class="pc20y-sub2">' + (last ? ((last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준') : '공개 거래 이력 없음') + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">직전 거래 대비</span>' + chgTxt + '<span class="pc20y-sub2">' + esc(chgSub) + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">누적 상승률</span><strong class="pc20y-num">' + esc(cumTxt) + '</strong><span class="pc20y-sub2">' + esc(cumSub) + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">' + esc(capTitle) + '</span><strong class="pc20y-num cap">' + esc(capVal) + '</strong><span class="pc20y-sub2">' + esc(capSub) + '</span></div>';
+    if (hasDiv) {
+      html += '<div class="pc20y-card div"><span class="pc20y-lab">배당수익률 <span class="pc20y-tag">상장리츠</span></span>' +
+        '<strong class="pc20y-num div">' + divY.toFixed(2) + '%</strong>' +
+        '<span class="pc20y-sub2">' + esc(rec.divSource || '') + (rec.divAsOf ? ' · 기준 ' + esc(rec.divAsOf) : '') + '</span></div>';
+    }
     html += '</div>';
 
     html += '<div class="pc20y-toolbar">';
@@ -1317,7 +1280,12 @@
     html += '<p class="pc20y-chartnote">' + (s.cap && s.cap.note ? esc(s.cap.note) + ' ' : '') +
       '호버·탭: 날짜·금액·평당가·당시 권역 Cap Rate·출처. 거래가에 마우스를 올리면 세부 툴팁이 표시됩니다.</p>';
 
-    html += '<div class="pc20y-txblock"><h4>공개 거래 이력 <span>' + rec.tx.length + '건</span></h4>' + txTable(rec, s) + '</div>';
+    if (rec.tx.length) {
+      html += '<div class="pc20y-txblock"><h4>공개 거래 이력 <span>' + rec.tx.length + '건</span></h4>' + txTable(rec, s) + '</div>';
+    } else {
+      html += '<div class="pc20y-txblock"><h4>공개 거래 이력 <span>0건</span></h4>' +
+        '<div class="pc20y-prnote">공개 확인된 취득·매각 거래 이력이 없습니다. 상장리츠 배당수익률과 권역 Cap Rate만 제공합니다.</div></div>';
+    }
 
     html += '<div class="pc20y-srcline">';
     html += '<div><b>시장 지수 출처</b> ' + esc(s.cap ? s.cap.source : '—') + ' (기준일 ' + esc(s.cap ? s.cap.asOf : '—') + ')</div>';
@@ -1567,27 +1535,47 @@
     return null;
   }
 
+  function divChipHtml(rec) {
+    var d = divOf(rec);
+    if (d == null) return '';
+    return '<span class="pc20y-div" title="' + esc((rec.divSource || '') + (rec.divAsOf ? ' · 기준 ' + rec.divAsOf : '')) + '">💵 배당 ' + d.toFixed(1) + '%</span>';
+  }
+
   function section(a) {
     if (!a) return '';
     var rec = recordForAsset(a);
     if (rec) {
       var s = summarize(rec);
       var last = s.last;
-      var d = dirOf(s.chg);
-      var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
-        : '<span class="pc20y-delta ' + d + '">' + esc(fmtDelta(s.chg)) + '</span>';
-      var capTxt = s.capNow ? (esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>') : '';
+      var divH = divChipHtml(rec);
+      if (last) {
+        var d = dirOf(s.chg);
+        var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
+          : '<span class="pc20y-delta ' + d + '">' + esc(fmtDelta(s.chg)) + '</span>';
+        var capTxt = s.capNow ? (esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>') : '';
+        return '<section class="detail-section pc20y-sec" data-pc20y-sec="' + esc(a.id) + '">' +
+          '<h4>📈 20년 거래·Cap Rate 차트 <span class="pc20y-tag">공개 데이터 · 시범</span></h4>' +
+          '<div class="pc20y-mini">' +
+            '<div class="pc20y-mini-row">' +
+              '<button type="button" class="pc20y-mini-main" data-pc20y-open="' + esc(a.id) + '" title="20년 거래·Cap Rate 차트 열기">' +
+                '<span class="pc20y-mini-price">' + esc(fmtEok(last.priceEok)) + (last.approx ? ' <small>약</small>' : '') + '</span>' +
+                delta +
+                '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + capTxt + (s.capChangeBp != null ? ' · ' + esc(s.capBase.label) + ' 대비 <b>' + (s.capChangeBp <= 0 ? '▼ ' : '▲ +') + Math.abs(s.capChangeBp) + 'bp</b>' : '') + '</div>' +
+            '<button type="button" class="pc20y-open-btn" data-pc20y-open="' + esc(a.id) + '">📈 20년 거래·Cap Rate 차트 열기</button>' +
+          '</div>' +
+          '</section>';
+      }
+      /* 상장리츠 배당수익률만 있는 물건 (공개 거래 이력 없음) */
+      var zs0 = zoneCapSummaryFor(a);
+      var cap0 = zs0 ? (esc(zs0.label) + ' Cap <b>' + zs0.last.v.toFixed(2) + '%</b> <small>' + esc(zs0.last.label) + '</small>') : '';
       return '<section class="detail-section pc20y-sec" data-pc20y-sec="' + esc(a.id) + '">' +
         '<h4>📈 20년 거래·Cap Rate 차트 <span class="pc20y-tag">공개 데이터 · 시범</span></h4>' +
         '<div class="pc20y-mini">' +
-          '<div class="pc20y-mini-row">' +
-            '<button type="button" class="pc20y-mini-main" data-pc20y-open="' + esc(a.id) + '" title="20년 거래·Cap Rate 차트 열기">' +
-              '<span class="pc20y-mini-price">' + esc(fmtEok(last.priceEok)) + (last.approx ? ' <small>약</small>' : '') + '</span>' +
-              delta +
-              '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label) + ' 거래</span>' +
-            '</button>' +
-          '</div>' +
-          '<div class="pc20y-mini-row2">' + capTxt + (s.capChangeBp != null ? ' · ' + esc(s.capBase.label) + ' 대비 <b>' + (s.capChangeBp <= 0 ? '▼ ' : '▲ +') + Math.abs(s.capChangeBp) + 'bp</b>' : '') + '</div>' +
+          '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
+          (divH ? '<div class="pc20y-mini-row2"><small>' + esc(rec.divSource || '') + (rec.divAsOf ? ' · 기준 ' + esc(rec.divAsOf) : '') + '</small></div>' : '') +
           '<button type="button" class="pc20y-open-btn" data-pc20y-open="' + esc(a.id) + '">📈 20년 거래·Cap Rate 차트 열기</button>' +
         '</div>' +
         '</section>';
@@ -1609,17 +1597,29 @@
     if (rec) {
       var s = summarize(rec);
       var last = s.last;
-      var d = dirOf(s.chg);
-      var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
-        : '<span class="pc20y-delta ' + d + '">' + esc(fmtDelta(s.chg)) + '</span>';
+      var divH = divChipHtml(rec);
+      if (last) {
+        var d = dirOf(s.chg);
+        var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
+          : '<span class="pc20y-delta ' + d + '">' + esc(fmtDelta(s.chg)) + '</span>';
+        return '<section class="p3-sec pc20y-p3sec">' +
+          '<h4>📈 20년 거래 · Cap Rate 차트 <span class="p3-badge">공개 데이터</span></h4>' +
+          '<div class="pc20y-mini pc20y-p3mini">' +
+            '<div class="pc20y-mini-row">' +
+              '<span class="pc20y-mini-price">' + esc(fmtEok(last.priceEok)) + '</span>' + delta +
+              '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준</span>' +
+            '</div>' +
+            '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + (s.capNow ? esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>' : '') + '</div>' +
+          '</div>' +
+          '<button type="button" class="p3-join pc20y-p3btn" data-act="pc20y">📈 20년 거래·Cap Rate 차트 열기</button>' +
+          '</section>';
+      }
+      var zs0 = zoneCapSummaryFor(a);
+      var cap0 = zs0 ? (esc(zs0.label) + ' Cap ' + zs0.last.v.toFixed(2) + '% <small>' + esc(zs0.last.label) + '</small>') : '';
       return '<section class="p3-sec pc20y-p3sec">' +
         '<h4>📈 20년 거래 · Cap Rate 차트 <span class="p3-badge">공개 데이터</span></h4>' +
         '<div class="pc20y-mini pc20y-p3mini">' +
-          '<div class="pc20y-mini-row">' +
-            '<span class="pc20y-mini-price">' + esc(fmtEok(last.priceEok)) + '</span>' + delta +
-            '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label) + ' 거래</span>' +
-          '</div>' +
-          '<div class="pc20y-mini-row2">' + (s.capNow ? esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>' : '') + '</div>' +
+          '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
         '</div>' +
         '<button type="button" class="p3-join pc20y-p3btn" data-act="pc20y">📈 20년 거래·Cap Rate 차트 열기</button>' +
         '</section>';
@@ -1631,6 +1631,48 @@
       '<div class="pc20y-mini pc20y-p3mini"><div class="pc20y-mini-row2">공개 거래 이력 없음 · <b>' + esc(zs.label) + ' Cap ' + zs.last.v.toFixed(2) + '%</b> <small>' + esc(zs.last.label) + '</small></div></div>' +
       '<button type="button" class="p3-join pc20y-p3btn" data-act="pc20y">📈 20년 시장 지수 열기</button>' +
       '</section>';
+  }
+
+  /* ───────────────────────────── 6-B. 2D 목록·상세 패널용 칩 ───────────────────────────── */
+  /* 물건 객체 → 최근 공개 거래가 · 등락률 · 배당수익률 칩 데이터 (권한과 무관한 공개 데이터만) */
+  function chipDataForAsset(a) {
+    var rec = recordForAsset(a);
+    if (!rec) return null;
+    var s = summarize(rec);
+    var out = { rec: rec, key: rec.key };
+    if (s.last) {
+      out.priceText = fmtEokShort(s.last.priceEok);
+      out.priceLabel = fmtEok(s.last.priceEok);
+      out.date = s.last._label || '';
+      out.priceTitle = '최근 공개 거래가 ' + fmtEok(s.last.priceEok) + (s.last.perPy != null ? ' (평당 ' + fmtPerPy(s.last.perPy) + ')' : '') + ' · ' + (s.last._label || '기준일 미상') + ' · ' + (s.last.src || '');
+      out.chg = s.chg;
+      out.chgText = s.chg == null ? '' : ((s.chg >= 0 ? '▲ +' : '▼ ') + Math.abs(s.chg).toFixed(1) + '%');
+      out.dir = dirOf(s.chg);
+    }
+    var dv = divOf(rec);
+    if (dv != null) {
+      out.div = dv;
+      out.divText = '배당 ' + dv.toFixed(1) + '%';
+      out.divTitle = (rec.divSource || '상장리츠 연환산배당률') + (rec.divAsOf ? ' · 기준 ' + rec.divAsOf : '');
+    }
+    if (!out.priceText && !out.divText) return null;
+    return out;
+  }
+
+  function chipsForAsset(a, clickable) {
+    var d = chipDataForAsset(a);
+    if (!d) return '';
+    var id = a && a.id ? a.id : (d.rec.assetIds && d.rec.assetIds[0]);
+    var tag = clickable ? 'button' : 'span';
+    var attrs = clickable ? ' type="button" data-pc20y-open="' + esc(id) + '"' : '';
+    var h = '<span class="pc20y-chips" data-pc20y-chips="' + esc(d.key) + '">';
+    if (d.priceText) {
+      h += '<' + tag + attrs + ' class="pc20y-chip price" title="' + esc(d.priceTitle + ' — 눌러서 20년 차트 보기') + '">💰 ' + esc(d.priceText) + '</' + tag + '>';
+      if (d.chgText) h += '<' + tag + attrs + ' class="pc20y-chip chg ' + d.dir + '" title="직전 공개 거래 대비 ' + esc(d.chgText) + ' — 눌러서 20년 차트 보기">' + esc(d.chgText) + '</' + tag + '>';
+    }
+    if (d.divText) h += '<' + tag + attrs + ' class="pc20y-chip div" title="' + esc(d.divTitle) + (clickable ? ' — 눌러서 20년 차트 보기' : '') + '">💵 ' + esc(d.divText) + '</' + tag + '>';
+    h += '</span>';
+    return h;
   }
 
   /* ───────────────────────────── 7. 초기화 ───────────────────────────── */
@@ -1674,7 +1716,11 @@
     section: section,
     pilotSection: pilotSection,
     badgeForAssetObject: badgeForAssetObject,
+    badgeFor: badgeFor,
     recordForAsset: recordForAsset,
+    divOf: divOf,
+    chipDataForAsset: chipDataForAsset,
+    chipsForAsset: chipsForAsset,
     openByAssetId: openByAssetId,
     openByKey: openByKey,
     openMarket: function () { openMarket(null); },

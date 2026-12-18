@@ -802,7 +802,7 @@ window.NAI_ADVISOR_DATA = {
       bid: { date: '2026-12-03', when: null, bidders: 0, winner: null, src: '딜북뉴스 2026-12-16', note: '5차 입찰(12/3) 응찰 0곳 유찰 · 공정가치 401억원으로 하향' },
       src: [ { label: '딜북뉴스 2026-12-16(5차 유찰·공정가치 하향)', url: 'https://www.dealbook.co.kr/daehagro-cgv-5ca-maegagdo-yucal-gongjeonggaci-401eogweoneuro-harag/' },
              { label: '이데일리 2026-10-30(대출 1년 연장)', url: 'https://www.edaily.co.kr/News/Read?newsId=05831846645618168' },
-             { label: '매일경제 2026-06-24(CGV 종료 통보)', url: 'https://www.mk.co.kr/news/realestate/12081608' } ] }
+             { label: '매일경제 2026-06-24(CGV 종료 통보)', url: 'https://www.mk.co.kr/news/realestate/12081608' } ] },
     /* ───────── 2026-12-17 추가(12/17 보도 기반) — 12-18에 expectedDeals에서 deals로 이동 ───────── */
     { id: 'kamsquare-ansan-dc', asset_id: 'dc-065', name: '캄스퀘어 안산 데이터센터 (지분)', sector: 'dc', region: '수도권',
       where: '경기 안산시 단원구 성곡동 670-4 (시화로 184)', size: '대지 1만3,340.60㎡ · 연면적 7만6,459.01㎡ · B5~7F · 수전 80MW',

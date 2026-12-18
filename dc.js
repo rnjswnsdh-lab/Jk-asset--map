@@ -5,7 +5,9 @@
             · 기존DC 44 · 후보지 19(인허가 15 · 거래 3 · 국공유지·공공후보지 11 · 민간공매 4 중 중복 정리) · 변전소 736
    화면   : (1) ⚡ DC 스크리닝 탭 — 필터·검색·정렬 표 + 상세 패널 + 지도 연동
             (2) 물건 지도 우측 상단 레이어 토글 — 기존DC / 후보지 / 변전소(154·345·765kV)
-   표기   : slack_mw 옆에 항상 '기준일 2026-11-23 · 분산전원 연계 공시값' 툴팁 (수전 확정 용량 아님)
+   표기   : 변전소 여유 = 한전ON 전력공급 여유용량(2026-12-18 조회) power_slack_154 → power_slack_22 → 미공시(사유) · Bay 여유 N대
+            옛 grid345_slack_mw(2026-11-22)·slack_mw(2026-11-23)는 기본 표시 제외, 상세 참고(구자료)에만
+            slack_mw 옛 표기 툴팁은 DC 후보지 레코드의 substation_slack_mw에만 남음 (수전 확정 용량 아님)
             capacity_mw null → '미확인' 배지 (0=여유 없음과 구분) · difficulty → '사전 판정' 배지
             coord_precision '근사 좌표' → 지도에 점선·반투명 마커
    원칙   : 특정 파트너명·개인 식별 정보 없이 공개 자료 기준의 중립 데이터로만 표기(블라인드 운영)
@@ -98,8 +100,14 @@
     return '<span class="dcs-badge ' + cls + '"><span class="dcs-kvn">' + esc(kv) + '</span>kV</span>';
   }
 
-  /* ─────────────── 변전소 여유용량 표기 (한전ON 연도별 + 기존 공시값) ─────────────── */
-  function hasPowerSlack(r) { return !!(r && (r.power_slack_154 || r.power_slack_22)); }
+  /* ─────────────── 변전소 여유용량 표기 (한전ON 2026-12-18 조회값이 정본) ───────────────
+     · 표시 우선순위: power_slack_154 → power_slack_22 → 미공시(사유는 power_slack_note 문구).
+     · 값이 없고 차단기 여유 Bay만 공시된 곳은 'Bay 여유 N대'로 표시한다.
+     · 옛 grid345_slack_mw(한전 345kV 여유지도 2026-11-22)·slack_mw(분산전원 연계 2026-11-23)는
+       지도·목록 기본 표시에서 제외하고 상세의 '참고(구자료)'에만 분리 표시한다. */
+  function hasPowerFields(r) {
+    return !!(r && (r.power_slack_154 || r.power_slack_22 || r.power_slack_asof || r.power_slack_src || r.power_slack_note));
+  }
   function powerVal(r, kv, y) {
     var o = r && (kv === 22 ? r.power_slack_22 : r.power_slack_154);
     if (!o) return null;
@@ -113,19 +121,60 @@
     });
     return out;
   }
+  /** 한전ON 연도별 수치가 하나라도 있는지 — 736곳 전부에 있는 all-null 객체와 구분 */
+  function hasPowerSlack(r) { return powerPairs(r).length > 0; }
   function powerAsOf(r) { return (r && r.power_slack_asof) || KEPCO_ASOF; }
-  /** 짧은 값 — 이름 옆·지도 라벨용. 예 '19MW(2026)' / '미공시(조회 2026-12-18)' */
+  /** power_slack_note 사유를 짧게 — '전연도 공란' / '표 미수록' / 원문 */
+  function powerNoteFull(r) { return String((r && r.power_slack_note) || ''); }
+  function powerNoteShort(r) {
+    var n = powerNoteFull(r);
+    if (!n) return '';
+    if (n.indexOf('전 연도 공란') >= 0 || n.indexOf('전연도 공란') >= 0) return '전연도 공란';
+    if (n.indexOf('행 미수록') >= 0) return '표 미수록';
+    return n;
+  }
+  /** 공시된 차단기 여유 Bay — 154kV · 22.9kV · 345kV */
+  function powerBays(r) {
+    var out = [];
+    if (!r) return out;
+    if (r.power_slack_bay_154) out.push({ kv: '154kV', b: r.power_slack_bay_154 });
+    if (r.power_slack_bay_22) out.push({ kv: '22.9kV', b: r.power_slack_bay_22 });
+    if (r.power_slack_bay_345) out.push({ kv: '345kV', b: r.power_slack_bay_345 });
+    return out;
+  }
+  /** 공시된 Bay 여유 합계(대). 공시가 없으면 null */
+  function powerBayFree(r) {
+    var bays = powerBays(r);
+    if (!bays.length) return null;
+    var n = 0;
+    bays.forEach(function (x) { if (isNum(x.b.free)) n += x.b.free; });
+    return n;
+  }
+  function powerBayShort(r) {
+    var n = powerBayFree(r);
+    return n == null ? '' : 'Bay 여유 ' + n + '대';
+  }
+  function powerBayText(r) {
+    return powerBays(r).map(function (x) {
+      return x.kv + ' ' + x.b.free + '/' + x.b.total + '대(사용중 ' + x.b.used + ' · 예정 ' + x.b.planned + ')';
+    }).join(' · ');
+  }
+  /** 짧은 값 — 이름 옆·지도 라벨용.
+      예 '19MW(2026)' / '22.9kV 50MW(2026)' / '미공시(전연도 공란)' / 'Bay 여유 1대' */
   function powerShort(r) {
-    if (hasPowerSlack(r)) {
-      var p = powerPairs(r);
-      if (!p.length) return '미공시(조회 ' + powerAsOf(r) + ')';
+    var p = powerPairs(r);
+    if (p.length) {
       var a = p[0];
       var has154 = p.some(function (x) { return x.kv === 154; });
       return (a.kv === 22 && !has154 ? '22.9kV ' : '') + fmt(a.v, 1) + 'MW(' + a.y + ')';
     }
-    if (r && isNum(r.slack_mw)) return fmt(r.slack_mw, 1) + 'MW(' + (r.slack_asof || SLACK_ASOF) + ')';
-    if (r && isNum(r.grid345_slack_mw)) return fmt(r.grid345_slack_mw, 1) + 'MW(2026-11-22)';
-    return '조회중';   /* 아직 한전ON 전수 조회값이 저장되지 않은 변전소 */
+    /* 수치 없음 — 레거시(slack_mw·grid345_slack_mw)로 절대 대체하지 않는다 */
+    var noteS = powerNoteShort(r);
+    var bayS = powerBayShort(r);
+    if (bayS && noteS === '표 미수록') return bayS;   /* 표에 없어 Bay만 공시된 곳 */
+    if (noteS) return '미공시(' + noteS + ')';
+    if (bayS) return bayS;
+    return '미공시(조회 ' + powerAsOf(r) + ')';
   }
   /** 연도 칸을 압축한 조각들 — [{y,v}] 또는 {miss:{a,b}} */
   function yearParts(r, kv) {
@@ -165,30 +214,33 @@
     if (withBay) out += ' · ' + kepcoLink(KEPCO_BAY_URL, '차단기 여유 Bay', KEPCO_BAY_TITLE);
     return out + '</span>';
   }
-  /** 변전소 목록 행의 여유용량 셀 — 연도 칸을 함께 보여 주고, 값이 없어도 조회일·링크를 남긴다. */
+  /** 변전소 목록 행의 여유용량 셀 — 한전ON 연도 칸을 함께 보여 주고, 값이 없으면 사유·Bay만 남긴다.
+      레거시 slack_mw·grid345_slack_mw는 여기(기본 표시)에 절대 쓰지 않는다. */
   function subSlackCell(r) {
     if (hasPowerSlack(r)) {
       return '<div class="dcs-subslack">' +
         '<div class="dcs-yrow"><span class="dcs-ykv">154kV</span> ' + powerLineHtml(r, 154) + '</div>' +
         '<div class="dcs-yrow"><span class="dcs-ykv">22.9kV</span> ' + powerLineHtml(r, 22) + '</div>' +
-        kepcoFoot(r, false) + '</div>';
+        kepcoFoot(r, true) + '</div>';
     }
-    if (isNum(r.slack_mw)) {
-      return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-ykv">연계 ' + fmt(r.slack_mw, 1) + 'MW</span> <span class="dcs-dim">· 기준일 ' + esc(r.slack_asof || SLACK_ASOF) + ' · 분산전원 연계 공시</span></div>' +
-        '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
-    }
-    if (isNum(r.grid345_slack_mw)) {
-      return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-ykv">345kV ' + fmt(r.grid345_slack_mw, 1) + 'MW</span> <span class="dcs-dim">· 345kV 여유지도 2026-11-22</span></div>' +
-        '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
-    }
-    return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-badge soft">조회중</span> <span class="dcs-dim">한전ON 전수 조회 결과 저장 대기</span></div>' +
-      '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
+    var noteF = powerNoteFull(r), bayT = powerBayText(r);
+    return '<div class="dcs-subslack">' +
+      '<div class="dcs-yrow"><span class="dcs-badge gray">미공시</span>' +
+        (noteF ? ' <span class="dcs-dim">· ' + esc(noteF) + '</span>' : '') + '</div>' +
+      (bayT ? '<div class="dcs-yrow"><span class="dcs-ykv">차단기 여유 Bay</span> ' + esc(bayT) + '</div>' : '') +
+      kepcoFoot(r, true) + '</div>';
   }
   function subSlackHead(r) {
     var kv = r.voltage_kv ? r.voltage_kv + 'kV' : '';
     return (kv ? kv + ' · ' : '') + powerShort(r);
   }
   function subSlackDetail(r) {
+    if (!hasPowerFields(r)) return '';
+    var bayT = powerBayText(r);
+    var bayNote = bayT ? '<p class="dcs-ynote">차단기 여유 Bay: <b>' + esc(bayT) + '</b> · ' + kepcoLink(KEPCO_BAY_URL, '한전ON 차단기 여유 Bay', KEPCO_BAY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></p>' : '';
+    var srcNote = '<p class="dcs-ynote">출처: ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량에서 조회', KEPCO_SUPPLY_TITLE) +
+      ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span> — 시/도·시군구 선택 후 조회 · 조회일 <b>' + esc(powerAsOf(r)) + '</b>' +
+      (r.power_slack_saved ? ' · DB 저장 ' + esc(r.power_slack_saved) : '') + '</p>';
     if (hasPowerSlack(r)) {
       var rows = [154, 22].map(function (kv) {
         return '<tr><th>' + (kv === 22 ? '22.9kV' : '154kV') + '</th>' + SLACK_YEARS.map(function (y) {
@@ -196,19 +248,18 @@
           return '<td' + (v != null ? ' class="has"' : ' class="na"') + '>' + (v != null ? esc(fmt(v, 1)) : '-') + '</td>';
         }).join('') + '</tr>';
       }).join('');
-      var bays = [];
-      if (r.power_slack_bay_154) bays.push('154kV ' + r.power_slack_bay_154.free + '/' + r.power_slack_bay_154.total + '대(사용중 ' + r.power_slack_bay_154.used + ' · 예정 ' + r.power_slack_bay_154.planned + ')');
-      if (r.power_slack_bay_22) bays.push('22.9kV ' + r.power_slack_bay_22.free + '/' + r.power_slack_bay_22.total + '대(사용중 ' + r.power_slack_bay_22.used + ' · 예정 ' + r.power_slack_bay_22.planned + ')');
       return '<div class="dcs-sec"><h4>여유용량 — 한전ON 전력공급 여유용량 (연도별 · 부하)</h4>' +
         '<table class="dcs-years"><thead><tr><th>전압</th>' + SLACK_YEARS.map(function (y) { return '<th>' + y.slice(2) + '년</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
         '<p class="dcs-ynote">단위: 한전ON 화면에 표기 없음(규모상 MW) · <b>-</b> = 한전ON 공란(미공시) · 조회일 <b>' + esc(powerAsOf(r)) + '</b>' +
           (r.power_slack_saved ? ' · DB 저장 ' + esc(r.power_slack_saved) : '') + '</p>' +
-        '<p class="dcs-ynote">출처: ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량에서 조회', KEPCO_SUPPLY_TITLE) +
-          ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span> — 시/도·시군구 선택 후 조회</p>' +
-        (bays.length ? '<p class="dcs-ynote">차단기 여유 Bay: <b>' + esc(bays.join(' · ')) + '</b> · ' + kepcoLink(KEPCO_BAY_URL, '한전ON 차단기 여유 Bay', KEPCO_BAY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></p>' : '') +
+        srcNote + bayNote +
         '<p class="dcs-ynote">' + esc(KEPCO.note || '한전ON 계통여유정보 공개 화면 조회값. 전력공급 가능 여부를 최종 확정하는 참고자료가 아닙니다.') + '</p></div>';
     }
-    return '';
+    /* 전 연도 공란 또는 표 미수록 — 사유 문구를 그대로 쓰고, Bay만 공시됐으면 Bay를 보여 준다 */
+    return '<div class="dcs-sec"><h4>여유용량 — 한전ON 전력공급 여유용량 (연도별 · 부하)</h4>' +
+      '<p class="dcs-ynote"><span class="dcs-badge gray">미공시</span> ' + esc(powerNoteFull(r) || '한전ON 전력공급 여유용량 표에 값이 공시되지 않았습니다.') + '</p>' +
+      bayNote + srcNote +
+      '<p class="dcs-ynote">' + esc(KEPCO.note || '한전ON 계통여유정보 공개 화면 조회값. 전력공급 가능 여부를 최종 확정하는 참고자료가 아닙니다.') + '</p></div>';
   }
   function siteSub(r) { return findSubByName(r && r.substation_name); }
   function findSubByName(name) {
@@ -227,14 +278,14 @@
   }
   function siteSlackCell(r) {
     var s = siteSub(r);
-    if (s && hasPowerSlack(s)) {
+    if (s && hasPowerFields(s)) {
       return '<button type="button" class="dcs-linkbtn" data-dcsubjump="' + esc(s.id) + '" title="지도에서 ' + esc(s.name) + ' 보기"><b>' + esc(powerShort(s)) + '</b></button>';
     }
     return slackCell(r.substation_slack_mw);
   }
   function siteSlackKpi(r) {
     var s = siteSub(r);
-    if (s && hasPowerSlack(s)) {
+    if (s && hasPowerFields(s)) {
       return '<button type="button" class="dcs-linkbtn" data-dcsubjump="' + esc(s.id) + '" title="지도에서 ' + esc(s.name) + ' 보기"><b>' + esc(powerShort(s)) + '</b></button> <small>한전ON ' + esc(powerAsOf(s)) + '</small>';
     }
     if (r.substation_slack_mw == null) return '<span class="dcs-badge gray">미공시</span>';
@@ -309,10 +360,10 @@
         '<div class="dcs-notes">' +
           '<b>읽는 법</b>' +
           '<ul>' +
-            '<li>변전소 여유는 <b>한전ON 전력공급 여유용량 공개 조회값(연도별 2026~2032, 조회일 ' + KEPCO_ASOF + ' 저장)</b>을 우선 표시합니다. 화면에 단위 표기가 없어 <b>규모상 MW</b>로 읽으며, 공란(-)은 <b>미공시</b>로 표시합니다. 조회는 <b>' + KEPCO_LOGIN_TXT + '</b>입니다.</li>' +
-            '<li>한전ON 값이 없는 변전소는 <b>분산전원 연계 여유(slack_mw, 기준일 ' + SLACK_ASOF + ')</b>를 표시합니다. <b>발전 연계 공시값이며 수전(부하) 확정 용량이 아닙니다.</b> 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</li>' +
+            '<li>변전소 여유는 <b>한전ON 전력공급 여유용량 공개 조회값(연도별 2026~2032, 조회일 ' + KEPCO_ASOF + ' 저장)</b>이 정본입니다. 표시 우선순위는 <b>154kV → 22.9kV → 미공시</b>이며, 화면에 단위 표기가 없어 <b>규모상 MW</b>로 읽습니다. 조회는 <b>' + KEPCO_LOGIN_TXT + '</b>입니다.</li>' +
+            '<li>값이 없는 변전소는 <b>미공시</b>로 표시하고 사유(<b>전연도 공란</b> / <b>표 미수록</b>)를 power_slack_note 문구 그대로 적습니다. 차단기 여유 Bay만 공시된 곳은 <b>Bay 여유 N대</b>로 표시합니다. <b>옛 345kV 여유(2026-11-22)와 분산전원 연계 여유(2026-11-23)는 기본 표시에서 제외</b>하고 상세의 참고(구자료)에만 남깁니다. 모두 수전(부하) 확정 용량이 아니며 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</li>' +
             '<li><b>수전 미확인</b> = 공개 자료에 수전 용량이 없는 건(null)이며, <b>0(여유 없음)</b>과 다릅니다. 여유 0MW는 변전소 공시값 기준입니다.</li>' +
-            '<li><b>난이도</b>는 현장·인허가 실사 전 <b>사전 판정</b>입니다. <b>345kV 여유</b>는 관할 변전소가 여러 곳이면 <b>합계</b>입니다.</li>' +
+            '<li><b>난이도</b>는 현장·인허가 실사 전 <b>사전 판정</b>입니다. 목록의 <b>345kV 여유(구자료)</b>는 한전 345kV 여유지도 엑셀(2026-11-22) 값으로 관할 변전소가 여러 곳이면 <b>합계</b>입니다.</li>' +
             '<li><b>근사 좌표</b> 건은 지도에서 점선·반투명 마커로 표시됩니다. 특정 파트너명 없이 공개 자료 기준으로만 정리한 중립 데이터입니다.</li>' +
             '<li><b>거래·진행</b> 건은 명칭 옆에 <b>거래진행중·거래완료</b> 배지로 표시합니다. 이 건들은 물건 목록(<b>정렬: 섹터 물건정보 › 데이터센터</b>, <b>딜현황 › 거래·개발 진행중</b>)에도 함께 나옵니다 — 후보지 목록에 없는 딜은 물건(딜) 목록에서 봅니다.</li>' +
           '</ul>' +
@@ -571,16 +622,13 @@
     return out;
   }
 
-  /** 정렬·필터용 대푯값 — 한전ON 연도별 값 우선, 없으면 분산전원연계·345kV 여유 */
+  /** 정렬·필터용 대푯값 — 한전ON 연도별 값(154kV 우선)만. 없으면 -1 (레거시 값은 쓰지 않는다) */
   function subSlackVal(r) {
-    if (hasPowerSlack(r)) { var p = powerPairs(r); return p.length ? p[0].v : -1; }
-    if (isNum(r.slack_mw)) return r.slack_mw;
-    if (isNum(r.grid345_slack_mw)) return r.grid345_slack_mw;
-    return -1;
+    var p = powerPairs(r);
+    return p.length ? p[0].v : -1;
   }
   function subHasVal(r) {
-    if (hasPowerSlack(r)) return powerPairs(r).length > 0;
-    return isNum(r.slack_mw) || isNum(r.grid345_slack_mw);
+    return powerPairs(r).length > 0;
   }
   function filteredSubs() {
     var out = SUBS.filter(function (r) {
@@ -676,11 +724,11 @@
       '<th data-dcssort="sido"' + thCls('sido', 1) + '>시도 · 시군구' + sortMark('sido', 1) + '</th>' +
       '<th data-dcssort="kv"' + thCls('kv', 1) + '>전압' + sortMark('kv', 1) + '</th>' +
       '<th data-dcssort="slack"' + thCls('slack', 1) + '>여유용량 — 한전ON 공개 조회' + infoTip('한전ON 전력공급 여유용량 공개 화면(EWM104D04)의 연도별 값(2026~2032, 조회일 2026-12-18 저장). 화면에 단위 표기가 없어 규모상 MW로 읽습니다. 공란(-)은 미공시입니다. 조회는 로그인 없이 가능합니다.') + sortMark('slack', 1) + '</th>' +
-      '<th data-dcssort="g345"' + thCls('g345', 1) + '>345kV 여유(MW)' + infoTip(META.grid345_note) + sortMark('g345', 1) + '</th>' +
-      '<th>좌표</th><th>기준일</th></tr></thead>';
+      '<th data-dcssort="g345"' + thCls('g345', 1) + '>345kV 여유(구자료·2026-11-22)' + infoTip('구자료 — 한전 345kV 여유지도 엑셀(2026-11-22) 기반 grid345_slack_mw. ' + (META.grid345_note || '') + ' 한전ON 2026-12-18 조회값이 정본이며 기본 표시에서 제외, 참고용으로만 남깁니다.') + sortMark('g345', 1) + '</th>' +
+      '<th>좌표</th><th>조회일</th></tr></thead>';
     var body = rows.map(function (r) {
       var kv = r.voltage_kv ? r.voltage_kv + 'kV' : '';
-      var asof = hasPowerSlack(r) ? powerAsOf(r) : (r.slack_asof || '');
+      var asof = hasPowerFields(r) ? powerAsOf(r) : '';
       return '<tr class="dcs-subrow" data-dcid="' + esc(r.id) + '" title="눌러서 지도에서 이 변전소 위치 보기">' +
         '<td class="dcs-c-name"><div class="dcs-nmline"><span class="dcs-nm">' + esc(r.name || '-') + '</span>' +
           '<span class="dcs-subval">' + esc((kv ? kv + ' · ' : '') + powerShort(r)) + '</span>' +
@@ -688,7 +736,7 @@
         '<td>' + esc([r.sido, r.sigungu].filter(Boolean).join(' ')) + '</td>' +
         '<td>' + kvBadge(r.voltage_kv) + '</td>' +
         '<td>' + subSlackCell(r) + '</td>' +
-        '<td class="num">' + (r.grid345_slack_mw == null ? '<span class="dcs-dim">-</span>' : '<b>' + fmt(r.grid345_slack_mw, 1) + '</b>') + '</td>' +
+        '<td class="num">' + (r.grid345_slack_mw == null ? '<span class="dcs-dim">-</span>' : '<span class="dcs-dim">' + fmt(r.grid345_slack_mw, 1) + '</span>') + '</td>' +
         '<td>' + clip(isApprox(r) ? '근사 좌표' : '지도 좌표', 12) + '</td>' +
         '<td>' + (asof ? esc(asof) : '<span class="dcs-dim">-</span>') + '</td>' +
       '</tr>';
@@ -714,16 +762,20 @@
       if (psec) sec.push(psec);
       sec.push('<div class="dcs-sec"><h4>변전소</h4><dl class="dcs-kv">' +
         kvRow('전압', kvBadge(r.voltage_kv)) +
-        (hasPowerSlack(r) ? '' : kvRow('분산전원 연계 여유', isNum(r.slack_mw) ? slackCell(r.slack_mw) : '<span class="dcs-badge soft">조회중</span> <span class="dcs-dim">· 한전ON 전수 조회 결과 저장 대기 (분산전원연계 기준일 ' + esc(META.slack_asof || SLACK_ASOF) + ')</span>')) +
-        kvRow('345kV 여유', r.grid345_slack_mw == null ? null : '<b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b> <span class="dcs-dim">관할 합계</span>', META.grid345_note) +
-        kvRow('한전ON 조회', kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span>' + (hasPowerSlack(r) ? ' <span class="dcs-dim">· 마지막 조회 ' + esc(powerAsOf(r)) + '</span>' : ' <span class="dcs-dim">· 저장된 한전ON 값 없음 — 위 링크에서 확인</span>')) +
+        kvRow('한전ON 조회', kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span>' + (hasPowerFields(r) ? ' <span class="dcs-dim">· 마지막 조회 ' + esc(powerAsOf(r)) + '</span>' : '')) +
         kvRow('운영기관', r.operator ? esc(r.operator) : null) +
         kvRow('소재', esc([r.sido, r.sigungu].filter(Boolean).join(' ')) || null) +
         kvRow('좌표 정밀도', esc(r.coord_precision) + (isApprox(r) ? ' <span class="dcs-badge warn">근사 좌표</span>' : '')) +
-        kvRow('공시 기준일', r.slack_asof ? esc(r.slack_asof) : null) +
-        kvRow('출처', r.slack_src ? esc(r.slack_src) : null) +
+        kvRow('조회 기준일', hasPowerFields(r) ? esc(powerAsOf(r)) : null) +
+        kvRow('출처', r.power_slack_src ? esc(r.power_slack_src) + ' · ' + esc(r.power_slack_url || KEPCO_SUPPLY_URL) : null) +
         '</dl></div>');
-      sec.push('<div class="dcs-notes" style="margin-bottom:0"><b>주의</b> — 한전ON 여유용량은 ' + esc(powerAsOf(r)) + ' 공개 조회값(연도별, 화면에 단위 표기 없음·규모상 MW)이고, 분산전원 연계 공시값은 ' + SLACK_ASOF + ' 기준(발전 연계)입니다. 모두 수전 확정 용량이 아니며 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</div>');
+      if (isNum(r.grid345_slack_mw) || isNum(r.slack_mw)) {
+        sec.push('<div class="dcs-sec"><h4>참고 — 구자료 (한전ON 2026-12-18 조회 전 값)</h4><dl class="dcs-kv">' +
+          kvRow('345kV 여유(구자료)', isNum(r.grid345_slack_mw) ? '<b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b> <span class="dcs-dim">· 한전 345kV 여유지도 엑셀 2026-11-22 · 관할 합계</span>' : null, META.grid345_note) +
+          kvRow('분산전원 연계 여유(구자료)', isNum(r.slack_mw) ? '<b>' + fmt(r.slack_mw, 1) + 'MW</b> <span class="dcs-dim">· 기준일 ' + esc(r.slack_asof || SLACK_ASOF) + ' · 분산전원 연계 공시(발전 연계)</span>' : null, SLACK_TIP) +
+          '</dl><p class="dcs-ynote">한전ON 전력공급 여유용량(조회 ' + esc(powerAsOf(r)) + ')이 정본입니다. 위 구자료는 기본 표시에서 제외하고 참고로만 남깁니다.</p></div>');
+      }
+      sec.push('<div class="dcs-notes" style="margin-bottom:0"><b>주의</b> — 한전ON 여유용량은 ' + esc(powerAsOf(r)) + ' 공개 조회값(연도별, 화면에 단위 표기 없음·규모상 MW)입니다. 수전 확정 용량이 아니며 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</div>');
     } else {
       var addr = r.address || [r.sido, r.sigungu, r.dong].filter(Boolean).join(' ');
       var kpi = '<div class="dcs-kpis">' +
@@ -826,8 +878,20 @@
     var rows = S.tab === 'subs' ? filteredSubs() : filteredSites();
     var head, lines;
     if (S.tab === 'subs') {
-      head = ['name', 'sido', 'sigungu', 'voltage_kv', 'slack_mw', 'slack_asof', 'grid345_slack_mw', 'lat', 'lng', 'coord_precision'];
-      lines = rows.map(function (r) { return [r.name, r.sido, r.sigungu, r.voltage_kv, r.slack_mw, r.slack_asof, r.grid345_slack_mw, r.lat, r.lng, r.coord_precision]; });
+      head = ['name', 'sido', 'sigungu', 'voltage_kv']
+        .concat(SLACK_YEARS.map(function (y) { return 'power_slack_154_' + y; }))
+        .concat(SLACK_YEARS.map(function (y) { return 'power_slack_22_' + y; }))
+        .concat(['power_slack_asof', 'power_slack_note', 'power_slack_bay_154_free', 'power_slack_bay_22_free', 'power_slack_bay_345_free', 'lat', 'lng', 'coord_precision']);
+      lines = rows.map(function (r) {
+        return [r.name, r.sido, r.sigungu, r.voltage_kv]
+          .concat(SLACK_YEARS.map(function (y) { return powerVal(r, 154, y); }))
+          .concat(SLACK_YEARS.map(function (y) { return powerVal(r, 22, y); }))
+          .concat([powerAsOf(r), powerNoteFull(r),
+            r.power_slack_bay_154 ? r.power_slack_bay_154.free : null,
+            r.power_slack_bay_22 ? r.power_slack_bay_22.free : null,
+            r.power_slack_bay_345 ? r.power_slack_bay_345.free : null,
+            r.lat, r.lng, r.coord_precision]);
+      });
     } else {
       head = ['name', 'type', 'scale', 'sido', 'sigungu', 'site_area_m2', 'capacity_mw', 'capacity_text',
         'substation_name', 'substation_voltage_kv', 'substation_distance_km', 'substation_slack_mw',
@@ -917,7 +981,7 @@
           '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#dc2626;background:#dc2626"></span>변전소 765kV (가장 큼)</span>' +
           '<span class="dcs-ll"><span class="dcs-ring" style="border-color:#1d4ed8;background:#1d4ed8"></span>축소 시 숫자 = 묶인 변전소 수(눌러서 확대)</span>' +
         '</div>' +
-        '<div class="dcs-lnote">라벨 = 이름 · 전압 · <b>한전ON 여유용량</b>(예: 산막 154kV · 19MW(2026)). 값이 없으면 미공시(조회일 표기). 고배율에서는 확대해야 개별 핀과 라벨을 보여 주고, 라벨은 전압 높은 순으로 표시합니다. 점선·반투명 DC 마커 = 근사 좌표.</div>' +
+        '<div class="dcs-lnote">라벨 = 이름 · 전압 · <b>한전ON 여유용량</b>(예: 산막 154kV · 19MW(2026)). 값이 없으면 미공시(전연도 공란 / 표 미수록), 차단기 Bay만 공시된 곳은 Bay 여유 N대. 옛 345kV 여유(2026-11-22)·분산전원 연계 여유는 기본 표시에서 제외합니다. 고배율에서는 확대해야 개별 핀과 라벨을 보여 주고, 라벨은 전압 높은 순으로 표시합니다. 점선·반투명 DC 마커 = 근사 좌표.</div>' +
       '</div>';
     area.appendChild(el);
     M.panel = el;
@@ -1004,7 +1068,7 @@
     var kv = Number(r.voltage_kv) || 154;
     var p = kv >= 765 ? 900 : (kv >= 345 ? 800 : 500);
     if (hasPowerSlack(r)) p += 80;
-    if (isNum(r.slack_mw) || isNum(r.grid345_slack_mw)) p += 20;
+    else if (powerBayFree(r) != null) p += 30;
     return p;
   }
 
@@ -1180,29 +1244,26 @@
     if (r.type === '변전소') {
       head += ' <span class="dcs-mi-val">' + esc(subSlackHead(r)) + '</span>';
       rows.push('<div class="dcs-mi-row">' + esc((r.voltage_kv || '') + 'kV') + ' · ' + esc(r.operator || '한국전력공사') + '</div>');
+      var bayT = powerBayText(r);
       if (hasPowerSlack(r)) {
         rows.push('<div class="dcs-mi-row">154kV ' + powerLineHtml(r, 154) + '</div>');
         rows.push('<div class="dcs-mi-row">22.9kV ' + powerLineHtml(r, 22) + '</div>');
+        if (bayT) rows.push('<div class="dcs-mi-row">차단기 여유 Bay ' + esc(bayT) + '</div>');
         rows.push('<div class="dcs-mi-note">조회 ' + esc(powerAsOf(r)) + (r.power_slack_saved ? ' · 저장 ' + esc(r.power_slack_saved) : '') + ' · 한전ON 연도별 공개 조회값(규모상 MW) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
-      } else if (isNum(r.slack_mw)) {
-        rows.push('<div class="dcs-mi-row">연계 여유 <b>' + fmt(r.slack_mw, 1) + 'MW</b></div>');
-        rows.push('<div class="dcs-mi-note">기준일 ' + esc(r.slack_asof || SLACK_ASOF) + ' · 분산전원 연계 공시값(수전 확정 아님) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
-      } else if (isNum(r.grid345_slack_mw)) {
-        rows.push('<div class="dcs-mi-row">345kV 여유 <b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b></div>');
-        rows.push('<div class="dcs-mi-note">한전 345kV 여유지도(2026-11-22) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + '</div>');
       } else {
-        rows.push('<div class="dcs-mi-row">여유 <b>조회중</b> <span class="dcs-dim">(한전ON 전수 조회 결과 저장 대기)</span></div>');
-        rows.push('<div class="dcs-mi-note">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
+        rows.push('<div class="dcs-mi-row">여유용량 <span class="dcs-badge gray">미공시</span>' + (powerNoteFull(r) ? ' <span class="dcs-dim">· ' + esc(powerNoteFull(r)) + '</span>' : '') + '</div>');
+        if (bayT) rows.push('<div class="dcs-mi-row">차단기 여유 <b>' + esc(powerBayShort(r)) + '</b> <span class="dcs-dim">' + esc(bayT) + '</span></div>');
+        rows.push('<div class="dcs-mi-note">조회 ' + esc(powerAsOf(r)) + (r.power_slack_saved ? ' · 저장 ' + esc(r.power_slack_saved) : '') + ' · 한전ON 전력공급 여유용량 공개 조회(규모상 MW) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
       }
       rows.push('<button type="button" class="dcs-mi-act" data-dcopen="' + esc(r.id) + '">⚡ 스크리닝 상세 보기</button>');
     } else {
       rows.push('<div class="dcs-mi-row">' + typeBadge(r.type) + ' ' + (r.scale ? esc(r.scale) : '') + '</div>');
       var ss = siteSub(r);
       rows.push('<div class="dcs-mi-row">수전 ' + (r.capacity_mw == null ? '<b>미확인</b>' : fmt(r.capacity_mw, 1) + 'MW') +
-        (ss && hasPowerSlack(ss) ? ' · 최근접 변전소 여유 <b>' + esc(powerShort(ss)) + '</b>' :
+        (ss && hasPowerFields(ss) ? ' · 최근접 변전소 여유 <b>' + esc(powerShort(ss)) + '</b>' :
           (r.substation_slack_mw == null ? '' : ' · 변전소 여유 ' + (r.substation_slack_mw === 0 ? '0' : fmt(r.substation_slack_mw, 1)) + 'MW')) + '</div>');
       if (r.capacity_text) rows.push('<div class="dcs-mi-row">' + esc(String(r.capacity_text).slice(0, 46)) + '</div>');
-      rows.push('<div class="dcs-mi-note">여유는 ' + SLACK_ASOF + ' 분산전원 연계 공시값' + (ss && hasPowerSlack(ss) ? ' · 한전ON ' + esc(powerAsOf(ss)) + ' 조회값' : '') + '</div>');
+      rows.push('<div class="dcs-mi-note">' + (ss && hasPowerFields(ss) ? '여유는 한전ON ' + esc(powerAsOf(ss)) + ' 조회값' : '여유는 ' + SLACK_ASOF + ' 분산전원 연계 공시값') + '</div>');
       rows.push('<button type="button" class="dcs-mi-act" data-dcopen="' + esc(r.id) + '">⚡ 스크리닝에서 보기</button>');
     }
     el.innerHTML = head + rows.join('');

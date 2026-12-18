@@ -2114,8 +2114,13 @@
     }
     var vd = $('#valVD');
     if (vd && isDcStrategy()) {
-      var t4 = document.createElement('div'); t4.innerHTML = vdHTML(r);
-      if (t4.firstChild) { vd.parentNode.replaceChild(t4.firstChild, vd); bindVD(); }
+      /* 입력칸 blur·change 가 재진입해도 안전하게 — 노드 자체는 유지하고 안쪽만 다시 그린다 */
+      if (vd._busy) return;
+      vd._busy = 1;
+      try {
+        var t4 = document.createElement('div'); t4.innerHTML = vdHTML(r);
+        if (t4.firstChild) { vd.innerHTML = t4.firstChild.innerHTML; bindVD(); }
+      } finally { vd._busy = 0; }
     }
     var m1 = $('#valM1'); if (m1) m1.innerHTML = matrix1(r);
     var m2 = $('#valM2'); if (m2) m2.innerHTML = matrix2(r);

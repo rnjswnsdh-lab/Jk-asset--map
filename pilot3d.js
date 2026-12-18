@@ -51,7 +51,9 @@
     open: false, booted: false, btn: null, root: null, mapEl: null, cardEl: null,
     map: null, lib: null, libPromise: null, ready: false,
     groups: {}, sig: '', cardKey: '', selectedUnit: 10000,
-    poll: 0, baseZoom: 14, baseLevel: 8, error: ''
+    poll: 0, baseZoom: 14, baseLevel: 8, error: '',
+    /* 📍 내 위치(GPS) — 좌표는 이 브라우저 메모리 안에서만 씁니다. 서버 전송·저장 없음 */
+    geo: null, geoPending: false
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -153,6 +155,7 @@
           '<button type="button" class="p3-btn p3-zoom" data-act="zoom-out" aria-label="축소">−</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-r" aria-label="오른쪽으로 회전" title="오른쪽으로 회전">⟳</button>' +
+          '<button type="button" class="p3-btn p3-geo" data-act="geo" title="내 위치(GPS)로 이동 — 위치 정보는 이 브라우저 안에서만 사용하며 서버에 저장하지 않습니다">📍 내 위치</button>' +
           '<button type="button" class="p3-btn" data-act="buildings" title="건물이 입체로 보이는 배율로 확대 — 물건이 많은 곳을 중심으로">🏙️ 건물 보기</button>' +
           '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
           '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
@@ -172,6 +175,7 @@
       if (!b) return;
       var act = b.getAttribute('data-act');
       if (act === 'back') { close3d(); return; }
+      if (act === 'geo') { locate3d(); return; }
       if (!S.map) return;
       if (act === 'zoom-in') S.map.zoomIn({ duration: 260 });
       else if (act === 'zoom-out') S.map.zoomOut({ duration: 260 });
@@ -241,6 +245,130 @@
     var t = densestTarget();
     if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
     S.map.flyTo({ center: [t.lng, t.lat], zoom: 16.1, pitch: PITCH, bearing: BEARING, duration: 1600 });
+  }
+
+  /* ── 📍 내 위치(GPS) — 3D 시범 (2026-12-18) ────────────────────────
+     · 위치 좌표는 이 브라우저 메모리 안에서만 사용합니다. 서버 전송·저장 없음.
+     · GeoJSON source(p3-geo) 하나에 정확도 원(폴리곤)과 현재 위치 점을 담아
+       레이어 두 장(p3-geo-acc · p3-geo-dot)으로 그립니다. 재클릭 시 데이터만 갈아끼움.
+     · 카메라는 지정 좌표로 flyTo(줌 ≥ 15.5, 기울기 55°, 900ms). */
+  var GEOR = 6371000;
+  function geoMeters(lat1, lng1, lat2, lng2) {
+    var rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * GEOR * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function geoCounts(lat, lng) {
+    var st = appState();
+    var list = (st && st.filtered) || [];
+    var n1 = 0, n3 = 0;
+    list.forEach(function (a) {
+      if (!a || !a.lat || !a.lng) return;
+      var la = Number(a.lat), ln = Number(a.lng);
+      if (!isFinite(la) || !isFinite(ln)) return;
+      var d = geoMeters(lat, lng, la, ln);
+      if (d <= 1000) n1++;
+      if (d <= 3000) n3++;
+    });
+    return { n1: n1, n3: n3 };
+  }
+  function geoErrorText(err) {
+    var code = err && err.code;
+    if (code === 1) return '위치 권한이 거부되었습니다 — 브라우저 주소창의 위치 권한을 허용한 뒤 다시 눌러 주세요.';
+    if (code === 2) return '현재 위치를 확인할 수 없습니다 — GPS·네트워크 상태를 확인해 주세요.';
+    if (code === 3) return '위치 확인 시간이 초과되었습니다 — 잠시 후 다시 시도해 주세요.';
+    return '내 위치를 확인하지 못했습니다.';
+  }
+  function geoFeatures(lat, lng, radius) {
+    var steps = 64, ring = [], rad = Math.PI / 180;
+    var dLat = radius / 111320;
+    var dLng = radius / (111320 * Math.max(0.2, Math.cos(lat * rad)));
+    for (var i = 0; i <= steps; i++) {
+      var a = (i / steps) * Math.PI * 2;
+      ring.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
+    }
+    return { type: 'FeatureCollection', features: [
+      { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { kind: 'accuracy' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { kind: 'me' } }
+    ] };
+  }
+  function ensureGeoLayers() {
+    if (!S.map || !S.ready) return false;
+    try {
+      if (!S.map.getSource('p3-geo')) {
+        S.map.addSource('p3-geo', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      }
+      if (!S.map.getLayer('p3-geo-acc')) {
+        S.map.addLayer({
+          id: 'p3-geo-acc', type: 'fill', source: 'p3-geo',
+          filter: ['==', ['get', 'kind'], 'accuracy'],
+          paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.14 }
+        });
+      }
+      if (!S.map.getLayer('p3-geo-dot')) {
+        S.map.addLayer({
+          id: 'p3-geo-dot', type: 'circle', source: 'p3-geo',
+          filter: ['==', ['get', 'kind'], 'me'],
+          paint: {
+            'circle-radius': 7, 'circle-color': '#2563eb',
+            'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3
+          }
+        });
+      }
+    } catch (e) { return false; }
+    return true;
+  }
+  function paintGeoData(g) {
+    if (!S.map || !S.ready || !g) return;
+    if (!ensureGeoLayers()) return;
+    try {
+      S.map.getSource('p3-geo').setData(geoFeatures(g.lat, g.lng, Math.max(Number(g.accuracy) || 0, 15)));
+    } catch (e) { /* noop */ }
+  }
+  function applyGeo3d(g, fly) {
+    if (!S.map || !S.ready || !g) return;
+    paintGeoData(g);
+    if (fly) {
+      try {
+        S.map.flyTo({ center: [g.lng, g.lat], zoom: Math.max(S.map.getZoom(), 15.5), pitch: 55, duration: 900 });
+      } catch (e) { /* noop */ }
+    }
+  }
+  function locate3d() {
+    if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+      toast('이 브라우저에서는 위치 기능을 사용할 수 없습니다.', true);
+      return;
+    }
+    var btn = S.root && $('.p3-btn[data-act="geo"]', S.root);
+    var busy = function (on) {
+      if (!btn) return;
+      btn.disabled = !!on;
+      btn.classList.toggle('is-busy', !!on);
+      btn.textContent = on ? '📍 확인 중…' : '📍 내 위치';
+    };
+    busy(true);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      busy(false);
+      var c = pos && pos.coords;
+      var lat = Number(c && c.latitude), lng = Number(c && c.longitude);
+      var accuracy = Number(c && c.accuracy) || 0;
+      if (!isFinite(lat) || !isFinite(lng)) { toast('위치 좌표를 읽지 못했습니다.', true); return; }
+      S.geo = { lat: lat, lng: lng, accuracy: accuracy };
+      if (!S.map) { toast('3D 지도를 불러온 뒤에 내 위치를 쓸 수 있습니다.', true); return; }
+      if (!S.ready) {
+        S.geoPending = true;
+        status('3D 지도를 불러오는 중입니다 — 잠시 후 내 위치로 이동합니다.', false, true);
+        return;
+      }
+      applyGeo3d(S.geo, true);
+      var cnt = geoCounts(lat, lng);
+      toast('📍 내 위치로 이동 — 반경 1km ' + cnt.n1 + '건 · 3km ' + cnt.n3 + '건 (현재 필터 기준)');
+    }, function (err) {
+      busy(false);
+      toast(geoErrorText(err), true);
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
 
   /* ── 필터 결과 → 핀 ─────────────────────────────────────────────────── */
@@ -479,6 +607,11 @@
         });
 
         paintPins(true);
+        ensureGeoLayers();
+        if (S.geo) {
+          paintGeoData(S.geo);
+          if (S.geoPending) { S.geoPending = false; applyGeo3d(S.geo, true); }
+        }
       } catch (e) {
         status('3D 핀을 그리지 못했습니다: ' + esc(String(e && e.message || e).slice(0, 100)), true, false);
       }
@@ -863,7 +996,8 @@
     /* 점검용 — 현재 3D 지도·카드 키·공개 필드 목록 */
     map: function () { return S.map; },
     cardKey: function () { return S.cardKey; },
-    cardFields: function () { return CARD_FIELDS.slice(); }
+    cardFields: function () { return CARD_FIELDS.slice(); },
+    geo: function () { return S.geo; }
   };
 
   document.addEventListener('keydown', function (e) {

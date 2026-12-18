@@ -85,7 +85,12 @@
     _mapFailed: '',
     _pendingFocus: null,
     _pendingFit: false,
-    _ro: null
+    _ro: null,
+    /* 📍 내 위치(GPS) — 좌표는 이 브라우저 메모리 안에서만 씁니다. 서버 전송·저장 없음 (2026-12-18) */
+    geo: null,
+    geoOverlay: null,
+    geoCircle: null,
+    _pendingGeo: null
   };
 
   /* ────────────────────────────── 유틸 ────────────────────────────── */
@@ -1609,6 +1614,144 @@
       return;
     }
     centerOn(c, { level: (state.map.getLevel() > 6 ? 5 : 0) });
+  }
+
+  /* ───────────────────── 📍 내 위치(GPS) — 2D 지도 (2026-12-18) ─────────────────────
+     · navigator.geolocation.getCurrentPosition 으로 받은 좌표는 이 브라우저 메모리
+       안에서만 사용합니다. 서버로 보내지 않고 localStorage 등에도 저장하지 않습니다.
+     · 파란 현재 위치 점(맥동 링) + 정확도 반경 원을 그리고, 지도를 그쪽으로 옮깁니다.
+     · 현재 필터 결과(state.filtered)에서 반경 1km · 3km 이내 물건 수와 가까운 순
+       목록(최대 4건)을 요약 카드로 보여 줍니다 — 필터·선택 상태는 바꾸지 않습니다. */
+  var GEO_R = 6371000;
+  function metersBetween(lat1, lng1, lat2, lng2) {
+    var rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * GEO_R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function geoErrorText(err) {
+    var code = err && err.code;
+    if (code === 1) return '위치 권한이 거부되었습니다 — 브라우저 주소창의 위치 권한을 허용한 뒤 다시 눌러 주세요.';
+    if (code === 2) return '현재 위치를 확인할 수 없습니다 — GPS·네트워크 상태를 확인해 주세요.';
+    if (code === 3) return '위치 확인 시간이 초과되었습니다 — 잠시 후 다시 시도해 주세요.';
+    return '내 위치를 확인하지 못했습니다.';
+  }
+  function geoSummary(lat, lng) {
+    var n1 = 0, n3 = 0, near = [];
+    state.filtered.forEach(function (a) {
+      var c = coordOf(a);
+      if (!c) return;
+      var d = metersBetween(lat, lng, c.lat, c.lng);
+      if (d <= 1000) n1++;
+      if (d <= 3000) {
+        n3++;
+        near.push({ id: a.id, name: a.name || '이름 없음', sector: a.sector, dist: d });
+      }
+    });
+    near.sort(function (x, y) { return x.dist - y.dist; });
+    return { n1: n1, n3: n3, near: near };
+  }
+  function fmtDist(m) { return m < 1000 ? Math.round(m) + 'm' : (Math.round(m / 100) / 10) + 'km'; }
+  function hideGeoCard() { var el = $('#geoCard'); if (el) el.classList.add('hidden'); }
+  function showGeoCard(accuracy, sum) {
+    var area = $('.map-area');
+    if (!area) return;
+    var el = $('#geoCard');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'geoCard';
+      el.className = 'geo-card';
+      el.setAttribute('role', 'status');
+      area.appendChild(el);
+      el.addEventListener('click', function (e) {
+        if (e.target.closest('.geo-x')) { hideGeoCard(); return; }
+        var b = e.target.closest('[data-geo-id]');
+        if (b) { var id = b.getAttribute('data-geo-id'); if (id) selectAsset(id, { pan: true }); }
+      });
+    }
+    var nearest = sum.near.slice(0, 4).map(function (x) {
+      return '<button type="button" class="geo-near" data-geo-id="' + esc(x.id) + '" title="지도에서 이 물건 보기">' +
+        '<i style="background:' + sectorColor(x.sector) + '"></i>' +
+        '<span>' + esc(x.name) + '</span><em>' + fmtDist(x.dist) + '</em></button>';
+    }).join('');
+    el.innerHTML =
+      '<div class="geo-head"><b>📍 내 위치 기준</b><button type="button" class="geo-x" aria-label="내 위치 안내 닫기">×</button></div>' +
+      '<div class="geo-counts"><span><b>1km</b> ' + sum.n1 + '건</span><span class="geo-sep">·</span>' +
+      '<span><b>3km</b> ' + sum.n3 + '건</span><span class="geo-acc">정확도 ±' + Math.max(1, Math.round(accuracy || 0)) + 'm</span></div>' +
+      (nearest ? '<div class="geo-nears">' + nearest + '</div>'
+        : '<div class="geo-none">반경 3km 안에 표시 중인 물건이 없습니다.</div>') +
+      '<div class="geo-foot">현재 필터 결과 기준 · 위치 정보는 이 브라우저에서만 사용합니다</div>';
+    el.classList.remove('hidden');
+  }
+  function clearGeoOverlays() {
+    try { if (state.geoOverlay) state.geoOverlay.setMap(null); } catch (e) { /* noop */ }
+    try { if (state.geoCircle) state.geoCircle.setMap(null); } catch (e) { /* noop */ }
+    state.geoOverlay = null; state.geoCircle = null;
+  }
+  function setGeoBusy(on) {
+    var b = $('#btnMyLoc');
+    if (!b) return;
+    b.classList.toggle('is-busy', !!on);
+    b.disabled = !!on;
+    b.textContent = on ? '📍 확인 중…' : '📍 내 위치';
+  }
+  function applyGeoOnMap(lat, lng, accuracy) {
+    if (!state.mapReady || !state.map) return false;
+    clearGeoOverlays();
+    var pos = new kakao.maps.LatLng(lat, lng);
+    var acc = Math.max(Number(accuracy) || 0, 20);   /* 정확도가 아주 작아도 원이 보이게 최소 20m */
+    try {
+      state.geoCircle = new kakao.maps.Circle({
+        center: pos, radius: acc,
+        strokeWeight: 1, strokeColor: '#1d6fe8', strokeOpacity: 0.55, strokeStyle: 'solid',
+        fillColor: '#3b82f6', fillOpacity: 0.12
+      });
+      state.geoCircle.setMap(state.map);
+      state.geoOverlay = new kakao.maps.CustomOverlay({
+        position: pos,
+        content: '<div class="geo-me" aria-label="내 위치"><span class="geo-me-ring"></span><span class="geo-me-dot"></span></div>',
+        xAnchor: 0.5, yAnchor: 0.5, zIndex: 20, clickable: false
+      });
+      state.geoOverlay.setMap(state.map);
+    } catch (e) { /* SDK 미지원 — 좌표 이동만이라도 */ }
+    state.geo = { lat: lat, lng: lng, accuracy: Math.round(Number(accuracy) || 0), at: Date.now() };
+    try { if (state.map.getLevel() > 5) state.map.setLevel(5); } catch (e1) { /* noop */ }
+    try {
+      if (panelShift()) centerOn({ lat: lat, lng: lng }, { level: 0 });
+      else state.map.panTo(pos);
+    } catch (e2) { /* noop */ }
+    return true;
+  }
+  function locateMe() {
+    if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+      toast('이 브라우저에서는 위치 기능을 사용할 수 없습니다.', true);
+      return;
+    }
+    if (!state.mapReady || !state.map) {
+      toast('카카오 지도를 불러온 뒤에 내 위치를 쓸 수 있습니다.', true);
+      return;
+    }
+    setGeoBusy(true);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      setGeoBusy(false);
+      var c = pos && pos.coords;
+      var lat = Number(c && c.latitude), lng = Number(c && c.longitude);
+      var acc = Number(c && c.accuracy) || 0;
+      if (!isFinite(lat) || !isFinite(lng)) { toast('위치 좌표를 읽지 못했습니다.', true); return; }
+      if (!mapVisible()) {
+        /* 지도 탭이 가려진 사이 응답이 왔으면 탭이 보일 때 반영하도록 예약만 합니다 */
+        state._pendingGeo = { lat: lat, lng: lng, accuracy: acc };
+        return;
+      }
+      applyGeoOnMap(lat, lng, acc);
+      var sum = geoSummary(lat, lng);
+      showGeoCard(acc, sum);
+      toast('📍 내 위치로 이동 — 반경 1km ' + sum.n1 + '건 · 3km ' + sum.n3 + '건 (현재 필터 기준)');
+    }, function (err) {
+      setGeoBusy(false);
+      toast(geoErrorText(err), true);
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
 
   /* ────────────────────────────── 상세 패널 ────────────────────────────── */
@@ -3651,7 +3794,7 @@
       var t = e.target;
       if (!t || !t.closest) return;
       if (t.closest('#detailPanel')) return;
-      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, #map, .notice-card')) return;
+      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, #map, .notice-card, .geo-card')) return;
       var before = state.selectedId;
       setTimeout(function () {
         if (state.selectedId !== before) return;   /* 같은 클릭으로 다른 물건이 열렸으면 유지 */
@@ -3692,6 +3835,9 @@
       if (state.map) { state.map.setCenter(new kakao.maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng)); state.map.setLevel(DEFAULT_LEVEL); }
       else if (state.preview) state.preview.fit();
     });
+    /* 📍 내 위치(GPS) — 2026-12-18 */
+    var btnGeo = $('#btnMyLoc');
+    if (btnGeo) btnGeo.addEventListener('click', locateMe);
     $('#btnMapView').addEventListener('click', function () { setRoadview(false); });
     $('#btnRoadview').addEventListener('click', function () { setRoadview(!state.roadview); });
     /* 지도 종류 — 일반 ↔ 위성(스카이뷰) */
@@ -4354,6 +4500,11 @@
       var apply = function () {
         if (!state.map || !mapVisible()) return;
         try { state.map.relayout(); } catch (e) { /* noop */ }
+        if (state._pendingGeo) {
+          var pg = state._pendingGeo; state._pendingGeo = null;
+          applyGeoOnMap(pg.lat, pg.lng, pg.accuracy);
+          showGeoCard(pg.accuracy, geoSummary(pg.lat, pg.lng));
+        }
         if (state._pendingFocus) {
           var f = state._pendingFocus;
           state._pendingFocus = null;

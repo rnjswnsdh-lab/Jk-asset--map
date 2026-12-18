@@ -43,6 +43,10 @@
 .p3-btn.p3-zoom { width: 30px; padding: 6px 0; text-align: center; font-size: 14px; }
 .p3-btn.p3-back { background: #0b2a4a; color: #fff; border-color: #0b2a4a; }
 .p3-btn.p3-back:hover { background: #123a63; }
+/* 📍 내 위치(GPS) — 3D HUD (2026-12-18) */
+.p3-btn.p3-geo { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+.p3-btn.p3-geo:hover { background: #dbeafe; }
+.p3-btn.p3-geo.is-busy { opacity: .65; cursor: default; }
 
 .p3-hint2 {
   position: absolute; left: 10px; bottom: 10px; z-index: 6;

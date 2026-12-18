@@ -351,6 +351,48 @@ button { font-family: inherit; }
 .map-btn.p3-toggle { border-color: #d9c6a8; background: #fffaf1; color: #7a5218; }
 .map-btn.p3-toggle:hover { background: #fff4e0; }
 .map-btn.p3-toggle.on { background: #7a4a12; border-color: #5f390d; color: #fff; }
+
+/* 📍 내 위치(GPS) — 버튼 · 현재 위치 점(맥동 링) · 요약 카드 (2026-12-18) */
+.map-btn.geo-btn { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+.map-btn.geo-btn:hover { background: #dbeafe; }
+.map-btn.geo-btn.is-busy { opacity: .65; cursor: default; }
+.geo-me { position: relative; width: 22px; height: 22px; pointer-events: none; }
+.geo-me-ring {
+  position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  border-radius: 50%; background: rgba(59, 130, 246, .4); animation: geo-pulse 1.8s ease-out infinite;
+}
+.geo-me-dot {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border-radius: 50%; background: #2563eb; border: 2.5px solid #fff; box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, .55);
+}
+@keyframes geo-pulse { 0% { transform: scale(.55); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+.geo-card {
+  position: absolute; left: 12px; top: 12px; z-index: 6; width: 270px; max-width: calc(100% - 130px);
+  background: rgba(255, 255, 255, .96); border: 1px solid #d7e0ea; border-radius: 11px;
+  box-shadow: 0 8px 22px rgba(15, 35, 60, .16); padding: 9px 11px;
+  font-size: 11.5px; color: #33465b;
+}
+.geo-card.hidden { display: none; }
+.geo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.geo-head b { font-size: 12px; color: #10263d; }
+.geo-x { border: 0; background: none; color: #7c8fa5; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.geo-counts { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.geo-counts b { color: #1d4ed8; }
+.geo-sep { color: #b0bfcf; }
+.geo-acc { margin-left: auto; font-size: 10px; color: #7c8fa5; }
+.geo-nears { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+.geo-near {
+  display: flex; align-items: center; gap: 5px; width: 100%; border: 0; background: #f5f9fe;
+  border-radius: 6px; padding: 4px 6px; font-size: 11px; color: #1c3a5a; text-align: left;
+  cursor: pointer; font-family: inherit;
+}
+.geo-near:hover { background: #e8f1fc; }
+.geo-near i { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.geo-near span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geo-near em { font-style: normal; font-size: 10px; color: #64748b; flex: 0 0 auto; }
+.geo-none { margin-top: 5px; font-size: 10.5px; color: #7c8fa5; }
+.geo-foot { margin-top: 5px; font-size: 9.5px; color: #8a9cb1; }
 .vw-tile { pointer-events: none; user-select: none; -webkit-user-drag: none; display: block; }
 /* 지적 경계는 연노란 1px 선이라 연한 지도 바탕에 묻힙니다 — 채도·대비를 올려 또렷하게 (2026-12-13) */
 .vw-tile-cad { filter: saturate(2.2) contrast(1.35) brightness(.92); }
@@ -630,6 +672,7 @@ button { font-family: inherit; }
   .map-tools { left: auto; right: 8px; top: 46px; bottom: auto; }
   .add-mode-bar { bottom: 12px; max-width: calc(100% - 20px); white-space: normal; }
   .map-tools { top: 38px; }
+  .geo-card { left: 8px; top: 38px; width: 230px; max-width: calc(100% - 112px); }
   .form-grid { grid-template-columns: 1fr; }
   .kv-label { width: 78px; }
   .toast { bottom: 18px; }

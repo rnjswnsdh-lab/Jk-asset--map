@@ -120,11 +120,12 @@
       var p = powerPairs(r);
       if (!p.length) return '미공시(조회 ' + powerAsOf(r) + ')';
       var a = p[0];
-      return fmt(a.v, 1) + 'MW(' + a.y + ')' + (a.kv === 22 && p.some(function (x) { return x.kv === 154; }) ? '' : '');
+      var has154 = p.some(function (x) { return x.kv === 154; });
+      return (a.kv === 22 && !has154 ? '22.9kV ' : '') + fmt(a.v, 1) + 'MW(' + a.y + ')';
     }
     if (r && isNum(r.slack_mw)) return fmt(r.slack_mw, 1) + 'MW(' + (r.slack_asof || SLACK_ASOF) + ')';
     if (r && isNum(r.grid345_slack_mw)) return fmt(r.grid345_slack_mw, 1) + 'MW(2026-11-22)';
-    return '미공시(' + (META.slack_asof || SLACK_ASOF) + ' 기준)';
+    return '조회중';   /* 아직 한전ON 전수 조회값이 저장되지 않은 변전소 */
   }
   /** 연도 칸을 압축한 조각들 — [{y,v}] 또는 {miss:{a,b}} */
   function yearParts(r, kv) {
@@ -180,7 +181,7 @@
       return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-ykv">345kV ' + fmt(r.grid345_slack_mw, 1) + 'MW</span> <span class="dcs-dim">· 345kV 여유지도 2026-11-22</span></div>' +
         '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
     }
-    return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-badge gray">미공시</span> <span class="dcs-dim">(' + esc(META.slack_asof || SLACK_ASOF) + ' 기준)</span></div>' +
+    return '<div class="dcs-subslack"><div class="dcs-yrow"><span class="dcs-badge soft">조회중</span> <span class="dcs-dim">한전ON 전수 조회 결과 저장 대기</span></div>' +
       '<span class="dcs-yfoot">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></span></div>';
   }
   function subSlackHead(r) {
@@ -300,7 +301,7 @@
           '</div>' +
           '<div class="dcs-top-actions">' +
             '<button type="button" class="dcs-btn" id="dcBtnSector" title="데이터센터 섹터의 물건 목록(매각중·진행 예정·임대중)을 엽니다">📋 물건 목록에서 보기</button>' +
-            '<button type="button" class="dcs-btn" id="dcBtnMapLayer" title="물건 지도에 DC·후보지·변전소 레이어를 켜고 지도 탭으로 이동">🗺️ 지도 레이어 켜기</button>' +
+            '<button type="button" class="dcs-btn" id="dcBtnMapLayer" title="물건 지도에 DC·후보지 레이어를 켜고 지도 탭으로 이동">🗺️ 지도 레이어 켜기</button>' +
             '<button type="button" class="dcs-btn" id="dcBtnCsv" title="현재 필터 결과를 CSV로 내려받기">📥 CSV</button>' +
           '</div>' +
         '</div>' +
@@ -403,9 +404,9 @@
       if (window.naiShowView) window.naiShowView('sectorlist');
     });
     $('#dcBtnMapLayer').addEventListener('click', function () {
-      setLayer('sites', true); setLayer('subs', true);
+      setLayer('sites', true);   /* 변전소 레이어는 건드리지 않습니다 — 지도 우측 DC·수전 레이어의 [변전소] 토글로 켭니다 */
       if (window.naiShowView) window.naiShowView('map');
-      toast('물건 지도에 DC·후보지·변전소 레이어를 켰습니다.');
+      toast('물건 지도에 DC·후보지 레이어를 켰습니다. 변전소는 지도 우측 ⚡ DC·수전 레이어에서 켜세요.');
     });
     $('#dcDetail').addEventListener('click', function (e) {
       var t = e.target;
@@ -713,7 +714,7 @@
       if (psec) sec.push(psec);
       sec.push('<div class="dcs-sec"><h4>변전소</h4><dl class="dcs-kv">' +
         kvRow('전압', kvBadge(r.voltage_kv)) +
-        (hasPowerSlack(r) ? '' : kvRow('분산전원 연계 여유', isNum(r.slack_mw) ? slackCell(r.slack_mw) : '<span class="dcs-badge gray">한전ON 미공시</span> <span class="dcs-dim">· 분산전원연계 기준일 ' + esc(META.slack_asof || SLACK_ASOF) + '</span>')) +
+        (hasPowerSlack(r) ? '' : kvRow('분산전원 연계 여유', isNum(r.slack_mw) ? slackCell(r.slack_mw) : '<span class="dcs-badge soft">조회중</span> <span class="dcs-dim">· 한전ON 전수 조회 결과 저장 대기 (분산전원연계 기준일 ' + esc(META.slack_asof || SLACK_ASOF) + ')</span>')) +
         kvRow('345kV 여유', r.grid345_slack_mw == null ? null : '<b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b> <span class="dcs-dim">관할 합계</span>', META.grid345_note) +
         kvRow('한전ON 조회', kepcoLink(KEPCO_SUPPLY_URL, '한전ON 전력공급 여유용량', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span>' + (hasPowerSlack(r) ? ' <span class="dcs-dim">· 마지막 조회 ' + esc(powerAsOf(r)) + '</span>' : ' <span class="dcs-dim">· 저장된 한전ON 값 없음 — 위 링크에서 확인</span>')) +
         kvRow('운영기관', r.operator ? esc(r.operator) : null) +
@@ -860,12 +861,12 @@
   }
 
   /* ─────────────── 물건 지도 — DC·수전 레이어 (토글) ─────────────── */
-  var LKEY = 'nai-map:dcs-layers:v3';   /* 2026-12-18 v3 — 변전소 레이어 기본 ON(이전 v2 의 OFF 저장값 무시) */
-  var L = store(LKEY) || { types: [], subs: true, kv: [154, 345, 765], collapsed: true };
+  var LKEY = 'nai-map:dcs-layers:v4';   /* 2026-12-18 v4 — 변전소 레이어 기본 OFF(사용자가 토글을 켰을 때만 표시, 상태 저장) */
+  var L = store(LKEY) || { types: [], subs: false, kv: [154, 345, 765], collapsed: true };
   if (L.collapsed === undefined) L.collapsed = true;   /* 레이어 패널은 기본 접힘 */
   if (!L.kv || !L.kv.length) L.kv = [154, 345, 765];
   if (!L.types) L.types = [];
-  if (L.subs === undefined) L.subs = true;
+  if (L.subs === undefined) L.subs = false;
 
   var M = { map: null, evMap: null, overlays: [], items: [], panel: null, info: null, infoKey: '', infoRec: null, infoPos: null, focusSubId: '' };
 
@@ -992,7 +993,7 @@
      · 개별 핀에서 라벨이 겹치면 전압 높은 순(765 → 345 → 154) 우선으로 표시. */
   var CLUSTER_LEVEL = 9;   /* 이 레벨 이상(더 축소)이면 클러스터 숫자 배지 (1곳짜리 칸은 개별 핀으로) */
 
-  function subMarkSize(kv) { return kv >= 765 ? 30 : (kv >= 345 ? 25 : 20); }
+  function subMarkSize(kv) { return kv >= 765 ? 32 : (kv >= 345 ? 27 : 22); }
   function subKvClass(kv) { return kv >= 765 ? ' kv765' : (kv >= 345 ? ' kv345' : ''); }
   function subLabelText(r) {
     var nm = String(r.name || '').replace(/\s*변전소$/, '');
@@ -1057,7 +1058,7 @@
       try { pt = proj.containerPointFromCoords(new kakao.maps.LatLng(it.r.lat, it.r.lng)); } catch (e3) { lab.style.display = ''; return; }
       if (!pt) return;
       var half = it.size / 2;
-      var tw = Math.max(48, Math.round((it.text || lab.textContent || '').length * 6.5 + 14));
+      var tw = Math.max(48, Math.round((it.text || lab.textContent || '').length * 7.1 + 16));
       var cands = [
         { left: false, box: { x: pt.x + half + 3, y: pt.y - 11, w: tw, h: 22 } },
         { left: true, box: { x: pt.x - half - 3 - tw, y: pt.y - 11, w: tw, h: 22 } }
@@ -1190,7 +1191,7 @@
         rows.push('<div class="dcs-mi-row">345kV 여유 <b>' + fmt(r.grid345_slack_mw, 1) + 'MW</b></div>');
         rows.push('<div class="dcs-mi-note">한전 345kV 여유지도(2026-11-22) · ' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON', KEPCO_SUPPLY_TITLE) + '</div>');
       } else {
-        rows.push('<div class="dcs-mi-row">여유 <b>미공시</b> <span class="dcs-dim">(분산전원연계 ' + esc(META.slack_asof || SLACK_ASOF) + ' 기준)</span></div>');
+        rows.push('<div class="dcs-mi-row">여유 <b>조회중</b> <span class="dcs-dim">(한전ON 전수 조회 결과 저장 대기)</span></div>');
         rows.push('<div class="dcs-mi-note">' + kepcoLink(KEPCO_SUPPLY_URL, '한전ON에서 조회', KEPCO_SUPPLY_TITLE) + ' <span class="dcs-onnote">' + KEPCO_LOGIN_TXT + '</span></div>');
       }
       rows.push('<button type="button" class="dcs-mi-act" data-dcopen="' + esc(r.id) + '">⚡ 스크리닝 상세 보기</button>');
@@ -1276,8 +1277,7 @@
     } else {
       var ss = siteSub(r);
       M.focusSubId = ss ? ss.id : '';
-      if (!L.subs) setLayer('subs', true);
-      setLayer(r.type, true);
+      setLayer(r.type, true);   /* 사이트를 열 때는 변전소 토글 상태를 그대로 둡니다(변전소 항목 클릭 때만 자동 ON) */
     }
     if (window.naiShowView) window.naiShowView('map');
     var tries = 0;
@@ -1347,7 +1347,7 @@
       if (!allowed()) return;
       buildLayerPanel();
       setLayer('sites', true);   /* 패널 체크박스·오버레이를 함께 갱신 */
-      setLayer('subs', true);    /* 변전소 레이어는 기본 ON (2026-12-18) */
+      setLayer('subs', false);   /* 변전소는 사용자가 토글을 켰을 때만 (기본 OFF, 2026-12-18 정정) */
     },
     clearLayers: function () {
       if (!allowed()) return;

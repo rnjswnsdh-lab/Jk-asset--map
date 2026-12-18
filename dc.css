@@ -212,39 +212,41 @@
 .dcs-sub-dot.zero { background: rgba(220, 38, 38, .05); border-color: #dc2626; border-width: 2.2px; }
 
 /* ── 변전소 마커·라벨·클러스터 (2026-12-18) ──
-   전압별 색·크기(154 파랑 20px · 345 주황 25px · 765 빨강 30px) + ⚡ 원형 배지.
+   전압별 색·크기(154 파랑 22px · 345 주황 27px · 765 빨강 32px) + ⚡ 원형 배지.
    이름 옆에 여유용량 값을 붙인 라벨을 상시 표시. 작은 점·반투명 마커는 쓰지 않는다. */
 .dcs-sub-ov { position: relative; cursor: pointer; }
 .dcs-sub-mark {
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%; background: #2563eb; color: #fff; border: 2px solid #fff;
   box-shadow: 0 1px 4px rgba(9, 27, 48, .55), 0 0 0 1.5px rgba(37, 99, 235, .85);
-  font-size: 11px; line-height: 1; cursor: pointer; box-sizing: border-box; user-select: none;
+  font-size: 12px; line-height: 1; cursor: pointer; box-sizing: border-box; user-select: none;
 }
+.dcs-sub-mark.kv345 { font-size: 13.5px; }
+.dcs-sub-mark.kv765 { font-size: 15.5px; }
 .dcs-sub-mark .dcs-sub-bolt { pointer-events: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .35)); }
 .dcs-sub-mark.kv345 { background: #d97706; box-shadow: 0 1px 4px rgba(9, 27, 48, .55), 0 0 0 1.5px rgba(217, 119, 6, .9); }
 .dcs-sub-mark.kv765 { background: #dc2626; box-shadow: 0 1px 4px rgba(9, 27, 48, .55), 0 0 0 1.5px rgba(220, 38, 38, .9); }
 .dcs-sub-ov .dcs-slabel {
   position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 3px;
   padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .96); border: 1px solid #b8c8dc;
-  color: #0f2a4a; font-size: 10.4px; font-weight: 800; white-space: nowrap; line-height: 1.55;
-  box-shadow: 0 1px 3px rgba(9, 27, 48, .25); cursor: pointer;
+  color: #0b1f38; font-size: 11.4px; font-weight: 800; white-space: nowrap; line-height: 1.6;
+  border-width: 1.5px; box-shadow: 0 1px 4px rgba(9, 27, 48, .35); cursor: pointer;
 }
 .dcs-sub-ov .dcs-slabel.is-left { left: auto; right: 100%; margin-left: 0; margin-right: 3px; }
 .dcs-sub-ov.kv345 .dcs-slabel { border-color: #eeb05a; }
 .dcs-sub-ov.kv765 .dcs-slabel { border-color: #ee9a9a; }
 .dcs-sub-ov.is-focus .dcs-sub-mark { outline: 3px solid rgba(220, 38, 38, .9); outline-offset: 2px; animation: dcsPulse 1.4s ease-out infinite; }
-.dcs-sub-ov.is-focus .dcs-slabel { background: #0b2a4a; color: #fff; border-color: #0b2a4a; font-size: 11.2px; }
+.dcs-sub-ov.is-focus .dcs-slabel { background: #0b2a4a; color: #fff; border-color: #0b2a4a; font-size: 12.2px; }
 @keyframes dcsPulse {
   0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); }
   100% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
 }
 .dcs-cluster {
   display: flex; align-items: center; justify-content: center; gap: 1px;
-  min-width: 38px; height: 38px; padding: 0 6px; border-radius: 999px;
+  min-width: 42px; height: 42px; padding: 0 7px; border-radius: 999px;
   background: #1d4ed8; color: #fff; border: 2.5px solid #fff;
   box-shadow: 0 2px 6px rgba(9, 27, 48, .5), 0 0 0 1.5px rgba(29, 78, 216, .85);
-  font-size: 12.5px; font-weight: 900; cursor: pointer; box-sizing: border-box; line-height: 1;
+  font-size: 14px; font-weight: 900; cursor: pointer; box-sizing: border-box; line-height: 1;
 }
 .dcs-cluster.kv345 { background: #d97706; box-shadow: 0 2px 6px rgba(9, 27, 48, .5), 0 0 0 1.5px rgba(217, 119, 6, .9); }
 .dcs-cluster.kv765 { background: #dc2626; }

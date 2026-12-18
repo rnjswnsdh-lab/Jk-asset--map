@@ -19,11 +19,20 @@
      전에 아티클을 열면 '빈 색인'이 굳어 그 세션 내내 링크가 하나도 걸리지 않았습니다.
      → 자산 목록 지문(sig)이 바뀌면 색인을 다시 만들고, 빈 색인으로 본문을 그린
        경우 물건 DB 가 도착하는 순간 열려 있는 본문에 링크를 다시 답니다.
+
+   2026-12-18 보완 (물건 연결 누락)
+   · 색인 키를 공백 제거(압축)해 '신라스테이 천안' ↔ '신라스테이천안', '클럽디 보은CC' ↔
+     '클럽디보은CC' 같은 띄어쓰기 차이를 흡수하고, 3글자 물건명(센터원 등)을 허용합니다
+     (한글 경계 검사로 '센터원홀딩스' 같은 다른 단어 내부 오탐은 막습니다).
+   · 자문사 딜·만기 예상(advisordata deals·expectedDeals)의 이름을 asset_id 가 있으면
+     그 물건으로, 없으면 'deal' 엔티티(공개 필드만 보여 주는 패널)로 연결합니다.
+   · 브랜드 약칭은 계속 막되 전체 법인명 운용사(신한자산신탁·케펠자산운용 등)는 링크합니다.
+   · 반복 링크 한도 상향(물건 1→2회, 그 외 2→3회, 합계 80→120회).
    ========================================================================= */
 (function () {
   'use strict';
 
-  var VER = '20261208a';
+  var VER = '20261218a';
   var CFG = window.NAI_MAP_CONFIG || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
@@ -43,7 +52,10 @@
     '물류센터': 1, '복합시설': 1, '임대주택': 1, '관광호텔': 1, '물류1센터': 1, '선매입': 1,
     '창고': 1, '미확인': 1, '확인 필요': 1, '외': 1, '기타': 1, '단층건물': 1,
     '국내 물류센터': 1, '여의도 사옥': 1, '구리 사옥': 1, '노원 사옥': 1, '중동 사옥': 1,
-    '평촌 사옥': 1, '이천 복합': 1, '세종 사옥': 1
+    '평촌 사옥': 1, '이천 복합': 1, '세종 사옥': 1,
+    /* 2026-12-18 — 시설 일반명사(공백 변형 매칭에서 오탐이 나기 쉬운 이름) */
+    '저온물류센터': 1, '상온물류센터': 1, '풀필먼트센터': 1, '근린생활시설': 1,
+    '복합업무지원센터': 1, '데이터센터': 1, '오피스빌딩': 1
   };
   /* 운용사 브랜드(접미사 제거)로 쓰지 않을 이름 — 금융그룹·계열 공통 브랜드 */
   var SKIP_BASES = {
@@ -120,12 +132,37 @@
       ':' + (list[Math.floor(n / 2)] && list[Math.floor(n / 2)].id);
   }
 
-  function validAssetName(n) {
+  function validAssetName(n, id) {
     if (!n) return false;
-    if (n.length < 4) return false;
+    n = String(n).trim();
+    var compact = n.replace(/\s+/g, '');
+    if (compact.length < 3) return false;
+    if (compact.length === 3) {
+      /* 3글자 이름은 물건 성격이 분명한 것만 — 경·공매(uflow·auc)·주거·골프장 이름은 흔한 단어와 겹쳐 제외 */
+      if (/^(liv|golf|uflow|auc|shp|tr|si)/i.test(String(id || ''))) return false;
+    }
     if (n.indexOf('[') >= 0 || n.indexOf(']') >= 0) return false;
-    if (SKIP_NAMES[n]) return false;
+    if (SKIP_NAMES[n] || SKIP_NAMES[compact]) return false;
     if (/^[\d\s.,()\-]+$/.test(n)) return false;
+    if (/^[가-힣]{2,5} 사옥$/.test(n)) return false;
+    if (/(미확인|확인 필요)$/.test(n)) return false;
+    return true;
+  }
+
+  /* 자문사 딜·만기 예상에만 있는 이름 — 물건으로 링크할지 판단 */
+  var DEAL_SKIP = {
+    '토지': 1, '근린생활시설': 1, '물류센터': 1, '복합시설': 1, '임대주택': 1, '관광호텔': 1,
+    '오피스': 1, '빌딩': 1, '호텔': 1, '시행사': 1, '개발사업': 1
+  };
+  function validDealName(n) {
+    if (!n) return false;
+    n = String(n).trim();
+    var compact = n.replace(/\s+/g, '');
+    if (compact.length < 4) return false;
+    if (n.indexOf('[') >= 0 || n.indexOf(']') >= 0) return false;
+    if (SKIP_NAMES[n] || SKIP_NAMES[compact] || DEAL_SKIP[n]) return false;
+    if (/기업\s*M&A/i.test(n)) return false;
+    if (/^(토지|근린생활시설|물류센터|복합시설|임대주택)(\s|\()/.test(n)) return false;
     if (/^[가-힣]{2,5} 사옥$/.test(n)) return false;
     if (/(미확인|확인 필요)$/.test(n)) return false;
     return true;
@@ -262,6 +299,7 @@
     }
 
     /* ③ 운용사·소유주 — owner_amc 의 회사명(브랜드 단위) */
+    var invFull = {};
     for (i = 0; i < list.length; i++) {
       a = list[i];
       if (!a) continue;
@@ -273,11 +311,17 @@
         var t = toks[j];
         if (t.length < 4 || !CORP_SUFFIX.test(t)) continue;
         var b = stripCorp(t);
-        if (!okBase(b) || seen[b]) continue;
-        seen[b] = 1;
-        var rec = inv[b] || (inv[b] = { t: 'investor', k: b, label: b, names: [], ids: [] });
-        if (rec.names.indexOf(t) < 0) rec.names.push(t);
-        if (rec.ids.indexOf(a.id) < 0) rec.ids.push(a.id);
+        if (okBase(b)) {
+          if (seen[b]) continue;
+          seen[b] = 1;
+          var rec = inv[b] || (inv[b] = { t: 'investor', k: b, label: b, names: [], ids: [] });
+          if (rec.names.indexOf(t) < 0) rec.names.push(t);
+          if (rec.ids.indexOf(a.id) < 0) rec.ids.push(a.id);
+        } else if (/^[가-힣A-Za-z0-9]+$/.test(t)) {
+          /* 2026-12-18 — 브랜드 약칭(신한·케펠 등)은 막되, 전체 법인명(신한자산신탁·케펠자산운용 등)은 따로 잇습니다 */
+          var recF = invFull[t] || (invFull[t] = { t: 'investor', k: t, label: t, names: [t], ids: [] });
+          if (recF.ids.indexOf(a.id) < 0) recF.ids.push(a.id);
+        }
       }
     }
     Object.keys(inv).forEach(function (b) {
@@ -290,6 +334,12 @@
       /* 브랜드+'운용' 짧은 표기도 같은 패널로 — '미래에셋운용', '스타로드운용' */
       var short = b + '운용';
       if (!keys[short] && b.length >= 3) keys[short] = { t: 'investor', k: b, label: b };
+    });
+    Object.keys(invFull).forEach(function (t) {
+      var recF2 = invFull[t];
+      if (recF2.ids.length > 500) return;
+      if (!inv[t]) inv[t] = recF2;
+      if (!keys[t]) keys[t] = recF2;
     });
 
     /* ④ 매도인·매수자 — 자산 DB facts 와 자문사 딜의 매도인 필드 */
@@ -354,17 +404,55 @@
       if (!cur || cur.t === 'investor') keys[n] = rec4; /* 같은 이름의 물건·자문사가 있으면 그쪽 우선 */
     });
 
+    /* ⑤ 자문사 딜·만기 예상 이름 — asset_id 가 있으면 그 물건으로, 없으면 'deal' 엔티티로 잇습니다 (2026-12-18) */
+    function addDealForms(d, isExp) {
+      if (!d) return;
+      var dnm = String(d.name || '').trim();
+      if (!dnm) return;
+      var df = [dnm];
+      var db = dnm.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (db && db !== dnm) df.push(db);
+      var aid = String(d.asset_id || ''), did = String(d.id || '');
+      for (var q = 0; q < df.length; q++) {
+        var f2 = df[q];
+        if (!f2 || keys[f2]) continue;
+        if (aid && byId[aid]) {
+          if (!validAssetName(f2, aid)) continue;
+          keys[f2] = { t: 'asset', k: f2, ids: [aid], label: f2 };
+        } else {
+          if (!did || !validDealName(f2)) continue;
+          keys[f2] = { t: 'deal', k: f2, id: did, label: dnm, exp: !!isExp };
+        }
+      }
+    }
+    var D2b = window.NAI_ADVISOR_DATA || {};
+    var dealsB = D2b.deals || [];
+    for (i = 0; i < dealsB.length; i++) addDealForms(dealsB[i], false);
+    var expsB = D2b.expectedDeals || [];
+    for (i = 0; i < expsB.length; i++) addDealForms(expsB[i], true);
+
+    /* 공백 차이를 흡수하도록 색인 키를 압축(공백 제거)해 트라이에 넣습니다. 같은 압축 키의 물건은 id를 합칩니다. */
+    var CK = {};
     Object.keys(keys).forEach(function (k) {
-      var rec = keys[k];
+      var ck = k.replace(/\s+/g, '');
+      if (!ck || ck.length < 3) return;
+      var rec = keys[k], cur2 = CK[ck];
+      if (!cur2) { CK[ck] = rec; return; }
+      if (cur2.t === 'asset' && rec.t === 'asset' && cur2 !== rec) {
+        rec.ids.forEach(function (id2) { if (cur2.ids.indexOf(id2) < 0) cur2.ids.push(id2); });
+      }
+    });
+    Object.keys(CK).forEach(function (k) {
+      var rec = CK[k];
       if (rec.t === 'asset' && rec.ids.length > 8) return;   /* 이름이 겹치는 모호한 표기는 제외 */
       trieAdd(root, k, rec);
     });
 
-    IDX = { trie: root, keys: keys, inv: inv, party: party, byId: byId, sig: sig };
+    IDX = { trie: root, keys: CK, inv: inv, party: party, byId: byId, sig: sig };
     return IDX;
   }
   function addAssetForm(keys, name, id) {
-    if (!validAssetName(name)) return;
+    if (!validAssetName(name, id)) return;
     var rec = keys[name];
     if (rec && rec.t !== 'asset') return;
     if (!rec) rec = keys[name] = { t: 'asset', k: name, ids: [], label: name };
@@ -374,10 +462,10 @@
   /* ───────────── 본문 치환 ───────────── */
   var COUNTS = null;
   var TOTAL = 0;
-  var MAX_TOTAL = 80;
+  var MAX_TOTAL = 120;
 
   function entId(e) { return e.t + ':' + (e.t === 'asset' ? e.ids.join(',') : (e.id || e.k)); }
-  function limitOf(e) { return e.t === 'asset' ? 1 : 2; }
+  function limitOf(e) { return e.t === 'asset' ? 2 : 3; }
   function canLink(e) {
     if (TOTAL >= MAX_TOTAL) return false;
     return (COUNTS[entId(e)] || 0) < limitOf(e);
@@ -388,33 +476,51 @@
     TOTAL++;
   }
 
-  function boundaryOk(text, i, key) {
+  var HAM_PARTICLE = /^(은|는|이|가|을|를|의|에|서|로|으로|와|과|도|만|에서|에는|에도|까지|부터|과의|와의|로는|로도)/;
+  function boundaryOk(text, i, end, key, ent) {
     var prev = i > 0 ? text.charAt(i - 1) : '';
-    var next = text.charAt(i + key.length) || '';
+    var next = text.charAt(end) || '';
     if (/[A-Za-z0-9]/.test(key.charAt(0)) && /[A-Za-z0-9]/.test(prev)) return false;
     if (/[A-Za-z0-9]$/.test(key) && /[A-Za-z0-9]/.test(next)) return false;
+    if (key.length <= 3) {
+      if (/[가-힣]/.test(prev)) return false;
+      if (/[가-힣]/.test(next) && !HAM_PARTICLE.test(text.slice(end, end + 5))) return false;
+    }
+    /* 공백 차이를 흡수해 맞춘 경우 — 다른 단어 안에 들어간 오탐을 막습니다 */
+    var normalized = /\s/.test(text.slice(i, end)) || (ent.k && /\s/.test(ent.k));
+    if (normalized) {
+      if (/[가-힣A-Za-z0-9]/.test(prev)) return false;
+      if (/[가-힣A-Za-z0-9]/.test(next)) {
+        if (/[A-Za-z0-9]/.test(next) || !HAM_PARTICLE.test(text.slice(end, end + 5))) return false;
+      }
+    }
     return true;
   }
   /* 운용사 브랜드만 걸린 경우, 뒤에 다른 계열사 이름이 오면 링크하지 않습니다 */
-  function contextOk(text, i, cand) {
+  function contextOk(text, i, end, ckey, cand) {
     var e = cand.ent;
-    if (e.t !== 'investor' || cand.key !== e.k) return true;
-    return !OTHER_AFFILIATE.test(text.slice(i + cand.key.length, i + cand.key.length + 8));
+    if (e.t !== 'investor' || ckey !== String(e.k || '').replace(/\s+/g, '')) return true;
+    return !OTHER_AFFILIATE.test(text.slice(end, end + 8));
   }
 
-  function pickAt(text, i) {
+  /* cs(공백을 뺀 본문)에서 i 위치부터 가장 긴 엔터티를 찾습니다. map은 cs 각 글자의 원문 위치. */
+  function pickAtCompact(cs, i, text, map) {
     var n = IDX.trie, j = i, cands = [];
-    while (j < text.length) {
-      n = n.c[text.charAt(j)];
+    while (j < cs.length) {
+      n = n.c[cs.charAt(j)];
       if (!n) break;
       j++;
-      if (n.e) cands.push({ key: text.slice(i, j), ent: n.e });
+      if (n.e) cands.push({ cs: i, ce: j, ent: n.e });
     }
-    for (var k = cands.length - 1; k >= 0; k--) {
-      var c = cands[k];
+    for (var q = cands.length - 1; q >= 0; q--) {
+      var c = cands[q];
+      var os = map[c.cs], oe = map[c.ce - 1] + 1;
+      var keyText = text.slice(os, oe);
+      var ckey = cs.slice(c.cs, c.ce);
       if (!canLink(c.ent)) continue;
-      if (!boundaryOk(text, i, c.key)) continue;
-      if (!contextOk(text, i, c)) continue;
+      if (!boundaryOk(text, os, oe, ckey, c.ent)) continue;
+      if (!contextOk(text, os, oe, ckey, c)) continue;
+      c.key = keyText; c.os = os; c.oe = oe;
       return c;
     }
     return null;
@@ -427,7 +533,7 @@
   }
   function kindText(e) {
     return e.t === 'asset' ? '물건' : e.t === 'advisor' ? '자문사'
-      : e.t === 'party' ? roleText(e) : '운용사';
+      : e.t === 'party' ? roleText(e) : e.t === 'deal' ? '물건' : '운용사';
   }
 
   function makeLink(key, ent) {
@@ -443,16 +549,24 @@
   }
 
   function processText(text) {
+    var chars = [], map = [];
+    for (var ci = 0; ci < text.length; ci++) {
+      var ch = text.charAt(ci);
+      if (/\s/.test(ch)) continue;
+      chars.push(ch); map.push(ci);
+    }
+    if (chars.length < 3) return null;
+    var cs = chars.join('');
     var out = null, last = 0, i = 0;
-    while (i < text.length) {
-      var c = pickAt(text, i);
+    while (i < cs.length) {
+      var c = pickAtCompact(cs, i, text, map);
       if (c) {
         if (!out) out = [];
-        if (i > last) out.push(document.createTextNode(text.slice(last, i)));
+        if (c.os > last) out.push(document.createTextNode(text.slice(last, c.os)));
         out.push(makeLink(c.key, c.ent));
         markLink(c.ent);
-        i += c.key.length;
-        last = i;
+        i = c.ce;
+        last = c.oe;
         continue;
       }
       i++;
@@ -476,7 +590,7 @@
   /** 아티클 본문 HTML(또는 텍스트 문단 HTML)에 엔터티 링크를 답니다. */
   function link(html) {
     var s = String(html || '');
-    if (!s || s.length < 4) return s;
+    if (!s || s.length < 3) return s;
     try {
       build();
       COUNTS = {}; TOTAL = 0;
@@ -488,7 +602,7 @@
       for (var i = 0; i < nodes.length; i++) {
         var node = nodes[i];
         var v = node.nodeValue;
-        if (!v || v.length < 4) continue;
+        if (!v || v.length < 3) continue;
         if (skipParent(node.parentNode)) continue;
         var frag = processText(v);
         if (frag && node.parentNode) node.parentNode.replaceChild(frag, node);
@@ -654,6 +768,46 @@
     });
     h += '</div>';
     openSheet('🏢 물건 선택', h);
+  }
+
+  /* 자문사 딜·만기 예상에만 있는 물건 — 공개 필드만 짧게 보여 줍니다 (연락처·코멘트·포인트 제외) */
+  function dealById(id) {
+    var D = window.NAI_ADVISOR_DATA || {};
+    var arr = D.deals || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return { d: arr[i], exp: false };
+    arr = D.expectedDeals || [];
+    for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id) return { d: arr[j], exp: true };
+    return null;
+  }
+  function openDealPeek(id) {
+    var hit = dealById(id);
+    if (!hit) { toast('물건 정보를 찾지 못했습니다.', true); return; }
+    var d = hit.d, exp = hit.exp;
+    var advN = (d.advisors || []).map(advShort).join(' · ');
+    var price = exp
+      ? [d.value != null ? Number(d.value).toLocaleString('ko-KR') + '억원' : '', d.basis].filter(Boolean).join(' · ')
+      : (d.price || (d.val != null ? Number(d.val).toLocaleString('ko-KR') + '억원' : ''));
+    var h = '<div class="ent-lead">' + esc([sectorLabel(d.sector), d.region].filter(Boolean).join(' · ')) + '</div>';
+    h += kvRows([
+      ['구분', exp ? '만기 예상 물건' : '자문사 딜'],
+      ['위치', d.where],
+      ['규모', d.size],
+      ['가격', price],
+      ['진행', exp ? d.status : stageLabel(d.stage)],
+      ['자문사', exp ? '' : advN],
+      [exp ? '소유주' : '매도인', exp ? d.owner : d.seller],
+      ['만기', exp ? [d.mat, d.matType].filter(Boolean).join(' · ') : ''],
+      ['기준일', d.asOf || (window.NAI_ADVISOR_DATA || {}).asOf]
+    ]);
+    h += '<div class="ent-actions">';
+    if (d.asset_id && assetOf(d.asset_id)) h += '<button type="button" class="btn btn-solid" data-ent-asset="' + esc(d.asset_id) + '">🏢 물건 정보 보기</button>';
+    if (canView('advise')) {
+      h += exp
+        ? '<button type="button" class="btn" data-ent-exp="' + esc(d.id) + '">🧾 자문사 딜 현황에서 보기</button>'
+        : '<button type="button" class="btn" data-ent-deal="' + esc(d.id) + '">🧾 자문사 딜 현황에서 보기</button>';
+    }
+    h += '</div>';
+    openSheet((exp ? '🏢 ' : '🧾 ') + (d.name || '물건'), h);
   }
 
   /* 운용사 — 보유·관여 물건 + (권한이 있으면) 자문사 딜·만기 예상 */
@@ -853,6 +1007,8 @@
       openParty(key);
     } else if (t === 'investor') {
       openInvestor(key);
+    } else if (t === 'deal') {
+      openDealPeek(key);
     }
   }
 

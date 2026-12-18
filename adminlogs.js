@@ -31,6 +31,20 @@
     expand: {}, assetFocus: null, note: '', dirty: false
   };
 
+  /* 🔗 외부 웹페이지 바로가기 — 관리자 탭(시스템·권한)에만 그립니다 (2026-12-18) */
+  var CM_URL = 'https://rnjswnsdh-lab.github.io/jk-capital-market/';
+  var NBL_URL = 'https://rnjswnsdh-lab.github.io/nbl/';
+  function extLinksHTML() {
+    if (!isAdmin()) return '';
+    return '<div class="hxe" id="adExtTools" style="margin:0 0 12px">' +
+      '<div class="hxe-links">' +
+        '<a class="hxe-link" href="' + CM_URL + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="hxe-i">📈</span><span class="hxe-t"><b>캐피탈마켓 (CM) 웹페이지</b><em>JK 캐피탈마켓 — 물건 · 공시 · 담당자 · 2027 사업계획</em></span><span class="hxe-go">열기 →</span></a>' +
+        '<a class="hxe-link" href="' + NBL_URL + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="hxe-i">🚚</span><span class="hxe-t"><b>NBL 웹페이지</b><em>물류 화주 TFT — 화주 · TR 임차수요 · 물류 물건</em></span><span class="hxe-go">열기 →</span></a>' +
+      '</div></div>';
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -331,6 +345,7 @@
       '<button type="button" class="btn btn-outline" id="adCsv">CSV 내보내기</button>' +
       '</div></div>';
     html += '<div id="adKpi" class="ad-kpi"></div>';
+    html += extLinksHTML();
     html += '<div class="ad-bar">';
     html += '<div class="ad-subs">' + SUBS.map(function (s) {
       return '<button type="button" class="ad-sub' + (S.sub === s.k ? ' is-active' : '') + '" data-ad-sub="' + s.k + '">' + s.l + '</button>';

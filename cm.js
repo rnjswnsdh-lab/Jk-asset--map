@@ -682,7 +682,11 @@
       '<div class="cm-wrap">' +
       '<header class="cm-head">' +
       '<div class="cm-h-l"><h1>🏙️ 캐피탈마켓 · 사전 마케팅</h1>' +
-      '<p>2026 사업계획 AMC·리츠·오너 보유 자산 → 매각 자문사 미선정·셀러블 우선. 기준일 ' + BASIS_DATE + ' · 데이터 단일 소스 = 딜브릿지 비공개 시트(assets·investors·articles) · <b>셀사이드(매각 후보)와 바이사이드(성장 기업의 매수 수요)를 따로 봅니다</b></p></div>' +
+      '<p>2026 사업계획 AMC·리츠·오너 보유 자산 → 매각 자문사 미선정·셀러블 우선. 기준일 ' + BASIS_DATE + ' · 데이터 단일 소스 = 딜브릿지 비공개 시트(assets·investors·articles) · <b>셀사이드(매각 후보)와 바이사이드(성장 기업의 매수 수요)를 따로 봅니다</b></p>' +
+      (isAdmin() ? '<div class="cm-ext" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0">' +
+        '<a class="btn sm" href="https://rnjswnsdh-lab.github.io/jk-capital-market/" target="_blank" rel="noopener noreferrer">📈 캐피탈마켓 웹페이지 열기 ↗</a>' +
+        '<a class="btn sm" href="https://rnjswnsdh-lab.github.io/nbl/" target="_blank" rel="noopener noreferrer">🚚 NBL 웹페이지 열기 ↗</a></div>' : '') +
+      '</div>' +
       '<div class="cm-kpis">' +
       '<div class="cm-kpi"><b>' + t.length + '</b><span>사전 마케팅 대상</span></div>' +
       '<div class="cm-kpi"><b>' + (isAdmin() ? mainN : '—') + '</b><span>메인 타겟' + (isAdmin() ? '' : ' (관리자 전용)') + '</span></div>' +

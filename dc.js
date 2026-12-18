@@ -889,6 +889,8 @@
     var em = String(r.price_text || '').match(/([\d,]+(?:\.\d+)?)\s*억/);
     var priceEok = em ? Number(String(em[1]).replace(/,/g, '')) : NaN;
     if (!(landp > 0) && priceEok > 0 && sitePy > 0) landp = Math.round(priceEok * 1e4 / sitePy * 10) / 10;
+    /* 공시지가 기준 토지가는 매입가가 아님 — 평당 매입가는 빈 입력으로 두고 화면에서 직접 입력 (2026-12-18) */
+    if (r.price_basis === '공시지가') landp = NaN;
     var mm = String(r.capacity_text || '').match(/(\d+(?:\.\d+)?)\s*MW/);
     var mw = mm ? Number(mm[1]) : NaN;
     var info = [];
@@ -904,6 +906,7 @@
     var dc = {};
     if (sitePy > 0) dc.land = sitePy;
     if (landp > 0) dc.landp = landp;
+    else if (r.price_basis === '공시지가') dc.landp = '';   /* 기본값(양산 249만원) 상속 방지 — 빈 입력으로 두고 직접 입력 대기 */
     if (mw > 0) dc.mw = mw;
     var payload = {
       asset: pseudo,

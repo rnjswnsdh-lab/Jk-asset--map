@@ -1001,7 +1001,7 @@
       '<div class="va-vh-sec"><h4>① 부지 · 매입 조건 — 평당 매입가가 핵심 변수</h4><div class="va-strat">' + pbtns + '</div>' +
       '<div class="va-grid">' +
       vdField('대지면적(평)', 'land', v.land, 100, 200000, 10, '평', '부지별로 바꿔 반복 사용') +
-      vdField('평당 매입가(만원/평)', 'landp', v.landp, 1, 5000, 1, '만원/평', '부지별 핵심 변수') +
+      vdField('평당 매입가(만원/평)', 'landp', v.landp, 0, 5000, 1, '만원/평', num(v.landp) > 0 ? '부지별 핵심 변수' : '미입력 — 근거 있는 매입가를 직접 입력 (공시지가는 매입가 아님)') +
       vdField('개발 규모(MW, IT)', 'mw', v.mw, 1, 300, 1, 'MW', '전력 인입·수전 한도 안에서') +
       vdField('1MW당 연면적(평/MW)', 'ppmw', v.ppmw, 50, 600, 10, '평/MW', '기본 290평/MW') +
       '</div>' +
@@ -1026,7 +1026,7 @@
       '<div class="va-sum"><span>사업 IRR</span><b class="' + (isFinite(r.irr) ? (r.irr >= 0 ? 'good' : 'bad') : 'bad') + '">' + (isFinite(r.irr) ? pct1(r.irr) : '-') + '</b><em>연 단위 · 단일 트랜치</em></div>' +
       '<div class="va-sum"><span>연 임대수입</span><b>' + nEok(r.gross) + '억</b><em>공실 후 ' + nEok(r.egi) + '억</em></div>' +
       '<div class="va-sum"><span>허용지가</span><b>' + nEok(r.maxLand) + '억</b><em>목표 마진 ' + n1(v.tgt) + '% 기준</em></div>' +
-      '<div class="va-sum"><span>허용 평당가</span><b>' + (isFinite(r.maxPerPy) ? n0(r.maxPerPy) + '만원/평' : '-') + '</b><em>현재 ' + n0(v.landp) + '만원/평</em></div>' +
+      '<div class="va-sum"><span>허용 평당가</span><b>' + (isFinite(r.maxPerPy) ? n0(r.maxPerPy) + '만원/평' : '-') + '</b><em>' + (num(v.landp) > 0 ? '현재 ' + n0(v.landp) + '만원/평' : '현재 매입가 미입력') + '</em></div>' +
       '</div>' +
       '<p class="mt-hint">연면적 ' + n0(r.areaPy) + '평 · 토지비 ' + nEok(r.land) + '억 · 건설비 ' + nEok(r.bld) + '억 · 부대비 ' + nEok(r.fee) + '억 · MW당 사업비 ' + n1(r.costPerMw) + '억 · MW당 연 임대 ' + n1(r.rentPerMw) + '억</p>' +
 

@@ -990,7 +990,7 @@
      · 이름 옆에 여유용량 값을 붙인 라벨 상시 표시 — 예) 산막 154kV · 19MW(2026).
      · 축소(레벨 8 이상)에서는 격자 클러스터(숫자 배지) → 눌러서 확대하면 개별 핀·라벨.
      · 개별 핀에서 라벨이 겹치면 전압 높은 순(765 → 345 → 154) 우선으로 표시. */
-  var CLUSTER_LEVEL = 8;   /* 이 레벨 이상(더 축소)이면 클러스터 숫자 배지 */
+  var CLUSTER_LEVEL = 9;   /* 이 레벨 이상(더 축소)이면 클러스터 숫자 배지 (1곳짜리 칸은 개별 핀으로) */
 
   function subMarkSize(kv) { return kv >= 765 ? 30 : (kv >= 345 ? 25 : 20); }
   function subKvClass(kv) { return kv >= 765 ? ' kv765' : (kv >= 345 ? ' kv345' : ''); }
@@ -1039,7 +1039,8 @@
     M.items.push({ r: r, el: el, kv: kv, priority: subPriority(r), size: d, text: el.title });
   }
 
-  /** 라벨 겹침 방지 — 우선순위(전압 높은 순, 선택 변전소 최우선)대로 배치하고 겹치면 낮은 쪽 라벨을 숨긴다. */
+  /** 라벨 겹침 방지 — 우선순위(전압 높은 순, 선택 변전소 최우선)대로 배치하고 겹치면 낮은 쪽 라벨을 숨긴다.
+      라벨 자리는 오른쪽 → 왼쪽 순으로 비어 있는 쪽을 쓴다. */
   function applyLabelDeclutter(map) {
     if (!map || !M.items.length) return;
     var proj = null; try { proj = map.getProjection(); } catch (e) { /* noop */ }
@@ -1051,20 +1052,37 @@
     sorted.forEach(function (it) {
       var lab = it.el.querySelector('.dcs-slabel');
       if (!lab) return;
+      lab.classList.remove('is-left');
       var pt = null;
       try { pt = proj.containerPointFromCoords(new kakao.maps.LatLng(it.r.lat, it.r.lng)); } catch (e3) { lab.style.display = ''; return; }
       if (!pt) return;
       var half = it.size / 2;
       var tw = Math.max(48, Math.round((it.text || lab.textContent || '').length * 6.5 + 14));
-      var box = { x: pt.x + half + 3, y: pt.y - 11, w: tw, h: 22 };
-      if (box.x + box.w < 8 || box.x > w - 8 || box.y + box.h < 8 || box.y > h - 8) { lab.style.display = 'none'; return; }
-      var hit = false;
-      for (var i = 0; i < placed.length; i++) {
-        var b = placed[i];
-        if (!(box.x + box.w <= b.x || b.x + b.w <= box.x || box.y + box.h <= b.y || b.y + b.h <= box.y)) { hit = true; break; }
+      var cands = [
+        { left: false, box: { x: pt.x + half + 3, y: pt.y - 11, w: tw, h: 22 } },
+        { left: true, box: { x: pt.x - half - 3 - tw, y: pt.y - 11, w: tw, h: 22 } }
+      ];
+      var chosen = null;
+      for (var c = 0; c < cands.length; c++) {
+        var bx = cands[c].box;
+        if (bx.x + bx.w < 8 || bx.x > w - 8 || bx.y + bx.h < 8 || bx.y > h - 8) continue;
+        var hit = false;
+        for (var i = 0; i < placed.length; i++) {
+          var b = placed[i];
+          if (!(bx.x + bx.w <= b.x || b.x + b.w <= bx.x || bx.y + bx.h <= b.y || b.y + b.h <= bx.y)) { hit = true; break; }
+        }
+        if (!hit) { chosen = cands[c]; break; }
       }
-      if (hit && it.priority < 1000) { lab.style.display = 'none'; }
-      else { lab.style.display = ''; placed.push(box); }
+      if (chosen) {
+        lab.style.display = '';
+        if (chosen.left) lab.classList.add('is-left');
+        placed.push(chosen.box);
+      } else if (it.priority >= 1000) {
+        lab.style.display = '';
+        placed.push(cands[0].box);
+      } else {
+        lab.style.display = 'none';
+      }
     });
   }
 
@@ -1076,13 +1094,15 @@
       if (!pt) return;
       var k = Math.floor(pt.x / 70) + ',' + Math.floor(pt.y / 70);
       var c = cells[k];
-      if (!c) { c = cells[k] = { lat: 0, lng: 0, n: 0, maxKv: 0, hasFocus: false }; keys.push(k); }
+      if (!c) { c = cells[k] = { lat: 0, lng: 0, n: 0, maxKv: 0, hasFocus: false, first: s }; keys.push(k); }
       c.lat += Number(s.lat); c.lng += Number(s.lng); c.n++;
       c.maxKv = Math.max(c.maxKv, Number(s.voltage_kv) || 154);
       if (M.focusSubId === s.id) c.hasFocus = true;
     });
+    var singles = [];
     keys.forEach(function (k) {
       var c = cells[k];
+      if (c.n === 1) { singles.push(c.first); return; }
       var lat = c.lat / c.n, lng = c.lng / c.n;
       var el = document.createElement('div');
       el.className = 'dcs-cluster' + subKvClass(c.maxKv) + (c.hasFocus ? ' is-focus' : '');
@@ -1099,6 +1119,11 @@
       });
       M.overlays.push(ov);
     });
+    if (singles.length) {
+      singles.sort(function (a, b) { return subPriority(a) - subPriority(b); });
+      singles.forEach(function (s) { makeSub(s, map); });
+      applyLabelDeclutter(map);
+    }
   }
 
   function renderSubsLayer(map) {

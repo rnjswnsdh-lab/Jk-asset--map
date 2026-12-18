@@ -230,6 +230,7 @@
   color: #0f2a4a; font-size: 10.4px; font-weight: 800; white-space: nowrap; line-height: 1.55;
   box-shadow: 0 1px 3px rgba(9, 27, 48, .25); cursor: pointer;
 }
+.dcs-sub-ov .dcs-slabel.is-left { left: auto; right: 100%; margin-left: 0; margin-right: 3px; }
 .dcs-sub-ov.kv345 .dcs-slabel { border-color: #eeb05a; }
 .dcs-sub-ov.kv765 .dcs-slabel { border-color: #ee9a9a; }
 .dcs-sub-ov.is-focus .dcs-sub-mark { outline: 3px solid rgba(220, 38, 38, .9); outline-offset: 2px; animation: dcsPulse 1.4s ease-out infinite; }

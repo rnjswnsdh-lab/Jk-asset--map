@@ -1966,6 +1966,11 @@
 
     html += dartSection(a);
 
+    /* 📈 20년 거래·Cap Rate 차트 — price_chart_20y.js (시범, 공개 데이터만) */
+    if (window.NAI_PC20Y && window.NAI_PC20Y.section) {
+      try { html += window.NAI_PC20Y.section(a); } catch (ePC) { /* noop */ }
+    }
+
     if (siblings.length > 1) {
       html += '<section class="detail-section"><h4>같은 위치의 물건 ' + siblings.length + '건</h4><div class="sibling-list">';
       siblings.forEach(function (s) {
@@ -2532,6 +2537,10 @@
     });
 
     renderMarkers();
+    /* 💰 20년 거래가 배지 레이어 연결 — price_chart_20y.js (시범) */
+    if (window.NAI_PC20Y && window.NAI_PC20Y.attachMap) {
+      try { window.NAI_PC20Y.attachMap(state.map); } catch (ePC) { /* noop */ }
+    }
     /* 숨김 상태에서 만들었다면 여기서 맞추지 않습니다 — 탭이 열릴 때(onShow) 다시 맞춥니다. */
     if (!state._mapHiddenAtCreate) fitBounds();
     else state._pendingFit = true;
@@ -2688,6 +2697,8 @@
     } else {
       markers.forEach(function (m) { m.setMap(state.map); });
     }
+    /* 💰 가격 배지 다시 그리기 (price_chart_20y.js) */
+    if (window.NAI_PC20Y && window.NAI_PC20Y.refresh) { try { window.NAI_PC20Y.refresh(); } catch (ePC) { /* noop */ } }
   }
 
   function updateMarkerStyle(id, selected) {
@@ -2701,6 +2712,7 @@
       m.setImage(markerImage(a.sector, g.length, selected, isAuction(a), a.sector === 'tr' || a.sector === 'si' ? '' : (isDualTrade(a) ? 'both' : tradeStateOf(a))));
       m.setZIndex(selected ? 10 : 1);
     } catch (e) { /* noop */ }
+    if (window.NAI_PC20Y && window.NAI_PC20Y.refresh) { try { window.NAI_PC20Y.refresh(); } catch (ePC2) { /* noop */ } }
   }
 
   /* ─────────── 지도 종류: 일반(ROADMAP) ↔ 위성 스카이뷰(HYBRID) ───────────

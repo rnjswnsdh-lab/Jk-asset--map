@@ -53,7 +53,9 @@
     groups: {}, sig: '', cardKey: '', selectedUnit: 10000,
     poll: 0, baseZoom: 14, baseLevel: 8, error: '',
     /* 📍 내 위치(GPS) — 좌표는 이 브라우저 메모리 안에서만 씁니다. 서버 전송·저장 없음 */
-    geo: null, geoPending: false
+    geo: null, geoPending: false,
+    /* 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 */
+    priceBadges: true
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -156,6 +158,7 @@
           '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-r" aria-label="오른쪽으로 회전" title="오른쪽으로 회전">⟳</button>' +
           '<button type="button" class="p3-btn p3-geo" data-act="geo" title="내 위치(GPS)로 이동 — 위치 정보는 이 브라우저 안에서만 사용하며 서버에 저장하지 않습니다">📍 내 위치</button>' +
+          '<button type="button" class="p3-btn p3-price-btn on" data-act="price-badge" aria-pressed="true" title="공개 확인 거래가 배지 표시 (시범) — 확대 시 표시">💰 가격 배지</button>' +
           '<button type="button" class="p3-btn" data-act="buildings" title="건물이 입체로 보이는 배율로 확대 — 물건이 많은 곳을 중심으로">🏙️ 건물 보기</button>' +
           '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
           '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
@@ -176,6 +179,7 @@
       var act = b.getAttribute('data-act');
       if (act === 'back') { close3d(); return; }
       if (act === 'geo') { locate3d(); return; }
+      if (act === 'price-badge') { togglePriceBadge(); return; }
       if (!S.map) return;
       if (act === 'zoom-in') S.map.zoomIn({ duration: 260 });
       else if (act === 'zoom-out') S.map.zoomOut({ duration: 260 });
@@ -371,6 +375,21 @@
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
 
+  /* ── 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 ───── */
+  function applyPriceBadgeLayer() {
+    if (!S.map || !S.ready) return;
+    try {
+      if (S.map.getLayer('p3-price')) S.map.setLayoutProperty('p3-price', 'visibility', S.priceBadges !== false ? 'visible' : 'none');
+    } catch (e) { /* noop */ }
+    var b = S.root && $('.p3-btn[data-act="price-badge"]', S.root);
+    if (b) { b.classList.toggle('on', S.priceBadges !== false); b.setAttribute('aria-pressed', String(S.priceBadges !== false)); }
+  }
+  function togglePriceBadge() {
+    S.priceBadges = !(S.priceBadges !== false);
+    applyPriceBadgeLayer();
+    toast(S.priceBadges ? '💰 가격 배지 ON — 확대하면 공개 거래가가 표시됩니다.' : '💰 가격 배지 OFF');
+  }
+
   /* ── 필터 결과 → 핀 ─────────────────────────────────────────────────── */
   function pinsData() {
     var st = appState();
@@ -385,6 +404,7 @@
     Object.keys(groups).forEach(function (k) {
       var g = groups[k];
       var a = g[0];
+      var pb = (window.NAI_PC20Y && window.NAI_PC20Y.badgeForAssetObject) ? window.NAI_PC20Y.badgeForAssetObject(a) : null;
       feats.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [Number(a.lng), Number(a.lat)] },
@@ -396,7 +416,10 @@
           /* 지도 위 라벨은 짧게 — 전체 이름은 카드에서 보입니다. */
           name_short: shorten(a.name),
           sector: String(a.sector || ''),
-          color: sectorColor(a.sector)
+          color: sectorColor(a.sector),
+          has_badge: pb ? 1 : 0,
+          badge: pb ? String(pb.text) : '',
+          badge_dir: pb ? String(pb.dir) : ''
         }
       });
     });
@@ -584,6 +607,26 @@
             'text-halo-width': 1.4
           }
         });
+        /* 💰 공개 거래가 배지 (시범) — price_chart_20y.js 가 붙인 badge 텍스트를 핀 위에 표시. 배지는 확대 시에만. */
+        m.addLayer({
+          id: 'p3-price', type: 'symbol', source: 'p3-assets', minzoom: 13.2,
+          filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'has_badge'], 1]],
+          layout: {
+            'text-field': ['get', 'badge'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 11,
+            'text-offset': [0, -1.55],
+            'text-anchor': 'bottom',
+            'text-optional': true,
+            'text-allow-overlap': false,
+            'text-padding': 3
+          },
+          paint: {
+            'text-color': ['match', ['get', 'badge_dir'], 'up', '#dc2626', 'down', '#2563eb', '#1f2937'],
+            'text-halo-color': 'rgba(255,255,255,.96)',
+            'text-halo-width': 2.2
+          }
+        });
 
         ['p3-clusters', 'p3-pts'].forEach(function (id) {
           m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; });
@@ -608,6 +651,7 @@
 
         paintPins(true);
         ensureGeoLayers();
+        applyPriceBadgeLayer();
         if (S.geo) {
           paintGeoData(S.geo);
           if (S.geoPending) { S.geoPending = false; applyGeo3d(S.geo, true); }
@@ -687,6 +731,7 @@
         '<p class="p3-addr">' + esc(a.address || '주소 미등록') + (a.region ? ' · ' + esc(a.region) : '') + '</p>' +
         '<dl class="p3-kv">' + kv.join('') + '</dl>' +
         sibs +
+        (window.NAI_PC20Y && window.NAI_PC20Y.pilotSection ? window.NAI_PC20Y.pilotSection(a) : '') +
       '</div>' +
       '<section class="p3-sec">' +
         '<h4>📸 현장 사진 올리기 <span class="p3-badge">시범</span></h4>' +
@@ -772,6 +817,12 @@
     }
     var act = b.getAttribute('data-act');
     if (act === 'close-card') { closeCard(); return; }
+    if (act === 'pc20y') {
+      var gpc = S.groups[S.cardKey] || [];
+      var idpc = gpc[0] && gpc[0].id;
+      if (idpc && window.NAI_PC20Y && window.NAI_PC20Y.openByAssetId) { try { window.NAI_PC20Y.openByAssetId(idpc); } catch (ePC20) { /* noop */ } }
+      return;
+    }
     if (act === 'join') { joinSto(); return; }
     if (act === 'reset-sto') {
       var g3 = S.groups[S.cardKey] || [];
@@ -997,7 +1048,8 @@
     map: function () { return S.map; },
     cardKey: function () { return S.cardKey; },
     cardFields: function () { return CARD_FIELDS.slice(); },
-    geo: function () { return S.geo; }
+    geo: function () { return S.geo; },
+    priceBadges: function () { return S.priceBadges !== false; }
   };
 
   document.addEventListener('keydown', function (e) {

@@ -730,7 +730,7 @@
         '<h3>' + esc(a.name || '이름 없음') + '</h3>' +
         '<p class="p3-addr">' + esc(a.address || '주소 미등록') + (a.region ? ' · ' + esc(a.region) : '') + '</p>' +
         '<dl class="p3-kv">' + kv.join('') + '</dl>' +
-        (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset ? window.NAI_PC20Y.chipsForAsset(a, false) : '') +
+        (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset ? window.NAI_PC20Y.chipsForAsset(a, false, { quote: true }) : '') +
         '<div class="p3-detail-row">' +
           '<button type="button" class="p3-join p3-detail-btn" data-act="open-detail" title="이 물건의 딜브릿지 자산 상세(임대·공시·배당·20년 차트)를 엽니다 — 현재 권한에 맞는 내용만 표시됩니다">📋 자산 상세 보기</button>' +
         '</div>' +

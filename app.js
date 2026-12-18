@@ -1459,7 +1459,7 @@
     var withCoord = state.filtered.filter(function (a) { return a.lat && a.lng; }).length;
     var idsOnly = (state.filters.ids && state.filters.ids.length) ? state.filters.ids.length : 0;
     $('#resultCount').textContent = n + '건' + (withCoord < n ? ' (지도 표시 ' + withCoord + ')' : '') +
-      (idsOnly ? ' · 18블록만' : '');
+      (idsOnly ? ' · ' + (state.filters.idsLabel || '18블록만') : '');
   }
 
   /* ────────────────────────────── 목록 ────────────────────────────── */
@@ -4412,8 +4412,10 @@
     },
     refreshFilters: function () { initFilters(); applyFilters(); },
     /* 📍 강남 18개 블록 — 그 18건만 지도에 남기고 화면을 맞춥니다. [필터 초기화] 로 풀립니다 (2026-12-09) */
-    focusIds: function (ids) {
+    /* 📊 상장리츠 주가 현황 등 — ids 필터 + 결과 건수에 표시할 이름(예: '신한알파리츠 보유자산') */
+    focusIds: function (ids, label) {
       state.filters.ids = (Array.isArray(ids) ? ids.slice() : []);
+      state.filters.idsLabel = label ? String(label) : '';
       state.filters.query = '';
       state.filters.trade = '';
       state.filters.region = 'ALL';

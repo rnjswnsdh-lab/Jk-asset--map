@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261219a';
+  var VERSION = '20261219b';
   var CFG = window.NAI_MAP_CONFIG || {};
   var STORE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':pc20y-badges:v1';
   var NOW_YEAR = 2026.97;            /* 기준일 2026-12-19 */
@@ -442,7 +442,7 @@
   ];
 
   var AS_OF = "2026-12-19";
-  var META = { version: "20261219a", title: "딜브릿지 20년 Cap Rate 지수 · 종목 차트", built: AS_OF };
+  var META = { version: "20261219b", title: "딜브릿지 20년 Cap Rate 지수 · 종목 차트", built: AS_OF };
 
 
   /* ───────────────────────────── 1. 유틸 ───────────────────────────── */
@@ -645,6 +645,66 @@
     var d = divOf(rec);
     return d == null ? '' : '배당 ' + d.toFixed(1) + '%';
   }
+
+  /* ── 상장리츠 주가 (reits_quotes.js · 기준일 2026-12-18) ─────────────────── */
+  function reitQuoteList() {
+    var Q = window.NAI_REITS_QUOTES;
+    return (Q && Q.list && Q.list.length) ? Q.list : [];
+  }
+  function reitMeta() {
+    var Q = window.NAI_REITS_QUOTES;
+    return (Q && Q.meta) ? Q.meta : {};
+  }
+  function reitNameOfRecord(rec) {
+    if (!rec || !rec.divSource) return '';
+    var m = /—\s*(.+?)\s*연환산배당률/.exec(String(rec.divSource));
+    return m ? m[1].trim() : '';
+  }
+  function reitQuoteByName(name) {
+    if (!name) return null;
+    var l = reitQuoteList();
+    for (var i = 0; i < l.length; i++) { if (l[i].name === name) return l[i]; }
+    return null;
+  }
+  function reitQuoteByCode(code) {
+    if (!code) return null;
+    var l = reitQuoteList();
+    for (var i = 0; i < l.length; i++) { if (String(l[i].code) === String(code)) return l[i]; }
+    return null;
+  }
+  function reitQuoteForRecord(rec) {
+    return reitQuoteByName(reitNameOfRecord(rec));
+  }
+  function fmtWonN(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
+  function quoteDir(q) { return dirOf(q ? Number(q.changePct) : null); }
+  function quoteChangeText(q) {
+    if (!q) return '';
+    var p = Number(q.changePct) || 0;
+    if (Math.abs(p) < 0.0001) return '0.00%';
+    return (p > 0 ? '▲' : '▼') + Math.abs(p).toFixed(2) + '%';
+  }
+  function quoteChangeWon(q) {
+    if (!q) return '';
+    var c = Number(q.change) || 0;
+    return (c > 0 ? '+' : '') + c.toLocaleString('ko-KR') + '원';
+  }
+  /* 리츠별 딜브릿지 연결 자산 — divSource 의 리츠명으로 연결 (94건·17개 리츠) */
+  var _reitHold = null;
+  function reitHoldMap() {
+    if (_reitHold) return _reitHold;
+    _reitHold = {};
+    ASSETS.forEach(function (rec) {
+      var n = reitNameOfRecord(rec);
+      if (!n) return;
+      var h = _reitHold[n] || (_reitHold[n] = { name: n, records: [], ids: [] });
+      h.records.push(rec);
+      (rec.assetIds || []).forEach(function (id) { if (h.ids.indexOf(id) < 0) h.ids.push(id); });
+    });
+    return _reitHold;
+  }
+  function reitHoldings(name) { return reitHoldMap()[name] || null; }
+  function reitHoldingCount(name) { var h = reitHoldings(name); return h ? h.records.length : 0; }
+
   function priceTextOf(rec, s) {
     if (!s || !s.last) return '';
     return fmtEokShort(s.last.priceEok) + (s.chg == null ? '' : ' · ' + (s.chg >= 0 ? '▲' : '▼') + Math.abs(s.chg).toFixed(0) + '%');
@@ -836,7 +896,8 @@
 
   var M = {
     root: null, open: false, tab: 'asset', rec: null, assetId: null, contextTitle: '',
-    period: 20, metric: 'eok', mktActive: null
+    period: 20, metric: 'eok', mktActive: null,
+    reitSort: null, reitFocus: ''
   };
 
   function ensureModal() {
@@ -859,6 +920,7 @@
           '<div class="pc20y-tabs" role="tablist" aria-label="보기 전환">' +
             '<button type="button" role="tab" data-pc20y-tab="asset" id="pc20yTabAsset">종목 차트</button>' +
             '<button type="button" role="tab" data-pc20y-tab="market" id="pc20yTabMarket">시장 지수 20년</button>' +
+            '<button type="button" role="tab" data-pc20y-tab="reits" id="pc20yTabReits">📊 상장리츠 주가</button>' +
           '</div>' +
           '<button type="button" class="pc20y-close" data-pc20y-close aria-label="닫기">×</button>' +
         '</header>' +
@@ -887,6 +949,20 @@
       renderModal();
       return;
     }
+    /* 📊 상장리츠 주가 — 열 제목 정렬 */
+    var srt = t.closest('[data-reit-sort]');
+    if (srt) {
+      var key = srt.getAttribute('data-reit-sort');
+      var st0 = M.reitSort || (M.reitSort = { key: 'marketCapEok', dir: -1 });
+      if (st0.key === key) st0.dir = -st0.dir;
+      else { st0.key = key; st0.dir = (key === 'name' || key === 'sector') ? 1 : -1; }
+      renderModal();
+      return;
+    }
+    /* 📊 상장리츠 주가 — 리츠 행/보유자산 클릭 → 지도 필터로 이동 (네이버 링크는 그대로 새 창) */
+    if (t.closest('a.pc20y-rnaver')) return;
+    var go = t.closest('[data-pc20y-reit-go]');
+    if (go) { e.preventDefault(); goReitAssets(go.getAttribute('data-pc20y-reit-go')); return; }
   }
 
   function switchTab(tab) {
@@ -894,8 +970,46 @@
       if (window.naiToast) window.naiToast('공개 거래 이력이 있는 물건을 선택하면 종목 차트가 열립니다.', true);
       return;
     }
-    M.tab = tab === 'market' ? 'market' : 'asset';
+    M.tab = tab === 'market' ? 'market' : (tab === 'reits' ? 'reits' : 'asset');
     renderModal();
+  }
+
+  /* 📊 상장리츠 주가 현황 탭 열기 — code 를 주면 해당 리츠 행 강조 */
+  function openReitsTab(code) {
+    M.tab = 'reits';
+    M.reitFocus = code ? String(code) : '';
+    if (!M.reitSort) M.reitSort = { key: 'marketCapEok', dir: -1 };
+    ensureModal();
+    M.open = true;
+    M.root.classList.remove('hidden');
+    document.body.classList.add('pc20y-modal-open');
+    renderModal();
+  }
+
+  /* 리츠 행 클릭 → 그 리츠가 보유한 딜브릿지 지도 자산만 남기고 지도로 이동 */
+  function goReitAssets(code) {
+    var q = reitQuoteByCode(code);
+    if (!q) return;
+    var h = reitHoldings(q.name);
+    var ids = h ? h.ids.slice() : [];
+    var st = window.naiMap && window.naiMap.state;
+    if (st && st.assets && st.assets.length) {
+      var exist = {};
+      st.assets.forEach(function (a) { exist[a.id] = 1; });
+      ids = ids.filter(function (id) { return !!exist[id]; });
+    }
+    if (!ids.length) {
+      if (window.naiToast) window.naiToast(q.name + '은(는) 딜브릿지 공개 자산 DB에 연결된 자산이 없습니다.', true);
+      return;
+    }
+    closeModal();
+    if (window.naiShowView) { try { window.naiShowView('map'); } catch (e1) { /* noop */ } }
+    setTimeout(function () {
+      if (window.naiMap && window.naiMap.focusIds) {
+        try { window.naiMap.focusIds(ids, q.name + ' 보유자산'); } catch (e2) { /* noop */ }
+      }
+    }, 140);
+    if (window.naiToast) window.naiToast(q.name + ' 보유자산 ' + ids.length + '건만 표시합니다. [필터 초기화]로 해제합니다.', false);
   }
 
   function openRecord(rec, tab, assetId) {
@@ -903,7 +1017,7 @@
     M.assetId = assetId || (rec.assetIds && rec.assetIds[0]) || null;
     M.tab = tab === 'market' ? 'market' : 'asset';
     M.period = 20; M.metric = 'eok';
-    M.contextTitle = '';
+    M.contextTitle = ''; M.reitFocus = '';
     ensureModal();
     M.open = true;
     M.root.classList.remove('hidden');
@@ -928,7 +1042,7 @@
   }
   function openMarket(asset) {
     M.rec = null; M.assetId = asset ? asset.id : null;
-    M.tab = 'market'; M.contextTitle = asset ? String(asset.name || '') : '';
+    M.tab = 'market'; M.contextTitle = asset ? String(asset.name || '') : ''; M.reitFocus = '';
     ensureModal();
     M.open = true;
     M.root.classList.remove('hidden');
@@ -944,7 +1058,7 @@
 
   function renderModal() {
     if (!M.root) return;
-    var tA = M.root.querySelector('#pc20yTabAsset'), tM = M.root.querySelector('#pc20yTabMarket');
+    var tA = M.root.querySelector('#pc20yTabAsset'), tM = M.root.querySelector('#pc20yTabMarket'), tR = M.root.querySelector('#pc20yTabReits');
     if (tA) {
       tA.classList.toggle('on', M.tab === 'asset');
       tA.setAttribute('aria-selected', String(M.tab === 'asset'));
@@ -955,7 +1069,13 @@
       tM.classList.toggle('on', M.tab === 'market');
       tM.setAttribute('aria-selected', String(M.tab === 'market'));
     }
-    if (M.tab === 'asset' && M.rec) renderAssetTab(); else renderMarketTab();
+    if (tR) {
+      tR.classList.toggle('on', M.tab === 'reits');
+      tR.setAttribute('aria-selected', String(M.tab === 'reits'));
+    }
+    if (M.tab === 'asset' && M.rec) renderAssetTab();
+    else if (M.tab === 'reits') renderReitsTab();
+    else renderMarketTab();
     M.root.querySelector('.pc20y-body').scrollTop = 0;
   }
 
@@ -1239,20 +1359,32 @@
 
     var divY = divOf(rec);
     var hasDiv = divY != null;
+    var rq = reitQuoteForRecord(rec);      /* 상장리츠 주가 (reits_quotes.js · 기준일 2026-12-18) */
+    var hasQuote = !!rq;
     var hasPerPy = rec.tx.some(function (p) { return p.perPy != null; });
     if (M.metric === 'perpy' && (!prev && rec.tx.length === 1 && !hasPerPy)) M.metric = 'eok';
     if (M.metric === 'perpy' && !rec.tx.every(function (p) { return p.perPy != null; })) M.metric = 'eok';
 
     var view = buildAssetView(rec, s, M.period, M.metric);
 
+    var sumN = 4 + (hasDiv ? 1 : 0) + (hasQuote ? 1 : 0);
     var html = '';
-    html += '<div class="pc20y-summary' + (hasDiv ? ' five' : '') + '">';
+    html += '<div class="pc20y-summary' + (sumN === 6 ? ' six' : (sumN === 5 ? ' five' : '')) + '">';
     html += '<div class="pc20y-card hero"><span class="pc20y-lab">최근 공개 거래가' + (last && last.approx ? ' <span class="pc20y-approx">약</span>' : '') + '</span>' +
       '<strong class="pc20y-num">' + (last ? esc(fmtEok(last.priceEok)) : '—') + '</strong>' +
       '<span class="pc20y-sub2">' + (last ? ((last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준') : '공개 거래 이력 없음') + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">직전 거래 대비</span>' + chgTxt + '<span class="pc20y-sub2">' + esc(chgSub) + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">누적 상승률</span><strong class="pc20y-num">' + esc(cumTxt) + '</strong><span class="pc20y-sub2">' + esc(cumSub) + '</span></div>';
     html += '<div class="pc20y-card"><span class="pc20y-lab">' + esc(capTitle) + '</span><strong class="pc20y-num cap">' + esc(capVal) + '</strong><span class="pc20y-sub2">' + esc(capSub) + '</span></div>';
+    if (hasQuote) {
+      var qd = quoteDir(rq);
+      html += '<div class="pc20y-card quote"><span class="pc20y-lab">주가 <span class="pc20y-tag">상장리츠</span></span>' +
+        '<strong class="pc20y-num quote" title="전일대비 ' + esc(quoteChangeWon(rq) + ' (' + quoteChangeText(rq) + ')') + ' · 정규장 종가 ' + esc(fmtWonN(rq.regularClose)) + ' (' + esc((Number(rq.regularChange) > 0 ? '+' : '') + Number(rq.regularChange).toLocaleString('ko-KR') + '원, ' + (Number(rq.regularChangePct) > 0 ? '+' : '') + Number(rq.regularChangePct).toFixed(2) + '%') + ')">' +
+          esc(fmtWonN(rq.price)) + ' <span class="pc20y-qchg ' + qd + '">' + esc(quoteChangeText(rq)) + '</span></strong>' +
+        '<span class="pc20y-sub2"><b>' + esc(rq.name) + '</b> · ' + esc(rq.code) + ' · 기준 ' + esc(reitMeta().asOf || AS_OF) +
+          ' · <a class="pc20y-qlink" href="' + esc(rq.naverUrl) + '" target="_blank" rel="noopener" title="네이버 금융에서 ' + esc(rq.name) + ' 보기">네이버 금융 ↗</a>' +
+          ' · <button type="button" class="pc20y-qlink pc20y-qbtn" data-pc20y-reit="' + esc(rq.code) + '" title="상장리츠 주가 현황 표로 이동">주가 현황</button></span></div>';
+    }
     if (hasDiv) {
       html += '<div class="pc20y-card div"><span class="pc20y-lab">배당수익률 <span class="pc20y-tag">상장리츠</span></span>' +
         '<strong class="pc20y-num div">' + divY.toFixed(2) + '%</strong>' +
@@ -1499,6 +1631,105 @@
     bindChartTip(body.querySelector('.pc20y-svgbox'), view, 'market');
   }
 
+  /* ── 5-C. 📊 상장리츠 주가 현황 (reits_quotes.js · 기준일 2026-12-18) ── */
+  function reitSortValue(r, key) {
+    var q = r.q;
+    if (key === 'name') return q.name;
+    if (key === 'sector') return q.sector || '';
+    if (key === 'holdings') return r.hold;
+    if (key === 'divYieldPct') return (q.divYieldPct == null ? -1 : Number(q.divYieldPct));
+    return Number(q[key]) || 0;
+  }
+
+  function renderReitsTab() {
+    var title = M.root.querySelector('#pc20yTitle');
+    var sub = M.root.querySelector('#pc20ySub');
+    var meta = reitMeta();
+    var list = reitQuoteList();
+    var body = M.root.querySelector('#pc20yBody');
+    if (title) title.textContent = '📊 상장리츠(K-REITS) 주가 현황';
+    if (sub) sub.innerHTML = '기준일 ' + esc(meta.asOf || AS_OF) + ' 장마감 · 상장리츠 ' + list.length + '종목 · 주가·등락률·시가총액·52주·거래량: 네이버 금융 / 배당수익률: K-REITS 연환산배당률';
+
+    if (!list.length) {
+      body.innerHTML = '<p class="pc20y-prnote">상장리츠 주가 데이터(reits_quotes.js)를 불러오지 못했습니다.</p>';
+      return;
+    }
+
+    var totalMcap = 0, divSum = 0, divN = 0, up = 0, down = 0, flat = 0, holdTotal = 0, holdReits = 0;
+    list.forEach(function (q) {
+      totalMcap += Number(q.marketCapEok) || 0;
+      if (q.divYieldPct != null) { divSum += Number(q.divYieldPct); divN++; }
+      var d = quoteDir(q);
+      if (d === 'up') up++; else if (d === 'down') down++; else flat++;
+      var hc = reitHoldingCount(q.name);
+      holdTotal += hc; if (hc > 0) holdReits++;
+    });
+
+    var sort = M.reitSort || (M.reitSort = { key: 'marketCapEok', dir: -1 });
+    var rows = list.map(function (q) { return { q: q, hold: reitHoldingCount(q.name) }; });
+    rows.sort(function (a, b) {
+      var va = reitSortValue(a, sort.key), vb = reitSortValue(b, sort.key);
+      if (typeof va === 'string' || typeof vb === 'string') {
+        return sort.dir * String(va).localeCompare(String(vb), 'ko');
+      }
+      if (va === vb) return String(a.q.name).localeCompare(String(b.q.name), 'ko');
+      return sort.dir * (va - vb);
+    });
+
+    function th(key, label, cls) {
+      var on = sort.key === key;
+      var ind = on ? (sort.dir > 0 ? '▲' : '▼') : '';
+      return '<th class="' + (cls || '') + (on ? ' on' : '') + '" data-reit-sort="' + key + '" tabindex="0" role="button" aria-label="' + esc(label) + ' 기준 정렬" title="누르면 ' + esc(label) + ' 기준으로 정렬">' + label + (ind ? ' <i class="pc20y-sortind">' + ind + '</i>' : '') + '</th>';
+    }
+
+    var html = '';
+    html += '<div class="pc20y-rsum">';
+    html += '<div class="pc20y-rcard"><span>상장 리츠</span><strong>' + list.length + '<small>종목</small></strong><em>K-REITS 상장리츠현황</em></div>';
+    html += '<div class="pc20y-rcard"><span>합산 시가총액</span><strong>' + esc(fmtEok(totalMcap)) + '<small>원</small></strong><em>네이버 금융 시세 기준</em></div>';
+    html += '<div class="pc20y-rcard"><span>평균 배당수익률</span><strong>' + (divN ? (divSum / divN).toFixed(2) : '—') + '<small>%</small></strong><em>K-REITS 연환산 · 단순평균(' + divN + '종목)</em></div>';
+    html += '<div class="pc20y-rcard"><span>전일 대비</span><strong class="up">▲' + up + ' <span class="down">▼' + down + '</span></strong><em>보합 ' + flat + '종목</em></div>';
+    html += '<div class="pc20y-rcard"><span>딜브릿지 연결 자산</span><strong>' + holdTotal + '<small>건</small></strong><em>' + holdReits + '개 리츠 보유 자산</em></div>';
+    html += '</div>';
+
+    html += '<p class="pc20y-rguide">열 제목을 누르면 정렬이 바뀝니다. <b>리츠 행을 누르면</b> 그 리츠가 보유한 딜브릿지 지도 자산만 남기고 지도로 이동합니다. <span class="pc20y-rnaver">네이버↗</span>는 네이버 금융 종목 페이지를 엽니다.</p>';
+
+    html += '<div class="pc20y-rtablewrap"><table class="pc20y-rtable"><thead><tr>' +
+      th('name', '리츠명', 'l') + th('sector', '섹터', 'l') +
+      th('price', '주가(원)', 'num') + th('changePct', '전일대비', 'num') +
+      th('marketCapEok', '시가총액(억원)', 'num') + th('high52', '52주 최고 / 최저(원)', 'num') +
+      th('volume', '거래량(주)', 'num') + th('divYieldPct', '배당수익률', 'num') +
+      th('holdings', '딜브릿지 자산', 'num') +
+      '</tr></thead><tbody>';
+
+    rows.forEach(function (r) {
+      var q = r.q, d = quoteDir(q);
+      var focus = (M.reitFocus && String(q.code) === String(M.reitFocus));
+      var hasHold = r.hold > 0;
+      html += '<tr class="pc20y-rrow' + (focus ? ' focus' : '') + '" data-pc20y-reit-go="' + esc(q.code) + '" title="' + esc(q.name + (hasHold ? ' 보유 딜브릿지 자산 ' + r.hold + '건 보기' : ' — 딜브릿지 연결 자산 없음')) + '">' +
+        '<td class="l rname"><button type="button" class="pc20y-rnamebtn">' + esc(q.name) + '</button>' +
+          '<span class="pc20y-rcode">' + esc(q.code) + '</span>' +
+          '<a class="pc20y-rnaver" href="' + esc(q.naverUrl) + '" target="_blank" rel="noopener" title="네이버 금융에서 ' + esc(q.name) + ' 보기">네이버↗</a></td>' +
+        '<td class="l rsec">' + esc(q.sector || '—') + '</td>' +
+        '<td class="num"><b>' + Number(q.price).toLocaleString('ko-KR') + '</b></td>' +
+        '<td class="num ' + d + '"><b>' + esc((Number(q.change) > 0 ? '+' : '') + Number(q.change).toLocaleString('ko-KR')) + '</b><br><span class="pc20y-qchg ' + d + '">' + esc(quoteChangeText(q)) + '</span></td>' +
+        '<td class="num">' + Math.round(Number(q.marketCapEok) || 0).toLocaleString('ko-KR') + '</td>' +
+        '<td class="num r52"><b>' + Number(q.high52).toLocaleString('ko-KR') + '</b><br><small>' + Number(q.low52).toLocaleString('ko-KR') + '</small></td>' +
+        '<td class="num">' + Number(q.volume || 0).toLocaleString('ko-KR') + '</td>' +
+        '<td class="num rdiv"><b>' + (q.divYieldPct == null ? '—' : Number(q.divYieldPct).toFixed(2) + '%') + '</b><br><small>' + esc(q.divAsOf || '') + '</small></td>' +
+        '<td class="num">' + (hasHold ? '<span class="pc20y-rhold">' + r.hold + '건</span>' : '<span class="pc20y-dim">—</span>') + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<div class="pc20y-srcline">' +
+      '<div><b>주가 기준일</b> ' + esc(meta.asOf || AS_OF) + ' 장마감(애프터마켓 마감) · <b>출처</b> ' + esc(meta.sourceQuote || '') + '</div>' +
+      '<div><b>배당수익률</b> ' + esc(meta.sourceDiv || '') + ' · 종목별 결산영역일(배당 칸 아래 날짜) 기준</div>' +
+      '<div><b>전일대비</b> ' + esc(meta.note || '') + '</div>' +
+      '<div class="pc20y-disc">⚠️ ' + esc(DISCLAIMER) + ' 주가는 조회 시점의 공개 시세이며 투자 판단은 본인 책임입니다.</div></div>';
+
+    body.innerHTML = html;
+  }
+
   /* ───────────────────────────── 6. 상세 패널 · 3D 카드 섹션 ───────────────────────────── */
   function inferZone(a) {
     if (!a) return 'ALL';
@@ -1541,6 +1772,15 @@
     return '<span class="pc20y-div" title="' + esc((rec.divSource || '') + (rec.divAsOf ? ' · 기준 ' + rec.divAsOf : '')) + '">💵 배당 ' + d.toFixed(1) + '%</span>';
   }
 
+  /* 📈 상장리츠 주가 칩 — 상세 섹션·3D 카드 요약용 (배당 칩 옆에 나란히) */
+  function quoteChipHtml(rec, withName) {
+    var q = reitQuoteForRecord(rec);
+    if (!q) return '';
+    var qd = quoteDir(q);
+    var title = q.name + ' 주가 ' + fmtWonN(q.price) + ' (' + quoteChangeText(q) + ', ' + quoteChangeWon(q) + ') · 기준 ' + (reitMeta().asOf || AS_OF) + ' · 네이버 금융';
+    return '<span class="pc20y-quote" title="' + esc(title) + '">📈 ' + (withName ? esc(q.name) + ' ' : '') + esc(fmtWonN(q.price)) + ' <span class="pc20y-qchg ' + qd + '">' + esc(quoteChangeText(q)) + '</span></span>';
+  }
+
   function section(a) {
     if (!a) return '';
     var rec = recordForAsset(a);
@@ -1548,6 +1788,7 @@
       var s = summarize(rec);
       var last = s.last;
       var divH = divChipHtml(rec);
+      var qH = quoteChipHtml(rec, true);
       if (last) {
         var d = dirOf(s.chg);
         var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
@@ -1563,7 +1804,7 @@
                 '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준</span>' +
               '</button>' +
             '</div>' +
-            '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + capTxt + (s.capChangeBp != null ? ' · ' + esc(s.capBase.label) + ' 대비 <b>' + (s.capChangeBp <= 0 ? '▼ ' : '▲ +') + Math.abs(s.capChangeBp) + 'bp</b>' : '') + '</div>' +
+            '<div class="pc20y-mini-row2">' + (qH ? qH + ' · ' : '') + (divH ? divH + ' · ' : '') + capTxt + (s.capChangeBp != null ? ' · ' + esc(s.capBase.label) + ' 대비 <b>' + (s.capChangeBp <= 0 ? '▼ ' : '▲ +') + Math.abs(s.capChangeBp) + 'bp</b>' : '') + '</div>' +
             '<button type="button" class="pc20y-open-btn" data-pc20y-open="' + esc(a.id) + '">📈 20년 거래·Cap Rate 차트 열기</button>' +
           '</div>' +
           '</section>';
@@ -1574,7 +1815,7 @@
       return '<section class="detail-section pc20y-sec" data-pc20y-sec="' + esc(a.id) + '">' +
         '<h4>📈 20년 거래·Cap Rate 차트 <span class="pc20y-tag">공개 데이터 · 시범</span></h4>' +
         '<div class="pc20y-mini">' +
-          '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
+          '<div class="pc20y-mini-row2">' + (qH ? qH + ' · ' : '') + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
           (divH ? '<div class="pc20y-mini-row2"><small>' + esc(rec.divSource || '') + (rec.divAsOf ? ' · 기준 ' + esc(rec.divAsOf) : '') + '</small></div>' : '') +
           '<button type="button" class="pc20y-open-btn" data-pc20y-open="' + esc(a.id) + '">📈 20년 거래·Cap Rate 차트 열기</button>' +
         '</div>' +
@@ -1598,6 +1839,7 @@
       var s = summarize(rec);
       var last = s.last;
       var divH = divChipHtml(rec);
+      var qH = quoteChipHtml(rec, true);
       if (last) {
         var d = dirOf(s.chg);
         var delta = s.chg == null ? '<span class="pc20y-delta flat">이력 1건</span>'
@@ -1609,7 +1851,7 @@
               '<span class="pc20y-mini-price">' + esc(fmtEok(last.priceEok)) + '</span>' + delta +
               '<span class="pc20y-mini-sub">' + (last.perPy != null ? '평당 ' + esc(fmtPerPy(last.perPy)) + ' · ' : '') + esc(last._label || '기준일 미상') + ' 기준</span>' +
             '</div>' +
-            '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + (s.capNow ? esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>' : '') + '</div>' +
+            '<div class="pc20y-mini-row2">' + (qH ? qH + ' · ' : '') + (divH ? divH + ' · ' : '') + (s.capNow ? esc(s.cap.short) + ' Cap <b>' + s.capNow.v.toFixed(2) + '%</b> <small>' + esc(s.capNow.label) + '</small>' : '') + '</div>' +
           '</div>' +
           '<button type="button" class="p3-join pc20y-p3btn" data-act="pc20y">📈 20년 거래·Cap Rate 차트 열기</button>' +
           '</section>';
@@ -1619,7 +1861,7 @@
       return '<section class="p3-sec pc20y-p3sec">' +
         '<h4>📈 20년 거래 · Cap Rate 차트 <span class="p3-badge">공개 데이터</span></h4>' +
         '<div class="pc20y-mini pc20y-p3mini">' +
-          '<div class="pc20y-mini-row2">' + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
+          '<div class="pc20y-mini-row2">' + (qH ? qH + ' · ' : '') + (divH ? divH + ' · ' : '') + '공개 거래 이력 없음' + (cap0 ? ' · ' + cap0 : '') + '</div>' +
         '</div>' +
         '<button type="button" class="p3-join pc20y-p3btn" data-act="pc20y">📈 20년 거래·Cap Rate 차트 열기</button>' +
         '</section>';
@@ -1655,22 +1897,39 @@
       out.divText = '배당 ' + dv.toFixed(1) + '%';
       out.divTitle = (rec.divSource || '상장리츠 연환산배당률') + (rec.divAsOf ? ' · 기준 ' + rec.divAsOf : '');
     }
+    /* 📈 상장리츠 주가 (reits_quotes.js · 기준일 2026-12-18) */
+    var rq = reitQuoteForRecord(rec);
+    if (rq) {
+      out.reit = rq;
+      out.reitName = rq.name;
+      out.reitCode = rq.code;
+      out.quoteText = fmtWonN(rq.price);
+      out.quotePctText = quoteChangeText(rq);
+      out.quoteDir = quoteDir(rq);
+      out.quoteTitle = rq.name + ' 주가 ' + fmtWonN(rq.price) + ' (' + quoteChangeText(rq) + ', ' + quoteChangeWon(rq) + ') · 기준 ' + (reitMeta().asOf || AS_OF) + ' · 네이버 금융';
+    }
     if (!out.priceText && !out.divText) return null;
     return out;
   }
 
-  function chipsForAsset(a, clickable) {
+  function chipsForAsset(a, clickable, opts) {
     var d = chipDataForAsset(a);
     if (!d) return '';
     var id = a && a.id ? a.id : (d.rec.assetIds && d.rec.assetIds[0]);
     var tag = clickable ? 'button' : 'span';
     var attrs = clickable ? ' type="button" data-pc20y-open="' + esc(id) + '"' : '';
+    /* 주가 칩: 2D 상세 패널(clickable)과 3D 카드(opts.quote)에만 — 2D 목록은 과밀 방지를 위해 기존 칩 유지 */
+    var showQuote = !!(d.reit && (clickable || (opts && opts.quote)));
     var h = '<span class="pc20y-chips" data-pc20y-chips="' + esc(d.key) + '">';
     if (d.priceText) {
       h += '<' + tag + attrs + ' class="pc20y-chip price" title="' + esc(d.priceTitle + ' — 눌러서 20년 차트 보기') + '">💰 ' + esc(d.priceText) + '</' + tag + '>';
       if (d.chgText) h += '<' + tag + attrs + ' class="pc20y-chip chg ' + d.dir + '" title="직전 공개 거래 대비 ' + esc(d.chgText) + ' — 눌러서 20년 차트 보기">' + esc(d.chgText) + '</' + tag + '>';
     }
     if (d.divText) h += '<' + tag + attrs + ' class="pc20y-chip div" title="' + esc(d.divTitle) + (clickable ? ' — 눌러서 20년 차트 보기' : '') + '">💵 ' + esc(d.divText) + '</' + tag + '>';
+    if (showQuote) {
+      var qAttrs = clickable ? ' type="button" data-pc20y-reit="' + esc(d.reitCode) + '"' : '';
+      h += '<' + tag + qAttrs + ' class="pc20y-chip quote ' + d.quoteDir + '" title="' + esc(d.quoteTitle) + (clickable ? ' — 눌러서 상장리츠 주가 현황 보기' : '') + '">📈 ' + (clickable ? '<b class="pc20y-reitnm">' + esc(d.reitName) + '</b> ' : '') + esc(d.quoteText) + ' <span class="pc20y-qchg ' + d.quoteDir + '">' + esc(d.quotePctText) + '</span></' + tag + '>';
+    }
     h += '</span>';
     return h;
   }
@@ -1684,6 +1943,8 @@
     }
     var idx = document.getElementById('btnPriceIndex');
     if (idx) idx.addEventListener('click', function () { openMarket(null); });
+    var rqBtn = document.getElementById('btnReitQuotes');
+    if (rqBtn) rqBtn.addEventListener('click', function () { openReitsTab(''); });
 
     document.addEventListener('click', function (e) {
       var t = e.target;
@@ -1695,11 +1956,25 @@
         openByAssetId(b.getAttribute('data-pc20y-open'));
         return;
       }
+      /* 📈 상장리츠 주가 칩 · 주가 카드의 '주가 현황' 버튼 → 상장리츠 주가 탭 */
+      var rq = t.closest('[data-pc20y-reit]');
+      if (rq) {
+        e.preventDefault();
+        var rcode = rq.getAttribute('data-pc20y-reit');
+        if (M.open && M.tab === 'reits') { M.reitFocus = rcode; renderModal(); }
+        else openReitsTab(rcode);
+        return;
+      }
       var k = t.closest('[data-pc20y-key]');
       if (k) { e.preventDefault(); openByKey(k.getAttribute('data-pc20y-key')); }
     });
 
     document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('[data-reit-sort]')) {
+        e.preventDefault();
+        e.target.closest('[data-reit-sort]').click();
+        return;
+      }
       if (e.key === 'Escape' && M.open) {
         if (e.stopPropagation) e.stopPropagation();
         closeModal();
@@ -1719,11 +1994,18 @@
     badgeFor: badgeFor,
     recordForAsset: recordForAsset,
     divOf: divOf,
+    reitQuoteForRecord: reitQuoteForRecord,
+    reitQuoteByName: reitQuoteByName,
+    reitQuoteByCode: reitQuoteByCode,
+    reitHoldingCount: reitHoldingCount,
+    reitHoldings: reitHoldings,
     chipDataForAsset: chipDataForAsset,
     chipsForAsset: chipsForAsset,
     openByAssetId: openByAssetId,
     openByKey: openByKey,
     openMarket: function () { openMarket(null); },
+    openReitsTab: openReitsTab,
+    goReitAssets: goReitAssets,
     close: closeModal,
     isOpen: function () { return !!M.open; },
     attachMap: attachMap,

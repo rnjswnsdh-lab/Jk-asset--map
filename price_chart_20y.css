@@ -287,3 +287,86 @@ button.pc20y-chip:hover { filter: brightness(.96); }
 @media (max-width: 720px) {
   .pc20y-summary.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ── 📈 상장리츠 주가 현황 연동 (2026-12-19 · 기준일 2026-12-18) ────────── */
+.pc20y-qchg { font-weight: 800; }
+.pc20y-qchg.up { color: #dc2626; }
+.pc20y-qchg.down { color: #2563eb; }
+.pc20y-qchg.flat { color: #475569; }
+
+/* 상세 칩 · 3D 카드 칩 — 📈 주가 칩 */
+.pc20y-chip.quote { background: #eef6ff; border-color: #bfdbfe; color: #0b4a8f; }
+.pc20y-chip.quote .pc20y-reitnm { font-weight: 800; color: #0b2a4a; margin-right: 1px; }
+.pc20y-chip.quote.up { border-color: #fca5a5; background: #fff7f7; }
+.pc20y-chip.quote.down { border-color: #bfdbfe; background: #eff6ff; }
+
+/* 상세 섹션 · 3D 카드 요약 줄의 주가 칩 */
+.pc20y-quote { font-weight: 800; color: #0b4a8f; }
+.pc20y-quote .pc20y-qchg { margin-left: 1px; }
+
+/* 20년 차트 모달 상단 요약카드 — 주가 카드 */
+.pc20y-summary.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pc20y-card.quote { background: #f0f7ff; border-color: #bfdbfe; }
+.pc20y-num.quote { color: #0b4a8f; font-size: 17px; }
+.pc20y-num.quote .pc20y-qchg { font-size: 12px; white-space: nowrap; }
+.pc20y-qlink {
+  border: 0; background: none; padding: 0; font: inherit; font-size: 10.5px; font-weight: 700;
+  color: #1d4ed8; text-decoration: underline; cursor: pointer;
+}
+button.pc20y-qlink { cursor: pointer; }
+
+/* 📊 상장리츠 주가 현황 탭 */
+.pc20y-rsum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pc20y-rcard {
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; background: #f8fafc;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.pc20y-rcard > span { font-size: 10.5px; color: #64748b; font-weight: 700; }
+.pc20y-rcard > strong { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: #0b2a4a; line-height: 1.2; }
+.pc20y-rcard > strong small { font-size: 10.5px; font-weight: 700; color: #64748b; margin-left: 2px; }
+.pc20y-rcard > strong.up { color: #dc2626; }
+.pc20y-rcard > strong.down { color: #2563eb; }
+.pc20y-rcard > em { font-style: normal; font-size: 10px; color: #94a3b8; line-height: 1.35; }
+.pc20y-rguide { margin: 8px 2px 8px; font-size: 10.5px; color: #64748b; line-height: 1.55; }
+.pc20y-rguide b { color: #0b2a4a; }
+
+.pc20y-rtablewrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.pc20y-rtable { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 860px; }
+.pc20y-rtable th {
+  text-align: right; font-size: 10.5px; color: #64748b; font-weight: 700; padding: 7px 8px;
+  background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: nowrap; cursor: pointer; user-select: none;
+}
+.pc20y-rtable th.l { text-align: left; }
+.pc20y-rtable th:hover { color: #0b2a4a; background: #eef4fb; }
+.pc20y-rtable th.on { color: #0b2a4a; }
+.pc20y-sortind { font-style: normal; font-size: 9.5px; color: #1d4ed8; }
+.pc20y-rtable td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; line-height: 1.35; }
+.pc20y-rtable td.l { text-align: left; }
+.pc20y-rtable td.num { text-align: right; white-space: nowrap; }
+.pc20y-rtable td small { font-size: 10px; color: #94a3b8; }
+.pc20y-rtable td.up b { color: #dc2626; }
+.pc20y-rtable td.down b { color: #2563eb; }
+.pc20y-rtable tbody tr { cursor: pointer; }
+.pc20y-rtable tbody tr:hover td { background: #f8fbff; }
+.pc20y-rtable tbody tr:last-child td { border-bottom: 0; }
+.pc20y-rtable tr.pc20y-rrow.focus td { background: #eef6ff; }
+.pc20y-rnamebtn {
+  border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 800;
+  color: #0b2a4a; cursor: pointer; text-align: left;
+}
+.pc20y-rrow:hover .pc20y-rnamebtn { text-decoration: underline; }
+.pc20y-rcode { font-size: 10px; color: #94a3b8; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.pc20y-rnaver { font-size: 10px; color: #1d4ed8; margin-left: 5px; text-decoration: underline; white-space: nowrap; }
+.pc20y-rtable td.rsec { color: #475569; white-space: nowrap; }
+.pc20y-rtable td.rname { white-space: nowrap; }
+.pc20y-rhold {
+  display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 800; font-size: 11px;
+  background: #eef6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+}
+
+@media (max-width: 720px) {
+  .pc20y-summary.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc20y-rsum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc20y-rtable { min-width: 760px; }
+  .pc20y-tabs button { font-size: 11px; padding: 7px 4px; }
+}

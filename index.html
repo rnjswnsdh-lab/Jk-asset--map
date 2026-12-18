@@ -45,7 +45,7 @@
 <!-- 🧪 3D 시범 모드 — 메타버스·STO 실험 화면 (2026-12-13) -->
 <link rel="stylesheet" href="pilot3d.css?v=20261219a">
 <!-- 📈 20년 Cap Rate 지수 · 종목 차트 (시범) — 2026-12-18 -->
-<link rel="stylesheet" href="price_chart_20y.css?v=20261219a">
+<link rel="stylesheet" href="price_chart_20y.css?v=20261219b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
@@ -329,6 +329,8 @@
       <!-- 💰 공개 거래가 배지 (시범) · 📈 20년 Cap Rate 시장지수 — price_chart_20y.js -->
       <button id="btnPriceBadge" class="map-btn pc20y-btn on" type="button" aria-pressed="true" title="공개 확인 거래가가 있는 물건에 가격 배지 표시 (시범 — 확대 시 겹침 최소화)">💰 가격 배지</button>
       <button id="btnPriceIndex" class="map-btn pc20y-idx-btn" type="button" title="서울 오피스 3대 권역 · 물류 · 호텔 20년 Cap Rate · 평당가 시장 지수 (시범)">📈 20년 시장지수</button>
+      <!-- 📊 상장리츠(K-REITS) 주가 현황 — reits_quotes.js (기준일 2026-12-18) -->
+      <button id="btnReitQuotes" class="map-btn pc20y-idx-btn" type="button" title="상장리츠(K-REITS) 주가 · 등락률 · 시가총액 · 배당수익률 · 딜브릿지 보유자산 비교 (2026-12-18 장마감)">📊 리츠 주가</button>
     </div>
 
     <div id="legend" class="legend" aria-label="범례"></div>
@@ -694,8 +696,9 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="auction_bid_dates.js?v=20261209a"></script>
 <script src="ai.js?v=20261215b"></script>
 <script src="qrcode_min.js?v=20261208a"></script>
-<script src="price_chart_20y.js?v=20261219a"></script>
-<script src="app.js?v=20261219a"></script>
+<script src="reits_quotes.js?v=20261219b"></script>
+<script src="price_chart_20y.js?v=20261219b"></script>
+<script src="app.js?v=20261219b"></script>
 <!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
 <script src="investors_evidence.js?v=20261216a"></script>
 <script src="dealsteps.js?v=20261216a"></script>
@@ -762,6 +765,6 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <!-- 🏞️ 브이월드 WMS 레이어 — 연속지적도·용도지역·용도지구 (2026-12-13) -->
 <script src="vworld.js?v=20261213d"></script>
 <!-- 🧪 3D 시범 모드 — MapLibre GL + OpenFreeMap 3D 건물, 핀·현장 사진·STO 모의 (2026-12-13) -->
-<script src="pilot3d.js?v=20261219a"></script>
+<script src="pilot3d.js?v=20261219b"></script>
 </body>
 </html>

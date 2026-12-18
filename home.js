@@ -96,7 +96,8 @@
     toast._t = setTimeout(function () { el.classList.add('hidden'); }, 3000);
   }
 
-  /* ── 홈 새로고침 — 서버 pull 후 홈 카드·KPI 다시 그리기 (2026-11-28) ── */
+  /* ── 새로고침 — 상단 헤더 버튼(#btnHeaderRefresh)에서 서버 pull 후 홈 카드·KPI 다시 그리기 ──
+     (2026-11-28 홈 상단 바 → 2026-12-18 상단 헤더로 이동: 어느 화면에서도 바로 사용) ── */
   var REFRESH_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':home:refreshed_at:v1';
   var refreshing = false;
   function lastRefreshText() {
@@ -108,22 +109,24 @@
     var d = new Date(t);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' 갱신';
   }
+  function headerRefreshBtn() { return document.getElementById('btnHeaderRefresh'); }
   function paintRefreshState() {
-    var el = $('#homeRefreshedAt');
-    if (el) el.textContent = lastRefreshText();
+    var btn = headerRefreshBtn();
+    if (!btn) return;
+    var at = lastRefreshText();
+    btn.setAttribute('data-refreshed-at', at);
+    btn.title = '서버(비공개 시트)에서 최신 데이터를 다시 받아옵니다 · 마지막 갱신: ' + at;
   }
   function refreshHome() {
     if (refreshing) return;
     refreshing = true;
-    var btn = $('#homeRefreshBtn');
-    var lab = $('#homeRefreshLabel');
-    var at = $('#homeRefreshedAt');
-    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    var btn = headerRefreshBtn();
+    var lab = btn ? btn.querySelector('.hdr-rf-t') : null;
+    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); }
     if (lab) lab.textContent = '불러오는 중…';
-    if (at) at.textContent = '서버에서 받아오는 중…';
     function done(ok, why) {
       refreshing = false;
-      if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+      if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
       if (lab) lab.textContent = '새로고침';
       if (!ok) {
         paintRefreshState();
@@ -134,9 +137,16 @@
       paintRefreshState();
       toast('최신 데이터로 갱신했습니다.');
     }
-    var pulled = (window.naiMap && window.naiMap.sync && window.naiMap.sync.connect)
-      ? window.naiMap.sync.connect(getToken())
-      : Promise.reject(new Error('서버 연결 모듈 없음'));
+    var syncApi = (window.naiMap && window.naiMap.sync) || null;
+    var tok = getToken();
+    var pulled;
+    if (syncApi && syncApi.connect) {
+      /* 비로그인(둘러보기) 방문자는 공개 엔드포인트(public_assets)로 다시 받아옵니다 (2026-12-18) */
+      if (!tok && syncApi.connectPublic) pulled = syncApi.connectPublic();
+      else pulled = syncApi.connect(tok);
+    } else {
+      pulled = Promise.reject(new Error('서버 연결 모듈 없음'));
+    }
     pulled.then(function () {
       return loadContent(true).catch(function () { /* 아티클 실패는 홈 카드와 무관 */ });
     }).then(function () {
@@ -146,6 +156,16 @@
     }).catch(function (e) {
       done(false, (e && e.message) ? String(e.message) : '');
     });
+  }
+  /* 상단 헤더 새로고침 버튼 연결 — 홈이 아닌 화면(지도·다른 탭)에서 눌러도 동일하게 동작 */
+  function bindHeaderRefresh() {
+    var btn = headerRefreshBtn();
+    if (!btn) return;
+    if (!btn._rfBound) {
+      btn._rfBound = true;
+      btn.addEventListener('click', function () { refreshHome(); });
+    }
+    paintRefreshState();
   }
 
   function apiGet(type) {
@@ -680,12 +700,7 @@
     var meNow = me();
 
     var html = '';
-    /* ── 홈 맨 앞 — 새로고침 (서버에서 최신 데이터 다시 받기) 2026-11-28 ── */
-    html += '<div class="hh-refresh" id="homeRefreshBar">' +
-      '<button type="button" class="hh-rf-btn" data-home="refresh" id="homeRefreshBtn" title="서버(비공개 시트)에서 최신 데이터를 다시 받아옵니다">' +
-      '<span class="hh-rf-i" aria-hidden="true">↻</span><span class="hh-rf-t" id="homeRefreshLabel">새로고침</span></button>' +
-      '<span class="hh-rf-at" id="homeRefreshedAt">' + esc(lastRefreshText()) + '</span>' +
-      '<span class="hh-rf-hint">업데이트된 물건·아티클·접수를 다시 받아옵니다 (지금 보던 화면·필터는 그대로)</span></div>';
+    /* (2026-12-18) 홈 상단 새로고침 바(#homeRefreshBar)는 상단 헤더 버튼(#btnHeaderRefresh)으로 이동 — 홈은 히어로부터 바로 시작 */
     html += '<div class="home-hero">';
     html += '<div class="hh-left">';
     html += '<p class="hh-kicker">딜브릿지 · Open AI Deal Bridge</p>';
@@ -2284,6 +2299,7 @@
   /* ─────────────────── 이벤트 ─────────────────── */
   function bind() {
     var host = document;   /* 모달은 body 에 붙으므로 문서 단위로 위임합니다 */
+    bindHeaderRefresh();
     if (!$('#homeView')) return;
     host.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-home]');
@@ -2491,7 +2507,8 @@
     if (host) { host.dataset.ready = ''; renderShell(); }
   }
 
-  window.NAI_HOME = { show: show, autoOpen: autoOpen, refresh: refresh, brief: openBrief, openLOI: openLOI, openLoan: openLoan, openRegister: openRegister };
+  window.naiHomeRefresh = refreshHome;
+  window.NAI_HOME = { show: show, autoOpen: autoOpen, refresh: refresh, refreshNow: refreshHome, lastRefreshText: lastRefreshText, paintRefreshState: paintRefreshState, brief: openBrief, openLOI: openLOI, openLoan: openLoan, openRegister: openRegister };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { bind(); bindDetail(); });

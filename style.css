@@ -1610,29 +1610,17 @@ body.role-external .pf-toggle { display: none; }
 }
 
 /* ═════════════════════════ 🏠 딜 브릿지 홈 (2026-11-23) ═════════════════════════ */
-/* ── 홈 맨 앞 새로고침 바 (2026-11-28) ── */
-.hh-refresh {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  margin: 0 0 10px; padding: 6px 10px;
-  background: #fff; border: 1px solid var(--line); border-radius: 11px;
-  box-shadow: var(--shadow-sm);
-}
-.hh-rf-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--navy-3); background: #eef5fd; color: var(--navy);
-  border-radius: 9px; padding: 6px 12px; min-height: 32px;
-  font-size: 12.4px; font-weight: 800; cursor: pointer; font-family: inherit;
-}
-.hh-rf-btn:hover { background: #e2eefc; }
-.hh-rf-btn:disabled { opacity: .72; cursor: progress; }
-.hh-rf-i { font-size: 14px; line-height: 1; display: inline-block; }
-.hh-rf-btn.is-busy .hh-rf-i { animation: hh-spin .9s linear infinite; }
+/* ── 상단 헤더 새로고침 버튼 (2026-12-18 — 홈 상단 바에서 헤더로 이동) ── */
+#btnHeaderRefresh { display: inline-flex; align-items: center; gap: 5px; }
+#btnHeaderRefresh .hdr-rf-i { display: inline-block; font-size: 14px; line-height: 1; }
+#btnHeaderRefresh.is-busy .hdr-rf-i { animation: hh-spin .9s linear infinite; }
+#btnHeaderRefresh:disabled { opacity: .72; cursor: progress; }
 @keyframes hh-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.hh-rf-at { font-size: 11.4px; color: var(--text-2); font-weight: 700; }
-.hh-rf-hint { font-size: 10.8px; color: var(--muted); }
-@media (max-width: 760px) {
-  .hh-refresh { gap: 6px; padding: 6px 8px; }
-  .hh-rf-hint { width: 100%; }
+@media (max-width: 900px) {
+  /* 모바일: ↻ 아이콘만 표시해 헤더가 넘치지 않게 */
+  #btnHeaderRefresh { padding-left: 7px; padding-right: 7px; justify-content: center; min-width: 30px; }
+  #btnHeaderRefresh .hdr-rf-i { font-size: 13px; }
+  #btnHeaderRefresh .hdr-rf-t { display: none; }
 }
 .home-view {
   height: calc(100vh - var(--header-h) - var(--tabs-h));

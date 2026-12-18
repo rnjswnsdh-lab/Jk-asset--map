@@ -4413,7 +4413,7 @@
       setTimeout(function () { try { if (state.map) state.map.relayout(); } catch (e) { /* noop */ } }, 120);
       setTimeout(function () { if (state.filtered.length) fitBounds(); }, 280);
     },
-    sync: { connect: connect, push: pushOp, flush: flushPending },
+    sync: { connect: connect, connectPublic: connectPublic, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },
     select: function (id) { selectAsset(id, { pan: true }); },
     /* 좌표로 지도 중심 이동+확대 — 화면이 아직 안 보이면 지도 탭이 열릴 때(onShow) 반영되도록 예약.

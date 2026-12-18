@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261218c">
+<link rel="stylesheet" href="style.css?v=20261218d">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261215b">
 <link rel="stylesheet" href="mass_study.css?v=20261210a">
@@ -162,6 +162,8 @@
       <button type="button" data-mode="commercial" class="is-active" title="상업용 부동산 모드 — 일반 자산·NAI 매각·임대 (경·공매 제외)">🏢<span> 상업용</span></button>
       <button type="button" data-mode="auction" title="경·공매 모드 — 법원경매·온비드 공매 중심">🔨<span> 경·공매</span></button>
     </div>
+    <!-- ↻ 새로고침 — 어느 화면에서도 서버(비공개 시트) 최신 데이터를 다시 받아옵니다 (2026-12-18 홈 상단 바에서 헤더로 이동 · home.js 가 연결) -->
+    <button id="btnHeaderRefresh" class="btn btn-ghost" type="button" aria-label="새로고침" title="서버(비공개 시트)에서 최신 데이터를 다시 받아옵니다"><span class="hdr-rf-i" aria-hidden="true">↻</span><span class="hdr-rf-t">새로고침</span></button>
     <button id="btnReport" class="icon-btn report-btn" type="button" aria-label="2026 3Q 통합 마켓 리포트" title="📊 2026 3Q 통합 마켓 리포트 (공실률 2계열 · 거래 35건 · 4Q 전망)">📊</button>
     <button id="btnCodeChange" class="icon-btn" type="button" aria-label="접속코드 변경" title="접속코드 변경 (관리자 / 읽기 전용)">🔑</button>
     <span id="roleBadge" class="role-chip hidden">관리자</span>
@@ -693,7 +695,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="ai.js?v=20261215b"></script>
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="price_chart_20y.js?v=20261218a"></script>
-<script src="app.js?v=20261218c"></script>
+<script src="app.js?v=20261218d"></script>
 <!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
 <script src="investors_evidence.js?v=20261216a"></script>
 <script src="dealsteps.js?v=20261216a"></script>
@@ -702,7 +704,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="valsec.js?v=20261215c"></script>
 <script src="valuation.js?v=20261218d"></script>
 <script src="modalgrow.js?v=20261129f"></script>
-<script src="home.js?v=20261213d"></script>
+<script src="home.js?v=20261218a"></script>
 <script src="advisordata.js?v=20261218g"></script>
 <script src="home-bid.js?v=20261209b"></script>
 <script src="advisor.js?v=20261216b"></script>

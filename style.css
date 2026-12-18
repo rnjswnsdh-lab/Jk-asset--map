@@ -5266,6 +5266,7 @@ table.vt.dcf-sens td.neg { color: #b3262c; font-weight: 700; }
 table.vt.dcf-sens tr.is-base td { background: #eef4ff; font-weight: 700; }
 table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .dcf-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.val-main.dc-only { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) {
   .dcf-scroll table.vt { min-width: 560px; }
   .dc-scroll table.dc-t.sens { min-width: 560px; }

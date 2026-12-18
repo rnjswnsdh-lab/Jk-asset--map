@@ -1959,16 +1959,20 @@
 
   /** 수익형(임대) 화면 본문 — 기존 동작 그대로 */
   function incBody(r) {
+    /* 🖥 DC 전환 모드 — 임대형 KPI·현금흐름·이니셜캡 민감도는 DC 모델과 무관하므로 DC 전환 블록만 그린다 (2026-12-18) */
+    var dcMode = isDcStrategy();
     var html = '';
-    html += '<div class="val-main">';
-    /* 좌: 입력 */
-    html += '<aside class="val-inputs" id="valInputs">' + inputsHTML(r) + '</aside>';
+    html += '<div class="val-main' + (dcMode ? ' dc-only' : '') + '">';
+    /* 좌: 입력 — DC 전환 모드는 DC 블록 안에서 입력한다 */
+    if (!dcMode) html += '<aside class="val-inputs" id="valInputs">' + inputsHTML(r) + '</aside>';
     /* 우: 결과 */
     html += '<main class="val-out">';
     html += valBarHTML();
     html += estNoteHTML();
-    html += '<div class="val-kpis" id="valKpis">' + kpiHTML(r) + '</div>';
-    html += '<section class="val-block"><h3>연도별 현금흐름 <span>(단위: 억원)</span></h3><div class="val-table-wrap" id="valCF">' + cashflowHTML(r) + '</div></section>';
+    if (!dcMode) {
+      html += '<div class="val-kpis" id="valKpis">' + kpiHTML(r) + '</div>';
+      html += '<section class="val-block"><h3>연도별 현금흐름 <span>(단위: 억원)</span></h3><div class="val-table-wrap" id="valCF">' + cashflowHTML(r) + '</div></section>';
+    }
     if (vaAllowed()) {
       html += vaSectionHTML(r);
       /* 호텔 전환은 오피스 uplift 근사 대신 호텔 엔진 블록을 쓴다 — 역산 매수가도 호텔 기준으로 낸다 (2026-12-15) */
@@ -1978,6 +1982,12 @@
       else html += vaReverseHTML(r);
     }
     else html += vaLockedHTML();
+
+    if (dcMode) {
+      html += '<section class="val-block"><h3>가정·출처</h3><div id="valNotes">' + notesHTML() + '</div></section>';
+      html += '</main></div>';
+      return html;
+    }
 
     html += '<section class="val-block"><div class="val-block-head"><h3>① 이니셜 캡 × 엑시트 캡</h3>' +
       '<span class="seg-mini" data-metric1>' +

@@ -1,0 +1,160 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   딜브릿지 — auction_adv.css  (경·공매 고도화 · 2026-12-20)
+   · 상세 패널: 📉 유찰·최저가율 추이 / 📊 주변 국토부 실거래 비교 / ⚖️ 권리분석 요약
+   · 좌측 필터: 경·공매 조건(유찰·최저가율·기일) 칩 · 목록 정렬 select
+   · 목록 행: 최저가율·유찰·기일 칩
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 값 등급 배지 ── */
+.aa-g {
+  display: inline-block; font-style: normal; font-weight: 800; font-size: 9px; line-height: 1.35;
+  letter-spacing: -.01em; padding: 1px 4px; border-radius: 4px; margin-left: 3px;
+  vertical-align: 1px; white-space: nowrap; border: 1px solid transparent;
+}
+.aa-g.g-fix { color: #166534; background: #e7f6ec; border-color: #bfe6cc; }
+.aa-g.g-cal { color: #1d4ed8; background: #eaf2ff; border-color: #c9dcfb; }
+.aa-g.g-est { color: #92400e; background: #fff4e0; border-color: #f3d192; }
+.aa-g.g-na  { color: #64748b; background: #f1f5f9; border-color: #dbe3ec; }
+.aa-fsrc { font-style: normal; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+.aa-sub { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+
+/* ── 카드 공통 ── */
+.auc-adv { display: block; }
+.aa-block h4 { color: #7c3f00; }
+.aa-block .aa-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+}
+.aa-block .aa-cell {
+  border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px;
+  padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+}
+.aa-block .aa-cell.ac { background: #fff8ec; border-color: #f3d192; }
+.aa-block .aa-cell.ac .aa-v { color: #a2530a; }
+.aa-block .aa-cell.aa-wide { grid-column: 1 / -1; }
+.aa-block .aa-k { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.aa-block .aa-v { font-size: 12.5px; font-weight: 800; color: var(--text); letter-spacing: -.01em; line-height: 1.45; word-break: break-word; }
+.aa-note { margin: 8px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+.aa-empty {
+  border: 1px dashed var(--line); background: var(--panel-2); border-radius: 8px;
+  padding: 8px 10px; font-size: 11px; line-height: 1.55; color: var(--text-2);
+}
+.aa-empty b { color: #64748b; }
+.aa-empty span { color: var(--muted); }
+
+/* ── ① 유찰·최저가율 추이 막대 ── */
+.aa-bars { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 8px; }
+.aa-bar-row { display: flex; align-items: center; gap: 6px; font-size: 10.5px; }
+.aa-bk { flex: none; width: 58px; font-weight: 700; color: var(--muted); }
+.aa-bt { flex: 1 1 auto; height: 12px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
+.aa-bf { display: block; height: 100%; background: #c9a26a; border-radius: 4px; }
+.aa-bf.min { background: #d97706; }
+.aa-bv { flex: none; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.aa-dd {
+  display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+  background: #eef2f7; color: #475569; white-space: nowrap;
+}
+.aa-dd.hot { background: #fee2e2; color: #b91c1c; }
+.aa-dd.past { background: #f1f5f9; color: #64748b; }
+
+/* ── ② 시세 비교 ── */
+.aa-ratios { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
+.aa-ratio {
+  border: 1px solid #cddffa; background: #f2f7ff; border-radius: 9px; padding: 8px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.aa-ratio.ac { border-color: #f3d192; background: #fff8ec; }
+.aa-ratio span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.aa-ratio b { font-size: 20px; font-weight: 900; color: #0b5aa8; letter-spacing: -.02em; line-height: 1.15; }
+.aa-ratio.ac b { color: #a2530a; }
+.aa-ratio i { font-style: normal; font-size: 9.5px; color: var(--muted); line-height: 1.4; }
+.aa-deals { list-style: none; margin: 7px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.aa-deals li {
+  font-size: 10.5px; line-height: 1.5; color: var(--text-2);
+  padding: 5px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff;
+  word-break: break-word;
+}
+.aa-deals li.is-approx { background: #fffaf0; border-color: #f3d192; }
+.aa-deals .aa-d-date { font-weight: 800; color: var(--text); }
+.aa-deals .aa-d-type { color: #0b5aa8; font-weight: 700; }
+.aa-deals .aa-d-ppp { color: var(--muted); }
+.aa-deals .aa-d-fl, .aa-deals .aa-d-dt { color: var(--muted); }
+.aa-deals b { color: #a2530a; font-weight: 800; }
+.aa-more-line { margin-top: 5px; font-size: 10px; color: var(--muted); }
+.aa-apx-h { margin-top: 9px; font-size: 10.5px; font-weight: 800; color: #92400e; }
+.aa-apx-h small { font-weight: 600; color: var(--muted); margin-left: 3px; }
+.aa-dong { margin-top: 9px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 7px 9px; }
+.aa-dong-h { font-size: 10.5px; font-weight: 800; color: var(--text-2); }
+.aa-dong-b { margin-top: 3px; font-size: 11px; line-height: 1.5; color: var(--text-2); }
+.aa-dong-b b { color: #0b5aa8; }
+.aa-dong-b i { font-style: normal; font-size: 9.5px; color: var(--muted); }
+
+/* ── ③ 권리분석 요약 ── */
+.aa-tlist-h { margin: 8px 0 3px; font-size: 10.5px; font-weight: 800; color: var(--text-2); }
+.aa-tlist-h span { font-weight: 600; color: var(--muted); margin-left: 4px; }
+.aa-tenants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.aa-tenants li {
+  font-size: 10.5px; line-height: 1.5; color: var(--text-2);
+  padding: 4px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff;
+}
+.aa-tenants li b { color: #7c3f00; }
+.aa-tenants li.aa-more { border: 0; padding: 2px 0; background: transparent; color: var(--muted); }
+
+/* ── 상세 상단 배지 강조 ── */
+.badge.auc-dday { background: #eef2f7; color: #334155; border: 1px solid #d5dde8; }
+.badge.auc-dday.hot { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.badge.auc-dday.warm { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+.badge.auc-dday.past { background: #f1f5f9; color: #64748b; border-color: #dbe3ec; }
+.badge.auc-ratio { background: #eaf2ff; color: #0b5aa8; border: 1px solid #c9dcfb; }
+.badge.auc-fail { background: #fff4e0; color: #92400e; border: 1px solid #f3d192; }
+
+/* ── 목록 행: 경·공매 메타 칩 ── */
+.asset-row.is-auction .row-meta.ar-m1 { color: #b45309; font-weight: 700; }
+.asset-row.is-auction .row-meta.ar-m2 {
+  display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end;
+  white-space: normal; overflow: visible; text-overflow: clip; margin-top: 1px;
+}
+.ar-chip {
+  display: inline-block; font-size: 9.5px; font-weight: 700; line-height: 1.35;
+  padding: 1px 4px; border-radius: 4px; background: #f1f5f9; color: #475569;
+  border: 1px solid #dbe3ec; white-space: nowrap;
+}
+.ar-chip.hot { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.ar-chip.warm { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+.ar-chip.past { background: #f1f5f9; color: #64748b; }
+
+/* ── 좌측: 경·공매 조건 필터 ── */
+.auc-adv-block .auc-adv-filters { display: flex; flex-direction: column; gap: 6px; }
+.auc-adv-block .aa-fgroup { display: flex; align-items: flex-start; gap: 6px; }
+.auc-adv-block .aa-fg-h { flex: none; width: 42px; padding-top: 3px; font-size: 10px; font-weight: 800; color: var(--muted); }
+.auc-adv-block .aa-frow { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 auto; }
+.auc-adv-block .aa-chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; color: var(--text-2); cursor: pointer;
+  line-height: 1.4; white-space: nowrap;
+}
+.auc-adv-block .aa-chip b { font-size: 9px; font-weight: 700; color: var(--muted); }
+.auc-adv-block .aa-chip:hover { border-color: #b45309; color: #7c3f00; }
+.auc-adv-block .aa-chip.is-on { background: #b45309; border-color: #b45309; color: #fff; }
+.auc-adv-block .aa-chip.is-on b { color: rgba(255, 255, 255, .9); }
+.auc-adv-block.is-hidden, .auc-adv-block[hidden] { display: none; }
+
+/* ── 목록 정렬 select ── */
+#sidebar .list-sort-sel {
+  font-size: 9.5px; font-weight: 700; color: #475569;
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 4px;
+  background: #fff; max-width: 108px; cursor: pointer;
+}
+
+/* ── 모바일 ── */
+@media (max-width: 600px) {
+  .aa-block .aa-grid { grid-template-columns: 1fr 1fr; }
+  .aa-ratios { grid-template-columns: 1fr 1fr; }
+  .aa-ratio b { font-size: 17px; }
+  .aa-bk { width: 52px; }
+  #sidebar .list-sort-sel { max-width: 92px; }
+}
+@media (max-width: 380px) {
+  .aa-block .aa-grid { grid-template-columns: 1fr; }
+  .aa-ratios { grid-template-columns: 1fr; }
+}

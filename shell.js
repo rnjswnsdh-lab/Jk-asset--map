@@ -117,7 +117,7 @@
     if (s && s.filters) {
       if (!s.filters.sectors) s.filters.sectors = {};
       Object.keys(CFG.SECTORS || {}).forEach(function (x) {
-        if (x === 'tr' || x === 'si' || x === 'shipper') s.filters.sectors[x] = (k === x);
+        if (x === 'tr' || x === 'si') s.filters.sectors[x] = (k === x);
         else s.filters.sectors[x] = (k === 'ALL' || x === k);
       });
       try {

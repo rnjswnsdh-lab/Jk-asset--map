@@ -884,6 +884,7 @@
     /* 상단 섹터 필터가 있으면 홈도 그 섹터에 한정 (2026-12-19 지시) */
     var topSc = (window.NAI_TOP && window.NAI_TOP.sector) ? window.NAI_TOP.sector() : 'ALL';
     if (topSc && topSc !== 'ALL') { all = all.filter(function (a) { return a.sector === topSc; }); }
+    var auc = all.filter(isAuction);
     var liveAuc = auc.filter(function (a) { var d = daysUntil(auctionBidStr(a)); return d !== null && d >= 0; });
     var nego = auc.filter(function (a) { return /수의계약/.test(fact(a, '입찰일') + String(a.status || '')); });
     var saleN = all.filter(function (a) { return hasTradeState(a, 'sale'); }).length;

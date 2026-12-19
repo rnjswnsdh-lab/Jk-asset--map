@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""국토교통부 상업업무용 부동산 매매 실거래 신고분 수집기 (rtms_collect)
+"""국토교통부 부동산 매매 실거래 신고분 수집기 (rtms_collect)
 
-출처
-  ① (기본) 공공데이터포털 「국토교통부_상업업무용 부동산 매매 실거래가 자료」
-     문서   https://www.data.go.kr/data/15126463/openapi.do
-     요청   https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade
-     인증키 serviceKey 필요(활용신청 자동승인). 개발계정 일 10,000회.
+출처 (2026-12-19 활용승인 9종 중 매매 7종 — 전월세 2종 아파트·오피스텔은 응답되나 이 수집기 범위 밖)
+  ① (기본) 공공데이터포털 국토교통부 실거래가 OpenAPI — serviceKey 필요, 개발계정 일 10,000회/API
+     nrg  상업업무용   RTMSDataSvcNrgTrade /getRTMSDataSvcNrgTrade   (15126463)
+     indu 공장·창고 등  RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade  (15126470)
+     land 토지         RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade  (15126466)
+     apt  아파트       RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev (15126468, 상세 — 지번 완전 공개)
+     offi 오피스텔     RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade  (15126464)
+     rh   연립다세대   RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2    (15126467 — 2026-10 개편판 "...2")
+     sh   단독/다가구  RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade      (15126465)
      값은 환경변수 RTMS_SERVICE_KEY 또는 ~/.config/rtms/service_key 파일에서 읽는다.
      (공개 저장소·코드에 키를 넣지 않는다.)
-  ② (키 없이) 국토교통부 실거래가 공개시스템 자료제공 CSV
+  ② (키 없이, 상업업무용만) 국토교통부 실거래가 공개시스템 자료제공 CSV
      POST https://rt.molit.go.kr/pt/xls/ptXlsCSVDown.do  (시도별 1년 범위·일 100회)
      이 환경의 셸에서는 2026-12-19 현재 접속이 막혀 있다(타임아웃). 브라우저로는 받힌다.
-  ③ (백필) 이미 받아 둔 5년치 원본 CSV(work/rtms/rtms_all.csv)를 읽어 같은 형식으로 변환.
+  ③ (백필, 상업업무용만) 이미 받아 둔 5년치 원본 CSV(work/rtms/rtms_all.csv)를 읽어 같은 형식으로 변환.
 
 출력(중간 산출물, 작업 폴더 전용):
   {"meta": {...}, "deals": [{sgg,type,jibun,road,zone,use,road_cond,area,land,
                               amt_man,floor,buyer,seller,ym,day,share,built,
-                              cancel,deal_type,agency,key}, ...]}
+                              cancel,deal_type,agency,api,name,house_type,jimok,...}, ...]}
   · 매수/매도는 공개된 '개인/법인/공공기관/기타' 구분만 둔다(실명 없음).
   · 해제(취소) 신고 건은 cancel 값이 채워져 있고, 매처에서 제외한다.
+  · api: 원천 API 코드(NrgTrade·InduTrade·LandTrade·AptTradeDev·OffiTrade·RHTrade2·SHTrade).
+    기존 시드/CSV 레코드는 api 없음(= NrgTrade 취급).
 
 사용 예
-  python3 tools/rtms_collect.py --source api --months 6 --out work/deals.json
+  python3 tools/rtms_collect.py --source api --types all --months 2 --out work/deals.json
+  python3 tools/rtms_collect.py --source api --types indu land apt offi rh sh --months 1 --out work/deals.json
+  python3 tools/rtms_collect.py --source api --types nrg --months 6 --out work/deals.json
   python3 tools/rtms_collect.py --source api --months 2 --only 서울특별시 경기도
   python3 tools/rtms_collect.py --source archive --archive /workspace/work/rtms/rtms_all.csv --months 6 --out work/deals.json
 """
@@ -49,6 +57,58 @@ API_URL = "https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrg
 API_DOC = "https://www.data.go.kr/data/15126463/openapi.do"
 CSV_URL = "https://rt.molit.go.kr/pt/xls/ptXlsCSVDown.do"
 CSV_DOC = "https://rt.molit.go.kr/pt/xls/xls.do"
+
+# 2026-12-19 실호출로 확인한 7종 매매 API (같은 serviceKey 사용)
+API_TYPES = {
+    "nrg": {"id": "NrgTrade", "label": "상업업무용", "name": "국토교통부_상업업무용 부동산 매매 실거래가 자료",
+            "url": "https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade",
+            "doc": API_DOC},
+    "indu": {"id": "InduTrade", "label": "공장창고", "name": "국토교통부_공장 및 창고 등 부동산 매매 실거래가 자료",
+             "url": "https://apis.data.go.kr/1613000/RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade",
+             "doc": "https://www.data.go.kr/data/15126470/openapi.do"},
+    "land": {"id": "LandTrade", "label": "토지", "name": "국토교통부_토지 매매 실거래가 자료",
+             "url": "https://apis.data.go.kr/1613000/RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade",
+             "doc": "https://www.data.go.kr/data/15126466/openapi.do"},
+    "apt": {"id": "AptTradeDev", "label": "아파트", "name": "국토교통부_아파트 매매 실거래가 상세 자료",
+            "url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev",
+            "doc": "https://www.data.go.kr/data/15126468/openapi.do"},
+    "offi": {"id": "OffiTrade", "label": "오피스텔", "name": "국토교통부_오피스텔 매매 실거래가 자료",
+             "url": "https://apis.data.go.kr/1613000/RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade",
+             "doc": "https://www.data.go.kr/data/15126464/openapi.do"},
+    "rh": {"id": "RHTrade2", "label": "연립다세대", "name": "국토교통부_연립다세대 매매 실거래가 자료",
+           "url": "https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2",
+           "doc": "https://www.data.go.kr/data/15126467/openapi.do"},
+    "sh": {"id": "SHTrade", "label": "단독다가구", "name": "국토교통부_단독/다가구 매매 실거래가 자료",
+           "url": "https://apis.data.go.kr/1613000/RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade",
+           "doc": "https://www.data.go.kr/data/15126465/openapi.do"},
+}
+TYPE_KEYS = list(API_TYPES.keys())
+
+
+def resolve_types(values):
+    """--types 인자(all · 키 nrg/indu/... · API 코드 · 한글 라벨, 쉼표 구분 허용) → 키 목록."""
+    if not values:
+        return ["nrg"]
+    alias = {}
+    for k, v in API_TYPES.items():
+        for a in (k, v["id"], v["label"]):
+            alias[a.lower()] = k
+    out = []
+    for raw in values:
+        for part in str(raw).split(","):
+            s = part.strip()
+            if not s:
+                continue
+            if s.lower() == "all":
+                return list(TYPE_KEYS)
+            k = alias.get(s) or alias.get(s.lower())
+            if not k:
+                raise SystemExit("알 수 없는 유형: %s (가능: all, %s)" % (s, ", ".join(TYPE_KEYS)))
+            if k not in out:
+                out.append(k)
+    return out or ["nrg"]
+
+
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
@@ -100,7 +160,10 @@ def norm_jibun(j):
 
 
 def deal_key(r):
-    """같은 거래를 두 번 세지 않기 위한 결정적 키(원천에 거래ID가 없음)."""
+    """같은 거래를 두 번 세지 않기 위한 결정적 키(원천에 거래ID가 없음).
+
+    기존 상업업무용(NrgTrade)·시드/CSV 레코드의 키는 그대로 유지한다(이미 쌓인 데이터와 중복 방지).
+    새 유형만 끝에 API 코드를 붙여 유형 간 해시 충돌을 막는다."""
     parts = [
         str(r.get("sgg", "")).strip(), str(r.get("type", "")).strip(),
         norm_jibun(r.get("jibun", "")), str(r.get("ym", "")).strip(),
@@ -109,6 +172,9 @@ def deal_key(r):
         str(r.get("share", "")).strip(), str(r.get("built", "")).strip(),
         str(r.get("use", "")).strip(),
     ]
+    api = str(r.get("api", "") or "").strip()
+    if api and api != "NrgTrade":
+        parts.append(api)
     return "rtms-" + hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
@@ -135,6 +201,14 @@ def normalize_record(r):
         "cancel": (r.get("cancel") or "").strip(),
         "deal_type": (r.get("deal_type") or "").strip(),
         "agency": (r.get("agency") or "").strip(),
+        # 2026-12-19 다중 유형 확장 — 원천 API 코드 · 단지/건물명 · 주택유형 · 지목 · 아파트 단지코드/동 · 등기일
+        "api": (r.get("api") or "").strip(),
+        "name": (r.get("name") or "").strip(),
+        "house_type": (r.get("house_type") or "").strip(),
+        "jimok": (r.get("jimok") or "").strip(),
+        "apt_seq": (r.get("apt_seq") or "").strip(),
+        "apt_dong": (r.get("apt_dong") or "").strip(),
+        "rgst_date": (r.get("rgst_date") or "").strip(),
     }
     out["cancel"] = "" if out["cancel"] in ("-", "N", "n") else out["cancel"]
     out["key"] = deal_key(out)
@@ -171,9 +245,9 @@ def load_service_key():
 
 
 # ─────────────────────── ① 공공데이터포털 API ───────────────────────
-def _api_get(params, timeout=40, retries=3):
+def _api_get(api_url, params, timeout=40, retries=3):
     qs = urllib.parse.urlencode(params, safe="")
-    url = API_URL + "?" + qs
+    url = api_url + "?" + qs
     last = None
     for i in range(retries):
         try:
@@ -188,8 +262,8 @@ def _api_get(params, timeout=40, retries=3):
             except Exception:
                 pass
             last = "HTTP %s %s" % (e.code, body[:300].replace("\n", " "))
-            # 401/403: 키 문제는 재시도하지 않는다
-            if e.code in (401, 403):
+            # 401/403: 키 문제는 재시도하지 않는다 (오류 봉투 본문을 그대로 돌려 _xml_items 가 코드를 읽는다)
+            if e.code in (401, 403, 400):
                 return body or last
         except Exception as e:  # 네트워크 오류는 백오프 후 재시도
             last = "%s: %s" % (type(e).__name__, e)
@@ -239,21 +313,28 @@ def fix_cached_sgg(s, lawd):
     return (base + " " + s).strip() if s else base
 
 
-def api_item_to_rec(d, lawd=None):
-    """API item(영문 필드) → 표준 레코드. sgg 는 lawd 코드의 정식 시도+시군구명으로 만든다."""
+def api_item_to_rec(api_key, d, lawd=""):
+    """API item(영문 필드) → 표준 레코드. 유형별 필드 매핑(2026-12-19 실응답 확인).
+
+    유형별 면적·유형 필드
+      nrg/indu  buildingAr(건물면적) · plottageAr(대지면적) · buildingUse · landUse · buildingType(일반/집합)
+      land      dealArea(토지면적) · jimok(지목) · landUse            — buildingType 없음
+      apt       excluUseAr(전용) · aptNm · aptSeq · aptDong · roadNm · bonbun/bubun — sggNm 없음(lawd 코드로 보충)
+      offi      excluUseAr(전용) · offiNm                            — sggNm 있음
+      rh        excluUseAr(전용) · landAr(대지권면적) · mhouseNm · houseType(연립/다세대) — sggNm 없음
+      sh        totalFloorAr(연면적) · plottageAr(대지면적) · houseType(단독/다가구) — sggNm 없음
+
+    sgg 는 lawd 코드의 정식 '시도 시군구' + ' ' + 읍면동 (API 응답의 sggNm 에는 시도가 없다).
+    """
     ym = "%04d%02d" % (int_or_none(d.get("dealYear")) or 0, int_or_none(d.get("dealMonth")) or 0)
     day = str(d.get("dealDay") or "").strip()
     cdeal = (d.get("cdealType") or "").strip()
-    sgg = (sgg_with_lawd(lawd, d.get("umdNm")) if (lawd and LAWD.get(lawd))
-           else ((d.get("sggNm") or "").strip() + " " + (d.get("umdNm") or "").strip()).strip())
-    return normalize_record({
+    sgg_nm = (d.get("sggNm") or "").strip()
+    umd = (d.get("umdNm") or "").strip()
+    sgg = sgg_with_lawd(lawd, umd) if (lawd and LAWD.get(lawd)) else (sgg_nm + " " + umd).strip()
+    base = {
         "sgg": sgg,
-        "type": d.get("buildingType"),
         "jibun": d.get("jibun"),
-        "zone": d.get("landUse"),
-        "use": d.get("buildingUse"),
-        "area": d.get("buildingAr"),
-        "land": d.get("plottageAr"),
         "amt_man": d.get("dealAmount"),
         "floor": d.get("floor"),
         "buyer": d.get("buyerGbn"),
@@ -265,51 +346,98 @@ def api_item_to_rec(d, lawd=None):
         "cancel": (d.get("cdealDay") or "").strip() if cdeal in ("O", "Y", "1") else "",
         "deal_type": d.get("dealingGbn"),
         "agency": d.get("estateAgentSggNm"),
-    })
+        "api": API_TYPES[api_key]["id"],
+    }
+    if api_key in ("nrg", "indu"):
+        base.update({"type": d.get("buildingType"), "zone": d.get("landUse"), "use": d.get("buildingUse"),
+                     "area": d.get("buildingAr"), "land": d.get("plottageAr")})
+    elif api_key == "land":
+        # 필지 단위 거래: 면적은 dealArea. 건물유형 없음(빈 값). 지목은 use·jimok 양쪽에 둔다.
+        base.update({"type": "", "zone": d.get("landUse"), "use": d.get("jimok"),
+                     "area": d.get("dealArea"), "land": d.get("dealArea"), "jimok": d.get("jimok")})
+    elif api_key == "apt":
+        ji = str(d.get("jibun") or "").strip()
+        if not ji:  # 지번이 비면 본번/부번으로 복원
+            bb = int_or_none(d.get("bonbun")) or 0
+            bu = int_or_none(d.get("bubun")) or 0
+            if bb:
+                ji = str(bb) + (("-" + str(bu)) if bu else "")
+        base.update({"jibun": ji, "type": "집합", "use": "아파트", "name": d.get("aptNm"),
+                     "house_type": "아파트", "area": d.get("excluUseAr"), "road": d.get("roadNm"),
+                     "apt_seq": d.get("aptSeq"), "apt_dong": d.get("aptDong"),
+                     "rgst_date": d.get("rgstDate")})
+    elif api_key == "offi":
+        base.update({"type": "집합", "use": "오피스텔", "name": d.get("offiNm"), "house_type": "오피스텔",
+                     "area": d.get("excluUseAr")})
+    elif api_key == "rh":
+        ht = (d.get("houseType") or "").strip()
+        base.update({"type": "집합", "use": ht, "name": d.get("mhouseNm"), "house_type": ht,
+                     "area": d.get("excluUseAr"), "land": d.get("landAr"), "rgst_date": d.get("rgstDate")})
+    elif api_key == "sh":
+        ht = (d.get("houseType") or "").strip()
+        base.update({"type": "일반", "use": ht, "house_type": ht,
+                     "area": d.get("totalFloorAr"), "land": d.get("plottageAr")})
+    return normalize_record(base)
 
 
-def collect_api(service_key, lawds, months, cache_dir, refresh=False, pause=0.08):
-    """LAWD_CD × 월별로 API를 호출(페이지네이션)해 표준 레코드를 모은다."""
-    os.makedirs(cache_dir, exist_ok=True)
+def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False, pause=0.08):
+    """유형 × LAWD_CD × 월별로 API를 호출(페이지네이션)해 표준 레코드를 모은다.
+
+    캐시: 상업업무용(nrg)은 기존 flat 캐시(cache_dir/<lawd>_<ym>.json)를 그대로 쓰고,
+          다른 유형은 cache_dir/<API id>/<lawd>_<ym>.json 에 둔다(기존 캐시와 충돌 없음).
+    """
+    types = list(types or ["nrg"])
     out, calls, errors = [], 0, []
-    for lawd in lawds:
-        for ym in months:
-            cf = os.path.join(cache_dir, "%s_%s.json" % (lawd, ym))
-            if os.path.isfile(cf) and not refresh:
-                try:
-                    c = json.load(open(cf, encoding="utf-8"))
-                    cached = c.get("deals", [])
-                    for r in cached:
-                        fixed = fix_cached_sgg(r.get("sgg", ""), lawd)
-                        if fixed != r.get("sgg"):
-                            r["sgg"] = fixed
-                            r["key"] = deal_key(r)   # 키에 sgg 가 들어가므로 함께 다시 계산
-                    out.extend(cached)
-                    continue
-                except Exception:
-                    pass
-            page, total, recs = 1, None, []
-            while True:
-                try:
-                    body = _api_get({
-                        "serviceKey": service_key, "LAWD_CD": lawd, "DEAL_YMD": ym,
-                        "numOfRows": 1000, "pageNo": page,
-                    })
-                    calls += 1
-                    items, total = _xml_items(body)
-                except Exception as e:
-                    errors.append({"lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]})
-                    break
-                recs.extend(api_item_to_rec(x, lawd) for x in items)
-                if not items or page * 1000 >= (total or 0) or page >= 50:
-                    break
-                page += 1
+    for tk in types:
+        info = API_TYPES[tk]
+        api_id = info["id"]
+        tdir = cache_dir if tk == "nrg" else os.path.join(cache_dir, api_id)
+        os.makedirs(tdir, exist_ok=True)
+        for lawd in lawds:
+            for ym in months:
+                cf = os.path.join(tdir, "%s_%s.json" % (lawd, ym))
+                if os.path.isfile(cf) and not refresh:
+                    try:
+                        c = json.load(open(cf, encoding="utf-8"))
+                        if c.get("api") in (None, api_id):      # 기존 nrg 캐시는 api 필드가 없다
+                            lawd0 = c.get("lawd") or lawd
+                            deals = c.get("deals", [])
+                            for r in deals:
+                                ns = fix_cached_sgg(r.get("sgg", ""), lawd0)
+                                if ns != r.get("sgg", ""):
+                                    r["sgg"] = ns
+                                    r["key"] = deal_key(r)   # 키에 sgg 가 들어가므로 함께 다시 계산
+                                if not r.get("api"):
+                                    r["api"] = api_id      # 구버전 캐시 보정(NrgTrade 는 키에 api 미포함)
+                            out.extend(deals)
+                            continue
+                    except Exception:
+                        pass
+                page, total, recs, failed = 1, None, [], False
+                while True:
+                    try:
+                        body = _api_get(info["url"], {
+                            "serviceKey": service_key, "LAWD_CD": lawd, "DEAL_YMD": ym,
+                            "numOfRows": 1000, "pageNo": page,
+                        })
+                        calls += 1
+                        items, total = _xml_items(body)
+                    except Exception as e:
+                        errors.append({"type": tk, "lawd": lawd, "ym": ym, "page": page,
+                                       "error": str(e)[:300]})
+                        failed = True
+                        break
+                    recs.extend(api_item_to_rec(tk, x, lawd) for x in items)
+                    if not items or page * 1000 >= (total or 0) or page >= 50:
+                        break
+                    page += 1
+                    time.sleep(pause)
+                if not failed:
+                    json.dump({"api": api_id, "lawd": lawd, "ym": ym, "total": total,
+                               "fetchedAt": dt.datetime.now().isoformat(timespec="seconds"),
+                               "deals": recs}, open(cf, "w", encoding="utf-8"), ensure_ascii=False)
+                    out.extend(recs)
                 time.sleep(pause)
-            if not errors or errors[-1].get("lawd") != lawd or errors[-1].get("ym") != ym:
-                json.dump({"lawd": lawd, "ym": ym, "total": total, "fetchedAt": dt.datetime.now().isoformat(timespec="seconds"),
-                           "deals": recs}, open(cf, "w", encoding="utf-8"), ensure_ascii=False)
-                out.extend(recs)
-            time.sleep(pause)
     return out, {"calls": calls, "errors": errors}
 
 
@@ -387,8 +515,10 @@ def collect_archive(path, months):
 
 # ───────────────────────────── main ─────────────────────────────
 def main():
-    ap = argparse.ArgumentParser(description="국토부 상업업무용 매매 실거래(rtms) 수집")
+    ap = argparse.ArgumentParser(description="국토부 부동산 매매 실거래(rtms) 수집 — 상업업무용·공장창고·토지·아파트·오피스텔·연립다세대·단독다가구")
     ap.add_argument("--source", choices=["api", "csv", "archive"], default="api")
+    ap.add_argument("--types", nargs="*", default=None,
+                    help="수집 유형: all 또는 nrg(상업업무용) indu(공장창고) land(토지) apt(아파트) offi(오피스텔) rh(연립다세대) sh(단독다가구). 기본 nrg")
     ap.add_argument("--months", type=int, default=2, help="최근 몇 개월(당월 포함)")
     ap.add_argument("--end", default="", help="기준일 YYYY-MM-DD(기본 오늘)")
     ap.add_argument("--only", nargs="*", default=None, help="시도 이름 필터 예: 서울특별시 경기도")
@@ -402,11 +532,14 @@ def main():
     ap.add_argument("--to", dest="date_to", default="")
     a = ap.parse_args()
 
+    types = resolve_types(a.types)
     end = dt.date.fromisoformat(a.end) if a.end else dt.date.today()
     months = month_list(end, a.months)
     meta = {"source": a.source, "months": months, "collectedAt": dt.datetime.now().isoformat(timespec="seconds"),
-            "api": API_URL, "apiDoc": API_DOC, "csvDoc": CSV_DOC, "lawdDoc": LAWD_PATH,
-            "lawdCount": len(LAWD)}
+            "api": API_TYPES[types[0]]["url"], "apiDoc": API_TYPES[types[0]]["doc"], "csvDoc": CSV_DOC,
+            "lawdDoc": LAWD_PATH, "lawdCount": len(LAWD), "types": types,
+            "apis": {API_TYPES[t]["label"]: {"id": API_TYPES[t]["id"], "name": API_TYPES[t]["name"],
+                                             "url": API_TYPES[t]["url"], "doc": API_TYPES[t]["doc"]} for t in types}}
 
     if a.source == "api":
         key, key_src = load_service_key()
@@ -418,7 +551,7 @@ def main():
             return 2
         lawds = a.lawd or [k for k, v in LAWD.items()
                            if not a.only or any(v.startswith(s) for s in a.only)]
-        recs, info = collect_api(key, lawds, months, a.cache, refresh=a.refresh)
+        recs, info = collect_api(key, lawds, months, a.cache, types=types, refresh=a.refresh)
         meta.update({"keySource": key_src, "lawdCount": len(lawds), "calls": info["calls"],
                      "errors": info["errors"][:20], "errorCount": len(info["errors"])})
         if not recs and info["errors"]:
@@ -449,12 +582,25 @@ def main():
             continue
         seen.add(r["key"])
         uniq.append(r)
+    # 유형별 건수·지번 마스킹(‘*’) 비율 — 실측 보고용
+    id2label = {v["id"]: v["label"] for v in API_TYPES.values()}
+    by_type = {}
+    for r in uniq:
+        lbl = id2label.get(r.get("api") or "NrgTrade", "상업업무용")
+        s = by_type.setdefault(lbl, {"count": 0, "masked": 0, "canceled": 0})
+        s["count"] += 1
+        if "*" in str(r.get("jibun", "")):
+            s["masked"] += 1
+        if r.get("cancel"):
+            s["canceled"] += 1
+    meta["byType"] = by_type
     # 해제 건은 남겨 두되(감사용) 개수만 meta 에 표기
     meta["count"] = len(uniq)
     meta["canceled"] = sum(1 for r in uniq if r.get("cancel"))
     json.dump({"meta": meta, "deals": uniq}, open(a.out, "w", encoding="utf-8"), ensure_ascii=False)
-    print(json.dumps({"ok": True, "source": a.source, "months": months, "count": len(uniq),
-                      "canceled": meta["canceled"], "errors": len(meta.get("errors", []))},
+    print(json.dumps({"ok": True, "source": a.source, "types": types, "months": months,
+                      "count": len(uniq), "canceled": meta["canceled"],
+                      "errors": len(meta.get("errors", [])), "byType": by_type},
                      ensure_ascii=False))
     return 0
 

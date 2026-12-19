@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""국토부 실거래 신고분 자동 반영 파이프라인 한 번 돌리기 (rtms_sync)
+"""국토부 부동산 매매 실거래 신고분 자동 반영 파이프라인 한 번 돌리기 (rtms_sync)
 
   ① 수집(rtms_collect) → ② assets 스냅샷(Google 시트 'assets' 탭, gog 읽기 전용)
   → ③ 지번 매칭(rtms_match) → ④ data/rtms_deals_{YYYY}.json 갱신(추가·upsert)
+
+유형: --types all 또는 nrg(상업업무용) indu(공장창고) land(토지) apt(아파트) offi(오피스텔) rh(연립다세대) sh(단독다가구).
+  기본값은 기존 동작과 같은 상업업무용(nrg)만 — 매일 자동 반영에서 전 유형을 받으려면 --types all 을 적는다.
 
 인증키가 없으면 수집을 건너뛰고 `{"ok": false, "code": "no_service_key", ...}` 를 인쇄한다.
 키: 환경변수 RTMS_SERVICE_KEY 또는 /workspace/.config/rtms/service_key (둘 다 공개 저장소 밖).
 
 사용 예
-  python3 tools/rtms_sync.py --months 2                      # 매일: 최근 2개월(당월·전월)
-  python3 tools/rtms_sync.py --months 6 --end 2026-12-19    # 백필: 최근 6개월
+  python3 tools/rtms_sync.py --months 2                      # 매일: 최근 2개월(당월·전월), 상업업무용만
+  python3 tools/rtms_sync.py --types all --months 2          # 매일: 최근 2개월, 7개 유형 전부
+  python3 tools/rtms_sync.py --types all --months 6 --end 2026-12-19    # 백필: 최근 6개월
+  python3 tools/rtms_sync.py --types all --lawd 11110 41390 --months 1 --end 2026-12-19 --assets …   # 특정 구만
   python3 tools/rtms_sync.py --months 6 --deals work/deals.json --assets work/assets.json   # 수집 없이 매칭만
 """
 import argparse
@@ -96,6 +101,10 @@ def main():
     ap.add_argument("--masked-min-eok", type=float, default=100.0)
     ap.add_argument("--refresh", action="store_true", help="API 캐시 무시")
     ap.add_argument("--only", nargs="*", default=None, help="시도 필터(수집 시)")
+    ap.add_argument("--types", nargs="*", default=None,
+                    help="수집 유형: all 또는 nrg indu land apt offi rh sh (기본 nrg)")
+    ap.add_argument("--lawd", nargs="*", default=None, help="LAWD_CD 직접 지정(수집 시)")
+    ap.add_argument("--cache", default="", help="API 캐시 루트(수집 시, 기본은 rtms_collect 기본값)")
     a = ap.parse_args()
 
     end = dt.date.fromisoformat(a.end) if a.end else dt.date.today()
@@ -112,6 +121,12 @@ def main():
             cmd.append("--refresh")
         if a.only:
             cmd += ["--only"] + a.only
+        if a.types:
+            cmd += ["--types"] + a.types
+        if a.lawd:
+            cmd += ["--lawd"] + a.lawd
+        if a.cache:
+            cmd += ["--cache", a.cache]
         r = subprocess.run(cmd, capture_output=True, text=True)
         log(r.stdout.strip()[:1000] + (" " + r.stderr.strip()[:500] if r.stderr.strip() else ""))
         if r.returncode != 0:
@@ -153,6 +168,7 @@ def main():
     except Exception:
         pass
     print(json.dumps({"ok": True, "out": out, "asOf": asof, "months": a.months,
+                      "types": a.types or ["nrg"],
                       "changed": last.get("changed"), "matched": last.get("matched"),
                       "counts": last.get("counts")}, ensure_ascii=False))
     return 0

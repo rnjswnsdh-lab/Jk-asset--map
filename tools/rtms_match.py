@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""국토부 상업업무용 매매 실거래(rtms) → assets 지번 매칭기 (rtms_match)
+"""국토부 부동산 매매 실거래(rtms) → assets 지번 매칭기 (rtms_match)
+
+대상 유형 (상업업무용 + 2026-12-19 확장 6종)
+  상업업무용 NrgTrade · 공장창고 InduTrade · 토지 LandTrade · 아파트 AptTradeDev ·
+  오피스텔 OffiTrade · 연립다세대 RHTrade2 · 단독다가구 SHTrade
 
 원칙 (2026-12-19 준오님 지시)
   · 지번을 정규화(시도·시군구·동·번지, '산' 여부)한 뒤 assets 의 주소에서 뽑은 지번과
     '완전 일치'할 때만 매칭한다. 추정으로 매칭하지 않는다.
   · 같은 지번에 자산이 2건 이상이면(동일치) 자동 반영하지 않고 unmatched 로 남긴다.
   · 같은 동에 자산이 있지만 번지가 다르면 unmatched(같은 동·다른 번지)로 센다.
-  · 지번이 마스킹된 거래(일반건축물 전량, '1**' 등)는 지번을 확정할 수 없으므로
+  · 지번이 마스킹된 거래(일반건축물·단독다가구·토지 등, '1**'·'산*'·'*')는 지번을 확정할 수 없으므로
     절대 매칭하지 않고 unmatched(지번 마스킹)로 남긴다.
-  · 각 거래 레코드에 source(원본 API/URL), asOf(기준일), grade(확정(신고))를 붙인다.
+  · 각 거래 레코드에 유형(type), source(원본 API/URL), asOf(기준일), grade(확정(신고))를 붙인다.
 
 출력 파일(추가·갱신 전용, 기존 comps 를 덮어쓰지 않음):
   data/rtms_deals_{YYYY}.json  — meta, deals(매칭), unmatched(미매칭), assets(자산별 요약)
@@ -35,6 +39,63 @@ SRC_LABEL = "국토교통부 실거래가 공개시스템 상업업무용 매매
 API_DOC = "https://www.data.go.kr/data/15126463/openapi.do"
 API_URL = "https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade"
 CSV_DOC = "https://rt.molit.go.kr/pt/xls/xls.do"
+
+# 2026-12-19 확장 — 유형 코드별 라벨·출처·면적 종류 (api 필드가 없는 기존 시드/CSV 레코드는 NrgTrade)
+API_INFO = {
+    "NrgTrade": {
+        "label": "상업업무용", "areaKind": "건물면적",
+        "src": "국토교통부 실거래가 공개시스템 상업업무용 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade",
+        "doc": "https://www.data.go.kr/data/15126463/openapi.do",
+        "name": "국토교통부_상업업무용 부동산 매매 실거래가 자료"},
+    "InduTrade": {
+        "label": "공장창고", "areaKind": "건물면적",
+        "src": "국토교통부 실거래가 공개시스템 공장·창고 등 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade",
+        "doc": "https://www.data.go.kr/data/15126470/openapi.do",
+        "name": "국토교통부_공장 및 창고 등 부동산 매매 실거래가 자료"},
+    "LandTrade": {
+        "label": "토지", "areaKind": "토지면적",
+        "src": "국토교통부 실거래가 공개시스템 토지 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade",
+        "doc": "https://www.data.go.kr/data/15126466/openapi.do",
+        "name": "국토교통부_토지 매매 실거래가 자료"},
+    "AptTradeDev": {
+        "label": "아파트", "areaKind": "전용면적",
+        "src": "국토교통부 실거래가 공개시스템 아파트 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev",
+        "doc": "https://www.data.go.kr/data/15126468/openapi.do",
+        "name": "국토교통부_아파트 매매 실거래가 상세 자료"},
+    "OffiTrade": {
+        "label": "오피스텔", "areaKind": "전용면적",
+        "src": "국토교통부 실거래가 공개시스템 오피스텔 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade",
+        "doc": "https://www.data.go.kr/data/15126464/openapi.do",
+        "name": "국토교통부_오피스텔 매매 실거래가 자료"},
+    "RHTrade2": {
+        "label": "연립다세대", "areaKind": "전용면적",
+        "src": "국토교통부 실거래가 공개시스템 연립다세대 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2",
+        "doc": "https://www.data.go.kr/data/15126467/openapi.do",
+        "name": "국토교통부_연립다세대 매매 실거래가 자료"},
+    "SHTrade": {
+        "label": "단독다가구", "areaKind": "연면적",
+        "src": "국토교통부 실거래가 공개시스템 단독/다가구 매매 신고",
+        "url": "https://apis.data.go.kr/1613000/RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade",
+        "doc": "https://www.data.go.kr/data/15126465/openapi.do",
+        "name": "국토교통부_단독/다가구 매매 실거래가 자료"},
+}
+TYPE_ORDER = ["상업업무용", "공장창고", "토지", "아파트", "오피스텔", "연립다세대", "단독다가구"]
+
+
+def api_info(deal):
+    """레코드의 api 코드 → API_INFO. 기존 시드/CSV 레코드(api 없음)는 NrgTrade."""
+    api = (deal.get("api") or "").strip() or "NrgTrade"
+    return api, API_INFO.get(api, API_INFO["NrgTrade"])
+
+
+def type_label(deal):
+    return api_info(deal)[1]["label"]
 
 # 시도 표기 정규화 — 2026년 개편(강원 51·전북 52·전남광주통합특별시 12)까지 같은 값으로 묶는다.
 SIDO = [
@@ -158,35 +219,51 @@ def eok(v):
 
 
 def make_deal(deal, asset, asof, source_kind):
-    """매칭된 1건 → comps 호환 필드 + source/asOf/grade."""
+    """매칭된 1건 → comps 호환 필드 + 유형·source/asOf/grade."""
+    api, info = api_info(deal)
+    label = info["label"]
     sqm = deal.get("area")
     price = eok(deal.get("amt_man"))
     py = round(sqm / PY, 1) if sqm else None
     ppp = round(price * 10000.0 / py, 0) if (py and price) else None
     is_unit = deal.get("type") == "집합"
+    if is_unit:
+        level = "집합(호별)"
+    elif api == "LandTrade":
+        level = "토지(필지)"
+    else:
+        level = "일반(건물)"
     addr = (deal.get("sgg", "") + " " + deal.get("jibun", "")).strip()
     rec = {
         "id": deal.get("key"),
         "assetId": asset["id"],
         "sector": asset["sector"],
+        "type": label,
+        "api": api,
         "name": asset["name"],
+        "bldgNm": deal.get("name", ""),
+        "houseType": deal.get("house_type", ""),
+        "jimok": deal.get("jimok", ""),
         "region": asset.get("region", ""),
         "sub": deal.get("sgg", "").split()[-1] if deal.get("sgg") else "",
         "addr": addr,
+        "road": deal.get("road", ""),
         "jibun": deal.get("jibun", ""),
         "py": py,
         "sqm": sqm,
+        "areaKind": info.get("areaKind", ""),
+        "land": deal.get("land"),
         "price": price,
         "ppp": ppp,
         "date": ym_to_date(deal.get("ym", ""), deal.get("day", "")),
         "status": "실거래신고",
-        "src": SRC_LABEL,
+        "src": info["src"],
         "grade": "확정(신고)",
-        "source": API_URL if source_kind == "api" else (CSV_DOC if source_kind == "csv" else CSV_DOC),
-        "sourceDoc": API_DOC,
+        "source": info["url"] if source_kind == "api" else CSV_DOC,
+        "sourceDoc": info["doc"],
         "asOf": asof,
-        "level": "집합(호별)" if is_unit else "일반(건물)",
-        "isPartial": bool(is_unit),   # 집합건물 호별 거래 — 건물 전체 연면적·가격이 아니다
+        "level": level,
+        "isPartial": bool(is_unit),   # 집합(호별) 거래 — 건물 전체 연면적·가격이 아니다
         "buildingType": deal.get("type", ""),
         "use": deal.get("use", ""),
         "zone": deal.get("zone", ""),
@@ -198,16 +275,25 @@ def make_deal(deal, asset, asof, source_kind):
         "buyerGbn": deal.get("buyer", ""),
         "match": "지번 일치",
     }
+    if deal.get("apt_seq"):
+        rec["aptSeq"] = deal["apt_seq"]
+    if deal.get("apt_dong"):
+        rec["aptDong"] = deal["apt_dong"]
+    if deal.get("rgst_date"):
+        rec["rgstDate"] = deal["rgst_date"]
     return rec
 
 
 def make_unmatched(deal, reason, asof, source_kind="api", assets_hit=None):
+    api, info = api_info(deal)
     rec = {
         "id": deal.get("key"),
         "reason": reason,
+        "type": info["label"],
+        "api": api,
         "sgg": deal.get("sgg", ""),
         "jibun": deal.get("jibun", ""),
-        "type": deal.get("type", ""),
+        "buildingType": deal.get("type", ""),
         "use": deal.get("use", ""),
         "zone": deal.get("zone", ""),
         "area": deal.get("area"),
@@ -215,7 +301,7 @@ def make_unmatched(deal, reason, asof, source_kind="api", assets_hit=None):
         "amt": eok(deal.get("amt_man")),
         "date": ym_to_date(deal.get("ym", ""), deal.get("day", "")),
         "dealType": deal.get("deal_type", ""),
-        "source": API_URL if source_kind == "api" else CSV_DOC,
+        "source": info["url"] if source_kind == "api" else CSV_DOC,
         "asOf": asof,
         "grade": "미매칭",
     }
@@ -230,36 +316,60 @@ def match(deals, assets, asof, source_kind="api", masked_min_eok=100.0, ambiguou
 
     matched, unmatched = [], []
     counts = collections.Counter()
+    per = collections.defaultdict(collections.Counter)      # 유형별 이유 건수
+    per_assets = collections.defaultdict(set)                 # 유형별 매칭 물건
     for d in deals:
-        jib = d.get("jibun", "")
+        label = type_label(d)
+        per[label]["deals"] += 1
+        jib = str(d.get("jibun", "") or "").strip()
+        if not jib:
+            counts["지번 없음"] += 1
+            per[label]["지번 없음"] += 1
+            continue
         if "*" in jib:
             counts["지번 마스킹"] += 1
+            per[label]["지번 마스킹"] += 1
             amt = (d.get("amt_man") or 0) / 10000.0
             if amt >= masked_min_eok:
-                unmatched.append(make_unmatched(d, "지번 마스킹(일반건축물 — 지번 확정 불가)", asof, source_kind))
+                unmatched.append(make_unmatched(d, "지번 마스킹(지번 확정 불가)", asof, source_kind))
             continue
         k = parse_rt(d.get("sgg", ""), jib)
         if not k:
             counts["주소 파싱 불가"] += 1
+            per[label]["주소 파싱 불가"] += 1
             continue
         hits = by_key.get(k)
         if hits:
             if len(hits) == 1:
                 matched.append(make_deal(d, hits[0], asof, source_kind))
                 counts["매칭(지번 일치)"] += 1
+                per[label]["매칭(지번 일치)"] += 1
+                per_assets[label].add(hits[0]["id"])
             else:
                 counts["동일 지번 복수 자산"] += 1
+                per[label]["동일 지번 복수 자산"] += 1
                 ids = [a["id"] for a in hits]
                 amt = (d.get("amt_man") or 0) / 10000.0
                 if ambiguous_max_amt is None or amt >= ambiguous_max_amt:
                     unmatched.append(make_unmatched(d, "동일 지번 복수 자산(모호)", asof, source_kind, ids))
         elif k[:3] in dongs:
             counts["같은 동·다른 번지"] += 1
+            per[label]["같은 동·다른 번지"] += 1
         else:
             counts["해당 동 자산 없음"] += 1
+            per[label]["해당 동 자산 없음"] += 1
 
     matched.sort(key=lambda r: (r["date"], r["id"]), reverse=True)
     unmatched.sort(key=lambda r: (r.get("date") or "", r.get("id") or ""), reverse=True)
+    by_type = {}
+    for lbl in [x for x in TYPE_ORDER if x in per] + [x for x in per if x not in TYPE_ORDER]:
+        c = per[lbl]
+        by_type[lbl] = {
+            "deals": c.get("deals", 0),
+            "matched": c.get("매칭(지번 일치)", 0),
+            "matchedAssets": len(per_assets.get(lbl, ())),
+            "reasons": {k: v for k, v in c.items() if k not in ("deals", "매칭(지번 일치)")},
+        }
     stats = {
         "deals": len(deals),
         "matched": len(matched),
@@ -267,6 +377,7 @@ def match(deals, assets, asof, source_kind="api", masked_min_eok=100.0, ambiguou
         "unmatchedStored": len(unmatched),
         "reasons": dict(counts),
         "assetsWithJibun": parsed,
+        "byType": by_type,
     }
     return matched, unmatched, stats
 
@@ -281,18 +392,22 @@ def asset_digest(matched, assets_by_id):
         rows.sort(key=lambda x: x["date"], reverse=True)
         latest = rows[0]
         a = assets_by_id.get(aid, {})
+        tcount = collections.Counter((r.get("type") or "상업업무용") for r in rows)
         out[aid] = {
             "name": a.get("name", latest.get("name", "")),
             "sector": a.get("sector", latest.get("sector", "")),
             "dealCount": len(rows),
-            "latest": {"date": latest["date"], "price": latest["price"], "ppp": latest["ppp"],
-                       "sqm": latest["sqm"], "level": latest["level"], "use": latest["use"]},
+            "types": dict(tcount),
+            "latest": {"date": latest["date"], "type": latest.get("type", ""), "price": latest["price"],
+                       "ppp": latest["ppp"], "sqm": latest["sqm"], "areaKind": latest.get("areaKind", ""),
+                       "level": latest["level"], "use": latest["use"], "bldgNm": latest.get("bldgNm", "")},
             "suggest": {
                 "updated_at": latest["date"],
-                "price_info": "실거래 신고 %s · %s억 · 평당 %s만원 · %s %s㎡ · 국토부(%s)" % (
-                    latest["date"], latest["price"], ("%d" % latest["ppp"]) if latest["ppp"] else "-",
+                "price_info": "실거래 신고 %s · %s · %s억 · 평당 %s만원 · %s %s㎡ · 국토부(%s)" % (
+                    latest["date"], (latest.get("type") or "상업업무용"), latest["price"],
+                    ("%d" % latest["ppp"]) if latest["ppp"] else "-",
                     latest["level"], latest["sqm"], latest["id"]),
-                "note": "집합(호별) 거래면 건물 전체 가격이 아님 — 시트 반영은 사람 확인 후",
+                "note": "집합(호별)·주거 전용면적 거래면 건물 전체 가격이 아님 — 시트 반영은 사람 확인 후",
             },
         }
     return out
@@ -330,18 +445,37 @@ def merge(existing_path, new_doc):
     assets = dict(meta_old.get("assets", {}))
     assets.update(new_doc.get("meta", {}).get("assets", {}))
 
+    # 유형별 집계 (기존 + 새 레코드 전체에서 다시 센다)
+    tcount = collections.defaultdict(lambda: {"deals": 0, "assets": set()})
+    lcount = collections.Counter()
+    for d in deals:
+        lbl = d.get("type") or "상업업무용"
+        tcount[lbl]["deals"] += 1
+        if d.get("assetId"):
+            tcount[lbl]["assets"].add(d["assetId"])
+        lcount[d.get("level") or ""] += 1
+    by_type = {lbl: {"deals": tcount[lbl]["deals"], "assets": len(tcount[lbl]["assets"])}
+               for lbl in [x for x in TYPE_ORDER if x in tcount] + [x for x in tcount if x not in TYPE_ORDER]}
+    types_present = list(by_type.keys())
+    sources = [{"type": API_INFO[a]["label"], "api": a, "name": API_INFO[a]["name"],
+                "apiUrl": API_INFO[a]["url"], "apiDoc": API_INFO[a]["doc"]}
+               for a in API_INFO if API_INFO[a]["label"] in types_present]
+
     meta = {
         "schema": SCHEMA,
-        "title": "국토부 상업업무용 부동산 매매 실거래 신고분 — 자동 누적(追加 전용, comps 원본과 별도 파일)",
+        "title": "국토부 부동산 매매 실거래 신고분 — 자동 누적(追加 전용, comps 원본과 별도 파일)",
         "updatedAt": dt.datetime.now().isoformat(timespec="seconds"),
         "asOf": asof,
         "window": {"from": win_from, "to": win_to},
+        "types": types_present,
         "source": {"name": SRC_LABEL, "apiDoc": API_DOC, "apiUrl": API_URL, "csvDoc": CSV_DOC},
+        "sources": sources,
         "rules": {
             "match": "지번 완전일치(시도·시군구·동·번지, 산 포함) 1건일 때만 매칭 — 추정 매칭 없음",
             "grade": "확정(신고) = 국토부 신고 자료 + 지번 일치. 추정 등급으로는 채우지 않음",
-            "unmatched": "지번 마스킹(일반건축물, 100억 이상만 수록) · 동일 지번 복수 자산은 unmatched 에 남김",
+            "unmatched": "지번 마스킹(일반건축물·단독다가구·토지 등 — 100억 이상만 수록) · 동일 지번 복수 자산은 unmatched 에 남김",
             "isPartial": "집합(호별) 거래는 건물 전체 거래가 아님 — comps 표에 그대로 섞지 말 것",
+            "areaKind": "면적 종류: 상업업무용·공장창고=건물면적, 토지=토지면적, 아파트·오피스텔·연립다세대=전용면적, 단독다가구=연면적",
             "personal": "매수·매도는 공개된 개인/법인/공공기관/기타 구분만 저장(실명 없음)",
         },
         "counts": {
@@ -349,7 +483,10 @@ def merge(existing_path, new_doc):
             "assets": len({d.get("assetId") for d in deals if d.get("assetId")}),
             "unmatched": len(unmatched),
             "generalMatched": sum(1 for d in deals if d.get("level") == "일반(건물)"),
-            "unitMatched": sum(1 for d in deals if d.get("level") == "집합(호별)"),
+            "unitMatched": sum(1 for d in deals if d.get("isPartial")),
+            "landMatched": sum(1 for d in deals if d.get("level") == "토지(필지)"),
+            "byType": by_type,
+            "byLevel": dict(lcount),
             "lastRun": meta_new.get("lastRun", {}),
         },
         "assets": assets,

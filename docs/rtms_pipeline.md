@@ -187,3 +187,78 @@
   - deals **552 → 697건**(시드 552건 중 320건은 같은 거래가 API 신고분으로 id 일치 갱신, 신규 145건: 07 9 · 08 10 · 09 27 · 10 41 · 11 41 · **12 17**), 물건 **52 → 70곳**, unmatched **276 → 472건**, window **2026-06 ~ 2026-12**, asOf **2026-12-19**.
   - 시드 6월분 231건은 6개월 창(7~12월) 밖이라 그대로 남는다(CSV 출처·asOf 2026-11-27). 중복(같은 물건·계약일·층·금액·면적) 0건.
 - `tools/rtms_selftest.py` 재실행 ok(오류 0).
+
+
+## 9. 2026-12-19 유형 확장 — 공장창고·토지·아파트·오피스텔·연립다세대·단독다가구 (매매 6종 추가)
+
+### 9-1. 활용승인 9종 실호출 확인 (2026-12-19, 같은 serviceKey · 단건 프로브 + 전국 수집)
+
+| 구분 | 유형 | API 코드 | 엔드포인트 (`apis.data.go.kr/1613000/…`) | 문서(data.go.kr) | 실호출 |
+|---|---|---|---|---|---|
+| 매매 | 상업업무용 | `NrgTrade` | `RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade` | 15126463 | 000 (기존) |
+| 매매 | 공장 및 창고 등 | `InduTrade` | `RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade` | 15126470 | 000 |
+| 매매 | 토지 | `LandTrade` | `RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade` | 15126466 | 000 |
+| 매매 | 아파트(상세) | `AptTradeDev` | `RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev` | 15126468 | 000 |
+| 매매 | 오피스텔 | `OffiTrade` | `RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade` | 15126464 | 000 |
+| 매매 | 연립다세대 | `RHTrade2` | `RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2` | 15126467 | 000 (2026-10 개편판 — 이름 끝 `2`) |
+| 매매 | 단독/다가구 | `SHTrade` | `RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade` | 15126465 | 000 |
+| 전월세 | 아파트 전월세 | `AptRent` | `RTMSDataSvcAptRent/getRTMSDataSvcAptRent` | 15126474 | 000 (이번 연동 범위 밖) |
+| 전월세 | 오피스텔 전월세 | `OffiRent` | `RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent` | 15126475 | 000 (이번 연동 범위 밖) |
+
+- **미승인(코드 30 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR`)**: `AptTrade`(구 비상세 — 상세 Dev 가 승인)·`RHTrade`(구버전 — `RHTrade2` 가 승인)·`SilvTrade`(분양/입주권)·`RHRent`·`SHRent`. → **9종 = 매매 7종 + 전월세 2종**.
+- 이 파이프라인은 **매매 7종**(상업업무용 + 이번에 추가한 6종)을 다룬다. 전월세 2종은 응답은 되지만 매매가 아니므로 넣지 않았다.
+- `--types` 값: `all` 또는 `nrg`(상업업무용) `indu`(공장창고) `land`(토지) `apt`(아파트) `offi`(오피스텔) `rh`(연립다세대) `sh`(단독다가구). **기본값은 기존과 같은 `nrg`** — 전 유형은 `--types all`.
+
+### 9-2. 응답 필드 → 표준 레코드 매핑 (`tools/rtms_collect.py` `api_item_to_rec`)
+
+| 유형 | sggNm | 면적(`area`) | 대지(`land`) | 건물/단지명(`name`) | 유형메모 | 비고 필드 |
+|---|---|---|---|---|---|---|
+| 상업업무용·공장창고 | 있음(시도 없음 → lawd 보정) | `buildingAr` | `plottageAr` | — | `buildingType`(일반/집합)·`buildingUse`·`landUse` | `shareDealingType`·`floor` |
+| 토지 | 있음 | `dealArea` | `dealArea` | — | 지목 `jimok`→`use`·`jimok` | `shareDealingType` · **buildingType 없음** |
+| 아파트(`AptTradeDev`) | **없음** → lawd | `excluUseAr` | — | `aptNm` | `type=집합`·`use=아파트` | `aptSeq`·`aptDong`·`roadNm`→`road`·`bonbun/bubun`(지번 비면 복원)·`rgstDate` |
+| 오피스텔 | 있음 | `excluUseAr` | — | `offiNm` | `type=집합`·`use=오피스텔` | `floor` |
+| 연립다세대(`RHTrade2`) | **없음** → lawd | `excluUseAr` | `landAr` | `mhouseNm` | `houseType`(연립/다세대)→`use`·`house_type` | `rgstDate` |
+| 단독/다가구 | **없음** → lawd | `totalFloorAr` | `plottageAr` | — | `houseType`(단독/다가구)→`use`·`house_type`, `type=일반` | — |
+
+- **`sgg` 시도 보정**(§8 과 같은 이유): API `sggNm` 에는 시도가 없다 → `LAWD[lawd]`(정식 시도+시군구)+` `+`umdNm`. 구버전 캐시도 `fix_cached_sgg` 로 보정하고 `key` 재계산.
+- **`key`(id) 규칙**: 기존 상업업무용·시드/CSV 키는 **그대로**(이미 쌓인 697건과 일치). 새 6개 유형만 해시 입력 끝에 API 코드를 붙여 유형 간 충돌을 막는다.
+- **유형 표기(`type`)**: `상업업무용`, `공장창고`, `토지`, `아파트`, `오피스텔`, `연립다세대`, `단독다가구`. 함께 `api`(API 코드)·`bldgNm`(단지명)·`houseType`·`jimok`·`areaKind`·`land` 를 넣는다.
+- **레벨(`level`)**: `type=집합`(상업업무용·공장창고 집합분 · 아파트 · 오피스텔 · 연립다세대) → `집합(호별)`·`isPartial: true` / `토지` → `토지(필지)` / 그 밖(상업업무용·공장창고 일반, 단독다가구) → `일반(건물)`.
+- **면적 종류(`areaKind`)**: 상업업무용·공장창고 `건물면적`, 토지 `토지면적`, 아파트·오피스텔·연립다세대 `전용면적`, 단독다가구 `연면적` (평당가 `ppp` 도 이 면적 기준).
+- **출처**: 레코드 `source` = 해당 API URL(`https://apis.data.go.kr/1613000/<서비스>/get…`), `sourceDoc` = 해당 data.go.kr 문서 URL, `asOf`, `grade: "확정(신고)"`. `meta.sources` 에 유형별 목록.
+
+### 9-3. 지번 마스킹 실측 (전국 256개 시군구 × 2026-11, 해제 포함)
+
+| 유형 | 수집 | 지번 마스킹(`*`) | 비율 | 해제 | 해제 제외 후 매칭 대상 | 매칭 | 비고 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 공장창고 | 676 | 396 | 58.6% | 19 | 657 | **4건 / 3물건** | 일반 건물은 마스킹, `집합`(지식산업센터 호실 등)은 지번 공개 |
+| 토지 | 25,140 | 25,140 | **100%** | 380 | 24,760 | **0건** | 지번 완전 마스킹(`산*` 등) — 지번 매칭 불가 |
+| 아파트 | 33,727 | 0 | 0% | 328 | 33,399 | **317건 / 82물건** | 상세 자료(`AptTradeDev`)는 지번 완전 공개 |
+| 오피스텔 | 2,652 | 0 | 0% | 23 | 2,629 | **75건 / 37물건** | 지번 완전 공개 |
+| 연립다세대 | 5,753 | 0 | 0% | 79 | 5,674 | **14건 / 12물건** | `RHTrade2` 지번 완전 공개 |
+| 단독다가구 | 2,529 | 2,529 | **100%** | 64 | 2,465 | **0건** | 지번 일부만 공개(전부 마스킹) — 지번 매칭 불가 |
+| **합계** | **70,477** | | | **893** | **69,584** | **410건 / 131물건** | 미매칭 수록 132건(마스킹 85 · 동일 지번 복수 자산 47) |
+
+- 유형별 미매칭 사유(해제 제외 후): 아파트 — 해당 동 자산 없음 14,360 · 같은 동·다른 번지 18,708 · 동일 지번 복수 자산 14 / 오피스텔 — 541 · 1,980 · 26 (+지번 없음 7) / 연립다세대 — 1,888 · 3,771 · 1 / 공장창고 — 지번 마스킹 380 · 같은 동·다른 번지 199 · 해당 동 자산 없음 68 · 동일 지번 복수 자산 6 / 토지·단독다가구 — 전부 지번 마스킹.
+- 매칭 물건의 섹터: living 98곳(330건: 아파트 260 · 오피스텔 54 · 연립다세대 14 · 공장창고 2), 그 밖 retail 67건 · office 11건 · hotel 2건(33곳) — 주상복합·복합단지처럼 **한 지번에 여러 건물**이 있어 지번만 일치하는 사례(예: 롯데마트와 아파트 단지가 같은 지번). 지번 완전일치 규칙상 매칭으로 두되, 레코드에 `type`·`bldgNm` 이 있으니 화면에서 건물명으로 걸러 볼 수 있다.
+- **한계(숨기지 않음)**: 토지·단독다가구는 공개 지번이 마스킹돼 지번 완전일치 매칭이 사실상 0건이다(거래 건수·금액은 수집되나 매칭 불가 → 마스킹 100억 이상만 unmatched 에 수록). 아파트·오피스텔·연립다세대 매칭은 모두 `집합(호별)`(전용면적 기준 평당가)이며, 지번은 같지만 호실은 다른 거래일 수 있다(기존 상업업무용 집합 거래와 같은 성질).
+
+### 9-4. 파일 반영 · 검증 (2026-12-19)
+
+- `data/rtms_deals_2026.json` (기존 697건/70물건 위에 2026-11 6개 유형 upsert): **deals 1,107건 / 물건 179곳 / unmatched 604건**, window 2026-06 ~ 2026-12, asOf 2026-12-19.
+  - 유형별: 상업업무용 697(70곳) · 아파트 317(82곳) · 오피스텔 75(37곳) · 연립다세대 14(12곳) · 공장창고 4(3곳). 전부 `집합(호별)`(일반(건물)·토지(필지) 0건 — 지번 마스킹).
+  - `meta.types`·`meta.sources`·`counts.byType`·`counts.byLevel`·`counts.landMatched` 추가. 기존 697건은 손대지 않음(id 동일).
+- `rtms.js`: `deals({type})` 필터 · `byAssetType(id)` · `unmatched({type})` · `summary()` 에 `byType`·`types`·`land` 추가 · `toComp().extra` 에 유형·단지명·면적종류. `level==='일반(건물)'` 만 comps 에 덧붙이는 원칙 그대로(토지(필지)·집합(호별)은 제외). `index.html` 캐시 버전 `rtms.js?v=20261219b`.
+- 검증: `tools/rtms_selftest.py` — 기존 10건 + 확장 9건(7개 유형 실응답 필드 모양으로 수집→매칭; 유형·레벨·면적종류·마스킹 거부·시도 보충·키 안정성·구캐시 보정) **ok: true**.
+  quickjs 하네스(`OAAB_MKT_DASH` + `rtms.js` + `data/rtms_deals_2026.json`): summary deals 1107 · byType(아파트 317·오피스텔 75·연립다세대 14·공장창고 4·상업업무용 697) · `deals({type:'아파트'})` 317 · 시장분석 comps 6섹터 수 226/45/5/3/2/5 그대로.
+
+### 9-5. 운영(스케줄·백필)에 필요한 변경
+
+- `scheduled-actions/📡-국토부-실거래-자동-반영/action.md` 실행 명령에 **`--types all`** 추가:
+  `RTMS_SERVICE_KEY="$RTMS_SERVICE_KEY" python3 tools/rtms_sync.py --months 2 --refresh --types all`
+  (2개월 × 256개 시군구 × 7개 API ≈ 3,584콜, API 별 ≈ 512콜 — 개발계정 일 10,000콜/API 안. 새 유형 캐시는 `raw_api/<ApiId>/<LAWD>_<YYYYMM>.json`, 상업업무용은 기존 `raw_api/<LAWD>_<YYYYMM>.json` 그대로.)
+  `--types` 를 빼면 기존처럼 상업업무용만 돈다(하위호환).
+- 이번 1차 수집은 **2026-11 한 달**(신규 6개 유형) 전국 분이다. 나머지 5개월(2026-07~10, 2026-12) 백필 명령(API 별 1,280콜, 한도 안):
+  `python3 tools/rtms_sync.py --types indu land apt offi rh sh --months 6 --end 2026-12-19 --refresh`
+  (또는 후속 회차에서 `--types all --months 2 --refresh` 로 매일 누적).
+- JK 캐피탈마켓 사본: `assets/market/rtms.js`·`assets/market/rtms_deals_2026.json` 을 이 브랜치 것으로 갱신하고 `app.html` 의 `rtms.js?v=20261219a` → `v=20261219b`.

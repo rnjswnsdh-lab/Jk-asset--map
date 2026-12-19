@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""국토교통부 부동산 매매 실거래 신고분 수집기 (rtms_collect)
+"""국토교통부 부동산 매매·전월세 실거래 신고분 수집기 (rtms_collect)
 
-출처 (2026-12-19 활용승인 9종 중 매매 7종 — 전월세 2종 아파트·오피스텔은 응답되나 이 수집기 범위 밖)
+출처 (2026-12-19 활용승인 9종 전체 — 매매 7종 + 전월세 2종)
   ① (기본) 공공데이터포털 국토교통부 실거래가 OpenAPI — serviceKey 필요, 개발계정 일 10,000회/API
      nrg  상업업무용   RTMSDataSvcNrgTrade /getRTMSDataSvcNrgTrade   (15126463)
      indu 공장·창고 등  RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade  (15126470)
@@ -11,6 +11,8 @@
      offi 오피스텔     RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade  (15126464)
      rh   연립다세대   RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2    (15126467 — 2026-10 개편판 "...2")
      sh   단독/다가구  RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade      (15126465)
+     aptrent  아파트 전월세   RTMSDataSvcAptRent/getRTMSDataSvcAptRent   (15126474)
+     offirent 오피스텔 전월세 RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent (15126475)
      값은 환경변수 RTMS_SERVICE_KEY 또는 ~/.config/rtms/service_key 파일에서 읽는다.
      (공개 저장소·코드에 키를 넣지 않는다.)
   ② (키 없이, 상업업무용만) 국토교통부 실거래가 공개시스템 자료제공 CSV
@@ -24,11 +26,14 @@
                               cancel,deal_type,agency,api,name,house_type,jimok,...}, ...]}
   · 매수/매도는 공개된 '개인/법인/공공기관/기타' 구분만 둔다(실명 없음).
   · 해제(취소) 신고 건은 cancel 값이 채워져 있고, 매처에서 제외한다.
-  · api: 원천 API 코드(NrgTrade·InduTrade·LandTrade·AptTradeDev·OffiTrade·RHTrade2·SHTrade).
+  · api: 원천 API 코드(NrgTrade·InduTrade·LandTrade·AptTradeDev·OffiTrade·RHTrade2·SHTrade·AptRent·OffiRent).
     기존 시드/CSV 레코드는 api 없음(= NrgTrade 취급).
+  · 전월세 2종(AptRent·OffiRent)은 deal_category="rent" · deposit(보증금 만원) · monthly_rent(월세 만원)로
+    구분하고 amt_man(매매가)은 비운다. 매매 레코드는 deal_category="sale".
 
 사용 예
   python3 tools/rtms_collect.py --source api --types all --months 2 --out work/deals.json
+  python3 tools/rtms_collect.py --source api --types aptrent offirent --months 1 --end 2026-11-30 --out work/deals.json
   python3 tools/rtms_collect.py --source api --types indu land apt offi rh sh --months 1 --out work/deals.json
   python3 tools/rtms_collect.py --source api --types nrg --months 6 --out work/deals.json
   python3 tools/rtms_collect.py --source api --months 2 --only 서울특별시 경기도
@@ -81,7 +86,15 @@ API_TYPES = {
     "sh": {"id": "SHTrade", "label": "단독다가구", "name": "국토교통부_단독/다가구 매매 실거래가 자료",
            "url": "https://apis.data.go.kr/1613000/RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade",
            "doc": "https://www.data.go.kr/data/15126465/openapi.do"},
+    # 2026-12-19 전월세 2종 추가 (같은 serviceKey · 응답 필드는 probe_all XML 실측)
+    "aptrent": {"id": "AptRent", "label": "아파트전월세", "name": "국토교통부_아파트 전월세 실거래가 자료",
+                "url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent",
+                "doc": "https://www.data.go.kr/data/15126474/openapi.do", "rent": True},
+    "offirent": {"id": "OffiRent", "label": "오피스텔전월세", "name": "국토교통부_오피스텔 전월세 실거래가 자료",
+                 "url": "https://apis.data.go.kr/1613000/RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent",
+                 "doc": "https://www.data.go.kr/data/15126475/openapi.do", "rent": True},
 }
+RENT_IDS = {v["id"] for v in API_TYPES.values() if v.get("rent")}
 TYPE_KEYS = list(API_TYPES.keys())
 
 
@@ -175,6 +188,10 @@ def deal_key(r):
     api = str(r.get("api", "") or "").strip()
     if api and api != "NrgTrade":
         parts.append(api)
+    # 전월세는 같은 날 같은 면적·층이라도 보증금·월세·계약조건이 달라 거래가 갈린다 → 키에 포함
+    if r.get("deal_category") == "rent" or api in RENT_IDS:
+        for k in ("deposit", "monthly_rent", "contract_term", "contract_type", "pre_deposit", "pre_monthly_rent"):
+            parts.append(str(r.get(k, "")).strip())
     return "rtms-" + hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
@@ -209,6 +226,15 @@ def normalize_record(r):
         "apt_seq": (r.get("apt_seq") or "").strip(),
         "apt_dong": (r.get("apt_dong") or "").strip(),
         "rgst_date": (r.get("rgst_date") or "").strip(),
+        # 2026-12-19 전월세 2종 — 거래구분·보증금/월세(만원)·계약조건. 매매 레코드는 deal_category="sale".
+        "deal_category": (r.get("deal_category") or "").strip() or ("rent" if (r.get("api") in RENT_IDS) else "sale"),
+        "deposit": int_or_none(r.get("deposit")),
+        "monthly_rent": int_or_none(r.get("monthly_rent")),
+        "contract_term": (r.get("contract_term") or "").strip(),
+        "contract_type": (r.get("contract_type") or "").strip(),
+        "use_rr_right": (r.get("use_rr_right") or "").strip(),
+        "pre_deposit": int_or_none(r.get("pre_deposit")),
+        "pre_monthly_rent": int_or_none(r.get("pre_monthly_rent")),
     }
     out["cancel"] = "" if out["cancel"] in ("-", "N", "n") else out["cancel"]
     out["key"] = deal_key(out)
@@ -377,6 +403,22 @@ def api_item_to_rec(api_key, d, lawd=""):
         ht = (d.get("houseType") or "").strip()
         base.update({"type": "일반", "use": ht, "house_type": ht,
                      "area": d.get("totalFloorAr"), "land": d.get("plottageAr")})
+    elif api_key == "aptrent":
+        # 아파트 전월세: sggNm 없음 → lawd 보충. aptNm·aptSeq·roadnm·excluUseAr·deposit·monthlyRent
+        # (probe XML 실측 2026-11: contractTerm/contractType·preDeposit·preMonthlyRent·useRRRight 포함, 값은 공백 가능)
+        base.update({"type": "집합", "use": "아파트", "name": d.get("aptNm"), "house_type": "아파트",
+                     "area": d.get("excluUseAr"), "road": d.get("roadnm"), "apt_seq": d.get("aptSeq"),
+                     "deal_category": "rent", "deposit": d.get("deposit"), "monthly_rent": d.get("monthlyRent"),
+                     "contract_term": d.get("contractTerm"), "contract_type": d.get("contractType"),
+                     "use_rr_right": d.get("useRRRight"), "pre_deposit": d.get("preDeposit"),
+                     "pre_monthly_rent": d.get("preMonthlyRent")})
+    elif api_key == "offirent":
+        # 오피스텔 전월세: sggNm 있음 · offiNm · excluUseAr · deposit · monthlyRent
+        base.update({"type": "집합", "use": "오피스텔", "name": d.get("offiNm"), "house_type": "오피스텔",
+                     "area": d.get("excluUseAr"), "deal_category": "rent", "deposit": d.get("deposit"),
+                     "monthly_rent": d.get("monthlyRent"), "contract_term": d.get("contractTerm"),
+                     "contract_type": d.get("contractType"), "use_rr_right": d.get("useRRRight"),
+                     "pre_deposit": d.get("preDeposit"), "pre_monthly_rent": d.get("preMonthlyRent")})
     return normalize_record(base)
 
 
@@ -518,7 +560,7 @@ def main():
     ap = argparse.ArgumentParser(description="국토부 부동산 매매 실거래(rtms) 수집 — 상업업무용·공장창고·토지·아파트·오피스텔·연립다세대·단독다가구")
     ap.add_argument("--source", choices=["api", "csv", "archive"], default="api")
     ap.add_argument("--types", nargs="*", default=None,
-                    help="수집 유형: all 또는 nrg(상업업무용) indu(공장창고) land(토지) apt(아파트) offi(오피스텔) rh(연립다세대) sh(단독다가구). 기본 nrg")
+                    help="수집 유형: all 또는 nrg indu land apt offi rh sh aptrent(아파트전월세) offirent(오피스텔전월세). 기본 nrg")
     ap.add_argument("--months", type=int, default=2, help="최근 몇 개월(당월 포함)")
     ap.add_argument("--end", default="", help="기준일 YYYY-MM-DD(기본 오늘)")
     ap.add_argument("--only", nargs="*", default=None, help="시도 이름 필터 예: 서울특별시 경기도")
@@ -585,22 +627,27 @@ def main():
     # 유형별 건수·지번 마스킹(‘*’) 비율 — 실측 보고용
     id2label = {v["id"]: v["label"] for v in API_TYPES.values()}
     by_type = {}
+    by_cat = {"sale": 0, "rent": 0}
     for r in uniq:
-        lbl = id2label.get(r.get("api") or "NrgTrade", "상업업무용")
+        api_id = r.get("api") or "NrgTrade"
+        lbl = id2label.get(api_id, "상업업무용")
         s = by_type.setdefault(lbl, {"count": 0, "masked": 0, "canceled": 0})
         s["count"] += 1
         if "*" in str(r.get("jibun", "")):
             s["masked"] += 1
         if r.get("cancel"):
             s["canceled"] += 1
+        cat = "rent" if (r.get("deal_category") == "rent" or api_id in RENT_IDS) else "sale"
+        by_cat[cat] += 1
     meta["byType"] = by_type
+    meta["byCategory"] = by_cat
     # 해제 건은 남겨 두되(감사용) 개수만 meta 에 표기
     meta["count"] = len(uniq)
     meta["canceled"] = sum(1 for r in uniq if r.get("cancel"))
     json.dump({"meta": meta, "deals": uniq}, open(a.out, "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps({"ok": True, "source": a.source, "types": types, "months": months,
                       "count": len(uniq), "canceled": meta["canceled"],
-                      "errors": len(meta.get("errors", [])), "byType": by_type},
+                      "errors": len(meta.get("errors", [])), "byType": by_type, "byCategory": by_cat},
                      ensure_ascii=False))
     return 0
 

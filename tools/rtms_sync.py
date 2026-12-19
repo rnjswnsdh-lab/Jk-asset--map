@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""국토부 부동산 매매 실거래 신고분 자동 반영 파이프라인 한 번 돌리기 (rtms_sync)
+"""국토부 부동산 매매·전월세 실거래 신고분 자동 반영 파이프라인 한 번 돌리기 (rtms_sync)
 
-  ① 수집(rtms_collect) → ② assets 스냅샷(Google 시트 'assets' 탭, gog 읽기 전용)
-  → ③ 지번 매칭(rtms_match) → ④ data/rtms_deals_{YYYY}.json 갱신(추가·upsert)
+  ① 수집(rtms_collect) → ② assets 스냅샷(Google 시트 'assets' 탭 A:W, gog 읽기 전용)
+  → ③ 지번 완전일치 매칭 + 지번 마스킹 추정 매칭(rtms_match)
+  → ④ data/rtms_deals_{YYYY}.json 갱신(추가·upsert · deals 확정 / approx 추정 / unmatched 분리)
 
-유형: --types all 또는 nrg(상업업무용) indu(공장창고) land(토지) apt(아파트) offi(오피스텔) rh(연립다세대) sh(단독다가구).
+유형: --types all 또는 nrg indu land apt offi rh sh aptrent(아파트전월세) offirent(오피스텔전월세) — all 은 9종 전체.
   기본값은 기존 동작과 같은 상업업무용(nrg)만 — 매일 자동 반영에서 전 유형을 받으려면 --types all 을 적는다.
 
 인증키가 없으면 수집을 건너뛰고 `{"ok": false, "code": "no_service_key", ...}` 를 인쇄한다.
@@ -30,7 +31,11 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(BASE_DIR)
 WORK_DIR = os.environ.get("RTMS_WORK", "/workspace/work/rtms_pipeline")
 SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # NAI Korea 통합 물건 DB (비공개 시트, 읽기만)
-ASSET_RANGE_COLS = "A:F"   # id, sector, sub_type, name, address, region
+ASSET_RANGE_COLS = "A:W"   # id..facts 23열 — A:F(기본정보) + L(scale_info)·R(notes)·W(facts) 를 추정 매칭에 쓴다
+ASSET_COLS = ["id", "sector", "sub_type", "name", "address", "region", "lat", "lng", "coord_precision",
+              "owner_amc", "fund_vehicle", "scale_info", "price_info", "status", "status_group", "tenants",
+              "maturity_schedule", "notes", "source", "updated_at", "im_url", "im_label", "facts"]
+ASSET_CHUNK = 1000   # 23열×1000행이 gog 출력 한도(≈1.3MB) 안 — 2000행은 capture limit 초과로 실패
 
 
 def log(msg):
@@ -68,8 +73,8 @@ def gog_read_chunk(rng, retries=4):
     raise RuntimeError("gog sheets get 실패: %s" % rng)
 
 
-def fetch_assets(out_path, max_row=20000, chunk=3000):
-    """assets!A:F 를 덩어리로 읽어 [{id,sector,sub_type,name,address,region}] 로 저장."""
+def fetch_assets(out_path, max_row=20000, chunk=ASSET_CHUNK):
+    """assets!A:W 를 1000행씩 읽어 [{id,sector,sub_type,name,address,region,...,scale_info,notes,facts}] 로 저장."""
     rows, start = [], 2
     while start <= max_row:
         end = min(start + chunk - 1, max_row)
@@ -78,14 +83,14 @@ def fetch_assets(out_path, max_row=20000, chunk=3000):
         if len(vals) < (end - start + 1):
             break
         start = end + 1
-        time.sleep(1.0)
+        time.sleep(0.4)
     recs = []
     for v in rows:
         if not v or not str(v[0]).strip():
             continue
-        v = list(v) + [""] * (6 - len(v))
-        recs.append({"id": str(v[0]).strip(), "sector": str(v[1]).strip(), "sub_type": str(v[2]).strip(),
-                     "name": str(v[3]).strip(), "address": str(v[4]).strip(), "region": str(v[5]).strip()})
+        v = list(v) + [""] * (len(ASSET_COLS) - len(v))
+        rec = {k: (str(v[i]).strip() if v[i] is not None else "") for i, k in enumerate(ASSET_COLS)}
+        recs.append(rec)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     json.dump(recs, open(out_path, "w", encoding="utf-8"), ensure_ascii=False)
     return len(recs)
@@ -99,10 +104,13 @@ def main():
     ap.add_argument("--assets", default="", help="assets 스냅샷 JSON (있으면 gog 읽기 생략)")
     ap.add_argument("--out", default="", help="출력 데이터 파일 (기본 <repo>/data/rtms_deals_{YYYY}.json)")
     ap.add_argument("--masked-min-eok", type=float, default=100.0)
+    ap.add_argument("--approx-max-candidates", type=int, default=3,
+                    help="지번 마스킹 추정 매칭 최대 후보 수(기본 3 — 넘으면 모호 제외)")
+    ap.add_argument("--no-approx", action="store_true", help="지번 마스킹 추정 매칭 끄기")
     ap.add_argument("--refresh", action="store_true", help="API 캐시 무시")
     ap.add_argument("--only", nargs="*", default=None, help="시도 필터(수집 시)")
     ap.add_argument("--types", nargs="*", default=None,
-                    help="수집 유형: all 또는 nrg indu land apt offi rh sh (기본 nrg)")
+                    help="수집 유형: all 또는 nrg indu land apt offi rh sh aptrent(아파트전월세) offirent(오피스텔전월세) (기본 nrg)")
     ap.add_argument("--lawd", nargs="*", default=None, help="LAWD_CD 직접 지정(수집 시)")
     ap.add_argument("--cache", default="", help="API 캐시 루트(수집 시, 기본은 rtms_collect 기본값)")
     a = ap.parse_args()
@@ -148,7 +156,10 @@ def main():
     # ③④ 매칭 + 병합
     cmd = [sys.executable, os.path.join(BASE_DIR, "rtms_match.py"), "--deals", deals_path,
            "--assets", assets_path, "--out", out, "--asof", asof,
-           "--masked-min-eok", str(a.masked_min_eok)]
+           "--masked-min-eok", str(a.masked_min_eok),
+           "--approx-max-candidates", str(a.approx_max_candidates)]
+    if a.no_approx:
+        cmd.append("--no-approx")
     r = subprocess.run(cmd, capture_output=True, text=True)
     log(r.stdout.strip()[:1000] + (" " + r.stderr.strip()[:500] if r.stderr.strip() else ""))
     if r.returncode != 0:
@@ -170,6 +181,7 @@ def main():
     print(json.dumps({"ok": True, "out": out, "asOf": asof, "months": a.months,
                       "types": a.types or ["nrg"],
                       "changed": last.get("changed"), "matched": last.get("matched"),
+                      "approxRecords": last.get("approxRecords"),
                       "counts": last.get("counts")}, ensure_ascii=False))
     return 0
 

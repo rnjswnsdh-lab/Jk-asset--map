@@ -262,3 +262,50 @@
   `python3 tools/rtms_sync.py --types indu land apt offi rh sh --months 6 --end 2026-12-19 --refresh`
   (또는 후속 회차에서 `--types all --months 2 --refresh` 로 매일 누적).
 - JK 캐피탈마켓 사본: `assets/market/rtms.js`·`assets/market/rtms_deals_2026.json` 을 이 브랜치 것으로 갱신하고 `app.html` 의 `rtms.js?v=20261219a` → `v=20261219b`.
+
+
+
+## 10. 2026-12-19 추가 — 지번 마스킹 거래 추정 매칭 (면적·연도 대조)
+
+지시: 준오님 "면적 등으로 다동으로 매칭해볼 수 있지 않나?" → 지번이 `1**` 로 가려진 거래를 자산의 대지면적·연면적·건축년도·용도지역/지목으로 대조해 **별도 등급**으로만 기록한다.
+
+### 10-1. 원칙(엄격)
+- 대상: 매매 4종(`NrgTrade` 일반건축물 · `InduTrade` 일반 · `SHTrade` · `LandTrade`)의 지번 마스킹(`*` 포함) 거래. `집합`(호별) 마스킹 거래는 제외.
+- 조건: ① 같은 시도·시군구·법정동 ② 지번 앞자리 일치(예 `1**`→1로 시작, `산*`→산 여부 일치, `*`는 산 여부만) ③ 대지면적 ±2%(`plottageAr`/`dealArea` ↔ 자산 `대지면적`) ④ 건물연면적 ±2%(`buildingAr`/`totalFloorAr` ↔ 자산 `연면적`, 건물 유형만 — 토지는 면적만) ⑤ 건축년도 ±1년(`buildYear` ↔ 자산 사용승인/준공 연도, 양쪽 다 있을 때만) ⑥ 용도지역(양쪽 다 있을 때; `지역/지구/구역` 떼고 부분일치) ⑦ 지목(토지, 양쪽 다 있을 때 일치).
+- 산출: **확정 `deals[]`·`comps` 와 절대 섞지 않는다.** 별도 `approx[]` 배열에만 넣고 `grade: "추정(면적·연도 대조)"`, `matchKind: "approx"`, `candidateCount`(동일 조건 후보 자산 수), `candidateRank`, `candidateAssetIds`, `matchFields`(실제로 대조된 조건 목록), `dealId`(원 거래 키), `areaDiffPct`, `yearDiff` 를 명시. 레코드 id는 `<거래키>@<자산id>`.
+- 임계치: 후보가 **3곳을 초과하면 오매칭 방지를 위해 제외**(`--approx-max-candidates`, 기본 3). 제외된 거래는 `counts.reasons["추정 후보 다수(제외)"]` 에 세고, 100억 이상이면 unmatched 에 사유와 후보 ID(상위 10)를 남긴다.
+- 자산 속성 출처: 시트 `assets` A:W(23열 — 특히 L `scale_info`·R `notes`·W `facts`)에서 추출. `facts` 라벨 `대지면적/연면적/면적(대지/건물)/연면적(평)/용도지역/지목` 및 `사용승인일·준공·준공년도·건축년도·개장연도`(예정·목표·계획 문구는 제외), `scale_info`·`notes` 의 `대지/연면적 …㎡`·`YYYY년 준공/사용승인` 문구. 없으면 대조하지 않는다(추정하지 않음).
+- `assets` 스냅샷은 A:W 를 **1,000행씩** 읽는다(gog 출력 한도 ≈1.3MB — 2,000행은 capture limit 초과로 실패). 기존 `assets_<날짜>.json`(A:F) 스냅샷도 계속 읽히지만 그러면 추정 매칭은 0건이 된다.
+
+### 10-2. 실측 결과 (캐시 재수집 없이 · 2026-11 전국 + 상업업무용 2026-07~12 · assets 2026-12-19 스냅샷 13,956건)
+
+- 자산 속성 추출 커버리지(지번 파싱 11,140건 중): 대지면적 1,389 · 연면적 1,617 · 둘 다 1,188 · 건축년도 313 · 용도지역 710 · 지목 483. → 자산 DB의 면적 사실이 얇아 추정 매칭 건수는 작다.
+- 추정 매칭 단계별(대상 마스킹 거래 33,382건): 동+지번 앞자리 후보 자산 있음 1,894 → 대지면적 ±2% 12 → 건물연면적 ±2% 4 → 건축년도·용도지역·지목(확인 시) 통과 **최종 4건**. 후보 수 분포: 1곳 4건 · 2곳 이상 0건 · 3곳 초과 제외 0건.
+- 유형별: 상업업무용 마스킹 대상 4,779 → 후보자산 901 → 대지 ±2% 10 → 최종 **3건** / 단독다가구 2,465 → 314 → 2 → **1건** / 공장창고 378 → 45 → 0 / 토지 24,760 → 634 → 0.
+- 최종 추정 매칭 4건(전부 `candidateCount: 1`):
+
+| 자산 ID | 자산명 | 유형 | 계약일 | 금액 | 면적(㎡) | 대지(㎡) | 건축년도 | 일치 조건 |
+|---|---|---|---|---:|---:|---:|---:|---|
+| `off-fnd-011` | 퍼시픽타워 (중구 서소문동 1**) | 상업업무용 | 2026-11-27 | 6,974.53억 | 59,500.43 | 3,525.1 | 2002 | 앞자리·대지·연면적·건축년도(0년차) |
+| `hotel-mighty-myeongdong` | 명동 마이티빌딩 (중구 을지로2가 1**) | 상업업무용 | 2026-11-23 | 700억 | 4,384.45 | 495.9 | 2018 | 앞자리·대지·연면적·건축년도(0년차) |
+| `auc-onbid-2042968` | 중구 충무로2가 65-4 명동Expace (6*) | 상업업무용 | 2026-08-28 | 1,280억 | 4,191.09 | 727.6 | 1992(자산 연도 없음) | 앞자리·대지·연면적 |
+| `auc-onbid-1979197` | 강동구 길동 366-4 (3**) | 단독다가구 | 2026-11-25 | 205억 | 3,533.22 | 997.4 | 1990(자산 연도 없음) | 앞자리·대지·연면적 |
+
+- 파일 반영 후: **deals 3,431건(확정) / 물건 317곳 · approx 4건(거래 4·물건 4) · unmatched 891건**, window 2026-06~2026-12, asOf 2026-12-19. 추정 매칭으로 바뀐 거래의 기존 unmatched(지번 마스킹) 기록은 merge 에서 걷어냈다. 2026-06 CSV 시드 232건은 API 캐시 범위 밖이라 추정 재대조에서 빠졌다(확정 그대로 유지).
+- `rtms.js`: `OAAB_RTMS.approx({assetId,type,sector})` · `byAssetApprox(id)` 추가. `deals()`·`applyToDash()`(comps)는 `matchKind==='approx'`/`grade!=='확정(신고)'` 를 제외해 확정만 돌려준다. `summary()` 에 `approx·approxDeals·approxAssets·approxByType·approxByAsset` 추가.
+
+
+## 11. 2026-12-19 추가 — 전월세 2종(`AptRent`·`OffiRent`) 연동
+
+- 엔드포인트(실호출 000 · probe_all XML 실측): 아파트 전월세 `RTMSDataSvcAptRent/getRTMSDataSvcAptRent`(15126474) · 오피스텔 전월세 `RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent`(15126475). `--types aptrent offirent`(또는 `all` = 9종 전체).
+- 응답 필드 → 표준 레코드: `deposit`(보증금 만원) · `monthlyRent`(월세 만원) · `excluUseAr`(전용면적) · `aptNm`/`offiNm` → `name` · `aptSeq` · `floor` · `dealYear/Month/Day` · `contractTerm` · `contractType` · `useRRRight` · `preDeposit` · `preMonthlyRent` · `roadnm`(AptRent) · `buildYear` · `umdNm`. AptRent 는 `sggNm` 이 없어 lawd 코드로 `시도 시군구` 를 보충하고, OffiRent 는 `sggNm` 이 있다.
+- 표준 레코드: `deal_category="rent"` · `deposit`/`monthly_rent`(만원) · `contract_term/contract_type/use_rr_right/pre_deposit/pre_monthly_rent`. `key`(id)는 전월세일 때만 보증금·월세·계약조건을 해시에 추가(매매 키 불변).
+- 출력: `type` = `아파트전월세`/`오피스텔전월세`, `dealCategory: "rent"`, `deposit`(억원)·`depositMan`(만원)·`monthlyRent`(만원)·`rentType`(전세/월세) · `price: null`·`ppp: null` · `level: "집합(호별)"`·`isPartial: true`. 매매 레코드는 `dealCategory: "sale"`·`matchKind: "exact"`.
+- `OAAB_RTMS.summary()`: `sale`·`rent`·`byCategory {sale, rent}`·`rentTypes {전세, 월세}`·`byType`(전월세 유형 포함). `deals({dealCategory:'rent'})` 필터. `applyToDash()`(comps)는 전월세를 절대 넣지 않는다.
+- **2026-11 전국 256개 시군구 1차 수집 결과**: AptRent **73,434건** + OffiRent **19,431건** = 92,865건(지번 마스킹 0 · 해제 0 — 전월세 API에는 해제 필드 없음). 수집 캐시는 `raw_api_all/AptRent/<LAWD>_202611.json`·`raw_api_all/OffiRent/…`(API 오류 0).
+- 매칭 결과: **아파트전월세 1,481건 / 161곳** · **오피스텔전월세 843건 / 97곳** → 합 **2,324건 / (중복 포함) 258곳**. 전세 666건 · 월세 1,658건. 미매칭 수록·사유: 아파트전월세 같은동·다른번지 45,057 · 해당동 자산없음 26,802 · 동일지번 복수자산 93 · 지번없음 1 / 오피스텔전월세 14,689 · 3,665 · 198 · 36. 전부 `집합(호별)(전용면적)` 기준이며 호실 거래다.
+- 병합 후 파일: **deals 3,431건 = 매매 1,107건(상업업무용 697 · 아파트 317 · 오피스텔 75 · 연립다세대 14 · 공장창고 4) + 전월세 2,324건(아파트전월세 1,481 · 오피스텔전월세 843)**, 물건 317곳. `meta.sources` 에 전월세 2종 API 추가.
+- 스케줄 인자: 기존 명령 `python3 tools/rtms_sync.py --months 2 --refresh --types all` 그대로면 **`all` 이 7종 → 9종(전월세 포함)** 으로 자동 확장된다(3개월×256×9 ≈ 6,912콜, API별 ≈ 512콜 — 개발계정 일 10,000콜/API 안). 추가 인자 변경 불필요. 단 `assets` 읽기가 `A:F` → `A:W`(1,000행×14회)로 바뀌어 회차당 gog 호출이 늘어난다.
+- `index.html` 캐시 버스터 `rtms.js?v=20261219b` → `v=20261219c`. JK 캐피탈마켓 `app.html` 도 같은 값으로 동기화.
+- 검증: `tools/rtms_selftest.py` — 기존 19건 + 추가 26검증(추정 매칭 등급·필드·후보 수·모호 제외·전월세 필드 매핑·키 안정성) **ok: true**. quickjs 하네스에서 `OAAB_RTMS.summary()`: deals 3,431 · sale 1,107 · rent 2,324 · 전세 666 · 월세 1,658 · approx 4 · comps 6섹터 수 불변(226/45/5/3/2/5).
+

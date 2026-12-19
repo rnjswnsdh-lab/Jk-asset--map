@@ -22,7 +22,7 @@ def main():
     assets = FIXTURE["assets"]
     deals = FIXTURE["deals"]
     expect = FIXTURE["expect"]
-    matched, unmatched, stats = M.match(deals, assets, "2026-12-19", source_kind="archive", masked_min_eok=100.0)
+    matched, approx_matched, unmatched, stats = M.match(deals, assets, "2026-12-19", source_kind="archive", masked_min_eok=100.0)
     ma = {r["id"]: r for r in matched}
     uu = {r["id"]: r for r in unmatched}
     errs, rows = [], []
@@ -47,7 +47,9 @@ def main():
            "stats": stats, "rows": rows, "errors": errs}
     typed = run_typed()
     out["typed"] = typed
-    out["ok"] = (not errs) and typed["ok"]
+    ar = run_approx_rent()
+    out["approxRent"] = ar
+    out["ok"] = (not errs) and typed["ok"] and ar["ok"]
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if out["ok"] else 1
 
@@ -130,7 +132,7 @@ def run_typed():
     sggs = [d["sgg"] for d in deals]
     if not all(s.startswith(("서울특별시", "경기도")) for s in sggs):
         errs.append({"check": "sgg_sido", "found": sggs})
-    matched, unmatched, stats = M.match(deals, TYPED_ASSETS, "2026-12-19", source_kind="api", masked_min_eok=100.0)
+    matched, approx_matched, unmatched, stats = M.match(deals, TYPED_ASSETS, "2026-12-19", source_kind="api", masked_min_eok=100.0)
     ma = {r["assetId"]: r for r in matched}
     uu = {r["id"]: r for r in unmatched}
 
@@ -200,6 +202,136 @@ def run_typed():
 
     return {"ok": not errs, "sample": len(deals), "matched": len(matched), "unmatchedStored": len(unmatched),
             "byType": stats["byType"], "errors": errs}
+
+
+# ───────── 2026-12-19 추가: 지번 마스킹 추정 매칭(면적·연도 대조) + 전월세 2종(AptRent·OffiRent) ─────────
+def run_approx_rent():
+    errs = []
+
+    def chk(cond, name, extra=None):
+        if not cond:
+            errs.append({"check": name, **(extra or {})})
+
+    def A(aid, name, addr, facts):
+        return {"id": aid, "sector": "office", "sub_type": "오피스", "name": name,
+                "address": addr, "region": "서울", "scale_info": "", "notes": "",
+                "facts": json.dumps(facts, ensure_ascii=False)}
+
+    assets = [
+        A("apx-1", "낙원빌딩", "서울특별시 종로구 낙원동 123-4",
+          [{"label": "대지면적", "value": "499.2㎡(151평)"}, {"label": "연면적", "value": "889.59㎡"},
+           {"label": "사용승인일", "value": "1981-04-20"}, {"label": "용도지역", "value": "일반상업지역"}]),
+        A("apx-other", "다른번지", "서울특별시 종로구 낙원동 2-1",
+          [{"label": "대지면적", "value": "499.2㎡"}, {"label": "연면적", "value": "889.59㎡"}]),
+        A("apx-m1", "명륜1", "서울특별시 종로구 명륜동 5-1", [{"label": "대지면적", "value": "200㎡"}]),
+        A("apx-m2", "명륜2", "서울특별시 종로구 명륜동 5-2", [{"label": "대지면적", "value": "200㎡"}]),
+        A("apx-amb1", "익선1", "서울특별시 종로구 익선동 1-1", [{"label": "대지면적", "value": "100㎡"}]),
+        A("apx-amb2", "익선2", "서울특별시 종로구 익선동 1-2", [{"label": "대지면적", "value": "100㎡"}]),
+        A("apx-amb3", "익선3", "서울특별시 종로구 익선동 1-3", [{"label": "대지면적", "value": "100㎡"}]),
+        A("apx-amb4", "익선4", "서울특별시 종로구 익선동 1-4", [{"label": "대지면적", "value": "100㎡"}]),
+        {"id": "liv-aptrent1", "sector": "living", "sub_type": "법원경매", "name": "창신쌍용1",
+         "address": "서울특별시 종로구 창신동 702", "region": "서울"},
+        {"id": "liv-offirent1", "sector": "living", "sub_type": "법원경매", "name": "휴스턴오피스텔",
+         "address": "서울특별시 종로구 원남동 66-60", "region": "서울"},
+        {"id": "liv-offirent2", "sector": "living", "sub_type": "법원경매", "name": "리마크빌",
+         "address": "서울특별시 종로구 숭인동 200-16", "region": "서울"},
+    ]
+
+    # 마스킹 거래 4건: ① 1곳 추정매칭 ② 면적 밖(불매칭) ③ 후보 2곳(2레코드) ④ 후보 4곳(제외)
+    sale_deals = [
+        {"sgg": "서울특별시 종로구 낙원동", "type": "일반", "jibun": "1**", "zone": "일반상업", "use": "판매",
+         "area": 889.59, "land": 499.2, "amt_man": 1600000, "built": 1981, "ym": "202611", "day": "20",
+         "api": "NrgTrade", "key": "rtms-apx-hit", "cancel": ""},
+        {"sgg": "서울특별시 종로구 낙원동", "type": "일반", "jibun": "1**", "zone": "일반상업", "use": "판매",
+         "area": 950.0, "land": 499.2, "amt_man": 1200000, "built": 1981, "ym": "202611", "day": "21",
+         "api": "NrgTrade", "key": "rtms-apx-miss", "cancel": ""},
+        {"sgg": "서울특별시 종로구 명륜동", "type": "", "jibun": "5**", "zone": "", "use": "대", "jimok": "대",
+         "area": 200.0, "land": 200.0, "amt_man": 300000, "built": None, "ym": "202611", "day": "22",
+         "api": "LandTrade", "key": "rtms-apx-two", "cancel": ""},
+        {"sgg": "서울특별시 종로구 익선동", "type": "", "jibun": "1**", "zone": "", "use": "대", "jimok": "대",
+         "area": 100.0, "land": 100.0, "amt_man": 200000, "built": None, "ym": "202611", "day": "23",
+         "api": "LandTrade", "key": "rtms-apx-amb", "cancel": ""},
+    ]
+
+    # 전월세 2종 — probe XML 실응답 필드 모양 그대로
+    rent_deals = [
+        C.api_item_to_rec("aptrent", {"aptNm": "창신쌍용1", "aptSeq": "11110-37", "buildYear": "1992",
+            "contractTerm": "26.12~28.12", "contractType": "신규", "dealDay": "19", "dealMonth": "11",
+            "dealYear": "2026", "deposit": "33,000", "excluUseAr": "79.87", "floor": "4", "jibun": "702",
+            "monthlyRent": "0", "preDeposit": " ", "preMonthlyRent": " ", "roadnm": "동망산길 19",
+            "sggCd": "11110", "umdNm": "창신동", "useRRRight": " "}, "11110"),
+        C.api_item_to_rec("offirent", {"offiNm": "휴스턴오피스텔 창경궁", "buildYear": "2023", "contractTerm": " ",
+            "contractType": " ", "dealDay": "10", "dealMonth": "11", "dealYear": "2026", "deposit": "23,000",
+            "excluUseAr": "19.33", "floor": "9", "jibun": "66-60", "monthlyRent": "0", "preDeposit": " ",
+            "preMonthlyRent": " ", "sggCd": "11110", "sggNm": "종로구", "umdNm": "원남동",
+            "useRRRight": " "}, "11110"),
+        C.api_item_to_rec("offirent", {"offiNm": "리마크빌 종로", "buildYear": "2026", "contractTerm": "26.12~27.12",
+            "contractType": "신규", "dealDay": "9", "dealMonth": "11", "dealYear": "2026", "deposit": "2,000",
+            "excluUseAr": "40.83", "floor": "18", "jibun": "200-16", "monthlyRent": "236", "preDeposit": " ",
+            "preMonthlyRent": " ", "sggCd": "11110", "sggNm": "종로구", "umdNm": "숭인동",
+            "useRRRight": " "}, "11110"),
+    ]
+    chk(rent_deals[0]["sgg"] == "서울특별시 종로구 창신동" and rent_deals[0]["deal_category"] == "rent", "aptrent_rec", rent_deals[0])
+    chk(rent_deals[1]["sgg"] == "서울특별시 종로구 원남동" and rent_deals[1]["deal_category"] == "rent", "offirent_rec", rent_deals[1])
+    chk(rent_deals[2]["monthly_rent"] == 236 and rent_deals[2]["deposit"] == 2000, "offirent_values", rent_deals[2])
+    chk(rent_deals[0]["key"] != rent_deals[1]["key"] and rent_deals[1]["key"] != rent_deals[2]["key"], "rent_key_unique")
+
+    deals = sale_deals + rent_deals
+    matched, approx_matched, unmatched, stats = M.match(deals, assets, "2026-12-19", source_kind="api",
+                                                        masked_min_eok=100.0, approx_max_candidates=3)
+    m_by_id = {r["id"]: r for r in matched}
+    a_by_deal = {}
+    for r in approx_matched:
+        a_by_deal.setdefault(r["dealId"], []).append(r)
+
+    # ① 추정 매칭 1곳 — grade·matchKind·candidateCount·matchFields
+    hit = a_by_deal.get("rtms-apx-hit", [])
+    chk(len(hit) == 1 and hit[0]["assetId"] == "apx-1", "approx_hit", hit)
+    if hit:
+        h = hit[0]
+        chk(h["grade"] == "추정(면적·연도 대조)" and h["matchKind"] == "approx", "approx_grade", h)
+        chk(h["candidateCount"] == 1 and h["candidateRank"] == 1 and h["matchFields"] == ["지번 앞자리", "대지면적", "건물연면적", "건축년도", "용도지역", "산 아님"], "approx_fields", h)
+        chk(h["id"] != "rtms-apx-hit" and h["dealId"] == "rtms-apx-hit" and h["type"] == "상업업무용", "approx_id", h)
+        chk(h["price"] == 160.0 and h["sqm"] == 889.59 and h["isPartial"] is False, "approx_values", h)
+    chk("rtms-apx-hit" not in m_by_id, "approx_not_in_confirmed")
+    chk(all(r.get("matchKind") != "approx" and r.get("grade") == "확정(신고)" for r in matched), "confirmed_clean", matched)
+
+    # ② 면적 밖 → 추정 불매칭, 100억 이상이라 unmatched 저장
+    chk(len(a_by_deal.get("rtms-apx-miss", [])) == 0, "approx_miss")
+    um = {r["id"]: r for r in unmatched}
+    chk("rtms-apx-miss" in um and um["rtms-apx-miss"]["reason"].startswith("지번 마스킹"), "approx_miss_unmatched", um.get("rtms-apx-miss"))
+
+    # ③ 토지 후보 2곳 → 레코드 2건 · candidateCount 2
+    two = a_by_deal.get("rtms-apx-two", [])
+    chk(len(two) == 2 and all(x["candidateCount"] == 2 for x in two), "approx_two_candidates", two)
+    chk(sorted(x["candidateRank"] for x in two) == [1, 2] and sorted(x["assetId"] for x in two) == ["apx-m1", "apx-m2"], "approx_two_ranks", two)
+
+    # ④ 후보 4곳 → 제외(approx 0), 모호 제외 카운트
+    chk(len(a_by_deal.get("rtms-apx-amb", [])) == 0, "approx_ambiguous_excluded")
+    chk(stats["reasons"].get("추정 후보 다수(제외)") == 1, "approx_ambiguous_count", stats["reasons"])
+    chk(stats["approxDeals"] == 2 and stats["approxRecords"] == 3 and stats["approxAssets"] == 3, "approx_stats", stats)
+
+    # 전월세 3건 확정 매칭 + 매매 0건 확정(마스킹)
+    chk(len(matched) == 3, "rent_matched_count", {"matched": [(x["id"], x.get("type")) for x in matched]})
+    ra = [r for r in matched if r.get("api") == "AptRent"]
+    chk(len(ra) == 1 and ra[0]["assetId"] == "liv-aptrent1", "aptrent_match", ra)
+    if ra:
+        r = ra[0]
+        chk(r["type"] == "아파트전월세" and r["dealCategory"] == "rent" and r["level"] == "집합(호별)" and r["isPartial"] is True, "aptrent_type", r)
+        chk(r["deposit"] == 3.3 and r["depositMan"] == 33000 and r["monthlyRent"] == 0 and r["rentType"] == "전세", "aptrent_rent", r)
+        chk(r["price"] is None and r["ppp"] is None and r["sqm"] == 79.87 and r["bldgNm"] == "창신쌍용1", "aptrent_price", r)
+        chk(r["grade"] == "확정(신고)" and r["match"] == "지번 일치" and "RTMSDataSvcAptRent" in r["source"], "aptrent_grade", r)
+        chk(r["contractTerm"] == "26.12~28.12" and r["contractType"] == "신규" and r.get("aptSeq") == "11110-37", "aptrent_contract", r)
+    oo = [r for r in matched if r.get("api") == "OffiRent"]
+    chk(len(oo) == 2, "offirent_match", oo)
+    o1 = [r for r in oo if r["assetId"] == "liv-offirent1"]
+    o2 = [r for r in oo if r["assetId"] == "liv-offirent2"]
+    chk(bool(o1) and o1[0]["type"] == "오피스텔전월세" and o1[0]["dealCategory"] == "rent" and o1[0]["deposit"] == 2.3 and o1[0]["rentType"] == "전세", "offirent_jeonse", o1)
+    chk(bool(o2) and o2[0]["deposit"] == 0.2 and o2[0]["monthlyRent"] == 236 and o2[0]["rentType"] == "월세", "offirent_wolse", o2)
+    chk(stats["byType"].get("아파트전월세", {}).get("matched") == 1 and stats["byType"].get("오피스텔전월세", {}).get("matched") == 2, "rent_byType", stats["byType"])
+
+    return {"ok": not errs, "matched": len(matched), "approxRecords": len(approx_matched), "unmatchedStored": len(unmatched),
+            "approxByType": stats["approxByType"], "errors": errs}
 
 
 if __name__ == "__main__":

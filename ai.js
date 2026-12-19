@@ -28,10 +28,13 @@
 
   function pickleUrl() { return MODE === 'default' ? DEFAULT_URL : INVITE_URL; }
 
-  /* ★ 2026-12-15 — 피클은 PC 에서도 씁니다. 모바일 전용 차단 문구를 없애고
-     '모바일·PC 모두 지원 + 프롬프트 복사' 안내로 바꿉니다. */
+  /* ★ 2026-12-19 — ✨ AI 심층분석은 pickle.com 새 창 대신 같은 페이지 안 패널에서 실행합니다.
+     Pickle 은 웹 버전이 없어(앱 전용) 사이트 안에 직접 임베드할 수 없습니다. → 패널(ai_inline.js)이
+     물건 스펙 프롬프트를 서버 AiProxy(Gemini 무료·공용 키 기본, ChatGPT·Claude 는 서버가 연 경우)로
+     보내 결과를 이 창에 렌더합니다. 실패 시에만 프롬프트 복사 폴백을 띄웁니다.
+     pickle.com 은 폴백·패널에서 사용자가 'Pickle' 을 명시적으로 누를 때만 새 창으로 엽니다. */
   var PICKLE_DOWNLOAD_URL = 'https://pickle.com';
-  var PICKLE_NOTE = '📱·💻 모바일·PC(Mac/Windows 앱) 모두 지원 · 프롬프트가 복사됩니다';
+  var PICKLE_NOTE = '이 창에서 바로 AI가 분석합니다 · 기본 Gemini(무료) · ChatGPT·Claude';
   function pickleNote() { return PICKLE_NOTE; }
 
   function isMobileUA() {
@@ -311,15 +314,14 @@
     var h = '';
     h += '<div class="ai-cta">';
     h += '<div class="ai-cta-row">';
-    h += '<a class="ai-btn-main" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" data-ai-pickle="detail"' +
-      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 이 물건 스펙 프롬프트가 복사되고 pickle.com 이 열립니다(PC 앱 설치 후 붙여넣기)">' +
-      '<span class="ai-btn-txt">✨ AI 심층분석 <span class="ai-btn-sub">(Pickle)</span>' +
-      '<span class="ai-mo-badge" title="모바일·PC(Mac/Windows 데스크톱 앱) 모두 지원">💻·📱 PC·모바일</span></span>' +
-      '<span class="ai-arrow" aria-hidden="true">↗</span></a>';
+    h += '<button type="button" class="ai-btn-main" data-ai-pickle="detail"' +
+      ' title="이 창 안에서 물건 스펙으로 AI 심층분석을 바로 실행합니다 — 기본 Gemini(무료), 서버가 연 경우 ChatGPT·Claude">' +
+      '<span class="ai-btn-txt">✨ AI 심층분석 <span class="ai-btn-sub">이 창에서 바로</span></span>' +
+      '<span class="ai-arrow" aria-hidden="true">→</span></button>';
     h += moaiButtonsHtml('detail');
     h += '</div>';
     h += '<p class="ai-cta-note">' + esc(PICKLE_NOTE) +
-      ' · PC 앱이 없으면 <a href="' + esc(PICKLE_DOWNLOAD_URL) + '" target="_blank" rel="noopener noreferrer">pickle.com</a>에서 Mac/Windows 앱을 설치한 뒤 붙여넣기(Ctrl+V).</p>';
+      ' · 분석 패널에서 Pickle 앱을 명시적으로 누를 때만 <a href="' + esc(PICKLE_DOWNLOAD_URL) + '" target="_blank" rel="noopener noreferrer">pickle.com</a>이 새 창으로 열립니다.</p>';
     h += '<p class="ai-cta-note">모두의 AI(에이닷올·톡톡박사·이음큐브)는 물건 스펙 프롬프트가 함께 복사됩니다 — 열린 창에 붙여넣기(Ctrl+V).</p>';
     h += '</div>';
     return h;
@@ -329,15 +331,14 @@
   function matchCtaHtml() {
     var h = '';
     h += '<div class="mt-cta-r">';
-    h += '<a class="mt-pickle" href="' + esc(pickleUrl()) + '" target="_blank" rel="noopener noreferrer" id="mtPickle" data-ai-pickle="match"' +
-      ' title="피클(Pickle) — 모바일·PC(Mac/Windows 앱) 모두 지원. 클릭하면 조건·후보 프롬프트가 복사되고 pickle.com 이 열립니다(PC 앱 설치 후 붙여넣기)">' +
-      '✨ AI 심층분석 <span class="mt-pickle-sub">(Pickle)</span>' +
-      '<span class="ai-mo-badge" title="모바일·PC(Mac/Windows 데스크톱 앱) 모두 지원">💻·📱</span> ↗</a>';
+    h += '<button type="button" class="mt-pickle" id="mtPickle" data-ai-pickle="match"' +
+      ' title="이 창 안에서 조건·상위 후보로 AI 심층분석을 바로 실행합니다 — 기본 Gemini(무료), 서버가 연 경우 ChatGPT·Claude">' +
+      '✨ AI 심층분석 <span class="mt-pickle-sub">이 창에서 바로</span> →</button>';
     h += '<div class="mt-ai-alt">';
     h += moaiButtonsHtml('match');
     h += '</div>';
     h += '<span class="mt-cta-note">' + esc(pickleNote()) +
-      ' · PC 앱 내려받기 <a href="' + esc(PICKLE_DOWNLOAD_URL) + '" target="_blank" rel="noopener noreferrer">pickle.com</a></span>';
+      ' · Pickle 앱은 <a href="' + esc(PICKLE_DOWNLOAD_URL) + '" target="_blank" rel="noopener noreferrer">pickle.com</a></span>';
     h += '</div>';
     return h;
   }
@@ -359,19 +360,29 @@
       return;
     }
 
-    /* 피클 버튼 — 2026-12-15: 모바일·PC 공통. 링크(<a href>·target=_blank)는 그대로 열리게 두고
-       같은 클릭에서 프롬프트를 복사합니다. PC(Mac/Windows 앱)에서도 그대로 붙여넣기 하면 됩니다. */
+    /* ✨ AI 심층분석 — 2026-12-19: pickle.com 새 창을 열지 않고 같은 페이지 안 분석 패널을 엽니다.
+       패널(ai_inline.js)이 기존 물건 스펙 프롬프트를 그대로 AiProxy 로 보내 결과를 렌더합니다.
+       패널이 없을 때(로드 실패 등)만 프롬프트 복사 + 안내 — pickle.com 은 자동으로 열지 않습니다. */
     var pk = t.closest('[data-ai-pickle]');
     if (pk) {
+      e.preventDefault();
       var sc = pk.getAttribute('data-ai-pickle') || 'detail';
       var ptext = textFor(sc);
-      if (ptext) { copyPickle(ptext, sc); return; }
-      /* 물건 미선택·매칭 결과 없음 — 주소만 복사하고 안내 (링크는 그대로 열립니다) */
-      copy(pickleUrl()).then(function (ok) {
-        toast(ok ? '분석할 물건이 없어 피클 주소만 복사했습니다 — 물건을 고르면 분석 프롬프트가 복사됩니다.'
-          : '피클 주소 복사가 차단되었습니다 — pickle.com 을 직접 열어 주세요.', !ok);
-      });
+      if (!ptext) {
+        toast(sc === 'match' ? '매칭 결과가 없습니다. 먼저 조건으로 매칭을 실행해 주세요.'
+          : '분석할 물건이 없습니다. 물건을 먼저 선택해 주세요.', true);
+        return;
+      }
       logAI('pickle', sc);
+      if (window.NAI_AI_INLINE && window.NAI_AI_INLINE.openAnalyze) {
+        window.NAI_AI_INLINE.openAnalyze({ scope: sc, prompt: ptext });
+        return;
+      }
+      /* 패널 미로드 폴백 — 프롬프트 복사만, 새 창은 열지 않습니다. */
+      copy(ptext).then(function (ok) {
+        toast(ok ? '분석 패널을 불러오지 못해 프롬프트만 복사했습니다 — 대화창에 붙여넣기(Ctrl+V) 하세요.'
+          : '분석 패널을 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.', !ok);
+      });
     }
   });
 

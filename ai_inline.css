@@ -178,16 +178,71 @@ body.aii-body-lock { overflow: hidden; }
   font-size: 10.4px; color: var(--muted, #6b7c91);
 }
 
-/* ── 모바일 ── */
+/* ── 모바일 (720px 이하 — 패널 전체 화면) ── */
 @media (max-width: 720px) {
-  .aii-overlay { padding: 0; align-items: flex-end; }
-  .aii-panel { width: 100%; max-height: 96vh; border-radius: 14px 14px 0 0; }
+  .aii-overlay { padding: 0; align-items: stretch; justify-content: stretch; }
+  .aii-panel { width: 100%; height: 100%; height: 100dvh; max-height: none; border-radius: 0; }
+  .aii-head { padding-top: max(12px, env(safe-area-inset-top)); }
   .aii-head-t h3 { font-size: 13.4px; }
   .aii-ctx { max-width: 120px; }
   .aii-input { min-height: 84px; }
+  .aii-actions { position: sticky; bottom: 0; background: #fff; z-index: 2; }
   .aii-actions .aii-btn.ghost { font-size: 11px; padding: 6px 9px; }
   .aii-status { display: none; }
+  .aii-models { align-items: flex-start; }
+  .aii-seg { width: 100%; }
+  .aii-mbtn { flex: 1; }
+  .aii-mnote { flex-basis: 100%; }
+  .aii-foot { padding-bottom: max(7px, env(safe-area-inset-bottom)); }
 }
+
+/* ── 2026-12-19 — ✨ AI 심층분석 인페이지 패널 확장 ── */
+/* ai.js 의 CTA 가 <button> 이 되었습니다 — <a> 스타일(style.css) 위에 최소 초기화 */
+button.ai-btn-main, button.mt-pickle { font-family: inherit; border: 0; cursor: pointer; text-align: left; }
+button.mt-pickle { text-align: center; }
+.aii-btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* 물건 정보 요약 헤더 (물건명·소재지·규모 / 매칭 조건·후보 수) */
+.aii-sum {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  padding: 8px 14px; border-bottom: 1px solid var(--line-2, #eef2f7); background: #fbfdff;
+  font-size: 11.6px; line-height: 1.5; color: var(--text-2, #3c4b5f);
+}
+.aii-sum:empty { display: none; }
+.aii-sum-k {
+  font-size: 10.2px; font-weight: 800; color: var(--muted, #6b7c91);
+  letter-spacing: .02em; margin-right: -4px;
+}
+.aii-sum b { color: var(--text, #16202e); font-size: 12.2px; }
+
+/* 모델 선택 (Gemini · ChatGPT · Claude) */
+.aii-models {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 14px 2px;
+}
+.aii-seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.aii-mbtn {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line, #dfe6ef); background: #fff;
+  font-family: inherit; font-size: 11.4px; font-weight: 800; color: var(--text-2, #3c4b5f);
+}
+.aii-mbtn small { font-weight: 600; font-size: 9.8px; opacity: .68; }
+.aii-mbtn:hover { background: var(--panel-2, #f8fafc); }
+.aii-mbtn.on { background: linear-gradient(180deg, #1b6fca 0%, #0b5cb0 100%); border-color: #0b5cb0; color: #fff; }
+.aii-mbtn.on small { opacity: .86; }
+.aii-mbtn.off { color: #9a5b00; border-color: #f0dcbb; background: #fff8ec; }
+.aii-mbtn.off small { opacity: .9; }
+.aii-mbtn.off.on { background: linear-gradient(180deg, #b97700 0%, #9a5b00 100%); border-color: #9a5b00; color: #fff; }
+.aii-mnote { flex: 1 1 100%; font-size: 10.6px; line-height: 1.5; color: var(--muted, #6b7c91); }
+.aii-mnote b { color: var(--text, #16202e); }
+.aii-mnote.off { color: #8a5100; }
+
+/* 프롬프트 접기·펼치기 */
+.aii-pbox { margin: 6px 14px 0; font-size: 11px; color: var(--muted, #6b7c91); }
+.aii-pbox > summary { cursor: pointer; font-weight: 700; padding: 4px 0; user-select: none; }
+.aii-pbox > summary .aii-len { float: right; font-weight: 600; font-size: 10.4px; }
+.aii-pbox .aii-input { display: block; width: calc(100% - 0px); margin: 4px 0 0; box-sizing: border-box; }
 
 /* ── 피클 모바일 전용 배지 (ai.js 패치가 쓰는 클래스) ──
    style.css 에 직접 넣어도 되고, 이 파일(ai_inline.css)을 쓰면 함께 적용됩니다. */

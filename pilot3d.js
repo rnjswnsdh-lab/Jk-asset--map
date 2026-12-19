@@ -794,9 +794,9 @@
   function massRange(spec) {
     var h = Number(spec && spec.heightM) || 30;
     var w = Math.max(Number(spec && spec.footW) || 0, Number(spec && spec.footD) || 0);
-    /* 조감 시선(기울기 55°)에서 건물 높이와 주변 건물이 함께 들어오는 카메라 거리(m) —
-       높이의 2.8배(84m → 235m), 최소 200m·최대 1,200m */
-    return clamp(Math.max(h * 2.8, w * 2.6, 170), 200, 1200);
+    /* 조감 시선(기울기 55° · 세로 화면각 32°)에서 건물 꼭대기 라벨까지 HUD 아래에 들어오는 카메라 거리(m) —
+       높이의 4.6배(60m → 280m) — 실측 투영(60m 빌딩 꼭대기 라벨이 HUD 에 가리지 않는 거리) 기준 */
+    return clamp(Math.max(h * 4.6, w * 3.0, 240), 280, 1400);
   }
   function openMass(spec) {
     if (!spec || !isFinite(spec.lat) || !isFinite(spec.lng)) { toast('매스 위치 좌표가 없습니다.', true); return false; }

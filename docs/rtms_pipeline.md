@@ -129,12 +129,45 @@
   - 매칭 상위: rtms-004 99 · rtms-003 85 · off-fnd-104(로즈데일빌딩) 49 · off-rst-018 40 · off-rst-015 36 …
 - 검증: `tools/rtms_selftest.py`(샘플 10건 매칭/미매칭 분리) · 로컬 페이지 하네스에서 `window.__errs` 0건 — 아래 "검증" 절.
 
+## 5-1. 검증 (2026-12-19)
+
+| 항목 | 결과 |
+|---|---|
+| 샘플 10건(`tools/rtms_selftest.py`, 실제 2026-06~11 신고분) | **ok: true**. 매칭 4(지번 일치, grade 확정(신고)·source·asOf 있음) / 미매칭 2(지번 마스킹) / 미매칭 2(동일 지번 복수 자산·candidates 포함) / 같은 동·다른 번지 1·해당 동 자산 없음 1 → 둘 다 매칭 안 됨(미매칭 목록에도 안 넣음) |
+| 딜브릿지 로컬 페이지 하네스 (index.html 에 rtms.js 주입, playwright) | 주입 전 `window.__errs` 0 → 주입 후 **0**. `OAAB_RTMS.summary()`: deals 552·assets 52·unmatched 276·general 0·unit 552. `byAsset('off-fnd-104')` 49건 |
+| 기존 comps 보존 | `OAAB_MKT_DASH.sectors.office.comps` 226 → 226 (집합 호별 거래는 안 섞임) |
+| '일반(건물)' 거래 경로 확인 | 첫 거래를 일반(건물)로 바꾼 사본으로 실험 → comps 226 → **227** (신규 추가), `__errs` 0 |
+| JK 캐피탈마켓(app.html, 게이트 통과 후) | `OAAB_RTMS` 로드·summary 동일, 페이지 오류 0 |
+| 라이브 `dealbridge.co.kr` 현재 | `window.__errs` 0 (rtms.js 미머지 상태 — 당연히 없음). `OAAB_RTMS` undefined |
+| API 키 없음 | 수집기`no_service_key`(rc 2). 가짜 키로 호출 → `공공데이터포털 오류 30 SERVICE_KEY_IS_NOT_REGISTERED_ERROR`(키 자리·URL·파서 정상) |
+| 키 없는 CSV 경로 (셸) | `URLError timed out`(rc 4) — 이 환경에서 rt.molit.go.kr 차단 확인 |
+| 스케줄 check.sh | 키 없음 → quiet(exit 1) · 임시 키 파일 → fired(exit 0) · 다시 지우고 quiet 확인 |
+| `rtms_sync.py` (수집 생략, 보관본으로) | `ok:true changed:true matched 552` · 같은 입력 재실행 → `changed:false`(파일 그대로) |
+
+## 5-2. 머지·등록 (메인에서 할 일)
+
+- 브랜치: `feat/rtms-pipeline-20261219` — 딜브릿지 `75873c1` · JK 캐피탈마켓 `50b786c` (둘 다 origin/main 에서 한 커밋).
+  머지는 fast-forward: 각 저장소 main 체크아웃에서 `git merge --ff-only origin/feat/rtms-pipeline-20261219` → push.
+- 딜브릿지 `index.html` 한 줄(충돌 작업 끝난 뒤): `market_dash_2026q3.js` 다음에 `<script src="rtms.js?v=20261219a"></script>`.
+- 스케줄 등록(키 없이 지금 등록할 때 — check 가 quiet 라 `--allow-unproven` 필요):
+  `scheduled-action register "scheduled-actions/📡-국토부-실거래-자동-반영" --allow-unproven`
+  (키를 먼저 넣으면 check 가 fired 상태라 그냥 `scheduled-action register …` 만으로 된다.)
+- 키 발급 뒤 1회 백필: `cd /workspace/work/rtms-pipeline-wt && python3 tools/rtms_sync.py --months 6 --refresh`
+
+
 ## 6. 화면 연결 (남은 한 줄)
 
-`index.html`(딜브릿지)은 다른 작업이 같은 파일을 고치는 중이라 **건드리지 않았다**. 충돌이 끝나면 `market_dash_2026q3.js` 바로 뒤에 두 줄을 넣으면 된다:
+`index.html`(딜브릿지)은 다른 작업이 같은 파일을 고치는 중이라 **건드리지 않았다**. 충돌이 끝나면 `market_dash_2026q3.js` 바로 뒤에 한 줄을 넣으면 된다:
 
 ```html
 <script src="rtms.js?v=20261219a"></script>
 ```
 
-(같은 내용을 `jk-capital-market`의 `app.html`에도 `assets/market/market-analytics.js` 뒤에 넣고, `assets/market/rtms.js`·`assets/market/rtms_deals_2026.json`을 복사해 둔다. `rtms.js`는 `data/…` 와 `assets/market/…` 둘 다 찾는다.)
+(JK 캐피탈마켓은 같은 브랜치에 이미 `app.html` 한 줄과 `assets/market/rtms.js`·`assets/market/rtms_deals_2026.json` 이 들어 있다.)
+
+## 7. 운영할 때 염두에 둘 것
+
+- `price_info`·`updated_at` 보강 문구는 `data/rtms_deals_2026.json` 의 `meta.assets[id].suggest` 에 생성했지만 **시트에는 쓰지 않았다** — 현재 매칭은 모두 집합(호별) 거래라 기존 `price_info`(감정가·매각가 등)를 덮어쓸 수 있어서다. 사람 확인 후 반영.
+- `rtms-001~032` (price_chart_20y.js) 는 2026-11-27 작업에서 등록된 자산이고, 이 파이프라인은 그 자산들과도 지번이 맞으면 자동으로 거래를 붙인다(랄 중 rtms-002·003·004·005·008·012·015·016·020·022·027·028·029·031 14개).
+- 기존 `work/rtms/` (5년치 CSV·매칭 스크립트) 의 `collect.py`·`match_v2.py` 로직을 extends 해서 `tools/` 로 옮겼다 — 새 수집 코드를 따로 만든 게 아니다.
+

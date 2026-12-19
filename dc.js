@@ -880,7 +880,7 @@
         '<div class="dcs-pw">' +
           '<div class="dcs-pw-warn">' +
             '<div><b>' + esc(POW.header_warn || '') + '</b></div>' +
-            '<div class="dcs-pw-grades"><span class="dcs-badge soft">① 인입 여유 = 한전ON 154kV 2026 공시</span> <span class="dcs-badge warn">② 공장 잉여 = 추정</span> <span class="dcs-badge soft">상한 = 이론적 상한·공장주 동의·계통 제약 미반영</span> <span class="dcs-badge gray">공란은 0이 아니라 미확인</span></div>' +
+            '<div class="dcs-pw-grades"><span class="dcs-badge soft">① 인입 여유 = 한전ON 154kV 2026 공시</span> <span class="dcs-badge warn">② 공장 잉여 = 추정(부하율 60%·계약/최대 80%·원단위 서광수 2014)</span> <span class="dcs-badge soft">상한 = 이론적 상한·공장주 동의·계통 제약 미반영</span> <span class="dcs-badge gray">공란은 0이 아니라 미확인</span></div>' +
             '<div class="dcs-pw-law"><b>법적 제약</b> ' + esc(POW.law || '') + '</div>' +
           '</div>' +
           '<div class="dcs-pw-tablewrap">' +

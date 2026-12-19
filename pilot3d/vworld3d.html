@@ -574,7 +574,34 @@
     try { return C.Color.fromCssColorString(hex || '#22d3ee').withAlpha(alpha); }
     catch (e) { return C.Color.fromCssColorString('#22d3ee').withAlpha(alpha); }
   }
+  var massBaseTimers = [];
+  function refreshMassBase() {
+    /* 지면 고도(globe.getHeight)는 타일이 로드된 뒤에야 정확해집니다 — 바뀌면 매스를 지면에 다시 앉힙니다 */
+    if (!mass.spec || !viewer || !C) return;
+    var h = groundHeight(Number(mass.spec.lat), Number(mass.spec.lng));
+    if (!isFinite(h) || Math.abs(h - mass.baseH) < 0.5) return;
+    var vis = mass.visible, op = mass.opacity;
+    clearMass();
+    mass.visible = vis; mass.opacity = op;
+    buildMass();
+  }
+  function scheduleMassBaseRefresh() {
+    for (var ti = 0; ti < massBaseTimers.length; ti++) { try { clearTimeout(massBaseTimers[ti]); } catch (e) {} }
+    massBaseTimers = [700, 1600, 3200, 6000].map(function (d) { return setTimeout(refreshMassBase, d); });
+    if (viewer && viewer.scene && viewer.scene.globe) {
+      if (!viewer.__massBaseHooked) {
+        viewer.__massBaseHooked = true;
+        try {
+          viewer.scene.globe.tileLoadProgressEvent.addEventListener(function (q) {
+            if (q === 0) refreshMassBase();
+          });
+        } catch (e) {}
+      }
+    }
+  }
   function clearMass() {
+    for (var tc = 0; tc < massBaseTimers.length; tc++) { try { clearTimeout(massBaseTimers[tc]); } catch (e) {} }
+    massBaseTimers = [];
     if (viewer) {
       for (var i = 0; i < mass.entities.length; i++) {
         try { viewer.entities.remove(mass.entities[i]); } catch (e) {}
@@ -697,6 +724,7 @@
     if (!mass.spec) return;
     mass.visible = true;
     buildMass();
+    scheduleMassBaseRefresh();
   }
   function massInfo() {
     if (!mass.spec) return null;

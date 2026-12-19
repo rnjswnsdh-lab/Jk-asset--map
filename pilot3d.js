@@ -579,6 +579,7 @@
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
     hideMobileConfirm();
+    if (S.root) S.root.classList.remove('p3-vworld');
   }
   function startVWorldLoad() {
     if (!S.v3 || S.v3.loading || S.v3.ready) return;
@@ -588,7 +589,7 @@
     fr.className = 'p3-v3frame';
     fr.setAttribute('title', '브이월드 3D 지도');
     fr.setAttribute('allow', 'fullscreen; geolocation');
-    fr.src = VW_PAGE + '?v=20261219c#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+    fr.src = VW_PAGE + '?v=20261219d#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
       '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
     S.v3.iframe = fr;
     S.v3.loading = true;
@@ -615,6 +616,7 @@
     S.open = true;
     root.classList.remove('hidden');
     root.setAttribute('aria-hidden', 'false');
+    root.classList.add('p3-vworld');
     document.body.classList.add('p3-open');
     var mp = $('#map');
     if (mp) mp.classList.add('p3-away');
@@ -709,7 +711,7 @@
     if (!api) return;
     var t = densestTarget();
     if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
-    try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 16.1, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
+    try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 17.0, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
   }
 
   /* ── 지도 초기화 ─────────────────────────────────────────────────────── */

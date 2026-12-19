@@ -64,7 +64,7 @@
   var META = window.__P3V3 || {};
   var VIEW0 = META.view0 || { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
   var C = null, viewer = null, mapObj = null;
-  var ready = false, failSent = false, pins = [];
+  var ready = false, failSent = false, pins = [], userInteracted = false;
   var pts = null, countLabels = null, badgeLabels = null, nameLabels = null, selRing = null;
   var geoDot = null, geoAcc = null;
   var nameTimer = 0;
@@ -122,7 +122,14 @@
       viewer.camera.flyToBoundingSphere(new C.BoundingSphere(target, 1), {
         offset: offset,
         duration: animate / 1000,
-        complete: function () { try { viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch (e) {} }
+        complete: function () {
+          try {
+            /* 비행 종료 뒤 목표를 정확히 화면 중앙에 스냅(방위·기울기·거리 일치) */
+            viewer.camera.lookAt(target, offset);
+            viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+          } catch (e) {}
+          scheduleNameLabels(120);
+        }
       });
     } else {
       viewer.camera.lookAt(target, offset);
@@ -341,6 +348,13 @@
       try { viewer.scene.canvas.addEventListener('webglcontextlost', function () { fail('context-lost', 'WebGL 컨텍스트가 끊겼습니다.'); }); } catch (e) {}
       try { if (viewer.camera && 'percentageChanged' in viewer.camera) viewer.camera.percentageChanged = 0.1; } catch (e) {}
       try { viewer.camera.moveEnd.addEventListener(function () { scheduleNameLabels(120); }); } catch (e) {}
+      /* 사용자가 지도를 직접 만진 뒤에는 초기 위치 재적용을 중단 */
+      try {
+        var cv = viewer.scene.canvas;
+        ['pointerdown', 'wheel', 'touchstart'].forEach(function (evn) {
+          cv.addEventListener(evn, function () { userInteracted = true; }, { passive: true });
+        });
+      } catch (e) {}
 
       pts = viewer.scene.primitives.add(new C.PointPrimitiveCollection());
       countLabels = viewer.scene.primitives.add(new C.LabelCollection());
@@ -363,6 +377,9 @@
       } catch (e) {}
 
       applyView(VIEW0, 0);
+      /* VWorld 내부 초기화가 늦게 카메라를 덮어쓰는 경우가 있어, 사용자가 만지기 전이면 한 번 더 자리를 잡는다 */
+      setTimeout(function () { if (!userInteracted) applyView(VIEW0, 0); }, 500);
+      setTimeout(function () { if (!userInteracted) applyView(VIEW0, 0); }, 1800);
       ready = true;
       notify('ready', {});
     } catch (e) {
@@ -420,10 +437,10 @@
   window.P3V3 = {
     setPins: setPins,
     select: selectPin,
-    flyTo: function (v, ms) { applyView(v, ms == null ? 900 : ms); },
-    zoomBy: zoomBy,
-    rotateBy: rotateBy,
-    reset: function () { applyView(VIEW0, 520); },
+    flyTo: function (v, ms) { userInteracted = true; applyView(v, ms == null ? 900 : ms); },
+    zoomBy: function (d) { userInteracted = true; zoomBy(d); },
+    rotateBy: function (d) { userInteracted = true; rotateBy(d); },
+    reset: function () { userInteracted = true; applyView(VIEW0, 520); },
     setGeo: setGeo,
     setPriceBadges: function (on) { try { if (badgeLabels) badgeLabels.show = !!on; } catch (e) {} },
     getView: getView,

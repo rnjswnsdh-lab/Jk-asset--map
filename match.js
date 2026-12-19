@@ -482,11 +482,35 @@
     return '<div class="mt-ev">' + bits.join('') + '</div>';
   }
 
+  /* ─────────── 🎯 매수인 타깃 SI 3분류 연계 (2026-12-19) ───────────
+     호텔 물건 → 🏨 Hotel Op.Co · DC 물건 → ⚡ DC Op.Co · 오피스·물류·공장 등 그 밖 → 🏢 임차사 투자자
+     (매수인 탭 SI 풀의 같은 분류 — si_roles.js 한 곳의 규칙을 함께 읽습니다) */
+  function siTargetOf(assetOrSector) {
+    var SR = window.NAI_SI_ROLES;
+    if (!SR || !SR.targetForSector) return null;
+    var sec = (assetOrSector && typeof assetOrSector === 'object') ? assetOrSector.sector : assetOrSector;
+    var k = SR.targetForSector(sec);
+    var d = SR.def(k);
+    var sm = (SR.summary && SR.summary[k]) ? SR.summary[k] : null;
+    return { k: k, def: d, rows: sm ? sm.rows : null, companies: sm ? sm.companies : null };
+  }
+  function siTargetLine(a) {
+    var t = siTargetOf(a);
+    if (!t) return '';
+    var cnt = (t.rows != null) ? ' <em>SI 풀 ' + nfmt(t.rows) + '건 · ' + nfmt(t.companies) + '개사</em>' : '';
+    return '<div class="mt-si"><span class="mt-si-i ' + t.def.cls + '" title="' + esc(t.def.desc) + '">🎯 우선 매칭 매수인 <b>' + t.def.icon + ' ' + esc(t.def.label) + '</b>' + cnt + '</span></div>';
+  }
+
   function renderParsed(p) {
     var host = $('#mtParsed');
     if (!host) return;
     var bits = [];
     if (p.sector) bits.push(chip('섹터', sectorMeta(p.sector).label));
+    /* 2026-12-19 — 이 섹터 물건에 우선 매칭할 SI 3분류(호텔→Hotel Op.Co · DC→DC Op.Co · 그 밖→임차사 투자자) */
+    if (p.sector && window.NAI_SI_ROLES) {
+      var std = window.NAI_SI_ROLES.targetDefForSector(p.sector);
+      if (std) bits.push(chip('매수인 타깃', std.icon + ' ' + std.label));
+    }
     if (p.zone) bits.push(chip('권역', p.zone));
     if (p.region) bits.push(chip('지역', p.city || p.region));
     if (p.deal) bits.push(chip('거래', { auction: '경·공매', sale: '매각·매입', lease: '임차', dev: '개발·컨버전' }[p.deal] || p.deal));
@@ -535,6 +559,7 @@
       }).join('') + '</div>';
       html += '<div class="mt-addr">' + esc(a.address || '') + '</div>';
       html += evidenceLine(a);
+      html += siTargetLine(a);
       html += '</div>';
       html += '<div class="mt-acts">' +
         '<button type="button" class="mini-btn" data-mt-open="' + esc(a.id) + '">📄 내용 보기</button>' +
@@ -577,6 +602,8 @@
   }
 
   window.NAI_MATCH = { show: show, run: run, parse: parseQuery, score: scoreAsset, query: runQuery, areaOf: areaOf, priceOf: priceOf,
+    /* 🎯 매수인 타깃(호텔→Hotel Op.Co · DC→DC Op.Co · 그 밖→임차사 투자자) (2026-12-19) */
+    siTargetOf: siTargetOf,
     /* 🧭 판정 근거·단계 점검 (2026-12-16) — 다른 화면·AI 프롬프트가 같은 값을 읽습니다 */
     evidenceOf: evidenceOf,
     evidenceByDeal: function (dealId) {

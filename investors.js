@@ -68,8 +68,11 @@
       name: 'SI',
       title: '🏢 SI',
       kinds: ['office'],
-      cats: ['SI/대기업'],
-      desc: 'SI — 사옥·전략적 투자 기업. 티저 메일 발송 연계',
+      /* 2026-12-19 — 매수인 탭 SI 를 3분류로: 🏨 Hotel Op.Co · ⚡ DC Op.Co · 🏢 임차사 투자자 (+ ❔ 분류 확인).
+         호텔 운영사·DC 운용/임차 카테고리도 매수인(SI) 풀에 포함해 운영사(Op.Co)를 여기서 관리합니다. */
+      cats: ['SI/대기업', '호텔 운영사', 'DC 운용/임차'],
+      siRoles: true,
+      desc: 'SI — 🏨 Hotel Op.Co · ⚡ DC Op.Co · 🏢 임차사 투자자 3분류 (매수인·임차인 풀). 티저 메일 발송 연계',
       searchPlaceholder: '회사 · 업종 · 사례 · 담당자 · 이메일 검색',
       composeTitle: '📧 티저 메일 발송',
       limit: 400
@@ -101,9 +104,10 @@
       key: 'partner',
       name: '전문·파트너',
       title: '🧩 전문·파트너',
-      kinds: ['hotel', 'dc_op', 'design', 'eng', 'legal', 'agency', 'etc'],
-      cats: ['호텔 운영사', 'DC 운용/임차', 'CI/건축설계', '엔지니어링/시공', '법무/감정/회계', '중개/지역부동산', '기타'],
-      desc: '전문·파트너 — 호텔 운영사 · DC 운용·임차 · CI·건축설계 · 엔지니어링·시공 · 법무·감정·회계 · 중개·지역부동산',
+      /* 2026-12-19 — 호텔 운영사·DC 운용/임차(Op.Co)는 매수인 탭 SI 3분류로 옮겼습니다 */
+      kinds: ['design', 'eng', 'legal', 'agency', 'etc'],
+      cats: ['CI/건축설계', '엔지니어링/시공', '법무/감정/회계', '중개/지역부동산', '기타'],
+      desc: '전문·파트너 — CI·건축설계 · 엔지니어링·시공 · 법무·감정·회계 · 중개·지역부동산 (호텔·DC Op.Co 는 매수인 탭 SI 3분류로)',
       searchPlaceholder: '회사 · 직함 · 담당자 · 이메일 검색',
       composeTitle: '📧 파트너 제안 메일 발송',
       limit: 400
@@ -193,6 +197,76 @@
   }
   function catDef(r) { return CAT_MAP[catOf(r)] || CAT_MAP['기타']; }
   function inMode(r) { return modeCats().indexOf(catOf(r)) >= 0; }
+
+  /* ═══════════ 🏨 Hotel Op.Co · ⚡ DC Op.Co · 🏢 임차사 투자자 (2026-12-19) ═══════════
+     매수인(임차인) 탭의 SI 풀을 3분류로 나눠 봅니다. 분류 규칙·inv_id 매핑은 si_roles.js(NAI_SI_ROLES),
+     시트 investors!category(호텔 운영사 / DC 운용·임차 / SI·대기업)가 우선입니다. */
+  var SI_ROLE_KEY = { all: 1, hotel: 1, dc: 1, tenant: 1, check: 1 };
+  var SI_ROLE_FALLBACK = {
+    hotel: { k: 'hotel', label: 'Hotel Op.Co', icon: '🏨', cls: 'si-hotel', desc: '호텔 운영사 — 호텔 체인·위탁운영·마스터리스/임차 운영사' },
+    dc: { k: 'dc', label: 'DC Op.Co', icon: '⚡', cls: 'si-dc', desc: '데이터센터 운영사 — DC 운영·클라우드·하이퍼스케일러·코로케이션' },
+    tenant: { k: 'tenant', label: '임차사 투자자', icon: '🏢', cls: 'si-tenant', desc: '일반 사옥·물류·공장 실수요 임차 / 직접 매수 SI 기업' },
+    check: { k: 'check', label: '분류 확인', icon: '❔', cls: 'si-check', desc: '분류가 모호하거나 SI 실수요 밖(FI·운용사 등)으로 보이는 항목 — 확인 필요' }
+  };
+  function siRoles_() { return window.NAI_SI_ROLES || null; }
+  function siMode() { return state.mode === 'si'; }
+  function siDef_(k) {
+    var SR = siRoles_();
+    if (SR && SR.defs && SR.defs[k]) return SR.defs[k];
+    return SI_ROLE_FALLBACK[k] || SI_ROLE_FALLBACK.tenant;
+  }
+  /** 행의 SI 세부 분류 — SI 풀이 아니면 null */
+  function siClassOf(r) {
+    var cat = catOf(r);
+    if (cat !== 'SI/대기업' && cat !== '호텔 운영사' && cat !== 'DC 운용/임차') return null;
+    var SR = siRoles_();
+    if (SR && SR.classOf) { try { return SR.classOf(r, cat); } catch (eS) { /* 아래 기본값 */ } }
+    if (cat === '호텔 운영사') return 'hotel';
+    if (cat === 'DC 운용/임차') return 'dc';
+    return 'tenant';
+  }
+  /** 그룹(같은 회사 행 묶음)의 SI 분류 — Op.Co(호텔·DC) 행이 하나라도 있으면 그 분류 */
+  function siClassOfGroup(g) {
+    var rows = (g && g.rows) || [];
+    var out = null;
+    for (var i = 0; i < rows.length; i++) {
+      var k = siClassOf(rows[i]);
+      if (!k) continue;
+      if (k === 'hotel' || k === 'dc') return k;
+      if (!out || (out === 'tenant' && (k === 'check'))) out = k;
+    }
+    return out;
+  }
+  /** 필터 칩(kind) 하나에 해당하는 행인가 — SI 모드에서는 kind 가 SI 세부 분류 키 */
+  function inKind(r, k) {
+    if (!k || k === 'all') return true;
+    if (siMode()) return siClassOf(r) === k;
+    return catOf(r) === k;
+  }
+  function countSiClass(k) {
+    if (k === 'all') return modeRows().length;
+    return modeRows().filter(function (r) { return siClassOf(r) === k; }).length;
+  }
+  function countSiCompany(k) {
+    var set = {};
+    modeRows().forEach(function (r) {
+      if (k && k !== 'all' && siClassOf(r) !== k) return;
+      if (r.company) set[normCo_(r.company)] = 1;
+    });
+    return Object.keys(set).length;
+  }
+  /** SI 세부 분류 배지 */
+  function siRoleBadge(r) {
+    var k = siClassOf(r);
+    if (!k) return '';
+    var d = siDef_(k);
+    return '<span class="pr-sir ' + d.cls + '" title="SI 3분류 · ' + esc(d.label + ' — ' + d.desc) + '">' + d.icon + ' ' + esc(d.label) + '</span>';
+  }
+  function siRoleBadgeK(k, basis) {
+    if (!k) return '';
+    var d = siDef_(k);
+    return '<span class="pr-sir ' + d.cls + '" title="SI 3분류 · ' + esc(d.label + ' — ' + d.desc + (basis ? ' · ' + basis : '')) + '">' + d.icon + ' ' + esc(d.label) + '</span>';
+  }
   /* 서브탭 표시용 목록 (partner 서브탭은 관리자·내부만) */
   var MODE_LIST = ['si', 'fi', 'ship', 'partner'];
   function isFiKind(k) { return MODES.fi.kinds.indexOf(k) >= 0; }
@@ -216,7 +290,8 @@
     state.fundOnly = !!m.fundOnly;
     state.finOnly = !!m.finOnly;
     state.sel = m.sel || {};
-    if (modeCats().indexOf(state.kind) < 0) state.kind = 'all';
+    if (siMode()) { if (!SI_ROLE_KEY[state.kind]) state.kind = 'all'; }
+    else if (modeCats().indexOf(state.kind) < 0) state.kind = 'all';
     syncModeDom();
   }
 
@@ -896,7 +971,7 @@
     var set = {}, list = [];
     state.rows.forEach(function (r) {
       if (!inMode(r)) return;
-      if (kind !== 'all' && catOf(r) !== kind) return;
+      if (!inKind(r, kind)) return;
       if (r.region) set[r.region] = 1;
     });
     REGION_ORDER.forEach(function (x) { if (set[x]) { list.push(x); delete set[x]; } });
@@ -907,7 +982,7 @@
   function countRegion(region) {
     return state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
+      if (!inKind(r, state.kind)) return false;
       return region === 'ALL' ? true : r.region === region;
     }).length;
   }
@@ -915,7 +990,7 @@
   function countStrat(s) {
     return state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
+      if (!inKind(r, state.kind)) return false;
       return fiData(r).tags.indexOf(s) >= 0;
     }).length;
   }
@@ -1056,15 +1131,34 @@
     var def = modeDef(state.mode);
     var kc = $('#poolKindChips');
     if (kc) {
-      /* 2026-12-08 — 분류 칩을 kind 5종이 아니라 카테고리(14종)로. 이 서브탭에 있는 카테고리만 노출 */
-      var catList = (def.cats || []).filter(function (c) { return countByCat(c) > 0 || c === state.kind; });
-      kc.innerHTML = ['all'].concat(catList).map(function (k) {
-        var x = (k === 'all') ? { icon: '📋', label: '전체' } : (CAT_MAP[k] || { icon: '🏷️', label: k });
-        var n = (k === 'all') ? countByCat('all') : countByCat(k);
-        var on = state.kind === k;
-        return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + ' kc-' + (k === 'all' ? 'all' : (CAT_MAP[k] ? String(CAT_MAP[k].cls).replace(/^k-/, '') : 'etc')) + '" data-kind="' + esc(k) + '" aria-pressed="' + on + '">' +
-          '<span>' + x.icon + ' ' + esc(x.label) + '</span><span class="cnt">' + n + '</span></button>';
-      }).join('');
+      if (def.siRoles) {
+        /* 2026-12-19 — 매수인 탭 SI 3분류 칩: 전체 SI / 🏨 Hotel Op.Co / ⚡ DC Op.Co / 🏢 임차사 투자자 (+ ❔ 분류 확인) */
+        var siHtml = ['<span class="seg-label">SI 3분류</span>'];
+        var allN = countSiClass('all');
+        var allOn = state.kind === 'all';
+        siHtml.push('<button type="button" class="chip kc-all ' + (allOn ? 'is-on' : 'is-off') + '" data-kind="all" aria-pressed="' + allOn + '" title="모든 SI 대상 (Hotel Op.Co · DC Op.Co · 임차사 투자자 · 분류 확인)">' +
+          '<span>📋 전체 SI</span><span class="cnt">' + allN + '</span></button>');
+        ['hotel', 'dc', 'tenant', 'check'].forEach(function (rk) {
+          var n = countSiClass(rk);
+          if (!n && rk === 'check') return;      /* 확인 필요 항목이 없으면 칩 숨김 */
+          var d = siDef_(rk);
+          var on = state.kind === rk;
+          var ccls = rk === 'hotel' ? 'ht' : (rk === 'dc' ? 'dc' : (rk === 'tenant' ? 'office' : 'etc'));
+          siHtml.push('<button type="button" class="chip kc-' + ccls + ' ' + (on ? 'is-on' : 'is-off') + '" data-kind="' + esc(rk) + '" aria-pressed="' + on + '" title="' + esc(d.desc) + '">' +
+            '<span>' + d.icon + ' ' + esc(d.label) + '</span><span class="cnt">' + n + '</span></button>');
+        });
+        kc.innerHTML = siHtml.join('');
+      } else {
+        /* 2026-12-08 — 분류 칩을 kind 5종이 아니라 카테고리(14종)로. 이 서브탭에 있는 카테고리만 노출 */
+        var catList = (def.cats || []).filter(function (c) { return countByCat(c) > 0 || c === state.kind; });
+        kc.innerHTML = ['all'].concat(catList).map(function (k) {
+          var x = (k === 'all') ? { icon: '📋', label: '전체' } : (CAT_MAP[k] || { icon: '🏷️', label: k });
+          var n = (k === 'all') ? countByCat('all') : countByCat(k);
+          var on = state.kind === k;
+          return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + ' kc-' + (k === 'all' ? 'all' : (CAT_MAP[k] ? String(CAT_MAP[k].cls).replace(/^k-/, '') : 'etc')) + '" data-kind="' + esc(k) + '" aria-pressed="' + on + '">' +
+            '<span>' + x.icon + ' ' + esc(x.label) + '</span><span class="cnt">' + n + '</span></button>';
+        }).join('');
+      }
     }
 
     var sc = $('#poolStratChips');
@@ -1183,8 +1277,8 @@
     var mode = state.mode;
     var m = {
       si: {
-        name: 'SI', head: ['분류', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처', '판정', '판정 사유'],
-        map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
+        name: 'SI', head: ['분류', 'SI 구분', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처', '판정', '판정 사유'],
+        map: function (r) { var c = exportContactView(r); var sk = siClassOf(r); return [catLabel(catOf(r)), sk ? siDef_(sk).label : '', r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
       },
       ship: {
         name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처', '판정', '판정 사유'],
@@ -1240,9 +1334,11 @@
   }
 
   function haystack(r) {
+    var siLbl = '';
+    try { var sk = siClassOf(r); if (sk) { var sd = siDef_(sk); siLbl = sd.label + ' ' + sd.desc; } } catch (eH) { /* noop */ }
     return [r.company, r.industry, r.role, r.case_info, r.contact, r.title, r.email, r.phone,
       r.region, r.notes, r.expansion, r.temp, r.source, r.year, r.amount, r.owner,
-      catOf(r), r.category_basis]
+      catOf(r), r.category_basis, siLbl]
       .concat(isFiKind(r.kind) ? fiData(r).tags : [])
       .join(' ').toLowerCase();
   }
@@ -1251,7 +1347,7 @@
     var q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var out = state.rows.filter(function (r) {
       if (!inMode(r)) return false;
-      if (state.kind !== 'all' && catOf(r) !== state.kind) return false;
+      if (!inKind(r, state.kind)) return false;
       if (state.region !== 'ALL' && r.region !== state.region) return false;
       if (state.onlyEmail && !r.email) return false;
       if (state.finOnly && !finInfo(r)) return false;
@@ -1444,10 +1540,12 @@
     var addBtn = canEditRow({ kind: g.kind })
       ? '<button type="button" class="mini-btn pr-addc" data-addc="' + esc(g.rows[0].id) + '" title="이 회사에 담당자(컨택포인트)를 추가합니다">＋ 담당자</button>'
       : '';
+    /* 2026-12-19 — SI 모드는 카테고리 배지 대신 SI 3분류 배지(Hotel Op.Co / DC Op.Co / 임차사 투자자 / 분류 확인) */
+    var topBadge = siMode() ? siRoleBadgeK(siClassOfGroup(g)) : kindBadge(g.first);
     return '<div class="pool-row pool-group' + (allOn ? ' is-sel' : '') + '" data-group="' + esc(g.key) + '" role="listitem">' +
       '<label class="pr-check pr-check-all" title="이 회사 담당자 모두 선택"><input type="checkbox" data-gids="' + esc(ids) + '"' + (allOn ? ' checked' : '') + ' aria-label="' + esc(g.company) + ' 담당자 전체 선택"></label>' +
       '<div class="pr-main">' +
-        '<div class="pr-top">' + kindBadge({ kind: g.kind }) +
+        '<div class="pr-top">' + topBadge +
           '<span class="pr-region">' + esc(g.region || '-') + '</span>' +
           finBadge(g.first) +
           siBadge(g.first) +
@@ -1549,13 +1647,25 @@
       (finRows ? ' · 📊 재무 ' + finRows + '건' : '') +
       (state.mode === 'fi' ? ' · 펀드정보 ' + fundRows + '건' : '');
 
-    /* 메타 줄 — 서브탭 안 카테고리별 건수(개사)를 그대로 씀 (2026-12-08) */
-    var metaBits = (modeDef(state.mode).cats || []).map(function (c) {
-      var n = countByCat(c);
-      return n ? (CAT_MAP[c] ? CAT_MAP[c].label : c) + ' ' + n + '건(' + countCompanyCat(c) + '개사)' : '';
-    }).filter(Boolean);
+    /* 메타 줄 — SI 탭은 3분류별 건수(개사), 다른 탭은 카테고리별 건수(2026-12-08) */
+    var metaBits, metaTail;
+    if (siMode()) {
+      metaBits = ['hotel', 'dc', 'tenant', 'check'].map(function (k) {
+        var n = countSiClass(k);
+        if (!n) return '';
+        var d = siDef_(k);
+        return d.icon + ' ' + d.label + ' ' + n + '건(' + countSiCompany(k) + '개사)';
+      }).filter(Boolean);
+      metaTail = '시트 분류·SI 3분류 기준 2026-12-19';
+    } else {
+      metaBits = (modeDef(state.mode).cats || []).map(function (c) {
+        var n = countByCat(c);
+        return n ? (CAT_MAP[c] ? CAT_MAP[c].label : c) + ' ' + n + '건(' + countCompanyCat(c) + '개사)' : '';
+      }).filter(Boolean);
+      metaTail = '시트 분류 기준 2026-12-08';
+    }
     $('#poolMeta').textContent = (metaBits.length ? metaBits.join(' · ') + ' — ' : '') +
-      '총 ' + modeRows().length.toLocaleString('ko-KR') + '건 · 시트 분류 기준 2026-12-08';
+      '총 ' + modeRows().length.toLocaleString('ko-KR') + '건 · ' + metaTail;
 
     if (!rows.length) {
       host.innerHTML = '<div class="pool-empty">조건에 맞는 대상이 없습니다.<br>필터·검색어를 조정해 보세요.</div>';
@@ -1692,6 +1802,7 @@
 
     body += '<div class="dc-meta">' +
       '<span class="pr-kind ' + km.cls + '">' + km.icon + ' ' + esc(km.label) + '</span>' +
+      siRoleBadge(r) +
       '<span class="pr-region">' + esc(r.region || '-') + '</span>' +
       (r.industry ? '<span class="pr-role">' + esc(r.industry) + '</span>' : '') +
       (r.role ? '<span class="pr-role">' + esc(r.role) + '</span>' : '') +
@@ -1774,6 +1885,17 @@
     }
     if (r.notes) {
       body += '<div class="dc-sec"><h4>비고</h4><div class="dc-text">' + esc(r.notes) + '</div></div>';
+    }
+    /* 2026-12-19 — SI 3분류(호텔 Op.Co / DC Op.Co / 임차사 투자자 / 분류 확인)와 그 근거 */
+    var siClsR = siClassOf(r);
+    if (siClsR) {
+      var siDefR = siDef_(siClsR);
+      var siBasisR = '';
+      var SRb = siRoles_();
+      if (SRb && SRb.basis && SRb.basis[r.id]) siBasisR = SRb.basis[r.id];
+      body += '<div class="dc-sec dc-si-role"><h4>SI 3분류</h4><div class="dc-text">' +
+        siDefR.icon + ' <b>' + esc(siDefR.label) + '</b> — ' + esc(siDefR.desc) +
+        (siBasisR ? '<br><span class="si-basis">근거: ' + esc(siBasisR) + '</span>' : '') + '</div></div>';
     }
     if (r.category_basis || r.category_confidence) {
       body += '<div class="dc-sec"><h4>분류 근거</h4><div class="dc-text">' +
@@ -1907,6 +2029,13 @@
     var kindPairs = KINDS.filter(function (x) { return x.k !== 'all'; })
       .map(function (x) { return [x.k, x.label]; });
     if (state.role === 'logi') kindPairs = kindPairs.filter(function (p) { return p[0] === 'shipper'; });
+    /* 2026-12-19 — SI 탭에서는 SI 세부 구분(🏨 Hotel Op.Co / ⚡ DC Op.Co / 🏢 임차사 투자자 / ❔ 분류 확인)을 고릅니다 */
+    var siCls0 = '';
+    if (siMode()) {
+      siCls0 = lockCo ? (siClassOf(opt.base) || 'tenant') : (isNew ? 'tenant' : (siClassOf(row) || 'tenant'));
+      if (!SI_ROLE_KEY[siCls0] || siCls0 === 'all') siCls0 = 'tenant';
+    }
+    var siClsPairs = [['hotel', '🏨 Hotel Op.Co — 호텔 운영사'], ['dc', '⚡ DC Op.Co — 데이터센터 운영사'], ['tenant', '🏢 임차사 투자자 — 실수요 임차·매수 SI'], ['check', '❔ 분류 확인 — 모호·SI 밖(FI 등)']];
     var regionOpts = regionsFor('all').concat(['CBD', 'GBD', 'YBD', '강남·서초·수서', '판교·분당', '서부·마곡·구로',
       '수도권 동남', '수도권 남부', '수도권 서부', '수도권 동부', '충청', '지방·전국', '전국·미확인',
       '서울 오피스', '수도권 물류·DC', '전국'])
@@ -1929,12 +2058,15 @@
             (row.industry ? '<span class="pr-role">' + esc(row.industry) + '</span>' : '') +
             '</div>' +
             '<input type="hidden" data-k="kind" value="' + esc(row.kind) + '">' +
+            (siMode() ? '<input type="hidden" data-k="si_cls" value="' + esc(siCls0) + '">' : '') +
             '<input type="hidden" data-k="region" value="' + esc(row.region) + '">' +
             '<input type="hidden" data-k="company" value="' + esc(row.company) + '">' +
             '<input type="hidden" data-k="industry" value="' + esc(row.industry) + '">' +
             '<input type="hidden" data-k="role" value="' + esc(row.role) + '">')
         : ('<div class="mf-grid">' +
-            fieldRow('구분', 'kind', row.kind, { pairs: kindPairs }) +
+            (siMode()
+              ? fieldRow('SI 세부 구분', 'si_cls', siCls0, { pairs: siClsPairs }) + '<input type="hidden" data-k="kind" value="' + esc(row.kind) + '">'
+              : fieldRow('구분', 'kind', row.kind, { pairs: kindPairs })) +
             fieldRow('권역', 'region', row.region, { pairs: regionOpts.map(function (x) { return [x, x]; }) }) +
             '<label class="mf mf-wide"><span>회사·기관명 <b class="mf-req">필수</b></span>' +
               '<input data-k="company" type="text" value="' + esc(row.company || '') + '" placeholder="예) ○○자산운용 · ○○물류"></label>' +
@@ -2015,6 +2147,18 @@
         ['kind', 'region', 'company', 'industry', 'role', 'temp', 'centers', 'expansion', 'case_info', 'amount', 'year', 'owner'].forEach(function (f) {
           if (!out[f] && opt.base[f]) out[f] = opt.base[f];
         });
+      }
+      /* 2026-12-19 — SI 세부 구분을 시트 category(호텔 운영사 / DC 운용·임차 / SI·대기업)로 저장하고,
+         폼에서 고른 값이 정적 매핑(byId)보다 우선하도록 category_basis 에 'SI분류: …' 표식을 남깁니다. */
+      if (siMode()) {
+        var scOut = String(out.si_cls || '').trim();
+        if (!SI_ROLE_KEY[scOut] || scOut === 'all') scOut = siCls0 || 'tenant';
+        out.si_cls = scOut;
+        out.category = scOut === 'hotel' ? '호텔 운영사' : (scOut === 'dc' ? 'DC 운용/임차' : 'SI/대기업');
+        var basisPrev = String((lockCo && opt.base ? opt.base.category_basis : (row && row.category_basis)) || '').trim();
+        basisPrev = basisPrev.replace(/^SI분류\s*:\s*(Hotel Op\.Co|DC Op\.Co|임차사 투자자|분류 확인)\s*(·\s*)?/, '').trim();
+        out.category_basis = ('SI분류: ' + siDef_(scOut).label + (basisPrev ? ' · ' + basisPrev : '')).slice(0, 200);
+        out.category_confidence = '확정';
       }
       var bad = '';
       if (!out.company) bad = '회사·기관명을 입력하세요.';

@@ -901,6 +901,24 @@ button { font-family: inherit; }
 .pr-kind.k-lg { background: #f3f0ff; color: #5b21b6; }
 .pr-kind.k-ag { background: #ecfeff; color: #155e75; }
 .pr-kind.k-etc { background: #f4f4f5; color: #52525b; }
+/* 2026-12-19 매수인 탭 SI 3분류 배지 — 🏨 Hotel Op.Co · ⚡ DC Op.Co · 🏢 임차사 투자자 · ❔ 분류 확인 */
+.pr-sir {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.pr-sir.si-hotel { background: #fdeaf1; color: #9d174d; border-color: #f5bfd3; }
+.pr-sir.si-dc { background: #fff4d6; color: #7a4a00; border-color: #f0d28a; }
+.pr-sir.si-tenant { background: #e8f1fc; color: #0b5aa8; border-color: #b9d2ee; }
+.pr-sir.si-check { background: #f4f4f5; color: #52525b; border-color: #d4d4d8; }
+.chip.kc-ht.is-on { background: #fdeaf1; border-color: #f5bfd3; color: #9d174d; }
+.chip.kc-dc.is-on { background: #fff4d6; border-color: #f0d28a; color: #7a4a00; }
+.chip.kc-office.is-on { background: #e8f1fc; border-color: #b9d2ee; color: #0b5aa8; }
+.chip.kc-etc.is-on { background: #f4f4f5; border-color: #d4d4d8; color: #3f3f46; }
+.dc-si-role .si-basis { color: #667085; font-size: 11.5px; }
 .pr-region {
   font-size: 11px;
   font-weight: 700;
@@ -5368,6 +5386,14 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .mt-ev-i { font-size:10.5px; padding:1px 6px; border-radius:6px; background:#f4f6f9; color:#5b6475; border:1px solid #e6eaf1; }
 .mt-ev-i b { color:#334155; }
 .mt-ev-i.t1 { background:#e8f6ee; color:#15803d; border-color:#b7e2c6; }
+/* 2026-12-19 매칭 카드 — 우선 매칭 매수인(SI 3분류) */
+.mt-si { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+.mt-si-i { font-size:10.5px; padding:1px 7px; border-radius:6px; border:1px solid #e6eaf1; background:#f4f6f9; color:#5b6475; }
+.mt-si-i b { color:#334155; }
+.mt-si-i em { font-style:normal; color:#98a2b3; margin-left:3px; }
+.mt-si-i.si-hotel { background:#fdeaf1; color:#9d174d; border-color:#f5bfd3; }
+.mt-si-i.si-dc { background:#fff4d6; color:#7a4a00; border-color:#f0d28a; }
+.mt-si-i.si-tenant { background:#e8f1fc; color:#0b5aa8; border-color:#b9d2ee; }
 
 /* ═════ 2026-12-19 홈 개편 — 섹터지표 아래 물건검색·오늘 아티클 / STO 거래현황 ═════ */
 .home-below-mkt { display: grid; gap: 14px; margin-top: 14px; }

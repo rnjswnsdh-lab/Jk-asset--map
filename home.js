@@ -914,7 +914,7 @@
     html += '</div>';
     /* KPI — 누르면 조건에 해당하는 물건 리스트가 모달로 열립니다 (2026-11-27) */
     html += '<div class="hh-kpis">';
-    html += kpi('물건 DB', (all.length || 0).toLocaleString('ko-KR') + '건', '전 섹터 · 누르면 리스트', 'all');
+    html += kpi('물건 DB', (all.length || 0).toLocaleString('ko-KR') + '건', (topSc && topSc !== 'ALL' ? sectorLabel(topSc) : '전 섹터') + ' · 누르면 리스트', 'all');
     html += kpi('매각중', (saleN || 0).toLocaleString('ko-KR') + '건', '매각 진행 자산', 'sale');
     html += kpi('임대중', (leaseN || 0).toLocaleString('ko-KR') + '건', '임차인 모집·임대 진행', 'lease');
     html += kpi('경·공매', (auc.length || 0).toLocaleString('ko-KR') + '건', '입찰임박 ' + liveAuc.length.toLocaleString('ko-KR') + ' · 수의계약 ' + nego.length, 'auc');

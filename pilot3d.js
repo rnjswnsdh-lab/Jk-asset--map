@@ -19,16 +19,27 @@
      - 📸 현장 사진: 이 기기(localStorage)에만 임시 저장 — 서버 전송 없음
      - STO 관심: 모의 단위 선택 → 이 기기의 시범 참여 수·금액만 올라감
 
-   ⚙️ 브이월드 3D 훅: 2026-12-19 브이월드 점검이 끝나면 config.js 에
-      VWORLD_3D_STYLE(브이월드 WebGL 3D 스타일 URL)과 VWORLD_3D_KEY 를 넣는
-      것만으로 배경 지도를 브이월드 3D 로 바꿀 수 있게 만들어 두었습니다
-      (styleTarget() 참고). 인증키는 스타일 URL 의 쿼리로 붙습니다.
+   🗺️ 브이월드 3D (2026-12-19): config.js 에 VWORLD_3D_KEY 가 있으면 3D 진입 시
+      배경을 브이월드 WebGL 3D 지도 API 3.0 (Cesium 기반)으로 불러옵니다.
+      · 브이월드 3D API 는 MapLibre 용 스타일 URL 이 없는 별도 SDK 라서
+        pilot3d/vworld3d.html iframe 안에서 map.vworld.kr/js/webglMapInit.js.do 를
+        불러옵니다(iframe 은 3D 를 열 때만 생성·제거 — 기본 OFF·지연 로드).
+        ※ 예전 VWORLD_3D_STYLE 훅(styleTarget)은 MapLibre 경로 전용으로 남겨 둡니다.
+      · 로드 실패 · 키 만료/무효(403) · WebGL 미지원/컨텍스트 손실 · 타임아웃이면
+        iframe 을 걷어 내고 카카오 2D 지도로 돌아갑니다(토스트 안내).
+      · 모바일은 첫 진입 시 데이터 사용 경고 확인을 받고, WebGL 을 먼저 점검합니다.
+      · 3D 를 보는 동안 카카오 지도는 숨김(.p3-away) + 드래그·줌 잠금, 나가면 복원.
    ========================================================================= */
 (function () {
   'use strict';
 
   var CFG = window.NAI_MAP_CONFIG || {};
   var STORE = (CFG.STORAGE_PREFIX || 'nai-map') + ':3d:v1:';
+  /* 🗺️ 브이월드 3D 키 — 있으면 3D 배경을 브이월드 3D(Cesium)로, 없으면 기존 MapLibre 배경으로 */
+  var VW_KEY = String(CFG.VWORLD_3D_KEY || '').trim();
+  var VW_DOMAIN = String(CFG.VWORLD_3D_DOMAIN || CFG.VWORLD_DOMAIN || 'dealbridge.co.kr').trim();
+  var VW_PAGE = 'pilot3d/vworld3d.html';
+  var USE_VWORLD = !!VW_KEY;
   var SECTORS = CFG.SECTORS || {
     hotel: { label: '호텔', color: '#e5484d' },
     logistics: { label: '물류센터', color: '#2f6fed' },
@@ -55,7 +66,9 @@
     /* 📍 내 위치(GPS) — 좌표는 이 브라우저 메모리 안에서만 씁니다. 서버 전송·저장 없음 */
     geo: null, geoPending: false,
     /* 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 */
-    priceBadges: true
+    priceBadges: true,
+    /* 🗺️ 브이월드 3D 엔진 상태 (iframe) — null 이면 미사용/미로드 */
+    v3: null
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -167,7 +180,19 @@
       '<div class="p3-legend hidden" aria-label="섹터 범례"></div>' +
       '<div class="p3-hint2">드래그: 이동 · 우클릭 드래그: 회전·기울기 · Ctrl+드래그: 기울기 · 휠·핀치: 확대</div>' +
       '<div class="p3-status hidden"></div>' +
-      '<div class="p3-card hidden" role="dialog" aria-label="3D 물건 카드"></div>';
+      '<div class="p3-card hidden" role="dialog" aria-label="3D 물건 카드"></div>' +
+      /* 📱 모바일 첫 3D 진입 확인 — 데이터 사용 경고 (기본 OFF 유지) */
+      '<div class="p3-confirm hidden" role="dialog" aria-modal="true" aria-label="모바일 3D 불러오기 확인">' +
+        '<div class="p3-confirm-card">' +
+          '<h3>📱 모바일에서 3D 지도를 불러올까요?</h3>' +
+          '<p>브이월드 3D는 건물 입체 모형·영상 타일을 내려받아 <b>데이터를 많이 사용</b>하고(수 MB~수십 MB), 저사양 기기에서는 느리거나 멈출 수 있습니다.</p>' +
+          '<p class="p3-confirm-note">Wi-Fi 환경을 권장합니다. 불러오지 못하면 2D 지도로 그대로 돌아갑니다.</p>' +
+          '<div class="p3-confirm-btns">' +
+            '<button type="button" class="p3-btn" data-act="v3-cancel">취소 (2D 유지)</button>' +
+            '<button type="button" class="p3-btn p3-back" data-act="v3-ok">불러오기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     area.appendChild(root);
     S.root = root;
     S.mapEl = $('.p3-map', root);
@@ -180,6 +205,21 @@
       if (act === 'back') { close3d(); return; }
       if (act === 'geo') { locate3d(); return; }
       if (act === 'price-badge') { togglePriceBadge(); return; }
+      /* 모바일 확인 대화상자 */
+      if (act === 'v3-ok') { save('mobileAck', true); hideMobileConfirm(); startVWorldLoad(); return; }
+      if (act === 'v3-cancel') { close3d(true); toast('2D 지도로 돌아왔습니다.'); return; }
+      /* 🗺️ 브이월드 3D 엔진 */
+      if (S.v3) {
+        var api = v3api();
+        if (!api || !S.v3.ready) return;
+        if (act === 'zoom-in') api.zoomBy(1);
+        else if (act === 'zoom-out') api.zoomBy(-1);
+        else if (act === 'buildings') showBuildingsV3();
+        else if (act === 'rot-l') api.rotateBy(-30);
+        else if (act === 'rot-r') api.rotateBy(30);
+        else if (act === 'reset') api.reset();
+        return;
+      }
       if (!S.map) return;
       if (act === 'zoom-in') S.map.zoomIn({ duration: 260 });
       else if (act === 'zoom-out') S.map.zoomOut({ duration: 260 });
@@ -340,6 +380,15 @@
       } catch (e) { /* noop */ }
     }
   }
+  /* 🗺️ 브이월드 3D — 내 위치 표시 + 이동 */
+  function applyGeoV3(g, fly) {
+    var api = v3api();
+    if (!api || !g) return;
+    try { api.setGeo({ lat: g.lat, lng: g.lng, accuracy: Number(g.accuracy) || 0 }); } catch (e) { /* noop */ }
+    if (fly) {
+      try { api.flyTo({ lat: g.lat, lng: g.lng, zoom: 15.5, heading: BEARING, pitch: PITCH }, 900); } catch (e) { /* noop */ }
+    }
+  }
   function locate3d() {
     if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
       toast('이 브라우저에서는 위치 기능을 사용할 수 없습니다.', true);
@@ -360,6 +409,17 @@
       var accuracy = Number(c && c.accuracy) || 0;
       if (!isFinite(lat) || !isFinite(lng)) { toast('위치 좌표를 읽지 못했습니다.', true); return; }
       S.geo = { lat: lat, lng: lng, accuracy: accuracy };
+      if (S.v3) {
+        if (!S.v3.ready) {
+          S.geoPending = true;
+          status('3D 지도를 불러오는 중입니다 — 잠시 후 내 위치로 이동합니다.', false, true);
+          return;
+        }
+        applyGeoV3(S.geo, true);
+        var cnt3 = geoCounts(lat, lng);
+        toast('📍 내 위치로 이동 — 반경 1km ' + cnt3.n1 + '건 · 3km ' + cnt3.n3 + '건 (현재 필터 기준)');
+        return;
+      }
       if (!S.map) { toast('3D 지도를 불러온 뒤에 내 위치를 쓸 수 있습니다.', true); return; }
       if (!S.ready) {
         S.geoPending = true;
@@ -377,10 +437,15 @@
 
   /* ── 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 ───── */
   function applyPriceBadgeLayer() {
-    if (!S.map || !S.ready) return;
-    try {
-      if (S.map.getLayer('p3-price')) S.map.setLayoutProperty('p3-price', 'visibility', S.priceBadges !== false ? 'visible' : 'none');
-    } catch (e) { /* noop */ }
+    if (S.map && S.ready) {
+      try {
+        if (S.map.getLayer('p3-price')) S.map.setLayoutProperty('p3-price', 'visibility', S.priceBadges !== false ? 'visible' : 'none');
+      } catch (e) { /* noop */ }
+    }
+    if (S.v3 && S.v3.ready) {
+      var api = v3api();
+      if (api) { try { api.setPriceBadges(S.priceBadges !== false); } catch (e) { /* noop */ } }
+    }
     var b = S.root && $('.p3-btn[data-act="price-badge"]', S.root);
     if (b) { b.classList.toggle('on', S.priceBadges !== false); b.setAttribute('aria-pressed', String(S.priceBadges !== false)); }
   }
@@ -438,6 +503,7 @@
   }
 
   function paintPins(force) {
+    if (S.v3) return paintPinsV3(force);
     if (!S.map || !S.ready) return;
     var sig = pinsSignature();
     if (!force && sig === S.sig) return;
@@ -464,6 +530,186 @@
       return '<span><i style="background:' + esc(sectorColor(s)) + '"></i>' + esc(sectorLabel(s)) + '</span>';
     }).join('');
     el.classList.remove('hidden');
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🗺️ 브이월드 WebGL 3D 엔진 (iframe · API 3.0 Cesium) — 2026-12-19
+     - 3D 진입 때만 pilot3d/vworld3d.html iframe 을 만듭니다(기본 OFF·지연 로드).
+     - 준비되면 iframe 이 NAI_PILOT3D._vworldEvent('ready') 로 알려 줍니다.
+     - 키 무효·403·스크립트 실패·WebGL 불가/손실·시간초과 → iframe 제거 + 2D 복귀
+     ══════════════════════════════════════════════════════════════════════ */
+  function v3api() {
+    try {
+      var cw = S.v3 && S.v3.iframe && S.v3.iframe.contentWindow;
+      return (cw && cw.P3V3 && typeof cw.P3V3.setPins === 'function') ? cw.P3V3 : null;
+    } catch (e) { return null; }
+  }
+  function isMobileUA() {
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+      return /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent || '');
+    } catch (e) { return false; }
+  }
+  function probeWebGL() {
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return false;
+      try { var ex = gl.getExtension('WEBGL_lose_context'); if (ex) ex.loseContext(); } catch (e) { /* noop */ }
+      return true;
+    } catch (e) { return false; }
+  }
+  /* 2D 카카오 지도 제스처 잠금 — 3D 중 #map 은 display:none(.p3-away) 이기도 하지만
+     드래그·줌·키보드까지 확실히 막고, 2D 로 돌아오면 복원합니다. */
+  function lockMapGestures(on) {
+    var st = appState();
+    var m = st && st.map;
+    if (!m) return;
+    try { if (typeof m.setDraggable === 'function') m.setDraggable(!on); } catch (e) { /* noop */ }
+    try { if (typeof m.setZoomable === 'function') m.setZoomable(!on); } catch (e) { /* noop */ }
+    try { if (typeof m.setKeyboardShortcuts === 'function') m.setKeyboardShortcuts(!on); } catch (e) { /* noop */ }
+  }
+  function hideMobileConfirm() {
+    var el = S.root && $('.p3-confirm', S.root);
+    if (el) el.classList.add('hidden');
+  }
+  function teardownVWorld() {
+    if (!S.v3) return;
+    try { clearTimeout(S.v3.timer); } catch (e) { /* noop */ }
+    try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
+    S.v3 = null;
+    hideMobileConfirm();
+  }
+  function startVWorldLoad() {
+    if (!S.v3 || S.v3.loading || S.v3.ready) return;
+    hideMobileConfirm();
+    var v = S.v3.startView;
+    var fr = document.createElement('iframe');
+    fr.className = 'p3-v3frame';
+    fr.setAttribute('title', '브이월드 3D 지도');
+    fr.setAttribute('allow', 'fullscreen; geolocation');
+    fr.src = VW_PAGE + '#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+      '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
+    S.v3.iframe = fr;
+    S.v3.loading = true;
+    if (S.mapEl) S.mapEl.appendChild(fr);
+    status('브이월드 3D를 불러오는 중…', false, true);
+    S.v3.timer = setTimeout(function () {
+      if (S.v3 && !S.v3.ready) failVWorld('timeout', '브이월드 3D 응답이 제한 시간 안에 오지 않았습니다');
+    }, 22000);
+  }
+  function enterVWorldFlow() {
+    /* 1) WebGL 지원 점검 — 컨텍스트를 못 만들면 2D 유지 + 안내 */
+    if (!probeWebGL()) {
+      toast('이 기기·브라우저에서는 3D(WebGL)를 지원하지 않아 2D 지도를 유지합니다.', true);
+      return;
+    }
+    var st = appState();
+    if (!st) { toast('지도 화면을 먼저 열어 주세요.', true); return; }
+    var root = buildRoot();
+    if (!root) { toast('지도 화면을 찾지 못했습니다.', true); return; }
+    var v = viewFrom2d();
+    S.baseZoom = v.zoom; S.baseLevel = v.level;
+    S.origin = { lat: v.lat, lng: v.lng, level: v.level };
+    S.start = { lat: v.lat, lng: v.lng, zoom: v.zoom };
+    S.open = true;
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('p3-open');
+    var mp = $('#map');
+    if (mp) mp.classList.add('p3-away');
+    lockMapGestures(true);
+    var dp = $('#detailPanel');
+    if (dp && !dp.classList.contains('hidden')) {
+      var dc = dp.querySelector('.detail-close');
+      if (dc) { try { dc.click(); } catch (e) { /* noop */ } }
+    }
+    paintBtn();
+    S.v3 = { iframe: null, ready: false, loading: false, failing: false, timer: 0, sig: '', pins: [],
+      startView: { lat: v.lat, lng: v.lng, zoom: v.zoom } };
+    startPoll();
+    /* 2) 모바일 첫 진입 확인 — 데이터 사용 경고 (기본 OFF 유지, 기기별 1회) */
+    if (isMobileUA() && !load('mobileAck', false)) {
+      var cf = root && $('.p3-confirm', root);
+      if (cf) { cf.classList.remove('hidden'); return; }
+    }
+    startVWorldLoad();
+  }
+  function failVWorld(code, msg) {
+    if (!S.v3) return;
+    if (S.v3.failing) return;
+    S.v3.failing = true;
+    var reason = String(msg || '');
+    if (code === 'invalid-key') reason = '브이월드 인증키가 유효하지 않거나 만료되었습니다';
+    else if (code === 'sdk-load') reason = '브이월드 3D 스크립트를 불러오지 못했습니다 (네트워크·차단 확인)';
+    else if (code === 'context-lost') reason = 'WebGL 그래픽 컨텍스트가 끊겼습니다';
+    else if (code === 'no-webgl') reason = '기기에서 WebGL을 지원하지 않습니다';
+    else if (code === 'no-key') reason = '브이월드 3D 인증키가 설정되지 않았습니다';
+    else if (code === 'timeout') reason = '응답 시간이 초과되었습니다';
+    else if (!reason) reason = '알 수 없는 오류';
+    S.v3.ready = false;
+    teardownVWorld();
+    close3d(true);
+    toast('브이월드 3D를 불러오지 못해 2D 지도로 돌아왔습니다 — ' + reason, true);
+  }
+  function selectV3Pin(key) {
+    var api = v3api();
+    if (api) { try { api.select(key || ''); } catch (e) { /* noop */ } }
+  }
+  function onVWorldReady() {
+    if (!S.v3 || S.v3.ready) return;
+    S.v3.ready = true; S.v3.loading = false;
+    clearTimeout(S.v3.timer);
+    status('');
+    S.v3.sig = '';
+    paintPins(true);
+    applyPriceBadgeLayer();
+    if (S.geo) applyGeoV3(S.geo, !!S.geoPending);
+    S.geoPending = false;
+    if (S.cardKey) selectV3Pin(S.cardKey);
+    if (S.baseZoom < 14.2) toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
+  }
+  function onVWorldPick(key) {
+    if (!S.v3) return;
+    if (key) { if (S.groups[key]) openCard(key); }
+    else closeCard();
+  }
+  function paintPinsV3(force) {
+    if (!S.v3 || !S.v3.ready) return;
+    var sig = pinsSignature();
+    if (!force && sig === S.v3.sig) return;
+    S.v3.sig = sig;
+    var feats = pinsData();
+    var list = [];
+    feats.forEach(function (f) {
+      var p = f.properties;
+      list.push({
+        key: p.key,
+        lat: f.geometry.coordinates[1],
+        lng: f.geometry.coordinates[0],
+        color: p.color,
+        name: p.name_short || '',
+        count: p.count,
+        badge: p.badge || '',
+        badgeDir: p.badge_dir || ''
+      });
+    });
+    S.v3.pins = list;
+    var api = v3api();
+    if (api) {
+      try { api.setPins(list); } catch (e) { /* noop */ }
+      try { api.setPriceBadges(S.priceBadges !== false); } catch (e) { /* noop */ }
+      if (S.cardKey) selectV3Pin(S.cardKey);
+    }
+    paintLegend(feats);
+    if (!feats.length) status('지금 필터에 지도로 표시할 물건이 없습니다.<br>왼쪽 목록의 필터를 조정해 보세요.', false, false);
+  }
+  function showBuildingsV3() {
+    var api = v3api();
+    if (!api) return;
+    var t = densestTarget();
+    if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
+    try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 16.1, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
   }
 
   /* ── 지도 초기화 ─────────────────────────────────────────────────────── */
@@ -771,6 +1017,7 @@
       try { S.map.setFilter('p3-pts-sel', ['all', ['!', ['has', 'point_count']], ['==', ['get', 'key'], key]]); }
       catch (e) { /* noop */ }
     }
+    if (S.v3) selectV3Pin(key);
     var ids = (S.groups[key] || []).map(function (x) { return x.id; });
     var st = appState();
     if (st && st.selectedId && ids.indexOf(st.selectedId) < 0) { /* 2D 선택은 건드리지 않습니다 */ }
@@ -783,6 +1030,7 @@
     if (S.map && S.ready) {
       try { S.map.setFilter('p3-pts-sel', ['==', ['get', 'key'], '__none__']); } catch (e) { /* noop */ }
     }
+    if (S.v3) selectV3Pin('');
   }
 
   function onCardClick(e) {
@@ -930,6 +1178,7 @@
   /* ── 열기 / 닫기 ────────────────────────────────────────────────────── */
   function open3d() {
     if (S.open) return;
+    if (USE_VWORLD) { enterVWorldFlow(); return; }
     var st = appState();
     if (!st) { toast('지도 화면을 먼저 열어 주세요.', true); return; }
     var root = buildRoot();
@@ -979,7 +1228,16 @@
     S.open = false;
     stopPoll();
     var v = null;
-    if (S.map) {
+    if (S.v3) {
+      try {
+        var api = v3api();
+        if (api && S.v3.ready) {
+          var gv = api.getView();
+          if (gv) v = { lat: gv.lat, lng: gv.lng, zoom: gv.zoom };
+        }
+      } catch (e) { v = null; }
+      teardownVWorld();
+    } else if (S.map) {
       try {
         var c = S.map.getCenter();
         v = { lat: c.lat, lng: c.lng, zoom: S.map.getZoom() };
@@ -1009,6 +1267,7 @@
       } catch (e) { /* noop */ }
     }
     if (st && st.map) { try { st.map.relayout(); } catch (e) { /* noop */ } }
+    lockMapGestures(false);
     paintBtn();
     if (!silent) toast('2D 지도로 돌아왔습니다.');
   }
@@ -1017,7 +1276,9 @@
     if (!S.btn) return;
     S.btn.classList.toggle('on', !!S.open);
     S.btn.setAttribute('aria-pressed', String(!!S.open));
-    S.btn.title = S.open ? '3D 시범 모드 닫기 (2D 지도로)' : '3D 시범 모드 — 입체 건물 위에 물건 핀·현장 사진·STO 관심(모의)';
+    S.btn.title = S.open ? '3D 시범 모드 닫기 (2D 지도로)' :
+      (USE_VWORLD ? '3D 시범 모드 — 브이월드 3D 입체 건물 위에 물건 핀·현장 사진·STO 관심(모의)'
+        : '3D 시범 모드 — 입체 건물 위에 물건 핀·현장 사진·STO 관심(모의)');
   }
 
   /* ── 상태 따라가기 ──────────────────────────────────────────────────── */
@@ -1027,7 +1288,8 @@
       if (!S.open) return;
       var body = $('.app-body');
       if (!body || body.classList.contains('hidden')) { close3d(true); return; }
-      if (S.map && S.ready) paintPins(false);
+      if (S.v3) { if (S.v3.ready) paintPins(false); }
+      else if (S.map && S.ready) paintPins(false);
     }, 800);
   }
   function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = 0; } }
@@ -1066,7 +1328,27 @@
     cardKey: function () { return S.cardKey; },
     cardFields: function () { return CARD_FIELDS.slice(); },
     geo: function () { return S.geo; },
-    priceBadges: function () { return S.priceBadges !== false; }
+    priceBadges: function () { return S.priceBadges !== false; },
+    /* 🗺️ 브이월드 3D iframe → 부모 이벤트(ready/error/pick) · 점검용 상태 */
+    _vworldEvent: function (type, data) {
+      if (type === 'ready') onVWorldReady();
+      else if (type === 'error') failVWorld(data && data.code, data && data.message);
+      else if (type === 'pick') onVWorldPick(data && data.key);
+    },
+    v3: function () {
+      if (!S.v3) return null;
+      var api = v3api();
+      var st = null;
+      try { st = api && api.stats ? api.stats() : null; } catch (e) { st = null; }
+      return {
+        ready: !!S.v3.ready,
+        loading: !!S.v3.loading,
+        hasIframe: !!(S.v3.iframe && S.v3.iframe.parentNode),
+        pins: S.v3.pins ? S.v3.pins.length : 0,
+        view: api ? api.getView() : null,
+        stats: st
+      };
+    }
   };
 
   document.addEventListener('keydown', function (e) {

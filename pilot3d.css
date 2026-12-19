@@ -196,3 +196,42 @@
 .p3-detail-row { margin-top: 9px; }
 .p3-detail-btn { background: #0f766e; }
 .p3-detail-btn:hover { background: #0b5f59; }
+
+/* ── 🗺️ 브이월드 3D iframe (2026-12-19) ───────────────────────────────── */
+.p3-v3frame {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; display: block; z-index: 1; background: #dfe7f0;
+}
+
+/* 📱 모바일 첫 3D 진입 확인 — 데이터 사용 경고 */
+.p3-confirm {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 22, 38, .55); padding: 16px;
+}
+.p3-confirm.hidden { display: none; }
+.p3-confirm-card {
+  width: 100%; max-width: 360px; background: #fff; border-radius: 14px;
+  padding: 18px 16px 14px; box-shadow: 0 18px 44px rgba(10, 28, 48, .32);
+  color: #16324f;
+}
+.p3-confirm-card h3 { margin: 0 0 8px; font-size: 15px; color: #10263d; letter-spacing: -.2px; }
+.p3-confirm-card p { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: #3b546d; }
+.p3-confirm-card p b { color: #0b2a4a; }
+.p3-confirm-note { color: #7c8fa5 !important; font-size: 11px !important; }
+.p3-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.p3-confirm-btns .p3-btn { padding: 9px 12px; font-size: 12px; }
+
+/* ── 모바일 720px 이하: 3D 토글·HUD 터치 크기 보정 (2026-12-19) ─────── */
+@media (max-width: 720px) {
+  /* 진입 버튼 — .map-tools 열의 맨 위. 30px → 34px 터치 높이 */
+  .map-tools .map-btn.p3-toggle { min-height: 34px; padding: 8px 10px; font-size: 12px; }
+  .p3-hud { top: 6px; left: 6px; right: 6px; gap: 4px; }
+  .p3-title { max-width: 38vw; padding: 5px 8px; font-size: 10px; }
+  .p3-title b { font-size: 11px; }
+  .p3-actions { gap: 4px; }
+  .p3-btn { min-height: 30px; padding: 6px 8px; font-size: 11px; }
+  .p3-btn.p3-zoom { width: 32px; min-height: 30px; font-size: 14px; }
+  .p3-confirm-card { max-width: 92vw; }
+  .p3-confirm-btns .p3-btn { flex: 1; min-height: 38px; }
+}

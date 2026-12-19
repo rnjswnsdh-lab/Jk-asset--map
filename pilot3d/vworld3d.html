@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>브이월드 3D</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #dfe7f0; }
+  #vmap { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #vmap canvas { touch-action: none !important; }
+  /* 브이월드 3D 출처 로고는 남기고(이용 조건), 위치만 우리 HUD 와 덜 겹치게 왼쪽 아래로. */
+  .cesium-viewer-bottom { left: 8px !important; right: auto !important; }
+</style>
+<script>
+  /* =========================================================================
+     🗺️ 브이월드 WebGL 3D 지도 (API 3.0 · Cesium 기반) — 3D 시범 모드 배경
+     -------------------------------------------------------------------------
+     pilot3d.js 가 3D 진입 시점에만 이 페이지를 같은 출처 iframe 으로 불러옵니다.
+     · 브이월드 인증키는 부모(config.js 의 VWORLD_3D_KEY)에서 읽습니다.
+     · webglMapInit.js.do 는 document.write 로 스크립트를 써 넣기 때문에,
+       페이지가 다 로드된 뒤에는 동적으로 넣을 수 없습니다. 그래서 이 iframe 문서의
+       <head> 파싱 중에 document.write 로 불러옵니다.
+     · 준비되면 부모의 NAI_PILOT3D._vworldEvent(type, data) 로 알립니다.
+         ready · error · pick
+     · 부모는 window.P3V3 API 로 카메라·핀·내 위치를 제어합니다.
+     ========================================================================= */
+  (function () {
+    var CFG = {};
+    try { CFG = (window.parent && window.parent.NAI_MAP_CONFIG) || {}; } catch (e) {}
+    var KEY = String(CFG.VWORLD_3D_KEY || '').trim();
+    var DOMAIN = String(CFG.VWORLD_3D_DOMAIN || CFG.VWORLD_DOMAIN || 'dealbridge.co.kr').trim();
+    var view0 = { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
+    try {
+      var h = {};
+      String(location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) {
+        var i = kv.indexOf('=');
+        if (i > 0) h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+      });
+      ['lat', 'lng', 'zoom', 'heading', 'pitch'].forEach(function (k) {
+        if (h[k] != null && isFinite(Number(h[k]))) view0[k] = Number(h[k]);
+      });
+    } catch (e) {}
+    window.__P3V3 = { key: KEY, domain: DOMAIN, hasKey: !!KEY, view0: view0 };
+    if (KEY) {
+      document.write(
+        '<script type="text/javascript" src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0' +
+        '&apiKey=' + encodeURIComponent(KEY) +
+        '&domain=' + encodeURIComponent(DOMAIN) + '"><\/script>'
+      );
+    }
+  })();
+</script>
+</head>
+<body>
+<div id="vmap"></div>
+<script>
+(function () {
+  'use strict';
+  var P = window.parent;
+  var META = window.__P3V3 || {};
+  var VIEW0 = META.view0 || { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
+  var C = null, viewer = null, mapObj = null;
+  var ready = false, failSent = false, pins = [];
+  var pts = null, countLabels = null, badgeLabels = null, nameLabels = null, selRing = null;
+  var geoDot = null, geoAcc = null;
+  var nameTimer = 0;
+
+  function notify(type, data) {
+    try {
+      if (P && P.NAI_PILOT3D && typeof P.NAI_PILOT3D._vworldEvent === 'function') {
+        P.NAI_PILOT3D._vworldEvent(type, data || {});
+      }
+    } catch (e) {}
+  }
+  function fail(code, msg) {
+    if (failSent) return;
+    failSent = true;
+    notify('error', { code: code || 'error', message: String(msg || '') });
+  }
+
+  /* ── 화면 배율(줌) ↔ 카메라 거리 ─────────────────────────────────────── */
+  function fovyRad() {
+    try {
+      if (viewer && viewer.camera && viewer.camera.frustum && typeof viewer.camera.frustum.fovy === 'number') {
+        return viewer.camera.frustum.fovy;
+      }
+    } catch (e) {}
+    var W = window.innerWidth || 800, H = window.innerHeight || 600;
+    var fov = Math.PI / 3;   /* Cesium 기본 fov 60° (큰 변 기준) */
+    return (W >= H) ? 2 * Math.atan(Math.tan(fov / 2) * H / W) : fov;
+  }
+  function mppAt(zoom, lat) {
+    return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+  }
+  function zoomToRange(zoom, lat) {
+    var H = window.innerHeight || 600;
+    return mppAt(zoom, lat) * H / (2 * Math.tan(fovyRad() / 2));
+  }
+  function rangeToZoom(range, lat) {
+    var H = window.innerHeight || 600;
+    var mpp = 2 * Math.max(range, 1) * Math.tan(fovyRad() / 2) / H;
+    return Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) / Math.max(mpp, 1e-6));
+  }
+
+  /* ── 카메라: 목표 지점(화면 중앙) + 방위 + 기울기(MapLibre 식) + 거리 ── */
+  function applyView(v, animate) {
+    if (!viewer || !C) return;
+    var lat = Number(v.lat), lng = Number(v.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+    var zoom = (v.zoom != null) ? Number(v.zoom) : 12;
+    var range = (v.range != null) ? Number(v.range) : zoomToRange(zoom, lat);
+    var heading = (v.heading != null) ? Number(v.heading) : -18;
+    var mapPitch = (v.pitch != null) ? Number(v.pitch) : 55;   /* 0=수직 아래, 55=기울임 */
+    var cesPitch = -(90 - mapPitch);                            /* Cesium HPR 고도각(음수=위에서 내려다봄) */
+    var target = C.Cartesian3.fromDegrees(lng, lat, 0);
+    var offset = new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(cesPitch), range);
+    if (animate && animate > 0) {
+      viewer.camera.flyToBoundingSphere(new C.BoundingSphere(target, 1), {
+        offset: offset,
+        duration: animate / 1000,
+        complete: function () { try { viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); } catch (e) {} }
+      });
+    } else {
+      viewer.camera.lookAt(target, offset);
+      viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+    }
+    scheduleNameLabels(animate ? animate + 200 : 60);
+  }
+
+  function getView() {
+    var out = { lat: VIEW0.lat, lng: VIEW0.lng, zoom: VIEW0.zoom, heading: VIEW0.heading, pitch: VIEW0.pitch, range: 0 };
+    try {
+      var cam = viewer.camera, scene = viewer.scene;
+      var cw = scene.canvas.clientWidth || window.innerWidth, ch = scene.canvas.clientHeight || window.innerHeight;
+      var pick = null;
+      try { pick = cam.pickEllipsoid(new C.Cartesian2(cw / 2, ch / 2), scene.globe.ellipsoid); } catch (e) { pick = null; }
+      var carto = pick ? C.Cartographic.fromCartesian(pick) : cam.positionCartographic;
+      out.lat = C.Math.toDegrees(carto.latitude);
+      out.lng = C.Math.toDegrees(carto.longitude);
+      out.range = pick ? C.Cartesian3.distance(cam.positionWC, pick) : Math.max(150, cam.positionCartographic.height);
+      out.zoom = rangeToZoom(out.range, out.lat);
+      try {
+        var enu = C.Transforms.eastNorthUpToFixedFrame(cam.positionWC);
+        var inv = C.Matrix4.inverse(enu, new C.Matrix4());
+        var d = C.Matrix4.multiplyByPointAsVector(inv, cam.directionWC, new C.Cartesian3());
+        out.heading = C.Math.toDegrees(Math.atan2(d.x, d.y));
+        out.pitch = Math.max(0, Math.min(80, 90 + C.Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.z))))));
+      } catch (e) {}
+    } catch (e) {}
+    return out;
+  }
+
+  function zoomBy(delta) {
+    var v = getView();
+    v.zoom = Math.max(3, Math.min(18.4, v.zoom + delta));
+    delete v.range;
+    applyView(v, 230);
+  }
+  function rotateBy(deg) {
+    var v = getView();
+    v.heading = v.heading + deg;
+    applyView(v, 300);
+  }
+
+  /* ── 핀(물건) — PointPrimitiveCollection + LabelCollection ───────────── */
+  function cssColor(s, fallback) {
+    try { return C.Color.fromCssColorString(s || fallback || '#64748b'); }
+    catch (e) { return C.Color.fromCssColorString(fallback || '#64748b'); }
+  }
+  function labelBase(extra) {
+    var o = {
+      font: '600 11px system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif',
+      fillColor: C.Color.fromCssColorString('#24405c'),
+      outlineColor: C.Color.fromCssColorString('#ffffff'),
+      outlineWidth: 2,
+      style: C.LabelStyle.FILL_AND_OUTLINE,
+      disableDepthTestDistance: Number.MAX_VALUE
+    };
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k];
+    return o;
+  }
+
+  function setPins(list) {
+    if (!pts || !countLabels || !badgeLabels || !nameLabels) return;
+    try { pts.removeAll(); countLabels.removeAll(); badgeLabels.removeAll(); nameLabels.removeAll(); } catch (e) {}
+    if (selRing) { try { pts.remove(selRing); } catch (e) {} selRing = null; }
+    pins = Array.isArray(list) ? list : [];
+    for (var i = 0; i < pins.length; i++) {
+      var p = pins[i];
+      if (!p || !isFinite(p.lat) || !isFinite(p.lng)) continue;
+      var pos = C.Cartesian3.fromDegrees(Number(p.lng), Number(p.lat), 0);
+      try {
+        pts.add({
+          position: pos,
+          pixelSize: 9,
+          color: cssColor(p.color, '#64748b'),
+          outlineColor: C.Color.WHITE,
+          outlineWidth: 2,
+          disableDepthTestDistance: Number.MAX_VALUE,
+          id: { p3key: String(p.key) }
+        });
+      } catch (e) { continue; }
+      if (p.count > 1) {
+        try {
+          countLabels.add(labelBase({
+            position: pos, text: String(p.count),
+            font: '700 10px system-ui, sans-serif',
+            fillColor: C.Color.WHITE,
+            outlineColor: C.Color.fromCssColorString('#0b2a4a'),
+            pixelOffset: new C.Cartesian2(0, 0),
+            horizontalOrigin: C.HorizontalOrigin.CENTER,
+            verticalOrigin: C.VerticalOrigin.CENTER,
+            distanceDisplayCondition: new C.DistanceDisplayCondition(0, 12000)
+          }));
+        } catch (e) {}
+      }
+      if (p.badge) {
+        var bcol = p.badgeDir === 'up' ? '#dc2626' : (p.badgeDir === 'down' ? '#2563eb' : '#1f2937');
+        try {
+          badgeLabels.add(labelBase({
+            position: pos, text: String(p.badge),
+            font: '700 11px system-ui, sans-serif',
+            fillColor: C.Color.fromCssColorString(bcol),
+            outlineColor: C.Color.fromCssColorString('#ffffff'),
+            pixelOffset: new C.Cartesian2(0, -17),
+            horizontalOrigin: C.HorizontalOrigin.CENTER,
+            verticalOrigin: C.VerticalOrigin.BOTTOM,
+            distanceDisplayCondition: new C.DistanceDisplayCondition(0, 7000)
+          }));
+        } catch (e) {}
+      }
+    }
+    scheduleNameLabels(80);
+  }
+
+  /* 확대했을 때만(줌 ≳ 15.2) 화면 중심 근처 물건 이름을 최대 60개 표시 */
+  function updateNameLabels() {
+    if (!nameLabels || !C) return;
+    try { nameLabels.removeAll(); } catch (e) { return; }
+    var v = getView();
+    if (v.range > 2600) return;
+    var cosLat = Math.cos(v.lat * Math.PI / 180);
+    var arr = [];
+    for (var i = 0; i < pins.length; i++) {
+      var p = pins[i];
+      if (!p || !p.name) continue;
+      var dx = (Number(p.lng) - v.lng) * cosLat, dy = Number(p.lat) - v.lat;
+      arr.push({ p: p, d: dx * dx + dy * dy });
+    }
+    arr.sort(function (a, b) { return a.d - b.d; });
+    var max = Math.min(60, arr.length);
+    for (var j = 0; j < max; j++) {
+      var q = arr[j].p;
+      try {
+        nameLabels.add(labelBase({
+          position: C.Cartesian3.fromDegrees(Number(q.lng), Number(q.lat), 0),
+          text: String(q.name),
+          font: '500 10.5px system-ui, -apple-system, "Malgun Gothic", sans-serif',
+          pixelOffset: new C.Cartesian2(0, 11),
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.TOP,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 2600)
+        }));
+      } catch (e) {}
+    }
+  }
+  function scheduleNameLabels(ms) {
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(updateNameLabels, Math.max(30, ms || 150));
+  }
+
+  function selectPin(key) {
+    if (!pts || !C) return;
+    if (selRing) { try { pts.remove(selRing); } catch (e) {} selRing = null; }
+    if (!key) return;
+    var hit = null;
+    for (var i = 0; i < pins.length; i++) { if (String(pins[i].key) === String(key)) { hit = pins[i]; break; } }
+    if (!hit) return;
+    try {
+      selRing = pts.add({
+        position: C.Cartesian3.fromDegrees(Number(hit.lng), Number(hit.lat), 0),
+        pixelSize: 20,
+        color: C.Color.fromCssColorString('#111827').withAlpha(0.22),
+        outlineColor: C.Color.fromCssColorString('#111827'),
+        outlineWidth: 2,
+        disableDepthTestDistance: Number.MAX_VALUE,
+        id: { p3sel: 1 }
+      });
+    } catch (e) {}
+  }
+
+  function setGeo(g) {
+    if (!viewer || !C) return;
+    try { if (geoDot) viewer.entities.remove(geoDot); } catch (e) {}
+    try { if (geoAcc) viewer.entities.remove(geoAcc); } catch (e) {}
+    geoDot = geoAcc = null;
+    if (!g || !isFinite(g.lat) || !isFinite(g.lng)) return;
+    var pos = C.Cartesian3.fromDegrees(Number(g.lng), Number(g.lat), 0);
+    try {
+      if (g.accuracy > 0) {
+        geoAcc = viewer.entities.add({
+          name: '내 위치 정확도',
+          position: pos,
+          ellipse: {
+            semiMajorAxis: Math.max(15, Number(g.accuracy) || 0),
+            semiMinorAxis: Math.max(15, Number(g.accuracy) || 0),
+            material: C.Color.fromCssColorString('#3b82f6').withAlpha(0.14),
+            outline: false,
+            height: 0
+          }
+        });
+      }
+      geoDot = viewer.entities.add({
+        name: '내 위치',
+        position: pos,
+        point: {
+          pixelSize: 12,
+          color: C.Color.fromCssColorString('#2563eb'),
+          outlineColor: C.Color.WHITE,
+          outlineWidth: 3,
+          disableDepthTestDistance: Number.MAX_VALUE
+        }
+      });
+    } catch (e) {}
+  }
+
+  /* ── 초기화 ─────────────────────────────────────────────────────────── */
+  function onReady() {
+    if (ready) return;
+    try {
+      viewer = viewer || (window.ws3d && window.ws3d.viewer);
+      C = window.Cesium || C;
+      if (!viewer || !C) { fail('viewer', '브이월드 3D 뷰어를 만들지 못했습니다.'); return; }
+      try { viewer.scene.globe.baseColor = C.Color.fromCssColorString('#dfe7f0'); } catch (e) {}
+      /* 건물 레이어(3D 입체모형)가 꺼져 있으면 켭니다 */
+      try { if (mapObj && typeof mapObj.getLayerElement === 'function') mapObj.getLayerElement('facility_build').show(); } catch (e) {}
+      try { viewer.scene.canvas.addEventListener('webglcontextlost', function () { fail('context-lost', 'WebGL 컨텍스트가 끊겼습니다.'); }); } catch (e) {}
+      try { if (viewer.camera && 'percentageChanged' in viewer.camera) viewer.camera.percentageChanged = 0.1; } catch (e) {}
+      try { viewer.camera.moveEnd.addEventListener(function () { scheduleNameLabels(120); }); } catch (e) {}
+
+      pts = viewer.scene.primitives.add(new C.PointPrimitiveCollection());
+      countLabels = viewer.scene.primitives.add(new C.LabelCollection());
+      badgeLabels = viewer.scene.primitives.add(new C.LabelCollection());
+      nameLabels = viewer.scene.primitives.add(new C.LabelCollection());
+
+      /* 핀 클릭 → 부모에 알림 (모바일 탭도 LEFT_CLICK) */
+      try {
+        var handler = new C.ScreenSpaceEventHandler(viewer.scene.canvas);
+        handler.setInputAction(function (movement) {
+          var picked = null;
+          try { picked = viewer.scene.pick(movement.position); } catch (e) {}
+          var key = '';
+          if (C.defined(picked) && picked && picked.id) {
+            if (picked.id.p3key) key = String(picked.id.p3key);
+            else if (picked.id.p3sel) return;
+          }
+          notify('pick', { key: key });
+        }, C.ScreenSpaceEventType.LEFT_CLICK);
+      } catch (e) {}
+
+      applyView(VIEW0, 0);
+      ready = true;
+      notify('ready', {});
+    } catch (e) {
+      fail('ready', (e && e.message) || String(e));
+    }
+  }
+
+  function boot() {
+    if (!META.hasKey) { fail('no-key', '브이월드 3D 인증키가 설정되지 않았습니다.'); return; }
+    if (typeof window.vw === 'undefined' || typeof window.ws3d === 'undefined') {
+      fail('sdk-load', '브이월드 3D 스크립트를 불러오지 못했습니다.');
+      return;
+    }
+    if (typeof window.vworldIsValid !== 'undefined' && String(window.vworldIsValid) !== 'true') {
+      fail('invalid-key', window.vworldErrMsg || '브이월드 인증키가 유효하지 않거나 만료되었습니다.');
+      return;
+    }
+    C = window.Cesium || null;
+    try {
+      var range = zoomToRange(VIEW0.zoom, VIEW0.lat);
+      var elev = (90 - (VIEW0.pitch != null ? VIEW0.pitch : 55)) * Math.PI / 180;
+      var crypt = new window.vw.CameraPosition(
+        new window.vw.CoordZ(VIEW0.lng, VIEW0.lat, Math.max(60, range * Math.sin(elev))),
+        new window.vw.Direction(VIEW0.heading, -(90 - (VIEW0.pitch != null ? VIEW0.pitch : 55)), 0)
+      );
+      mapObj = new window.vw.Map();
+      mapObj.setOption({
+        mapId: 'vmap',
+        initPosition: crypt,
+        logo: true,
+        navigation: false
+      });
+      mapObj.start();
+    } catch (e) {
+      fail('init', (e && e.message) || String(e));
+      return;
+    }
+    try { viewer = window.ws3d && window.ws3d.viewer; } catch (e) { viewer = null; }
+    if (!viewer) { fail('viewer', '브이월드 3D 뷰어를 만들지 못했습니다.'); return; }
+    /* 로드 완료 콜백 + 안전장치(콜백이 안 와도 뷰어가 있으면 이어서 진행) */
+    try { window.vw.ws3dInitCallBack = function () { onReady(); }; } catch (e) {}
+    setTimeout(function () { if (!ready && !failSent) onReady(); }, 12000);
+  }
+
+  window.P3V3 = {
+    setPins: setPins,
+    select: selectPin,
+    flyTo: function (v, ms) { applyView(v, ms == null ? 900 : ms); },
+    zoomBy: zoomBy,
+    rotateBy: rotateBy,
+    reset: function () { applyView(VIEW0, 520); },
+    setGeo: setGeo,
+    setPriceBadges: function (on) { try { if (badgeLabels) badgeLabels.show = !!on; } catch (e) {} },
+    getView: getView,
+    stats: function () {
+      return {
+        ready: ready,
+        pins: pins.length,
+        points: pts ? pts.length : 0,
+        countLabels: countLabels ? countLabels.length : 0,
+        badgeLabels: badgeLabels ? badgeLabels.length : 0,
+        nameLabels: nameLabels ? nameLabels.length : 0,
+        hasCesium: !!C || !!window.Cesium,
+        hasViewer: !!viewer,
+        sampleKey: pins.length ? String(pins[0].key) : ''
+      };
+    }
+  };
+
+  function start() {
+    try { boot(); } catch (e) { fail('boot', (e && e.message) || String(e)); }
+  }
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+  window.addEventListener('error', function (e) {
+    if (!ready && e && e.message) fail('script', e.message);
+  });
+})();
+</script>
+</body>
+</html>

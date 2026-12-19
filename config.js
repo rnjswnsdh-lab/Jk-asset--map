@@ -24,6 +24,15 @@ window.NAI_MAP_CONFIG = {
   VWORLD_DOMAIN: "dealbridge.co.kr",
   VWORLD_PROXY: "",
 
+  /* 🗺️ 브이월드 WebGL 3D 지도 (2026-12-19 발급 — 개발키 · 만료 2027-06-19 · 서비스명 '딜브릿지 상업용 부동산 지도')
+     발급: vworld.kr → 오픈API → 인증키 발급. 등록 서비스URL https://dealbridge.co.kr.
+     · 브이월드 WebGL 3D 지도 API 3.0 은 Cesium 기반(map.vworld.kr/js/webglMapInit.js.do)이라
+       MapLibre 스타일 URL 이 없습니다. 3D 진입 시점에만 pilot3d/vworld3d.html iframe 이
+       이 키를 apiKey 로 불러옵니다(도메인 제한 키 — 공개 정적 JS 에 들어가는 것은 2D 키와 같은 전제).
+     · 비우면 3D 시범 모드는 기존 MapLibre(OpenFreeMap) 배경으로 동작합니다. */
+  VWORLD_3D_KEY: "347468DB-A459-4390-95DE-F07878A2526C",
+  VWORLD_3D_DOMAIN: "dealbridge.co.kr",
+
   /* 데이터 파일 위치 (기본: 같은 폴더의 data/assets.json) */
   DATA_URL: "",
 

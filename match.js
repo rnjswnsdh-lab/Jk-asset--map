@@ -573,6 +573,10 @@
       html += '<div class="mt-more"><button type="button" class="btn btn-outline" id="mtMore">더 보기 (+' +
         Math.min(S.page, S.results.length - shown) + '건) — ' + nfmt(shown) + '/' + nfmt(S.results.length) + '</button></div>';
     }
+    /* 🏭 인근 산단 입주기업 — 잠재 SI 매수자·여유전력 협업 후보 (indtenants.js, 2026-12-19) */
+    if (window.NAI_IND_TENANTS && window.NAI_IND_TENANTS.matchBlock) {
+      try { html += window.NAI_IND_TENANTS.matchBlock(S.results); } catch (eInd) { /* noop */ }
+    }
     host.innerHTML = html;
   }
 

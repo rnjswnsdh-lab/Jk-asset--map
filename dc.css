@@ -405,3 +405,41 @@
   .dcs-layer.dcs-collapsed { width: auto; }
   .dcs-pw-pgrid { grid-template-columns: 1fr; }
 }
+
+/* ═══════════ 🏭 산단 입주기업 · SI 매수자 연동 (2026-12-19, indtenants.js) ═══════════ */
+.dcs-ind { border-top: 1px dashed #d7e3f0; padding-top: 10px; }
+.dcs-ind h4 { font-size: 12.6px; }
+.dcs-ind-note { font-size: 10.8px; color: var(--muted); line-height: 1.55; margin-bottom: 8px; }
+.dcs-ind-kpis { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.ind-kpi { font-size: 10.8px; background: #f4f7fb; border: 1px solid #e2e9f2; border-radius: 999px; padding: 2px 8px; color: #374e6b; white-space: nowrap; }
+.ind-kpi b { color: var(--navy); }
+.ind-kpi-harv { background: #fff7e6; border-color: #f1d9a6; }
+.ind-kpi-si { background: #eef4ff; border-color: #c9d9f5; }
+.ind-kpi-reg { background: #eefaf1; border-color: #bfe3c9; }
+.dcs-ind-tools { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.dcs-ind-tools2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.dcs-ind-tools2 .dcs-search { max-width: 300px; flex: 1 1 200px; }
+.dcs-ind-list { max-height: 460px; overflow: auto; border: 1px solid var(--line, #dbe3ec); border-radius: 8px; background: #fff; }
+.dcs-ind-row { padding: 7px 9px; border-bottom: 1px solid #eef2f7; font-size: 11.2px; line-height: 1.5; }
+.dcs-ind-row:last-child { border-bottom: 0; }
+.dcs-ind-r1 { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.dcs-ind-rank { display: inline-block; min-width: 22px; text-align: center; font-size: 10px; font-weight: 800; color: #56677c; background: #eef2f7; border-radius: 999px; padding: 0 5px; }
+.dcs-ind-name { font-size: 12.2px; color: var(--navy); }
+.dcs-ind-r2 { color: #3d526b; margin-top: 1px; }
+.dcs-ind-r2 .ind-sp { color: #0b3f7a; }
+.dcs-ind-r3 { font-size: 10.4px; margin-top: 1px; word-break: break-word; }
+.dcs-ind-more { text-align: center; padding: 6px 0 2px; font-size: 10.8px; }
+.dcs-ind-loading, .dcs-ind-empty { font-size: 11.4px; color: var(--muted); padding: 8px 10px; background: #fbfcfe; border: 1px dashed #d7e3f0; border-radius: 8px; }
+.dcs-badge.ind-harv { background: #fff3d6; color: #8a5a00; border-color: #f0d28f; }
+.dcs-badge.ind-si { background: #e8f0ff; color: #1d4fbe; border-color: #bcd0f5; }
+.dcs-badge.ind-reg { background: #e7f7ec; color: #136c33; border-color: #b6e0c2; }
+.dcs-badge.ind-corp { background: #ffe9e3; color: #a3311b; border-color: #f3c4b8; }
+.dcs-badge.ind-listed { background: #eee9ff; color: #4a34a8; border-color: #cfc3f3; }
+.dcs-ind-assets { margin-top: 10px; border-top: 1px dashed #d7e3f0; padding-top: 8px; }
+.dcs-ind-assets h5 { margin: 0 0 5px; font-size: 11.6px; color: var(--navy-3, #274b73); }
+.dcs-ind-asset { display: block; width: 100%; text-align: left; background: #fbfdff; border: 1px solid #e2e9f2; border-radius: 7px; padding: 5px 8px; margin-bottom: 4px; font-size: 11px; cursor: pointer; color: var(--text, #1b2a3a); }
+.dcs-ind-asset:hover { border-color: var(--accent, #0b6bcb); background: #f2f7ff; }
+@media (max-width: 640px) {
+  .dcs-ind-list { max-height: 360px; }
+  .dcs-ind-tools2 .dcs-search { max-width: none; flex: 1 1 100%; }
+}

@@ -2022,6 +2022,11 @@
       try { html += window.NAI_PC20Y.section(a); } catch (ePC) { /* noop */ }
     }
 
+    /* 🏭 인근 산단 입주기업 — 공장·물류·산단 부지 물건의 확장 매수·여유전력 협업 후보 (indtenants.js, 2026-12-19) */
+    if (window.NAI_IND_TENANTS && window.NAI_IND_TENANTS.assetSection) {
+      try { html += window.NAI_IND_TENANTS.assetSection(a); } catch (eInd) { /* noop */ }
+    }
+
     if (siblings.length > 1) {
       html += '<section class="detail-section"><h4>같은 위치의 물건 ' + siblings.length + '건</h4><div class="sibling-list">';
       siblings.forEach(function (s) {

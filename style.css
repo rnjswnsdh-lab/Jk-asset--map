@@ -5484,3 +5484,23 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
   .dbn-subsbar #dbTopTools .dbn-tbtn { font-size: 10.5px; padding: 3px 7px; }
   .dbn-subsbar #dbTopTools .dbn-tsel select { max-width: 118px; }
 }
+
+/* ═══════════ 🏭 산단 입주기업 · SI 매수자 연동 (2026-12-19, indtenants.js) ═══════════ */
+.ind-near-box { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin: 6px 0; background: #fbfdff; }
+.ind-near-head { font-size: 12.4px; color: var(--navy); line-height: 1.45; }
+.ind-near-km { font-size: 10.6px; color: var(--muted); margin-left: 4px; }
+.ind-near-kpi { font-size: 11.2px; color: #3d526b; margin-top: 3px; line-height: 1.5; }
+.ind-near-kpi b { color: var(--navy); }
+.ind-near-top { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
+.ind-top-lb { font-size: 10.2px; color: var(--muted); background: #eef2f7; border-radius: 4px; padding: 1px 5px; }
+.ind-top-i { background: #f4f7fb; border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 6px; }
+.ind-near-actions { margin-top: 6px; }
+.ind-note { font-size: 10.4px; color: var(--muted); line-height: 1.5; margin: 5px 0 0; }
+.mt-ind-block { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fbfdff; }
+.mt-ind-head { font-size: 12.4px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+.mt-ind-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; border-top: 1px dashed var(--line-2); padding: 7px 0; }
+.mt-ind-main { flex: 1 1 auto; min-width: 0; }
+.ind-inv-body { font-size: 11.6px; line-height: 1.55; }
+.ind-inv-row { padding: 4px 0; border-bottom: 1px dashed var(--line-2); }
+.ind-inv-row:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .mt-ind-row { flex-direction: column; } }

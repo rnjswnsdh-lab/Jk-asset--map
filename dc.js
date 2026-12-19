@@ -804,6 +804,8 @@
      · 03 변전소 매칭상세 → 상세 패널 표 · 지도 팝업
      · 04 양산 북정동 입주업체 558곳 → 접이식 표(기본 닫힘, 검색·정렬)
      · 05 양산시범 감축시나리오 → 1쪽 요약 카드
+     · 10개 산단 입주기업 목록(2026-12-19) — dc_tenants/spXX.js 지연 로드 · indtenants.js 가 산단 상세에
+       입주기업 탐색기(SI 매수 후보 · 여유전력 회수 후보 · 기존 등록 SI · 같은 산단 인근 물건)를 붙입니다.
      등급: ① 한전ON 154kV 2026 공시 · ② 추정(부하율 60%·계약/최대 80%·원단위 서광수 2014) · 상한 이론적 상한·공장주 동의·계통 제약 미반영 · 공란은 0이 아니라 미확인. */
   var PWR_TIP = {
     l1: '한전ON 154kV 2026 공시 — 산단 좌표 반경 10km 내 한전ON 전력공급 여유용량(EWM104D04) 154kV 2026년 공시값이 있는 최근접 변전소 최대 3곳의 합. 공란(-)은 0이 아니라 미확인으로 처리하며 합계에서 제외합니다. 실제 확정은 한전 기술검토·전기사용신청으로만 가능합니다.',
@@ -879,6 +881,13 @@
     }).join('') + pwAuxHtml(c) + '</div>';
   }
 
+  /* 🏭 입주기업 · SI 후보 열 (2026-12-19) — 요약은 dc_power_data.js complexes[].tenants_summary, 목록은 상세에서 지연 로드 */
+  function pwTenCell(c) {
+    var s = (c && c.tenants_summary) || { n: 0 };
+    if (!s.n) return '<span class="dcs-badge gray" title="KICOX 팩토리온 2026-11 입주업체 없음 — 개발 전">입주 0(개발 전)</span>';
+    return '<button type="button" class="dcs-minilink" data-pdetail="' + esc(c.id) + '" title="산단 상세에서 입주기업 목록 · SI 매수 후보 · 여유전력 회수 후보 · 인근 물건 보기">🏭 ' + fmt(s.n) + '곳 보기</button>' +
+      '<div class="dcs-pw-sub dcs-dim" style="margin-top:2px">상장 ' + fmt(s.listed_n || 0) + ' · 대기업 ' + fmt(s.big_n || 0) + ' · 잉여 합 ' + fmt(s.spare_sum || 0, 1) + 'MW</div>';
+  }
   function renderPower(wrap) {
     if (!POWER.length) {
       $('#dcCount').innerHTML = '산단 <b>0</b>곳';
@@ -905,6 +914,7 @@
                 th('l1', '① 인입 여유(MW)', PWR_TIP.l1) +
                 th('l2', '② 공장 잉여 추정(MW)', PWR_TIP.l2) +
                 th('cap', '회수 가능 개략 상한(MW) = min(①,②)', PWR_TIP.cap) +
+                '<th>🏭 입주기업 · SI 후보</th>' +
                 '<th>병목 층</th>' +
                 '<th>최근접 변전소 (전압 · 거리 · 154kV 2026 여유 · Bay)</th>' +
               '</tr></thead>' +
@@ -945,7 +955,9 @@
       if (va === vb) return a.rank - b.rank;
       return (va - vb) * d;
     });
-    $('#dcCount').innerHTML = '산단 <b>' + rows.length + '</b> / ' + POWER.length + '곳 · 양산 입주업체 <b>' + (PTEN.total || 0) + '</b>곳';
+    var tenTotal = 0;
+    POWER.forEach(function (c) { var ts = c.tenants_summary; tenTotal += (ts && ts.n) ? Number(ts.n) : 0; });
+    $('#dcCount').innerHTML = '산단 <b>' + rows.length + '</b> / ' + POWER.length + '곳 · 입주업체 <b>' + fmt(tenTotal) + '</b>곳(10개 산단, KICOX 팩토리온 2026-11)';
     tb.innerHTML = rows.map(function (c) {
       return '<tr data-pcid="' + esc(c.id) + '" title="눌러서 지도에서 이 산단 위치로 이동 · 변전소 매칭 상세">' +
         '<td class="num"><b>' + esc(c.rank) + '</b></td>' +
@@ -956,10 +968,11 @@
         '<td class="num">' + pwL1Cell(c) + '</td>' +
         '<td class="num">' + pwL2Cell(c) + '</td>' +
         '<td class="num">' + pwCapCell(c) + '</td>' +
+        '<td>' + pwTenCell(c) + '</td>' +
         '<td>' + esc(c.bottleneck) + '</td>' +
         '<td>' + pwNearCell(c) + '</td>' +
       '</tr>';
-    }).join('') || '<tr><td colspan="7"><div class="dcs-empty">조건에 맞는 산단이 없습니다. 검색어를 지우거나 필터 초기화를 누르세요.</div></td></tr>';
+    }).join('') || '<tr><td colspan="8"><div class="dcs-empty">조건에 맞는 산단이 없습니다. 검색어를 지우거나 필터 초기화를 누르세요.</div></td></tr>';
     updatePowerSortMarks();
   }
 
@@ -1126,6 +1139,10 @@
         '<button type="button" class="dcs-btn" data-dcclose>닫기</button>' +
       '</div>';
     el.classList.remove('hidden');
+    /* 🏭 입주기업 · SI 매수자 연동 (2026-12-19) — indtenants.js 가 상세 본문에 입주기업 탐색기를 붙입니다 */
+    if (window.NAI_IND_TENANTS && typeof window.NAI_IND_TENANTS.mount === 'function') {
+      try { window.NAI_IND_TENANTS.mount(el, c); } catch (eInd) { /* noop */ }
+    }
   }
 
   /* ── 지도 이동 + 매칭 상세 팝업 ── */
@@ -1971,6 +1988,14 @@
       buildLayerPanel();
       setLayer('sites', false);
       setLayer('subs', false);
+    },
+    /* 🏭 산단 입주기업 · SI 후보 바로 열기 (indtenants.js · match.js · 물건 상세에서 호출) */
+    openPowerTenants: function (id) {
+      buildView();
+      switchTab('power');
+      renderTable();
+      var c = powerById(id);
+      if (c) { PWR.sel = c.id; openPowerDetail(c); }
     } };
   }
 

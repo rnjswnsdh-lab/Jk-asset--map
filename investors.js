@@ -1813,6 +1813,10 @@
     body += siSectionHtml(r);
     body += finSectionHtml(r);
     body += evSectionHtml(r);      /* 🧭 판정 근거·성향·이력·여력·신선도 (2026-12-16) */
+    /* 🏭 산업단지 입주기업 대조 — 같은 상호가 10개 산단 입주기업에 있으면 표시 (indtenants.js, 지연 색인) */
+    if (window.NAI_IND_TENANTS && window.NAI_IND_TENANTS.investorSection) {
+      try { body += window.NAI_IND_TENANTS.investorSection(r.company); } catch (eInd) { /* noop */ }
+    }
 
     var canEdRow = canEditRow(r);
     /* 같은 회사의 컨택포인트를 모두 모아 보여 줍니다 (행 1개 = 담당자 1명) */

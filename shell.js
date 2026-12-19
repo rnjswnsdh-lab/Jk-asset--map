@@ -306,7 +306,7 @@
       { id: 'search', label: '🔍 물건검색', view: 'map' },
       { id: 'rights', label: '⚖️ 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
-      { id: 'board', label: '📰 아티클·지표', view: 'auc-board' },
+      /* 2026-12-20 — 상단 '📰 아티클·지표' 탭 제거(준오님 지시). 아티클 전체 검색·분기 리포트·섹터 지표는 홈 안에서 엽니다. */
       {
         id: 'admin', label: '🛰️ 관리자', view: 'admin', subs: [
           { id: 'sys', label: '⚙️ 시스템·권한', view: 'admin' },
@@ -435,6 +435,17 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     document.body.setAttribute('data-mode', curMode);
+    /* 헤더 📊 버튼 — 경·공매 모드에서는 경·공매 분기 리포트를 엽니다 (report.js 가 모드로 분기) */
+    var rb = document.getElementById('btnReport');
+    if (rb) {
+      if (curMode === 'auction') {
+        rb.setAttribute('aria-label', '2026 3Q 경·공매 분기별 마켓 리포트');
+        rb.title = '📊 2026 3Q 경·공매 분기별 마켓 리포트 (낙찰가율 · 공실 · 공매 · 4Q·2027 전망)';
+      } else {
+        rb.setAttribute('aria-label', '2026 3Q 통합 마켓 리포트');
+        rb.title = '📊 2026 3Q 통합 마켓 리포트 (공실률 2계열 · 거래 35건 · 4Q 전망)';
+      }
+    }
   }
 
   /* 탭 높이를 실제 DOM 높이로 맞춥니다 — app.js 의 --tabs-h(레이아웃 계산)와 연동 */
@@ -2388,11 +2399,245 @@
       '<span class="dd-t">' + esc(when) + ' 입찰</span>' +
       (ref ? '<span class="dd-c">' + esc(ref) + '</span>' : '') + '</button>';
   }
+  /* ─────────────── 경·공매 홈 (2026-12-20 개편) ───────────────
+     상업용 홈(home.js)의 정보 밀도·위계와 경매 사이트의 탐색 흐름(입찰 임박·신건/유찰·법원별/섹터별 집계·
+     분기 마켓 리포트·섹터별 시장지표 롤링)을 한 화면에 모읍니다. 상단 탭과 겹치는 바로가기 버튼은 두지 않습니다.
+     · KPI 클릭 → 해당 조건의 경·공매 물건 목록(map, ids 필터)으로 이동
+     · 법원·섹터 클릭 → 해당 법원(ids 필터) · 용도 섹터(상단 경·공매 용도 필터)로 이동 */
+  var AUC_COURT_CODES = {
+    "B0002102": "서울중앙지방법원", "B0002112": "서울동부지방법원", "B0002122": "서울남부지방법원", "B0002132": "서울북부지방법원",
+    "B0002142": "의정부지방법원", "B0002152": "서울서부지방법원", "B2148072": "고양지원", "B2148042": "남양주지원",
+    "B0002402": "인천지방법원", "B0002412": "부천지원", "B0002502": "수원지방법원", "B0002512": "성남지원",
+    "B0002522": "여주지원", "B0002532": "평택지원", "B0002542": "안양지원", "B2508262": "안산지원",
+    "B0002602": "춘천지방법원", "B0002612": "강릉지원", "B0002622": "원주지원", "B0002632": "속초지원",
+    "B0002642": "영월지원", "B0002702": "청주지방법원", "B0002712": "충주지원", "B0002722": "제천지원",
+    "B0002732": "영동지원", "B0002802": "대전지방법원", "B0002812": "홍성지원", "B0002822": "논산지원",
+    "B0002832": "천안지원", "B0002842": "공주지원", "B0002852": "서산지원", "B0003102": "대구지방법원",
+    "B0003112": "안동지원", "B0003122": "경주지원", "B0003132": "김천지원", "B0003142": "상주지원",
+    "B0003152": "의성지원", "B0003162": "영덕지원", "B0003172": "포항지원", "B0003202": "대구서부지원",
+    "B0004102": "부산지방법원", "B0004112": "울산지방법원", "B0004122": "부산동부지원", "B0004142": "부산서부지원",
+    "B0004202": "창원지방법원", "B0004212": "진주지원", "B0004222": "통영지원", "B0004232": "밀양지원",
+    "B0004242": "거창지원", "B0004312": "마산지원", "B0005102": "광주지방법원", "B0005112": "목포지원",
+    "B0005122": "장흥지원", "B0005132": "순천지원", "B0005142": "해남지원", "B0005202": "전주지방법원",
+    "B0005212": "군산지원", "B0005222": "정읍지원", "B0005232": "남원지원", "B0005302": "제주지방법원"
+  };
+  var AUC_MKT = { sector: 'ALL', timers: [] };
+  function aucInfoOf(a) { try { return (window.naiMap && window.naiMap.auctionInfo) ? window.naiMap.auctionInfo(a) : null; } catch (e) { return null; } }
+  function aucCourtCodeMap() {
+    var out = {};
+    try {
+      var it = bidIndex(), k;
+      for (k in it) {
+        if (String(k).indexOf('auc-crt-') !== 0) continue;
+        if (it[k] && it[k][2]) out[String(k).slice(8, 16)] = String(it[k][2]);
+      }
+    } catch (e) { /* noop */ }
+    return out;
+  }
+  var AUC_COURT_MAP = null;
+  function aucCourtName(a, ai) {
+    if (ai && ai.court) return String(ai.court);
+    var id = String((a && a.id) || '');
+    if (id.indexOf('auc-crt-') === 0) {
+      var code = id.slice(8, 16);
+      if (AUC_COURT_CODES[code]) return AUC_COURT_CODES[code];
+      if (!AUC_COURT_MAP) AUC_COURT_MAP = aucCourtCodeMap();
+      if (AUC_COURT_MAP[code]) return AUC_COURT_MAP[code];
+      return '기타 법원';
+    }
+    if (id.indexOf('auc-onbid-') === 0) return '온비드 공매';
+    return '기타';
+  }
+  function aucIdsWhere(pred) {
+    var s = st(), base = (s && s.base) || [], out = [];
+    base.forEach(function (a) {
+      if (!isSmallAuc(a)) return;
+      var ai = aucInfoOf(a) || {};
+      try { if (pred(a, ai)) out.push(a.id); } catch (e) { /* noop */ }
+    });
+    return out;
+  }
+  function aucHomeCounts(auc) {
+    var out = { f0: 0, f1: 0, f2: 0, fN: 0, f12: 0, f35: 0, f6: 0, low50: 0,
+      ratio: { r30: 0, r30_50: 0, r50_70: 0, r70: 0 }, sectors: {}, courts: {}, unknownCourt: 0 };
+    Object.keys(CFG.AUCTION_SECTORS || {}).forEach(function (k) { out.sectors[k] = 0; });
+    auc.forEach(function (a) {
+      var ai = aucInfoOf(a) || {};
+      var fn = ai.failsN;
+      if (fn === 0) { out.f0++; }
+      else if (fn === 1) { out.f1++; out.f12++; }
+      else if (fn !== null && fn !== undefined && fn >= 2) {
+        out.f2++;
+        if (fn <= 2) out.f12++; else if (fn <= 5) out.f35++; else out.f6++;
+        if (ai.ratio !== null && ai.ratio !== undefined && ai.ratio <= 50) out.low50++;
+      } else out.fN++;
+      if (ai.ratio !== null && ai.ratio !== undefined) {
+        if (ai.ratio < 30) out.ratio.r30++;
+        else if (ai.ratio < 50) out.ratio.r30_50++;
+        else if (ai.ratio < 70) out.ratio.r50_70++;
+        else out.ratio.r70++;
+      }
+      var sk = aucSecOf(a);
+      out.sectors[sk] = (out.sectors[sk] || 0) + 1;
+      var cn = aucCourtName(a, ai);
+      out.courts[cn] = (out.courts[cn] || 0) + 1;
+      if (cn === '기타 법원' || cn === '기타') out.unknownCourt++;
+    });
+    out.f12 = out.f12 || 0;
+    return out;
+  }
+  function aucKpiBtn(kind, label, value, sub, cls) {
+    return '<button type="button" class="sh-kpi auc-kpi-btn' + (cls ? ' ' + cls : '') + '" data-auc-kpi="' + esc(kind) + '" title="누르면 이 조건의 경·공매 물건 목록으로 이동">' +
+      '<span class="k">' + esc(label) + '</span><strong class="v">' + esc(value) + '</strong>' +
+      (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</button>';
+  }
+  function aucResetFiltersSoft() {
+    var s = st();
+    if (s && s.filters) { s.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' }; s.filters.ids = []; s.filters.idsLabel = ''; }
+  }
+  function aucGoListByIds(ids, label) {
+    aucResetFiltersSoft();
+    if (window.NAI_TOP && window.NAI_TOP.aucSector && window.NAI_TOP.aucSector() !== 'ALL' && window.NAI_TOP.setSector) {
+      try { window.NAI_TOP.setSector('ALL'); } catch (e0) { /* noop */ }
+      aucResetFiltersSoft();
+    }
+    if (window.naiMap && window.naiMap.focusIds) { try { window.naiMap.focusIds(ids, label); } catch (e1) { /* noop */ } }
+    go('map');
+  }
+  function aucKpiGo(kind) {
+    if (kind === 'all') {
+      aucResetFiltersSoft();
+      if (window.NAI_TOP && window.NAI_TOP.aucSector && window.NAI_TOP.aucSector() !== 'ALL' && window.NAI_TOP.setSector) {
+        try { window.NAI_TOP.setSector('ALL'); } catch (e0) { /* noop */ }
+      }
+      if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (e1) { /* noop */ } }
+      go('map');
+      return;
+    }
+    var label = { upcoming: '입찰예정(신건)', fail1: '1회 유찰', fail2: '2회 이상 유찰' }[kind] || '경·공매';
+    var ids = [];
+    if (kind === 'upcoming') ids = aucIdsWhere(function (a, ai) { return ai.failsN === 0; });
+    else if (kind === 'fail1') ids = aucIdsWhere(function (a, ai) { return ai.failsN === 1; });
+    else if (kind === 'fail2') ids = aucIdsWhere(function (a, ai) { return ai.failsN !== null && ai.failsN >= 2; });
+    aucGoListByIds(ids, label);
+  }
+  function aucCourtGo(court) {
+    var ids = aucIdsWhere(function (a, ai) { return aucCourtName(a, ai) === court; });
+    aucGoListByIds(ids, '법원 · ' + court);
+  }
+  function aucSectorGo(k) {
+    var s = st();
+    if (s && s.filters) { s.filters.ids = []; s.filters.idsLabel = ''; s.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' }; }
+    go('map');
+    if (window.NAI_TOP && window.NAI_TOP.setSector) { try { window.NAI_TOP.setSector(k || 'ALL'); } catch (e) { /* noop */ } }
+  }
+  function aucQuickGo(spec) {
+    var parts = String(spec || '').split(':');
+    var g = parts[0], v = parts[1];
+    var s = st(); if (!s || !s.filters) return;
+    /* 칩에 적힌 건수는 전체 소액 풀 기준 — 상단 용도 필터가 걸려 있으면 먼저 풉니다 */
+    if (window.NAI_TOP && window.NAI_TOP.aucSector && window.NAI_TOP.aucSector() !== 'ALL' && window.NAI_TOP.setSector) {
+      try { window.NAI_TOP.setSector('ALL'); } catch (e1) { /* noop */ }
+      s = st();
+    }
+    if (!s || !s.filters) return;
+    if (!s.filters.auc) s.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' };
+    s.filters.ids = []; s.filters.idsLabel = '';
+    s.filters.auc[g] = v;
+    if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (e0) { /* noop */ } }
+    go('map');
+  }
+
+  /* 섹터별 시장 지표 — 자동 롤링 (auction_report_2026q3.js 의 home_metrics) */
+  function aucMktData() { var d = window.DB_AUCTION_REPORT_2026Q3 || {}; return d.home_metrics || []; }
+  function aucMktOf(key) { var data = aucMktData(); for (var i = 0; i < data.length; i++) if (data[i].key === key) return data[i]; return null; }
+  function stopAucMktRoll() {
+    for (var i = 0; i < AUC_MKT.timers.length; i++) { try { clearInterval(AUC_MKT.timers[i]); } catch (e) { /* noop */ } }
+    AUC_MKT.timers = [];
+  }
+  function aucMktApply(tile, i, anim) {
+    var sec = aucMktOf(tile.getAttribute('data-key'));
+    if (!sec || !(sec.metrics || []).length) return;
+    var list = sec.metrics, n = list.length;
+    i = ((i % n) + n) % n;
+    tile.setAttribute('data-i', String(i));
+    var m = list[i];
+    function put(role, html) { var el = tile.querySelector('[data-role="' + role + '"]'); if (el) el.innerHTML = html; }
+    put('label', esc(m.label || ''));
+    put('val', esc(m.value || '-') + (m.unit ? '<small> ' + esc(m.unit) + '</small>' : ''));
+    put('delta', esc(m.delta || ''));
+    put('src', esc([m.src, m.as_of].filter(Boolean).join(' · ')));
+    var dots = tile.querySelectorAll('[data-auc-mkt-dot]');
+    for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === i);
+    if (anim) {
+      var body = tile.querySelector('.mkt-body');
+      if (body) { body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap'); }
+    }
+  }
+  function aucMktInnerHTML() {
+    var data = aucMktData();
+    if (!data.length) return '<div class="sh-empty">섹터별 시장 지표 데이터를 불러오지 못했습니다.</div>';
+    var h = '<div class="auc-mkt-chips" role="tablist" aria-label="경·공매 섹터별 시장 지표">';
+    h += '<button type="button" class="auc-mkt-chip' + (AUC_MKT.sector === 'ALL' ? ' on' : '') + '" data-auc-mkt-chip="ALL">전체 <b>' + data.length + '</b></button>';
+    data.forEach(function (s) {
+      h += '<button type="button" class="auc-mkt-chip' + (AUC_MKT.sector === s.key ? ' on' : '') + '" data-auc-mkt-chip="' + esc(s.key) + '">' +
+        esc((s.icon || '') + ' ' + s.name) + ' <b>' + (s.metrics || []).length + '</b></button>';
+    });
+    h += '</div>';
+    var list = AUC_MKT.sector === 'ALL' ? data : data.filter(function (s) { return s.key === AUC_MKT.sector; });
+    h += '<div class="mkt-grid auc-mkt-grid" id="aucMktGrid">';
+    list.forEach(function (s) {
+      var metrics = s.metrics || [];
+      var m = metrics[0] || {};
+      var dots = metrics.length > 1 ? '<span class="mkt-dots">' + metrics.map(function (_, j) {
+        return '<span class="mkt-dot' + (j === 0 ? ' on' : '') + '" data-auc-mkt-dot="' + j + '"></span>';
+      }).join('') + '</span>' : '';
+      h += '<button type="button" class="mkt-tile mkt-rot auc-mkt-tile" data-auc-mkt-tile="1" data-key="' + esc(s.key) + '" data-report="' + esc(s.report || 'summary') + '" data-i="0" title="' + esc(s.name) + ' 시장 지표 — 누르면 리포트">' +
+        '<span class="mkt-top"><span class="mkt-i">' + esc(s.icon || '') + '</span><span class="mkt-n">' + esc(s.name) + '</span></span>' +
+        '<span class="mkt-mlabel" data-role="label">' + esc(m.label || '') + '</span>' +
+        '<span class="mkt-body"><b data-role="val">' + esc(m.value || '-') + (m.unit ? '<small> ' + esc(m.unit) + '</small>' : '') + '</b>' +
+        '<span class="mkt-d" data-role="delta">' + esc(m.delta || '') + '</span></span>' +
+        '<span class="mkt-src" data-role="src">' + esc([m.src, m.as_of].filter(Boolean).join(' · ')) + '</span>' + dots + '</button>';
+    });
+    h += '</div>';
+    return h;
+  }
+  function paintAucMkt() {
+    var host = $('#aucMktHost');
+    if (!host) return;
+    host.innerHTML = aucMktInnerHTML();
+    bindAucMktRoll();
+  }
+  function bindAucMktRoll() {
+    stopAucMktRoll();
+    var grid = document.getElementById('aucMktGrid');
+    if (!grid) return;
+    var tiles = grid.querySelectorAll('[data-auc-mkt-tile]');
+    for (var i = 0; i < tiles.length; i++) {
+      (function (tile, idx) {
+        var n = tile.querySelectorAll('[data-auc-mkt-dot]').length;
+        if (n < 2) return;
+        var t = setInterval(function () {
+          if (document.hidden) return;
+          if (tile._pause && Date.now() < tile._pause) return;
+          aucMktApply(tile, Number(tile.getAttribute('data-i') || 0) + 1, true);
+        }, 5200 + idx * 420);
+        AUC_MKT.timers.push(t);
+      })(tiles[i], i);
+    }
+  }
+  function aucCourtShort(nm) {
+    return String(nm || '').replace(/지방법원/g, '지법').replace(/^서울([가-힣]+지법)$/, '서울$1');
+  }
+
   function viewAucHome() {
+    stopAucMktRoll();
     var s = st();
     var base = (s && s.base) || [];
     /* 2026-12-20 개편 — 경·공매 홈은 소액·중소형(감정가 30억 미만)만 보여 줍니다. */
     var auc = base.filter(isSmallAuc);
+    var largeN = base.filter(isLargeAuc).length;
+    var H = aucHomeCounts(auc);
     var up = [], past = [], nodate = 0;
     auc.forEach(function (a) {
       var m = parseBidMeta(a);
@@ -2414,29 +2659,86 @@
     var g3 = up.filter(function (x) { return x.dd >= 31; });
     var src = window.NAI_AUC_BID_DATES || {};
 
-    var largeN = base.filter(isLargeAuc).length;
-    var body = '<div class="sh-hero auc"><div class="sh-hero-txt"><h2>🔨 경·공매</h2>' +
-      '<p>법원경매 · 온비드 공매 중 개인 투자용 <b>소액·중소형 ' + cnt(auc.length) + '건</b> — 감정가 30억원 미만 · 용도별 필터로 바로 찾기</p>' +
-      '<div class="sh-hero-btns">' +
-      '<button type="button" class="sh-btn primary" data-go="map">🔍 소액 경·공매 검색</button>' +
-      '<button type="button" class="sh-btn" data-go="auc-rights">⚖️ 권리분석기</button>' +
-      '<button type="button" class="sh-btn" data-go="auc-board">📰 아티클·지표</button>' +
-      '</div></div></div>';
+    var body = '';
 
-    body += '<div class="sh-kpis">' +
-      kpiCard('소액·중소형 경·공매', cnt(auc.length) + '건', '감정가 30억 미만' + (largeN ? ' · 대형 ' + cnt(largeN) + '건은 상업용 모드' : '')) +
-      kpiCard('입찰 임박', cnt(g1.filter(function (x) { return x.dd >= 0; }).length) + '건', 'D-7 이내') +
-      kpiCard('입찰 예정', cnt(g2.length + g3.length) + '건', 'D-8 이후') +
-      kpiCard('입찰일 미등록', cnt(nodate) + '건', pastTotal ? '지난 기일 ' + cnt(pastTotal) + '건 별도' : '자료 보강 중') +
+    /* ① 히어로 + 📊 경·공매 분기별 마켓 리포트 배너 (상업용 홈 hh-report 스타일) */
+    body += '<div class="sh-hero auc"><div class="sh-hero-txt"><h2>🔨 경·공매</h2>' +
+      '<p>법원경매 · 온비드 공매 중 감정가 30억원 미만 <b>소액·중소형 ' + cnt(auc.length) + '건</b> — 용도 섹터·법원별 집계와 분기 지표로 바로 찾기</p>' +
+      '<button type="button" class="hh-report auc-report-banner" data-auc-report="summary" title="2026 3Q 경·공매 분기별 마켓 리포트 열기">' +
+      '<span class="hr-i">📊</span>' +
+      '<span class="hr-t"><b>2026 3Q 경·공매 분기별 마켓 리포트<span class="hr-new">NEW</span></b>' +
+      '<em>주거 · 근린·상가 · 토지·기타 · 공매(온비드·신탁·PF) · 4Q·2027 전망</em></span>' +
+      '<span class="hr-go">바로 보기 →</span></button>' +
+      '</div></div>';
+
+    /* ② KPI — 카드를 누르면 해당 조건의 경·공매 물건 목록으로 이동 */
+    var f2pct = H.f2 ? Math.round(H.low50 / H.f2 * 100) : 0;
+    body += '<div class="sh-kpis auc-kpis">' +
+      aucKpiBtn('all', '전체 경·공매 DB', cnt(auc.length) + '건', '소액·중소형 풀 · 감정가 30억 미만' + (largeN ? ' · 대형 ' + cnt(largeN) + '건은 상업용 모드' : ''), 'primary') +
+      aucKpiBtn('upcoming', '입찰예정 (신건)', cnt(H.f0) + '건', '유찰 0회 · 첫 입찰 대기', '') +
+      aucKpiBtn('fail1', '1회 유찰', cnt(H.f1) + '건', '다음 기일 재입찰 대기', '') +
+      aucKpiBtn('fail2', '2회 이상 유찰', cnt(H.f2) + '건', '최저가율 50% 이하 ' + cnt(H.low50) + '건(' + f2pct + '%)', 'hot') +
       '</div>';
 
-    /* 📰 경·공매 아티클 — 상업용 모드 홈처럼 최신 아티클을 바로 노출 (2026-12-20) */
+    /* ③ 법원·기관별 / 용도 섹터별 건수 + 최저가율 분포 — 클릭하면 해당 필터로 이동 */
+    var courtList = Object.keys(H.courts).map(function (k) { return { name: k, n: H.courts[k] }; })
+      .filter(function (x) { return x.name !== '기타 법원' && x.name !== '기타'; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); });
+    var courtTop = courtList.slice(0, 12);
+    var courtRest = courtList.slice(12).reduce(function (n, x) { return n + x.n; }, 0);
+    var courtHtml = courtTop.map(function (c) {
+      return '<button type="button" class="auc-count-chip" data-auc-court="' + esc(c.name) + '" title="' + esc(c.name) + ' 물건만 보기">' +
+        '<span>' + esc(aucCourtShort(c.name)) + '</span><b>' + cnt(c.n) + '</b></button>';
+    }).join('');
+    if (courtRest) courtHtml += '<span class="auc-count-rest">그 외 ' + cnt(courtRest) + '건</span>';
+    var courtKnown = auc.length - H.unknownCourt;
+
+    var secKeys = Object.keys(CFG.AUCTION_SECTORS || {});
+    var secHtml = secKeys.map(function (k) {
+      var S = CFG.AUCTION_SECTORS[k] || {};
+      var n = H.sectors[k] || 0;
+      var pct = auc.length ? Math.round(n / auc.length * 1000) / 10 : 0;
+      return '<button type="button" class="auc-sec-count" data-auc-sec="' + esc(k) + '" style="--c:' + esc(S.color || '#64748b') + '" title="' + esc(S.label || k) + ' 물건만 보기">' +
+        '<span class="isc">' + esc(S.icon || '🏷️') + '</span><span class="lb">' + esc(S.label || k) + '</span><b>' + cnt(n) + '</b>' +
+        '<span class="bar"><i style="width:' + pct + '%"></i></span></button>';
+    }).join('');
+
+    var qHtml = [
+      ['ratio:r30', '~30%', H.ratio.r30], ['ratio:r30_50', '30~50%', H.ratio.r30_50], ['ratio:r50_70', '50~70%', H.ratio.r50_70], ['ratio:r70', '70%~', H.ratio.r70],
+      ['fail:new', '신건', H.f0], ['fail:1_2', '유찰 1~2회', H.f12], ['fail:3_5', '유찰 3~5회', H.f35], ['fail:6', '유찰 6회↑', H.f6]
+    ].map(function (x) {
+      return '<button type="button" class="auc-qchip" data-auc-quick="' + x[0] + '">' + esc(x[1]) + ' <b>' + cnt(x[2]) + '</b></button>';
+    }).join('');
+
+    body += '<div class="auc-cnt-grid">' +
+      '<div class="auc-cnt-card"><div class="auc-cnt-h"><h3>⚖️ 법원별 건수</h3><span>소액·중소형 ' + cnt(auc.length) + '건 중 법원 확인 ' + cnt(courtKnown) + '건' +
+        (H.unknownCourt ? ' · 미확인 ' + cnt(H.unknownCourt) + '건' : '') + '</span></div>' +
+        '<div class="auc-count-chips">' + courtHtml + '</div>' +
+        '<p class="sh-sub2 auc-cnt-note">버튼을 누르면 해당 법원 물건만 물건검색 목록에 표시됩니다. 공매(온비드·신탁)는 감정가 30억원 이상 대형으로 상업용 모드에 있습니다. 법원은 기일 인덱스·물건 id 법원코드 기준.</p></div>' +
+      '<div class="auc-cnt-card"><div class="auc-cnt-h"><h3>🏷️ 용도 섹터별 건수</h3><span>경·공매 용도 9개 섹터 · 누르면 해당 섹터만</span></div>' +
+        '<div class="auc-sec-counts">' + secHtml + '</div>' +
+        '<div class="auc-qrow"><span class="auc-qh">💸 최저가율 분포</span><span class="auc-qrow-in">' + qHtml + '</span></div>' +
+        '<p class="sh-sub2 auc-cnt-note">용도 섹터는 공개 응답의 물건명·용도 단서로 판별합니다(물건용도 상세 facts는 비공개). 버튼을 누르면 상단 경·공매 용도 필터가 그 섹터로 바뀝니다.</p></div>' +
+      '</div>';
+
+    /* ④ 섹터별 시장 지표 — 자동 롤링 + 섹터 칩 전환 */
+    var mk = aucMktData();
+    var mkTotal = mk.reduce(function (n, x) { return n + ((x.metrics || []).length); }, 0);
+    body += '<section class="auc-mkt-sec" id="aucMktSec"><div class="auc-mkt-head">' +
+      '<h3 class="sh-h3">📊 섹터별 시장 지표 <span class="sh-h3s">' + mk.length + '개 섹터 · 지표 ' + mkTotal + '개 · 2026 3Q / 최신 2026-11</span></h3>' +
+      '<span class="auc-mkt-hint">카드가 5초마다 다른 지표로 넘어갑니다 · 점을 누르면 바로 전환 · 카드를 누르면 리포트 해당 섹터로</span></div>' +
+      '<div id="aucMktHost">' + aucMktInnerHTML() + '</div>' +
+      '<div class="auc-mkt-fold"><details class="sh-past auc-stats-fold"><summary>📊 권역별 주택·경·공매 지표 표 <b>12개 권역</b> — 집값 · 거래량 · 전세가율 · 월세전환율 · 낙찰가율</summary>' +
+      '<div id="shAucHomeStats" class="sh-stats"><div class="sh-empty">권역별 지표를 불러오는 중…</div></div></details></div>' +
+      '</section>';
+
+    /* ⑤ 📰 경·공매 아티클 — 상업용 모드 홈처럼 최신 아티클을 바로 노출. 전체 목록·검색은 모달로 엽니다. */
     body += '<div class="auc-home-art"><div class="auc-home-art-h">' +
       '<h3 class="sh-h3">📰 경·공매 아티클 <span class="sh-h3s">데일리 브리핑 · 법원경매 · 온비드/캠코 공매 · 전세·HUG · 규제·세제</span></h3>' +
-      '<button type="button" class="sh-btn" data-go="auc-board">아티클·지표 전체 →</button></div>' +
+      '<button type="button" class="sh-btn" data-auc-open-list="1">전체 아티클 검색 →</button></div>' +
       '<div id="shAucHomeArt" class="auc-art-body"><div class="sh-empty">아티클을 불러오는 중…</div></div></div>';
 
-    /* ① D-7 이내 ② D-8~30 ③ D-31 이후 — 지난 기일은 보드에서 빼고 '마감'으로 따로 셉니다. */
+    /* ⑥ 입찰 기일 D-day — ① D-7 이내 ② D-8~30 ③ D-31 이후 — 지난 기일은 보드에서 빼고 '마감'으로 따로 셉니다. */
     body += '<h3 class="sh-h3">⏳ 입찰 기일 D-day <span class="sh-h3s">마감임박 순 · 지난 기일 제외</span></h3>';
     if (up.length) {
       body += ddayBand('① 7일 이내', g1, 'D-7 이내 — 이번 주 안에 입찰');
@@ -2461,18 +2763,20 @@
         }).join('') + (past.length > 24 ? '<span class="dd-more">외 ' + cnt(past.length - 24) + '건</span>' : '') + '</div></details>';
     }
 
-    /* 접수·의뢰 */
+    /* ⑦ 접수·의뢰 */
     body += '<h3 class="sh-h3">📥 접수·의뢰</h3><div class="sh-tools-line">' +
       '<button type="button" class="sh-btn" data-home-act="register">경·공매 물건 접수</button>' +
       '<button type="button" class="sh-btn" data-home-act="tr">임차·매입 의뢰</button>' +
-      '<button type="button" class="sh-btn" data-go="match">🤖 AI 매칭</button></div>';
+      '<button type="button" class="sh-btn" data-home-act="openAucList">🔎 전체 아티클 검색</button></div>';
 
     body += '<div class="sh-note">경·공매 수치는 <b>온비드 공고 · 법원경매정보 수집분</b> 기준입니다.' +
       (src.count ? ' 입찰일 출처: ' + esc(src.src || '법원경매정보') + ' ' + esc(src.asof || '') + ' 수집' +
         (src.period ? ' (' + esc(src.period) + ')' : '') + ' · ' + cnt(src.count) + '건.' : '') +
-      ' 기일변경·취소·유찰이 있을 수 있어 입찰 전 온비드 원문과 등기부등본을 다시 확인하세요. (감정가·최저입찰가·유찰 횟수는 물건 상세에서 확인)</div>';
+      ' 기일변경·취소·유찰이 있을 수 있어 입찰 전 온비드 원문과 등기부등본을 다시 확인하세요. (감정가·최저입찰가·유찰 횟수는 물건 상세에서 확인) ' +
+      '섹터별 시장 지표·분기 리포트는 공개 통계(지지옥션·대법원 매각통계·온비드·한국부동산원 등)에 기준일·출처를 붙였습니다.</div>';
     return '<div class="sh-page auc-home">' + body + '</div>';
   }
+
   function ddayBand(title, rows, hint) {
     var h = '<div class="sh-band"><div class="sh-band-h"><b>' + esc(title) + '</b>' +
       '<span class="sh-band-n">' + cnt(rows.length) + '건</span>' +
@@ -2891,7 +3195,7 @@
     box.innerHTML = '<div class="art-list auc-art-list">' + list.map(aucArtRowHTML).join('') + '</div>' +
       '<div class="art-foot"><span class="art-count">전체 ' + AUC_ART.items.length.toLocaleString('ko-KR') + '건 · 최신순</span>' +
       '<span class="art-btns"><button type="button" class="mini-btn" data-auc-open-list="1">🔎 전체 아티클 검색</button>' +
-      '<button type="button" class="mini-btn art-all-btn" data-go="auc-board">더 보기 →</button></span></div>';
+      '<button type="button" class="mini-btn art-all-btn" data-auc-open-list="1">전체 보기 →</button></span></div>';
   }
   function paintAucBoardArticles() {
     var box = $('#shAucArtBody');
@@ -3034,6 +3338,12 @@
       var hb = $('#shAucHomeArt', host);
       paintAucHomeArt(hb);
       loadAucArticles(function () { paintAucHomeArt(hb); });
+      /* 섹터별 시장 지표 자동 롤링 시작 (2026-12-20) */
+      bindAucMktRoll();
+      var sb = $('#shAucHomeStats', host);
+      if (sb) loadStats(function (S) { paintStats(sb, S); });
+    } else {
+      stopAucMktRoll();
     }
     if (window.innerWidth <= 900) host.scrollTop = 0;
   }
@@ -3180,6 +3490,33 @@
       }
     });
     host.addEventListener('click', function (e) {
+      /* 🔨 경·공매 홈 — KPI · 법원 · 섹터 · 최저가율 분포 · 분기 리포트 · 섹터별 지표 롤링 (2026-12-20) */
+      var akpi = e.target.closest('[data-auc-kpi]');
+      if (akpi) { aucKpiGo(akpi.getAttribute('data-auc-kpi')); return; }
+      var acrt = e.target.closest('[data-auc-court]');
+      if (acrt) { aucCourtGo(acrt.getAttribute('data-auc-court')); return; }
+      var asec2 = e.target.closest('[data-auc-sec]');
+      if (asec2) { aucSectorGo(asec2.getAttribute('data-auc-sec')); return; }
+      var aq2 = e.target.closest('[data-auc-quick]');
+      if (aq2) { aucQuickGo(aq2.getAttribute('data-auc-quick')); return; }
+      var amkchip = e.target.closest('[data-auc-mkt-chip]');
+      if (amkchip) { AUC_MKT.sector = amkchip.getAttribute('data-auc-mkt-chip') || 'ALL'; paintAucMkt(); return; }
+      var amkdot = e.target.closest('[data-auc-mkt-dot]');
+      if (amkdot) {
+        var dtile = amkdot.closest('[data-auc-mkt-tile]');
+        if (dtile) { dtile._pause = Date.now() + 12000; aucMktApply(dtile, Number(amkdot.getAttribute('data-auc-mkt-dot')) || 0, true); }
+        return;
+      }
+      var arpt = e.target.closest('[data-auc-report]');
+      if (arpt) {
+        if (window.NAI_AUC_REPORT && window.NAI_AUC_REPORT.open) { try { window.NAI_AUC_REPORT.open(arpt.getAttribute('data-auc-report') || 'summary'); } catch (erR) { /* noop */ } }
+        return;
+      }
+      var amktile = e.target.closest('[data-auc-mkt-tile]');
+      if (amktile) {
+        if (window.NAI_AUC_REPORT && window.NAI_AUC_REPORT.open) { try { window.NAI_AUC_REPORT.open(amktile.getAttribute('data-report') || 'summary'); } catch (erT) { /* noop */ } }
+        return;
+      }
       /* 🧩 파트너 매칭 — 카드·마법사 이벤트는 partners-ui.js 가 처리합니다 (2026-12-10) */
       /* 소유주 카드 펼치기/접기 + 더 보기 + 전체 펼치기 */
       /* 회사 카드 안 섹터 버튼 — 그 회사·그 섹터 물건만 카드 안에서 펼칩니다 (2026-12-09) */
@@ -3351,6 +3688,7 @@
       var hv = e.target.closest('[data-home-act]');
       if (hv) {
         var kind = hv.getAttribute('data-home-act');
+        if (kind === 'openAucList') { openAucArticleList(); return; }
         if (window.NAI_HOME && window.NAI_HOME.openRegister && kind === 'register') { try { window.NAI_HOME.openRegister('직접'); } catch (e3) { /* noop */ } return; }
         if (window.NAI_HOME && window.NAI_HOME.openLOI) { try { window.NAI_HOME.openLOI(''); } catch (e4) { /* noop */ } return; }
       }

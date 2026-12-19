@@ -908,3 +908,96 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
   .auc-art-item .ai-title { font-size: 12.8px; }
   .auc-md table { font-size: 10.8px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   🔨 경·공매 홈 개편 (2026-12-20) — 분기 리포트 배너 · KPI 버튼 ·
+   법원/섹터 건수 · 최저가율 분포 · 섹터별 지표 롤링
+   ══════════════════════════════════════════════════════════════════════ */
+.sh-hero.auc .auc-report-banner { margin: 10px 0 0; width: 100%; max-width: 760px; }
+.sh-hero.auc .auc-report-banner .hr-t em { white-space: normal; }
+.sh-hero.auc .auc-report-banner .hr-t b { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.sh-hero.auc .hh-report:hover { background: linear-gradient(120deg, rgba(246,198,103,.34), rgba(255,255,255,.16)); }
+
+/* KPI — 버튼형 (누르면 해당 조건 목록으로) */
+.auc-kpis .auc-kpi-btn { font: inherit; text-align: left; cursor: pointer; display: block; width: 100%;
+  transition: border-color .15s, box-shadow .15s, transform .15s; }
+.auc-kpis .auc-kpi-btn:hover { border-color: #c7a36a; box-shadow: 0 3px 10px rgba(15,35,60,.08); transform: translateY(-1px); }
+.auc-kpis .auc-kpi-btn:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
+.auc-kpis .auc-kpi-btn.primary { border-left: 4px solid #b45309; background: linear-gradient(180deg, #fff, #fff9f1); }
+.auc-kpis .auc-kpi-btn.hot .v { color: #b42318; }
+.auc-kpis .auc-kpi-btn.hot { border-left: 4px solid #dc2626; }
+.auc-kpis .auc-kpi-btn .v { font-size: 21px; }
+.auc-kpis .auc-kpi-btn .s { white-space: normal; line-height: 1.4; }
+
+/* 법원 · 용도 섹터 건수 카드 */
+.auc-cnt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
+.auc-cnt-card { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.auc-cnt-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.auc-cnt-h h3 { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--navy, #0b2a4a); }
+.auc-cnt-h span { font-size: 10.8px; color: var(--muted, #94a3b8); }
+.auc-count-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.auc-count-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e2e8f0; background: #f8fafc;
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; color: #334155; cursor: pointer; font-family: inherit; }
+.auc-count-chip b { color: #0b2a4a; font-size: 11.4px; font-variant-numeric: tabular-nums; }
+.auc-count-chip:hover { border-color: #c7d6e8; background: #f0f6fd; }
+.auc-count-rest { align-self: center; font-size: 10.6px; color: var(--muted, #94a3b8); margin-left: 2px; }
+.auc-cnt-note { margin: 8px 0 0; line-height: 1.55; }
+
+.auc-sec-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.auc-sec-count { position: relative; display: flex; align-items: center; gap: 4px; border: 1px solid #e2e8f0;
+  background: #fff; border-radius: 8px; padding: 5px 7px 8px; font-size: 11px; color: #334155; cursor: pointer;
+  font-family: inherit; overflow: hidden; text-align: left; }
+.auc-sec-count .isc { font-size: 12px; line-height: 1; }
+.auc-sec-count .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+.auc-sec-count b { color: var(--navy, #0b2a4a); font-variant-numeric: tabular-nums; }
+.auc-sec-count:hover { border-color: var(--c, #94a3b8); }
+.auc-sec-count:focus-visible { outline: 2px solid var(--c, #64748b); outline-offset: 1px; }
+.auc-sec-count .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #f1f5f9; }
+.auc-sec-count .bar i { display: block; height: 100%; background: var(--c, #64748b); border-radius: 0 3px 3px 0; }
+
+.auc-qrow { margin-top: 9px; padding-top: 8px; border-top: 1px dashed #e2e8f0; }
+.auc-qh { display: block; font-size: 10.8px; font-weight: 800; color: #475569; margin-bottom: 5px; }
+.auc-qrow-in { display: flex; flex-wrap: wrap; gap: 4px; }
+.auc-qchip { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 999px; padding: 3px 9px;
+  font-size: 10.6px; color: #334155; cursor: pointer; font-family: inherit; }
+.auc-qchip b { color: #b45309; }
+.auc-qchip:hover { border-color: #e3b778; background: #fff7ea; }
+
+/* 섹터별 시장 지표 — 자동 롤링 */
+.auc-mkt-sec { margin-top: 16px; background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; padding: 12px 14px 10px; }
+.auc-mkt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.auc-mkt-head .sh-h3 { margin: 0; }
+.auc-mkt-hint { font-size: 10.4px; color: var(--muted, #94a3b8); }
+.auc-mkt-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 8px; }
+.auc-mkt-chip { border: 1px solid var(--line, #dde5ee); background: #fff; color: #475569; border-radius: 999px;
+  padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.auc-mkt-chip b { color: #0b6bcb; font-size: 10.4px; }
+.auc-mkt-chip:hover { border-color: #b9cfe6; }
+.auc-mkt-chip.on { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.auc-mkt-chip.on b { color: #ffd98a; }
+.auc-mkt-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.auc-mkt-grid .auc-mkt-tile { min-height: 118px; }
+.auc-mkt-grid .auc-mkt-tile .mkt-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auc-mkt-grid .auc-mkt-tile .mkt-body b { font-size: 18px; }
+.auc-mkt-grid .auc-mkt-tile .mkt-d { min-height: 2.7em; display: block; }
+.auc-mkt-fold { margin-top: 4px; }
+.auc-stats-fold > summary { font-size: 11.6px; }
+.auc-stats-fold[open] > summary { margin-bottom: 8px; }
+.auc-stats-fold .sh-stats { margin-top: 8px; }
+
+@media (max-width: 1200px) {
+  .auc-mkt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .auc-cnt-grid { grid-template-columns: 1fr; }
+  .auc-mkt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .auc-sec-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .auc-kpis { grid-template-columns: 1fr 1fr; }
+  .auc-kpis .auc-kpi-btn .v { font-size: 18px; }
+  .auc-sec-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auc-mkt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auc-mkt-grid .auc-mkt-tile { min-height: 112px; }
+  .auc-mkt-hint { display: none; }
+}

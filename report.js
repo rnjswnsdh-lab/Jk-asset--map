@@ -426,7 +426,14 @@
 
   function bindHeader() {
     var b = document.getElementById('btnReport');
-    if (b && !b._bound) { b._bound = 1; b.addEventListener('click', function () { open(); }); }
+    if (b && !b._bound) { b._bound = 1; b.addEventListener('click', function () {
+      /* 2026-12-20 — 경·공매 모드에서는 헤더 📊 버튼이 경·공매 분기별 마켓 리포트를 엽니다 */
+      if (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() === 'auction' &&
+          window.NAI_AUC_REPORT && window.NAI_AUC_REPORT.open) {
+        try { window.NAI_AUC_REPORT.open(); return; } catch (eA) { /* noop */ }
+      }
+      open();
+    }); }
   }
 
   window.NAI_REPORT = { open: open, close: close, load: load, showPanel: showPanel };

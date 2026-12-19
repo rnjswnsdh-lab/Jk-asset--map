@@ -711,7 +711,7 @@
     if (!api) return;
     var t = densestTarget();
     if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
-    try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 17.0, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
+    try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 17.6, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
   }
 
   /* ── 지도 초기화 ─────────────────────────────────────────────────────── */

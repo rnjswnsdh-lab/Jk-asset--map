@@ -1,0 +1,134 @@
+/* =========================================================================
+   🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (2026-12-19)
+   · 상세 패널(.blz-sec) · 3D 카드(.p3-blitz) · 이미지 크게 보기(#blitzViewer)
+   ========================================================================= */
+
+/* ── 상세 패널 섹션 ────────────────────────────────────────────────────── */
+.blz-sec .blz-tag {
+  display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px;
+  background: #e0f2fe; color: #075985; font-size: 9.5px; font-weight: 800; vertical-align: 1px;
+}
+.blz-sec .blz-cover {
+  position: relative; display: block; width: 100%; padding: 0; margin: 0;
+  border: 1px solid var(--line, #dfe6ef); border-radius: 10px; overflow: hidden;
+  background: #0b1e33; cursor: pointer; line-height: 0;
+}
+.blz-sec .blz-cover img {
+  display: block; width: 100%; max-height: 360px; object-fit: cover; object-position: center 28%;
+  transition: transform .25s ease;
+}
+.blz-sec .blz-cover:hover img { transform: scale(1.02); }
+.blz-sec .blz-cover-zoom {
+  position: absolute; right: 8px; bottom: 8px; line-height: 1.2;
+  background: rgba(11, 42, 74, .88); color: #fff; font-size: 10.5px; font-weight: 700;
+  padding: 4px 8px; border-radius: 999px;
+}
+.blz-sec .blz-cap { margin: 6px 0 8px; font-size: 10.5px; color: var(--muted, #6b7c91); line-height: 1.45; }
+.blz-sec .blz-facts { width: 100%; border-collapse: collapse; margin: 0 0 9px; }
+.blz-sec .blz-facts th {
+  width: 96px; text-align: left; vertical-align: top; font-weight: 600;
+  font-size: 11px; color: #7c8fa5; padding: 4px 8px 4px 0; line-height: 1.45; white-space: nowrap;
+}
+.blz-sec .blz-facts td { font-size: 11.5px; color: var(--text, #16202e); padding: 4px 0; line-height: 1.5; word-break: break-word; }
+.blz-sec .blz-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.blz-sec .blz-btn {
+  border: 1px solid var(--line, #dfe6ef); background: #fff; color: #16324f;
+  border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; line-height: 1.25; font-family: inherit;
+}
+.blz-sec .blz-btn:hover { background: var(--panel-2, #f8fafc); }
+.blz-sec .blz-btn.primary { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+.blz-sec .blz-btn.primary:hover { background: #123a63; }
+.blz-sec .blz-note { margin: 0; font-size: 10px; color: #7a8ca2; line-height: 1.5; }
+
+/* ── 3D 카드(pilot3d.js .p3-card) 섹션 ─────────────────────────────────── */
+.p3-blitz .p3-blitz-cover {
+  position: relative; display: block; width: 100%; padding: 0; margin: 0;
+  border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;
+  background: #0b1e33; cursor: pointer; line-height: 0;
+}
+.p3-blitz .p3-blitz-cover img {
+  display: block; width: 100%; height: 188px; object-fit: cover; object-position: center 30%;
+  transition: transform .25s ease;
+}
+.p3-blitz .p3-blitz-cover:hover img { transform: scale(1.03); }
+.p3-blitz .p3-blitz-zoom {
+  position: absolute; right: 7px; bottom: 7px; line-height: 1.2;
+  background: rgba(11, 42, 74, .9); color: #fff; font-size: 10px; font-weight: 700;
+  padding: 4px 8px; border-radius: 999px;
+}
+.p3-blitz .p3-blitz-cap { margin: 5px 0 0; font-size: 10px; color: #7789a0; line-height: 1.45; }
+.p3-blitz .p3-blitz-specs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.p3-blitz .p3-blitz-specs li { font-size: 10.8px; line-height: 1.5; color: #33455b; display: flex; gap: 6px; }
+.p3-blitz .p3-blitz-specs b { flex: 0 0 82px; color: #7c8fa5; font-weight: 600; }
+.p3-blitz .p3-blitz-specs span { flex: 1; min-width: 0; word-break: break-word; }
+.p3-blitz .p3-blitz-btns { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 0; }
+.p3-blitz .p3-blitz-btn {
+  border: 1px solid #cfdbe8; background: #fff; color: #16324f; border-radius: 8px;
+  padding: 5px 8px; font-size: 10.8px; font-weight: 700; cursor: pointer; line-height: 1.2;
+  font-family: inherit;
+}
+.p3-blitz .p3-blitz-btn:hover { background: #f2f7fc; }
+.p3-blitz .p3-blitz-btn.on { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+.p3-blitz .p3-blitz-btn.on:hover { background: #123a63; }
+
+/* ── 이미지 크게 보기(뷰어) ────────────────────────────────────────────── */
+body.blz-viewer-open { overflow: hidden; }
+.blz-viewer {
+  position: fixed; inset: 0; z-index: 100000;
+  display: flex; flex-direction: column;
+  background: rgba(6, 16, 29, .93); color: #eaf2fb;
+  animation: blz-in .16s ease-out;
+}
+.blz-viewer.hidden { display: none; }
+@keyframes blz-in { from { opacity: 0; } to { opacity: 1; } }
+.blz-v-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 14px; border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.blz-v-title { min-width: 0; }
+.blz-v-title b { display: block; font-size: 14px; color: #fff; letter-spacing: -.2px; line-height: 1.35; }
+.blz-v-title .blz-v-cap { display: block; font-size: 11.5px; color: #b9cde2; margin-top: 2px; }
+.blz-v-x {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .08);
+  color: #fff; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.blz-v-x:hover { background: rgba(255, 255, 255, .18); }
+.blz-v-stage {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  padding: 10px 58px;
+}
+.blz-v-stage img {
+  max-width: 100%; max-height: 100%; object-fit: contain;
+  border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); background: #0b1e33;
+}
+.blz-v-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 42px; height: 64px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .32); background: rgba(11, 42, 74, .72);
+  color: #fff; font-size: 28px; line-height: 1; cursor: pointer;
+}
+.blz-v-nav:hover { background: rgba(18, 58, 99, .95); }
+.blz-v-nav.prev { left: 8px; }
+.blz-v-nav.next { right: 8px; }
+.blz-v-foot { padding: 8px 14px 14px; }
+.blz-v-thumbs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.blz-v-thumb {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px;
+  border-radius: 8px; border: 1px solid rgba(255, 255, 255, .24);
+  background: rgba(255, 255, 255, .06); color: #dbe9f7; cursor: pointer;
+  font-size: 11px; font-family: inherit; line-height: 1.2;
+}
+.blz-v-thumb img { width: 46px; height: 32px; object-fit: cover; border-radius: 4px; display: block; }
+.blz-v-thumb.on { border-color: #7dd3fc; background: rgba(125, 211, 252, .18); color: #fff; }
+.blz-v-note { margin: 8px 0 0; text-align: center; font-size: 10.5px; color: #8fb0cf; line-height: 1.45; }
+
+@media (max-width: 640px) {
+  .blz-v-stage { padding: 8px 10px; }
+  .blz-v-nav { width: 34px; height: 54px; font-size: 22px; }
+  .blz-v-nav.prev { left: 4px; }
+  .blz-v-nav.next { right: 4px; }
+  .blz-sec .blz-cover img { max-height: 300px; }
+  .p3-blitz .p3-blitz-cover img { height: 160px; }
+}

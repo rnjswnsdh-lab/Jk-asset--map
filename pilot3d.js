@@ -524,6 +524,10 @@
         }
       });
     });
+    /* 블리츠 특계7·특계8 카드용 보완 그룹(필터 밖에서 연 경우) 유지 */
+    if (S.extraGroups) {
+      Object.keys(S.extraGroups).forEach(function (k) { if (!groups[k]) groups[k] = S.extraGroups[k]; });
+    }
     S.groups = groups;
     return feats;
   }
@@ -614,7 +618,7 @@
     try { clearTimeout(S.v3.timer); } catch (e) { /* noop */ }
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
-    S.pendingMass = null; S.massSpec = null; S.nextStart = null;
+    S.pendingMass = null; S.massSpec = null; S.nextStart = null; S.lastBlitzSel = '';
     hideMobileConfirm();
     paintMassCtl();
     if (S.root) S.root.classList.remove('p3-vworld');
@@ -720,9 +724,11 @@
     if (S.pendingMass) {
       var pm = S.pendingMass; S.pendingMass = null;
       applyMass(pm, true);
+      if (pm.blitzId) openCardForAsset(pm.blitzId);
     } else if (S.baseZoom < 14.2) {
       toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
     }
+    if (!S.cardKey) { try { autoBlitzForSelection(); } catch (eBA) { /* noop */ } }
   }
   /* 🦅 버드뷰 / 🚶 아바타(휴먼스케일) 모드 UI 동기화 — iframe 의 'mode' 이벤트로도 갱신 */
   function paintVWorldMode(mode) {
@@ -1113,6 +1119,81 @@
     return 300000000 + (h % 90) * 10000000;   /* 3억 ~ 11.9억 */
   }
 
+  /* 🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (blitz3d.js, 2026-12-19) */
+  function blitzFor(id) {
+    var B = window.NAI_BLITZ;
+    if (!B || typeof B.get !== 'function' || !id) return null;
+    try { return B.get(id); } catch (e) { return null; }
+  }
+  function blitzInGroup(key) {
+    var g = S.groups[key] || [];
+    for (var i = 0; i < g.length; i++) { var b = blitzFor(g[i].id); if (b) return b; }
+    return null;
+  }
+  function pinKeyForAsset(id) {
+    var keys = Object.keys(S.groups || {});
+    for (var i = 0; i < keys.length; i++) {
+      var g = S.groups[keys[i]] || [];
+      for (var j = 0; j < g.length; j++) if (String(g[j].id) === String(id)) return keys[i];
+    }
+    return '';
+  }
+  function clearBlitzMass() {
+    if (!S.massSpec) return;
+    S.massSpec = null;
+    var api = v3api();
+    if (api) { try { api.setMass(null); } catch (e) { /* noop */ } }
+    paintMassCtl();
+  }
+  /* 카드에 블리츠 물건이 있으면 계획 매스를 자동 표시, 다른 물건이면 블리츠 매스만 내립니다 */
+  function applyBlitzForCard(key) {
+    var b = blitzInGroup(key);
+    if (!b) {
+      if (S.massSpec && S.massSpec.blitz) clearBlitzMass();
+      return;
+    }
+    if (S.massSpec && S.massSpec.id === b.mass.id) { paintMassCtl(); return; }
+    applyMass(b.mass, true);
+  }
+  /* 물건 id 로 그 물건이 속한 핀 그룹을 열어 카드를 띄웁니다 — 필터 밖이면 최소 물건 객체로 보완 */
+  function openCardForAsset(id) {
+    var k = pinKeyForAsset(id);
+    if (!k && window.NAI_BLITZ && typeof window.NAI_BLITZ.asset === 'function') {
+      var a = null;
+      try { a = window.NAI_BLITZ.asset(id); } catch (e) { a = null; }
+      if (a) {
+        k = Number(a.lat).toFixed(5) + ',' + Number(a.lng).toFixed(5);
+        if (!S.groups[k]) S.groups[k] = [a];
+        S.extraGroups = S.extraGroups || {};
+        S.extraGroups[k] = S.groups[k];
+      }
+    }
+    if (k && S.groups[k]) { openCard(k); return true; }
+    return false;
+  }
+  /* 3D 진입 시 선택된 물건이 블리츠 특계7·특계8 이면 카드와 계획 매스를 바로 띄웁니다 */
+  function autoBlitzForSelection() {
+    var st = appState();
+    var id = (st && st.selectedId) || '';
+    if (!id) return;
+    S.lastBlitzSel = id;
+    var b = blitzFor(id);
+    if (!b) return;
+    if (openCardForAsset(id)) return;
+    applyMass(b.mass, true);
+  }
+  /* 3D 보는 동안 물건 목록에서 블리츠 특계7·특계8 을 고르면 카드+계획 매스로 이동 */
+  function checkBlitzSelection(selId) {
+    var id = (selId != null) ? String(selId) : String((appState() && appState().selectedId) || '');
+    if (!id || id === S.lastBlitzSel) return;
+    S.lastBlitzSel = id;
+    var b = blitzFor(id);
+    if (!b) return;
+    var cur = S.cardKey ? blitzInGroup(S.cardKey) : null;
+    if (cur && cur.id === b.id) return;
+    if (!openCardForAsset(id)) applyMass(b.mass, true);
+  }
+
   function cardHtml(key) {
     var g = S.groups[key] || [];
     var a = publicView(g[0] || {});
@@ -1161,6 +1242,7 @@
         sibs +
         (window.NAI_PC20Y && window.NAI_PC20Y.pilotSection ? window.NAI_PC20Y.pilotSection(a) : '') +
       '</div>' +
+      (window.NAI_BLITZ && window.NAI_BLITZ.cardSection ? window.NAI_BLITZ.cardSection(a.id) : '') +
       '<section class="p3-sec">' +
         '<h4>📸 현장 사진 올리기 <span class="p3-badge">시범</span></h4>' +
         '<p class="p3-note">시범 모드: 이 기기에만 임시 저장됩니다. 서버로 보내지 않습니다.</p>' +
@@ -1196,6 +1278,7 @@
       catch (e) { /* noop */ }
     }
     if (S.v3) selectV3Pin(key);
+    try { applyBlitzForCard(key); } catch (eBL) { /* noop */ }
     var ids = (S.groups[key] || []).map(function (x) { return x.id; });
     var st = appState();
     if (st && st.selectedId && ids.indexOf(st.selectedId) < 0) { /* 2D 선택은 건드리지 않습니다 */ }
@@ -1203,6 +1286,7 @@
 
   function closeCard() {
     S.cardKey = '';
+    S.lastBlitzSel = '';
     if (S.cardEl) { S.cardEl.classList.add('hidden'); S.cardEl.innerHTML = ''; }
     document.body.classList.remove('p3-card-open');
     if (S.map && S.ready) {
@@ -1469,12 +1553,15 @@
       /* 3D 보는 동안 상세 패널은 닫힌 상태 유지 — 뒤로가기 히스토리 복원(hashchange)으로
          상세가 다시 열리면 닫습니다 (2026-12-19). */
       var dp = $('#detailPanel');
+      var selBefore = (appState() && appState().selectedId) || '';
       if (dp && !dp.classList.contains('hidden')) {
         var dc = dp.querySelector('.detail-close');
         if (dc) { try { dc.click(); } catch (e0) { /* noop */ } }
       }
       if (S.v3) { if (S.v3.ready) paintPins(false); }
       else if (S.map && S.ready) paintPins(false);
+      /* 🏗️ 3D 보는 동안 목록에서 블리츠 특계7·특계8 을 고르면 카드+계획 매스로 이동 */
+      try { checkBlitzSelection(selBefore); } catch (eBS) { /* noop */ }
     }, 800);
   }
   function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = 0; } }
@@ -1507,6 +1594,8 @@
     open: open3d,
     /* 🏗️ 개략 가설계 3D 매스 — mass_study.js 의 [🏗️ 3D 매스 보기] 가 부릅니다 (2026-12-19) */
     openMass: openMass,
+    /* 🏗️ 블리츠 특계7·특계8 — blitz3d.js 가 부릅니다 (2026-12-19) */
+    openCardForAsset: openCardForAsset,
     mass: function () { return S.massSpec; },
     close: function () { close3d(); },
     isOpen: function () { return !!S.open; },

@@ -1907,6 +1907,10 @@
       '<div class="da-menu hidden" role="menu">' + moreItems + '</div>' +
       '</div>';
     html += '</div>';
+    /* 🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (blitz3d.js, 2026-12-19) */
+    if (window.NAI_BLITZ && window.NAI_BLITZ.assetSection) {
+      try { html += window.NAI_BLITZ.assetSection(a); } catch (eBlz) { /* noop */ }
+    }
     /* ✨ AI 심층분석(Pickle) + Gemini·Claude 원클릭 연동 (2026-11-28) — ai.js */
     if (window.NAI_AI && window.NAI_AI.detailCta) html += window.NAI_AI.detailCta(a);
     /* IM·TM은 지도의 분류가 아니라 '상세 참고자료'로만 보여줍니다 (2026-11-27 사용자 지시).

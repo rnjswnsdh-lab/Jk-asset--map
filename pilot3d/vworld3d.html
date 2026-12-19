@@ -672,9 +672,9 @@
       '용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡';
     var labShort = '🏗️ 지상 ' + (spec.aboveFloors || 0) + '층 · ' + Math.round(Number(spec.heightM) || 0) +
       'm · 용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡';
-    function addMassLabel(text, y, dNear, dFar, pxOff, small) {
+    function addMassLabel(text, y, dNear, dFar, pxOff, small, lx, lz) {
       var o = {
-        position: massPos(0, 0, y),
+        position: massPos(Number(lx) || 0, Number(lz) || 0, y),
         label: {
           text: text,
           font: small ? '700 12px system-ui, -apple-system, "Malgun Gothic", sans-serif' : '700 13px system-ui, -apple-system, "Malgun Gothic", sans-serif',
@@ -699,6 +699,16 @@
     }
     addMassLabel(lab, topY + 3, 0, 5000, -10, false);
     addMassLabel(labShort, 2.2, 0, 420, 0, true);
+    /* 추가 라벨 — 듀얼 타워 이름 등 (spec.labels, 2026-12-19 블리츠 특계8) */
+    if (Array.isArray(spec.labels)) {
+      for (var lb = 0; lb < spec.labels.length; lb++) {
+        var lbx = spec.labels[lb];
+        if (!lbx || !lbx.text) continue;
+        addMassLabel(String(lbx.text), Number(lbx.y != null ? lbx.y : topY + 3),
+          Number(lbx.near) || 0, Number(lbx.far) || 5000, Number(lbx.px) || 0,
+          !!lbx.small, Number(lbx.x) || 0, Number(lbx.z) || 0);
+      }
+    }
 
     setMassStyle({ visible: mass.visible, opacity: mass.opacity });
   }

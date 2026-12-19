@@ -108,9 +108,12 @@
       if (stOff(a)) return;
       tradeStates(a).forEach(function (t) { tc[t] = (tc[t] || 0) + 1; });
     });
-    /* 진행 상태 2분류 건수 — 토글과 무관하게 분류별 건수(상단 섹터 범위 안) */
+    /* 진행 상태 2분류 건수 — 토글과 무관하게 분류별 건수(상단 섹터 범위 안 · 화주 입주현황 355건은 별도 탭이라 제외해 좌측 일반자산 건수와 합이 맞음) */
     var catN = { dev: 0, oper: 0 };
-    scoped.forEach(function (a) { catN[catOf(a) === 'dev' ? 'dev' : 'oper']++; });
+    scoped.forEach(function (a) {
+      if (a.sector === 'shipper' || TOP_SECTORS.indexOf(a.sector) < 0) return;
+      catN[catOf(a) === 'dev' ? 'dev' : 'oper']++;
+    });
     var tr = (st() && st().filters && st().filters.trade) || '';
     var statSeg = ['dev', 'oper'].map(function (g) {
       var on = stat[g] !== false;

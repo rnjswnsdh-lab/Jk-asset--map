@@ -1240,6 +1240,8 @@
       /* 📎 참고자료(벤치마크 IM)는 물건 지도에서 제외 — 집계에도 넣지 않습니다 (2026-11-27) */
       if (isNaiRef(a)) return;
       if (topK && a.sector !== topK) return;
+      /* 화주 입주현황(점유)은 별도 탭 몫 — 물건지도 일반자산 건수·목록에서는 제외 (기존 기본값과 동일) */
+      if (a.sector === 'shipper') return;
       if (!a._tr) { if (isAuction(a)) dealAll.auction++; else dealAll.general++; }
       /* 🏢/🔨 2모드 — 칩 숫자도 모드 안에서 계산해 목록과 어꺼나지 않게 합니다 (2026-12-08) */
       if (modeNow === 'commercial' && isAuction(a)) return;
@@ -1322,6 +1324,7 @@
     state.assets.forEach(function (a) {
       if (isNaiRef(a)) return;
       if (topK && a.sector !== topK) return;
+      if (a.sector === 'shipper') return;
       if (modeNow === 'commercial' && isAuction(a)) return;
       if (modeNow === 'auction' && !isAuction(a)) return;
       catCount[statusCategoryOf(a)]++;

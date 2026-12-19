@@ -219,13 +219,35 @@ def _xml_items(body):
     return items, total
 
 
-def api_item_to_rec(d):
-    """API item(영문 필드) → 표준 레코드."""
+def sgg_with_lawd(lawd, umd):
+    """API 의 sggNm 에는 시도가 없다(예 '종로구') → lawd 코드의 정식 '시도 시군구' + ' ' + 읍면동."""
+    base = (LAWD.get(lawd or "", "") or "").strip()
+    umd = (umd or "").strip()
+    return (base + " " + umd).strip() if base else umd
+
+
+def fix_cached_sgg(s, lawd):
+    """구버전 캐시(sgg='종로구 낙원동')를 파일명의 lawd 코드로 보정. 이미 보정된 값은 그대로 둔다."""
+    base = (LAWD.get(lawd or "", "") or "").strip()
+    s = (s or "").strip()
+    if not base or s == base or s.startswith(base + " "):
+        return s
+    if " " in base:
+        short = base.split(" ", 1)[1]            # 시군구 부분(예 '성남시 분당구')
+        if s == short or s.startswith(short + " "):
+            return (base + " " + s[len(short):].strip()).strip()
+    return (base + " " + s).strip() if s else base
+
+
+def api_item_to_rec(d, lawd=None):
+    """API item(영문 필드) → 표준 레코드. sgg 는 lawd 코드의 정식 시도+시군구명으로 만든다."""
     ym = "%04d%02d" % (int_or_none(d.get("dealYear")) or 0, int_or_none(d.get("dealMonth")) or 0)
     day = str(d.get("dealDay") or "").strip()
     cdeal = (d.get("cdealType") or "").strip()
+    sgg = (sgg_with_lawd(lawd, d.get("umdNm")) if (lawd and LAWD.get(lawd))
+           else ((d.get("sggNm") or "").strip() + " " + (d.get("umdNm") or "").strip()).strip())
     return normalize_record({
-        "sgg": (d.get("sggNm") or "").strip() + " " + (d.get("umdNm") or "").strip(),
+        "sgg": sgg,
         "type": d.get("buildingType"),
         "jibun": d.get("jibun"),
         "zone": d.get("landUse"),
@@ -256,7 +278,13 @@ def collect_api(service_key, lawds, months, cache_dir, refresh=False, pause=0.08
             if os.path.isfile(cf) and not refresh:
                 try:
                     c = json.load(open(cf, encoding="utf-8"))
-                    out.extend(c.get("deals", []))
+                    cached = c.get("deals", [])
+                    for r in cached:
+                        fixed = fix_cached_sgg(r.get("sgg", ""), lawd)
+                        if fixed != r.get("sgg"):
+                            r["sgg"] = fixed
+                            r["key"] = deal_key(r)   # 키에 sgg 가 들어가므로 함께 다시 계산
+                    out.extend(cached)
                     continue
                 except Exception:
                     pass
@@ -272,7 +300,7 @@ def collect_api(service_key, lawds, months, cache_dir, refresh=False, pause=0.08
                 except Exception as e:
                     errors.append({"lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]})
                     break
-                recs.extend(api_item_to_rec(x) for x in items)
+                recs.extend(api_item_to_rec(x, lawd) for x in items)
                 if not items or page * 1000 >= (total or 0) or page >= 50:
                     break
                 page += 1

@@ -1234,9 +1234,12 @@
     var dealAll = { general: 0, auction: 0 };
     var tradeCount = { sale: 0, lease: 0 };
     var modeNow = state.filters.mode || 'ALL';
+    /* 상단 섹터 필터가 있으면 좌측 칩·지역·구분 숫자도 그 섹터 안에서 셉니다 (2026-12-19) */
+    var topK = (window.NAI_TOP && window.NAI_TOP.scope) ? window.NAI_TOP.scope() : '';
     state.assets.forEach(function (a) {
       /* 📎 참고자료(벤치마크 IM)는 물건 지도에서 제외 — 집계에도 넣지 않습니다 (2026-11-27) */
       if (isNaiRef(a)) return;
+      if (topK && a.sector !== topK) return;
       if (!a._tr) { if (isAuction(a)) dealAll.auction++; else dealAll.general++; }
       /* 🏢/🔨 2모드 — 칩 숫자도 모드 안에서 계산해 목록과 어꺼나지 않게 합니다 (2026-12-08) */
       if (modeNow === 'commercial' && isAuction(a)) return;
@@ -1318,6 +1321,7 @@
     var catCount = { dev: 0, oper: 0 };
     state.assets.forEach(function (a) {
       if (isNaiRef(a)) return;
+      if (topK && a.sector !== topK) return;
       if (modeNow === 'commercial' && isAuction(a)) return;
       if (modeNow === 'auction' && !isAuction(a)) return;
       catCount[statusCategoryOf(a)]++;

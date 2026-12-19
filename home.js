@@ -733,17 +733,25 @@
     var all = stoScopeAssets().filter(function (a) { return !isAuction(a) && secs.indexOf(a.sector) >= 0; });
     var active = all.filter(function (a) { return hasTradeState(a, 'sale') || hasTradeState(a, 'lease'); });
     var base = active.length ? active : all;
-    base = base.slice().sort(function (a, b) {
-      var d = secs.indexOf(a.sector) - secs.indexOf(b.sector);
-      return d || String(a.name).localeCompare(String(b.name), 'ko');
-    });
-    var out = [], seen = {};
-    base.forEach(function (a) {
-      if (out.length >= 6) return;
-      var nm = String(a.name || '');
-      if (seen[nm]) return;
-      seen[nm] = 1; out.push(a);
-    });
+    /* 섹터를 골고루 섞어 6건 — 한 섹터에 몰리지 않게 라운드로빈 */
+    var bySec = {};
+    secs.forEach(function (k) { bySec[k] = []; });
+    base.forEach(function (a) { (bySec[a.sector] = bySec[a.sector] || []).push(a); });
+    secs.forEach(function (k) { bySec[k].sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); }); });
+    var out = [], seen = {}, round = 0;
+    while (out.length < 6 && round < 50) {
+      var added = false;
+      secs.forEach(function (k) {
+        if (out.length >= 6) return;
+        var a = bySec[k][round];
+        if (!a) return;
+        var nm = String(a.name || '');
+        if (!seen[nm]) { seen[nm] = 1; out.push(a); }
+        added = true;
+      });
+      if (!added) break;
+      round++;
+    }
     return out;
   }
   function stoSectionHTML() {
@@ -810,9 +818,9 @@
         '<label class="fm"><span>신청 좌수 (1좌 = ' + STO_UNIT_PRICE.toLocaleString('ko-KR') + '원 · 모의) *</span>' +
           '<select id="stoUnits">' + unitOpts + '</select></label>' +
         '<label class="fm"><span>신청 금액 (모의)</span><input id="stoAmount" readonly value="' + stoFmtWon(10 * STO_UNIT_PRICE) + '"></label>' +
-        '<label class="fm"><span>성명 *</span><input id="stoName" value="' + esc(m.name || '') + '" placeholder="이름"></label>' +
+        '<label class="fm"><span>성명 *</span><input id="stoName" value="' + esc((m.name && m.name !== '비회원') ? m.name : '') + '" placeholder="이름"></label>' +
         '<label class="fm"><span>연락처 *</span><input id="stoContact" value="' + esc(m.email || m.phone || m.contact || '') + '" placeholder="휴대폰 또는 이메일"></label>' +
-        '<label class="fm wide"><span>회사 · 직함</span><input id="stoCompany" value="' + esc([m.company, m.title].filter(Boolean).join(' / ')) + '" placeholder="회사명 (선택)"></label>' +
+        '<label class="fm wide"><span>회사 · 직함</span><input id="stoCompany" value="' + esc([(m.company && m.company !== '공개 열람') ? m.company : '', m.title].filter(Boolean).join(' / ')) + '" placeholder="회사명 (선택)"></label>' +
         '<label class="fm wide"><span>전달 사항 (선택)</span><textarea id="stoMemo" rows="2" placeholder=""></textarea></label>' +
       '</div>' +
       '<label class="sto-agree"><input type="checkbox" id="stoAgree"> <span>이 신청은 <b>시범(모의) UI</b>이며 실제 청약·결제·금융상품 가입이 아님을 확인했습니다. *</span></label>' +

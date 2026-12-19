@@ -128,6 +128,11 @@
     parking: '#8a95a3', mech: '#aab3bd', site: '#e2eaf5', ground: '#eef3f9'
   };
   var USE_LABEL = { retail: '리테일', lobby: '로비·부대', office: '오피스', hotel: '객실', residential: '주거', logistics: '창고', dc: '전산·기계', parking: '주차·기계' };
+  /* 🏗️ 3D 매스(브이월드 Cesium) 색 — 기존 실제 건물 위에 겹쳐 보이도록 시안·블루 계열 반투명 (2026-12-19) */
+  var MASS3D_COL = {
+    retail: '#38bdf8', lobby: '#7dd3fc', office: '#22d3ee', hotel: '#2dd4bf',
+    residential: '#60a5fa', logistics: '#0ea5e9', dc: '#3b82f6', mech: '#94a3b8'
+  };
 
   var DEFAULTS = {
     siteM2: 5000, unit: 'py', zone: 'gen_com', bcr: 60, far: 600, use: 'office',
@@ -867,6 +872,7 @@
     h += '<label class="ms-vb-check"><input type="checkbox" id="msBasement"' + (S.showBasement ? ' checked' : '') + '> 지하 표시</label>';
     h += '<span class="ms-vb-sep"></span>';
     h += '<button type="button" class="ms-vb" id="msPng">⬇ PNG 저장</button>';
+    h += '<button type="button" class="ms-vb v3d" id="msView3D" data-mass3d="1" title="브이월드 3D 지도 위에 이 가설계 매스를 반투명으로 겹쳐 띄웁니다 (물건 좌표 필요)">🏗️ 3D 매스 보기</button>';
     h += '<button type="button" class="ms-vb main" id="msShot">📸 캡처해서 조감도로</button>';
     h += '</div>';
     h += '<div class="ms-canvas-wrap"><canvas id="msCanvas" class="ms-canvas" width="900" height="520" aria-label="등각투영 3D 매스 조감도"></canvas>';
@@ -891,6 +897,7 @@
 
     /* 액션 */
     h += '<div class="ms-acts">';
+    h += '<button type="button" class="ms-btn v3d" data-mass3d="1" title="브이월드 3D 지도 위에 이 가설계 매스를 반투명으로 겹쳐 띄웁니다 (물건 좌표 필요)">🏗️ 3D 매스 보기</button>';
     h += '<button type="button" class="ms-btn main" id="msToCase">📊 사업수지(IRR·역산 매입가)로</button>';
     if (d.inp.use === 'mixed') h += '<button type="button" class="ms-btn" id="msToRlv" title="공동주택 분양형만 쓰는 RLV(감당 지가) 화면입니다">🏗 공동주택 분양 RLV</button>';
     h += '<button type="button" class="ms-btn" id="msToInc">💰 운영 수익형(밸류에이션)</button>';
@@ -1896,6 +1903,145 @@
     if (aiT) aiT.addEventListener('click', aiText);
     var aiI = $('#msAiImg');
     if (aiI) aiI.addEventListener('click', function () { aiImagePane({ auto: true }); });
+    /* 🏗️ 3D 매스 보기 — 브이월드 3D(Cesium) 위에 반투명 매스 (2026-12-19) */
+    $$('[data-mass3d]').forEach(function (b) {
+      if (b._ms3dBound) return;
+      b._ms3dBound = 1;
+      b.addEventListener('click', function () { viewMass3D(); });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🏗️ 3D 매스 — 브이월드 3D 지도(Cesium) 위에 가설계 건물 매스 겹쳐 보기
+     (2026-12-19)
+     · 매스 좌표계: 로컬 미터 — x = 동쪽(+E), z = 북쪽(+N), y = 지면 위 높이(m).
+       원점(0,0)은 물건 좌표(lat·lng).
+     · 지적·필지 폴리곤 자료가 없으면(현재 DB 에 좌표만 있음):
+        ① 대지 외곽선(지도에서 찍은 S.outline)이 있으면 그 형상을 건축면적 상자
+          (bW×bD)에 맞춰 축소한 다각형 풋프린트를,
+        ② 없으면 bW×bD 사각형 풋프린트를 씁니다.
+       상부 타워는 같은 형상을 중심 기준 tW/bW(√타워 비율)로 축소합니다.
+     · 층 높이는 calc() 의 층별 목록(d.levels) y0·y1 그대로 — 지상층수 × 층고(d.fh).
+     · 지붕 형태(세트백·옥탑)도 2D 매스(buildScene)와 같은 규칙으로 얹습니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  function polyScale(poly, k) {
+    var cx = 0, cz = 0, i;
+    for (i = 0; i < poly.length; i++) { cx += poly[i][0]; cz += poly[i][1]; }
+    cx /= poly.length; cz /= poly.length;
+    return poly.map(function (p) { return [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k]; });
+  }
+
+  function buildMassSpec() {
+    var d = S.calc || calc();
+    var a = S.asset;
+    if (!a) return { error: 'noasset' };
+    var lat = Number(a.lat), lng = Number(a.lng);
+    if (!(isFinite(lat) && isFinite(lng) && Math.abs(lat) > 0.01 && Math.abs(lng) > 0.01)) return { error: 'nocoord' };
+
+    var g = d.geo, fh = d.fh;
+    /* 건축면적 풋프린트 — 외곽선(찍은 형상) 있으면 그 모양, 없으면 bW×bD 사각형 */
+    var pod;
+    if (S.outline && S.outline.length >= 3) {
+      pod = S.outline.map(function (p) { return [(p.x - 0.5) * g.bW, (0.5 - p.y) * g.bD]; });
+    } else {
+      pod = [[-g.bW / 2, -g.bD / 2], [g.bW / 2, -g.bD / 2], [g.bW / 2, g.bD / 2], [-g.bW / 2, g.bD / 2]];
+    }
+    var trK = clamp(g.tW / Math.max(0.01, g.bW), 0.2, 1);
+    var tower = polyScale(pod, trK);
+
+    var up = (d.levels || []).filter(function (l) { return !l.below; });
+    var bands = [], i, topY = 0;
+
+    /* 저층부(리테일·로비) — 층마다 전면 풋프린트 */
+    for (i = 0; i < up.length; i++) {
+      var l = up[i];
+      if (l.use === 'retail' || l.use === 'lobby') {
+        bands.push({ poly: pod, y0: l.y0, y1: l.y1, floorH: fh, use: l.use,
+          color: MASS3D_COL[l.use] || MASS3D_COL.retail, podium: true, note: l.label || '' });
+        if (l.y1 > topY) topY = l.y1;
+      }
+    }
+    /* 상부 타워 — 같은 용도가 이어지는 층을 한 덩어리로 (층선은 floorH 간격) */
+    var towerLevels = up.filter(function (x) { return x.use !== 'retail' && x.use !== 'lobby'; });
+    for (i = 0; i < towerLevels.length; i++) {
+      var tl = towerLevels[i];
+      var lastB = bands[bands.length - 1];
+      if (lastB && !lastB.podium && lastB.use === tl.use && Math.abs(lastB.y1 - tl.y0) < 0.01) {
+        lastB.y1 = tl.y1;
+      } else {
+        bands.push({ poly: tower, y0: tl.y0, y1: tl.y1, floorH: fh, use: tl.use,
+          color: MASS3D_COL[tl.use] || MASS3D_COL.office, podium: false });
+      }
+      if (tl.y1 > topY) topY = tl.y1;
+    }
+    if (!bands.length) {
+      /* 층 목록이 비었을 때의 안전값 — 지상층수 × 층고 */
+      var h0 = Math.max(fh, Number(d.heightM) || fh);
+      bands.push({ poly: pod, y0: 0, y1: h0, floorH: fh, use: d.inp.use,
+        color: MASS3D_COL[d.inp.use] || MASS3D_COL.office, podium: false });
+      topY = h0;
+    }
+
+    /* 지붕 형태 — 2D 매스(buildScene)와 같은 규칙 */
+    var roofMode = d.inp.roof || 'flat';
+    var topBand = bands[bands.length - 1];
+    if (roofMode === 'setback' && topBand && !topBand.podium) {
+      var sbH = Math.min(fh * 1.5, (Number(d.heightM) || topY) * 0.12);
+      var cut = Math.max(topBand.y0 + fh * 0.4, topBand.y1 - sbH);
+      sbH = Math.max(0, topBand.y1 - cut);
+      topBand.y1 = cut;
+      if (sbH > 0.01) {
+        bands.push({ poly: polyScale(tower, 0.84), y0: cut, y1: cut + sbH, floorH: 0, use: topBand.use,
+          color: topBand.color, podium: false, note: '세트백' });
+        topY = Math.max(topY, cut + sbH);
+      }
+    }
+    if (roofMode === 'mech') {
+      var mh = fh * 0.45;
+      bands.push({ poly: polyScale(tower, 0.44), y0: topY, y1: topY + mh, floorH: 0, use: 'mech',
+        color: MASS3D_COL.mech, podium: false, note: '옥탑' });
+      topY += mh;
+    }
+
+    return {
+      id: String(a.id || 'mass'),
+      name: txt(a.name) || d.inp.name || '개략 가설계',
+      lat: lat, lng: lng,
+      heightM: Math.round((Number(d.heightM) || topY) * 10) / 10,
+      topY: Math.round(topY * 10) / 10,
+      aboveFloors: d.aboveFloors, far: d.far, bcr: d.bcr,
+      gfaM2: Math.round(d.totalGfa), aboveGfa: Math.round(d.aboveGfa), siteM2: Math.round(d.siteM2),
+      fh: fh, useName: d.use.n, useKey: d.inp.use,
+      footW: Math.round(g.bW * 10) / 10, footD: Math.round(g.bD * 10) / 10,
+      towerW: Math.round(g.tW * 10) / 10, towerD: Math.round(g.tD * 10) / 10,
+      bands: bands,
+      outlineUsed: !!(S.outline && S.outline.length >= 3)
+    };
+  }
+
+  function viewMass3D() {
+    var spec = buildMassSpec();
+    if (spec.error === 'noasset') {
+      toast('물건을 먼저 선택해야 그 위치에 3D 매스를 띄울 수 있습니다.', true); return;
+    }
+    if (spec.error === 'nocoord') {
+      toast('이 물건은 위치(위도·경도)가 없어 3D 매스를 띄울 수 없습니다 — 지도에서 위치를 먼저 지정해 주세요.', true); return;
+    }
+    if (!window.NAI_PILOT3D || typeof window.NAI_PILOT3D.openMass !== 'function') {
+      toast('3D 모드를 찾지 못했습니다 — 새로고침 후 다시 시도해 주세요.', true); return;
+    }
+    /* 지도 화면이 아니면(밸류에이션 등) 지도 탭으로 전환 — 3D 레이어는 .map-area 안에 뜹니다 */
+    var body = document.querySelector('.app-body');
+    if (body && body.classList.contains('hidden') && window.naiShowView) {
+      try { window.naiShowView('map'); } catch (e) { /* noop */ }
+    }
+    /* 가설계 패널을 닫고(입력은 저장됨) 3D 매스로 — 이미 3D 가 열려 있으면 매스만 갈아끼웁니다 */
+    close();
+    try {
+      window.NAI_PILOT3D.openMass(spec);
+    } catch (e) {
+      toast('3D 매스를 띄우지 못했습니다: ' + String((e && e.message) || e), true);
+    }
   }
 
   /* ─────────────────────────── 11. 캔버스 상호작용 ─────────────────────────── */
@@ -2586,6 +2732,10 @@
   window.NAI_MASS = {
     open: open,
     openForAsset: open,
+    /* 🏗️ 3D 매스 — 3D HUD 의 [🧱 가설계 수정] 이 부릅니다 (마지막 물건 그대로 다시 열기) */
+    openLast: function () { open(S.asset); },
+    view3D: viewMass3D,
+    buildMassSpec: buildMassSpec,
     close: close,
     calc: calc,
     toRLV: toRLV,

@@ -1,0 +1,59 @@
+/* =========================================================================
+   roadview_panel.css — 📷 로드뷰 전체 화면 패널 (2026-12-19)
+   · 물건 상세 [📷 로드뷰] · 3D HUD [📷 로드뷰] → 전체 화면 모달 (모바일 390px 포함)
+   ========================================================================= */
+
+body.rvm-open { overflow: hidden; }
+
+.rvm-overlay {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(9, 22, 38, .62);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+.rvm-overlay.hidden { display: none; }
+
+.rvm-shell {
+  width: min(1180px, 100%); height: min(86vh, 820px);
+  background: #fff; border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 22px 60px rgba(9, 27, 48, .35);
+}
+
+.rvm-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid #dfe6ef;
+  background: linear-gradient(180deg, #f6f9fe 0%, #fff 100%);
+}
+.rvm-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: #16202e; }
+.rvm-title b { font-size: 14px; letter-spacing: -.2px; }
+.rvm-ic { font-size: 15px; }
+.rvm-sub { font-size: 11.5px; color: #6b7c91; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.rvm-x {
+  border: none; background: transparent; font-size: 24px; line-height: 1;
+  color: #6b7c91; cursor: pointer; padding: 2px 8px; border-radius: 8px; min-width: 36px; min-height: 36px;
+}
+.rvm-x:hover { background: #f1f5fa; color: #16202e; }
+
+.rvm-body { position: relative; flex: 1 1 auto; min-height: 0; background: #dfe7f0; }
+.rvm-view { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rvm-msg {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: rgba(11, 42, 74, .92); color: #fff; border-radius: 10px;
+  padding: 12px 16px; font-size: 12.5px; line-height: 1.5; text-align: center; max-width: 82%; z-index: 2;
+}
+.rvm-msg.hidden { display: none; }
+
+.rvm-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 14px; border-top: 1px solid #dfe6ef; font-size: 10.5px; color: #6b7c91; background: #f8fafc;
+}
+.rvm-coord { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .rvm-overlay { padding: 0; }
+  .rvm-shell { width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; }
+  .rvm-head { padding: 8px 10px; min-height: 48px; }
+  .rvm-sub { max-width: 52vw; }
+  .rvm-x { min-width: 44px; min-height: 44px; font-size: 26px; }
+  .rvm-foot { font-size: 9.5px; padding: 5px 10px; }
+}

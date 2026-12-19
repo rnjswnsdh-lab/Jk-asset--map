@@ -33,16 +33,17 @@
        https 페이지에서 혼합 콘텐츠로 차단됩니다. 등록 서비스URL(https://dealbridge.co.kr)
        처럼 스킴을 붙여 보냅니다. */
     var DOMAIN_FULL = DOMAIN.indexOf('://') >= 0 ? DOMAIN : ((location.protocol === 'http:' ? 'http:' : 'https:') + '//' + DOMAIN);
-    var view0 = { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
+    var view0 = { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55, range: null };
     try {
       var h = {};
       String(location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) {
         var i = kv.indexOf('=');
         if (i > 0) h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
       });
-      ['lat', 'lng', 'zoom', 'heading', 'pitch'].forEach(function (k) {
+      ['lat', 'lng', 'zoom', 'heading', 'pitch', 'range'].forEach(function (k) {
         if (h[k] != null && isFinite(Number(h[k]))) view0[k] = Number(h[k]);
       });
+      if (view0.range != null && !(view0.range > 0)) view0.range = null;
     } catch (e) {}
     window.__P3V3 = { key: KEY, domain: DOMAIN, domainFull: DOMAIN_FULL, hasKey: !!KEY, view0: view0 };
     if (KEY) {
@@ -337,6 +338,16 @@
     AV.pitch = -4;
     AV.eye = 1.75;
     AV.target = null;
+    /* 🏗️ 가설계 매스가 있으면 건물 정면(남쪽) 거리에서 올려다보는 눈높이로 시작 —
+       주변 실제 건물과 매스의 높이·스케일을 거리 눈높이에서 바로 비교합니다. */
+    if (mass.spec && isFinite(mass.spec.lat) && isFinite(mass.spec.lng)) {
+      var H = Number(mass.spec.heightM) || 20;
+      var dist = Math.max(40, Math.min(320, H * 1.9));
+      AV.lat = Number(mass.spec.lat) - dist / 111320;
+      AV.lng = Number(mass.spec.lng);
+      AV.heading = 0;
+      AV.pitch = Math.min(14, 6 + H * 0.03);
+    }
     mode = 'avatar';
     userInteracted = true;
     try { if (viewer.scene.screenSpaceCameraController) viewer.scene.screenSpaceCameraController.enableInputs = false; } catch (e) {}
@@ -528,6 +539,187 @@
     } catch (e) {}
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+     🏗️ 개략 가설계 3D 매스 — 반투명 건물 매스 + 층별 구분선 + 라벨 (2026-12-19)
+     ----------------------------------------------------------------------
+     부모(pilot3d.js ← mass_study.js)가 만든 spec 을 받아 Cesium entity 로 그립니다.
+       spec = { lat, lng, name, aboveFloors, heightM, topY, far, gfaM2, fh,
+                bands: [{ poly:[[x,z],...], y0, y1, floorH, use, color }] }
+       x = 동쪽(+E) m · z = 북쪽(+N) m · y = 지면으로부터 높이(m)
+     · 지면 고도(globe.getHeight)를 기준으로 앉힙니다 — 서울은 지면 해발 ≈ 30m.
+     · 브이월드 3D 기본 건물은 지울 수 없으므로 시안·블루 반투명 + 외곽선으로 겹쳐 보입니다.
+     · 매스 숨기기/보기 · 투명도 조절은 setMassStyle 로 즉시 반영합니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  var mass = { spec: null, entities: [], polys: [], visible: true, opacity: 0.4, baseH: 0 };
+  var MASS_LINE_COL = '#0b4f6c';
+
+  function massLL(x, z) {
+    var lat0 = Number(mass.spec.lat), lng0 = Number(mass.spec.lng);
+    return {
+      lat: lat0 + z / 111320,
+      lng: lng0 + x / (111320 * Math.max(0.2, Math.cos(lat0 * Math.PI / 180)))
+    };
+  }
+  function massPos(x, z, y) {
+    var p = massLL(x, z);
+    return C.Cartesian3.fromDegrees(p.lng, p.lat, mass.baseH + y);
+  }
+  function massColor(hex, alpha) {
+    try { return C.Color.fromCssColorString(hex || '#22d3ee').withAlpha(alpha); }
+    catch (e) { return C.Color.fromCssColorString('#22d3ee').withAlpha(alpha); }
+  }
+  function clearMass() {
+    if (viewer) {
+      for (var i = 0; i < mass.entities.length; i++) {
+        try { viewer.entities.remove(mass.entities[i]); } catch (e) {}
+      }
+    }
+    mass.entities = []; mass.polys = [];
+  }
+  function buildMass() {
+    var spec = mass.spec;
+    if (!spec || !viewer || !C) return;
+    mass.baseH = groundHeight(Number(spec.lat), Number(spec.lng)) || 0;
+    var bands = Array.isArray(spec.bands) ? spec.bands : [];
+    var alpha = Math.max(0.15, Math.min(0.85, mass.opacity));
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i];
+      if (!b || !Array.isArray(b.poly) || b.poly.length < 3) continue;
+      var y0 = Number(b.y0) || 0, y1 = Number(b.y1) || 0;
+      if (!(y1 > y0)) continue;
+      var col = b.color || '#22d3ee';
+      /* 1) 반투명 매스 — 바닥에서 천장까지 압출 */
+      var hier = b.poly.map(function (p) { return massPos(p[0], p[1], y0); });
+      try {
+        var pe = viewer.entities.add({
+          name: '가설계 매스 ' + (b.use || ''),
+          polygon: {
+            hierarchy: new C.PolygonHierarchy(hier),
+            height: mass.baseH + y0,
+            extrudedHeight: mass.baseH + y1,
+            material: massColor(col, alpha),
+            outline: true,
+            outlineColor: massColor('#0b4f6c', 0.9),
+            outlineWidth: 1
+          }
+        });
+        mass.entities.push(pe);
+        mass.polys.push({ ent: pe, color: col });
+      } catch (e) {}
+
+      /* 2) 외곽선(상·하단) + 층별 구분선 — floorH 간격 */
+      var lines = [y0, y1];
+      var fh = Number(b.floorH) || 0;
+      if (fh > 0.5) {
+        for (var yy = y0 + fh; yy < y1 - 0.3; yy += fh) lines.push(Math.round(yy * 100) / 100);
+      }
+      for (var li = 0; li < lines.length; li++) {
+        var ring = [];
+        for (var k = 0; k < b.poly.length; k++) ring.push(massPos(b.poly[k][0], b.poly[k][1], lines[li]));
+        ring.push(ring[0]);
+        try {
+          var le = viewer.entities.add({
+            name: '가설계 매스 층선',
+            polyline: {
+              positions: ring,
+              width: 1.6,
+              material: massColor(MASS_LINE_COL, li === lines.length - 1 ? 0.95 : 0.7)
+            }
+          });
+          mass.entities.push(le);
+        } catch (e) {}
+      }
+    }
+
+    /* 3) 라벨 — 꼭대기(높이·용적률·연면적) + 지면(가까이·아바타 뷰용) */
+    var topY = Number(spec.topY != null ? spec.topY : spec.heightM) || 0;
+    var gfa = Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR');
+    var lab = '🏗️ ' + String(spec.name || '개략 가설계') + '\n' +
+      '지상 ' + (spec.aboveFloors || 0) + '층 · 높이 ' + Math.round(Number(spec.heightM) || 0) + 'm\n' +
+      '용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡';
+    var labShort = '🏗️ 지상 ' + (spec.aboveFloors || 0) + '층 · ' + Math.round(Number(spec.heightM) || 0) +
+      'm · 용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡';
+    function addMassLabel(text, y, dNear, dFar, pxOff, small) {
+      var o = {
+        position: massPos(0, 0, y),
+        label: {
+          text: text,
+          font: small ? '700 12px system-ui, -apple-system, "Malgun Gothic", sans-serif' : '700 13px system-ui, -apple-system, "Malgun Gothic", sans-serif',
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          fillColor: C.Color.WHITE,
+          outlineColor: C.Color.fromCssColorString('#0b2a4a'),
+          outlineWidth: 3,
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          pixelOffset: new C.Cartesian2(0, pxOff),
+          disableDepthTestDistance: Number.MAX_VALUE,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(dNear, dFar)
+        }
+      };
+      try {
+        o.label.showBackground = true;
+        o.label.backgroundColor = massColor('#0b2a4a', 0.86);
+        mass.entities.push(viewer.entities.add(o));
+      } catch (e2) {
+        try { delete o.label.showBackground; delete o.label.backgroundColor; mass.entities.push(viewer.entities.add(o)); } catch (e3) {}
+      }
+    }
+    addMassLabel(lab, topY + 3, 0, 5000, -10, false);
+    addMassLabel(labShort, 2.2, 0, 420, 0, true);
+
+    setMassStyle({ visible: mass.visible, opacity: mass.opacity });
+  }
+  function setMassStyle(opt) {
+    opt = opt || {};
+    if (opt.visible != null) mass.visible = !!opt.visible;
+    if (opt.opacity != null) {
+      var op = Number(opt.opacity);
+      if (isFinite(op)) mass.opacity = Math.max(0.15, Math.min(0.85, op));
+    }
+    var alpha = mass.opacity;
+    for (var i = 0; i < mass.polys.length; i++) {
+      var it = mass.polys[i];
+      try { it.ent.polygon.material = massColor(it.color, alpha); } catch (e) {}
+    }
+    for (var j = 0; j < mass.entities.length; j++) {
+      try { mass.entities[j].show = mass.visible; } catch (e) {}
+    }
+  }
+  function setMass(spec) {
+    clearMass();
+    mass.spec = spec || null;
+    if (!mass.spec) return;
+    mass.visible = true;
+    buildMass();
+  }
+  function massInfo() {
+    if (!mass.spec) return null;
+    return {
+      name: mass.spec.name || '',
+      bands: (mass.spec.bands || []).length,
+      entities: mass.entities.length,
+      polys: mass.polys.length,
+      visible: mass.visible,
+      opacity: Math.round(mass.opacity * 100) / 100,
+      baseH: Math.round(mass.baseH * 10) / 10,
+      heightM: mass.spec.heightM, topY: mass.spec.topY,
+      far: mass.spec.far, gfaM2: mass.spec.gfaM2,
+      aboveFloors: mass.spec.aboveFloors,
+      outlineUsed: !!mass.spec.outlineUsed
+    };
+  }
+
+  /* ☀️ 노출·감마 보정 후처리 — scene.postProcessStages 에 한 번만 추가합니다.
+     브이월드 건물 모델은 scene.light 를 따르지 않아(실측) 화면 전체 톤을 올리는 방식으로 밝게 합니다. */
+  var brightStage = null;
+  function addBrightStage(scene) {
+    if (brightStage || !scene || !C || !C.PostProcessStage || !scene.postProcessStages) return;
+    brightStage = new C.PostProcessStage({
+      fragmentShader: 'uniform sampler2D colorTexture;\nvarying vec2 v_textureCoordinates;\nvoid main(){\n  vec4 c = texture2D(colorTexture, v_textureCoordinates);\n  vec3 rgb = pow(c.rgb, vec3(0.85));\n  rgb = rgb * 1.10;\n  gl_FragColor = vec4(rgb, c.a);\n}'
+    });
+    scene.postProcessStages.add(brightStage);
+  }
+
   /* ── 초기화 ─────────────────────────────────────────────────────────── */
   function onReady() {
     if (ready) return;
@@ -536,6 +728,29 @@
       C = window.Cesium || C;
       if (!viewer || !C) { fail('viewer', '브이월드 3D 뷰어를 만들지 못했습니다.'); return; }
       try { viewer.scene.globe.baseColor = C.Color.fromCssColorString('#dfe7f0'); } catch (e) {}
+      /* ☀️ 건물 외관 밝기 보정 (2026-12-19) — 기존 브이월드 3D 기본 조명에서 건물 옆면이 짙게 어둡게 보임.
+         라이브 실측(Cesium 1.99):
+           · shadows / globe.enableLighting 는 이미 false. scene.light(DirectionalLight) 방향·세기를
+             바뀌어도 건물 모델 밝기는 그대로 → 건물 재질이 scene.light 를 따르지 않음.
+           · scene.highDynamicRange false · gamma 2.2 그대로.
+           · 그래서 scene.postProcessStages 에 노출·감마 보정 한 단계를 추가한다
+             (pow(rgb, 0.85) × 1.10 → 화면 평균 휘도 +25% · 라이브 A/B 실측 91.7 → 115).
+           · 안개(scene.fog) 끔 → 먼 건물이 뿌옇게 가리지 않음.
+           · clock.shouldAnimate=false — requestRenderMode 라 정지 렌더(배터리 절약),
+             카메라 이동·비행에는 그대로 반응함(실측 확인).
+           · 조명은 맑은 여름 정오(12:30 KST) 로 맞춰 둔다(SunLight 를 쓰는 레이어가 있을 때 대비). */
+      try { viewer.shadows = false; } catch (e) {}
+      try { if (viewer.scene.globe) viewer.scene.globe.enableLighting = false; } catch (e) {}
+      try { if (viewer.scene.fog) viewer.scene.fog.enabled = false; } catch (e) {}
+      try { viewer.scene.highDynamicRange = false; } catch (e) {}
+      try {
+        viewer.clock.shouldAnimate = false;
+        if (C.JulianDate) viewer.clock.currentTime = C.JulianDate.fromIso8601('2026-06-21T03:30:00Z');
+      } catch (e) {}
+      try {
+        if (viewer.scene.light) viewer.scene.light.intensity = Math.max(2.0, Number(viewer.scene.light.intensity) || 1);
+      } catch (e) {}
+      try { addBrightStage(viewer.scene); } catch (e) {}
       /* 건물 레이어(3D 입체모형)가 꺼져 있으면 켭니다 */
       try { if (mapObj && typeof mapObj.getLayerElement === 'function') mapObj.getLayerElement('facility_build').show(); } catch (e) {}
       try { viewer.scene.canvas.addEventListener('webglcontextlost', function () { fail('context-lost', 'WebGL 컨텍스트가 끊겼습니다.'); }); } catch (e) {}
@@ -572,6 +787,8 @@
       /* 🚶 아바타 뷰 입력(드래그 시선·WASD·휠·클릭 이동) 바인딩 */
       try { bindAvatarInput(); } catch (e) {}
 
+      /* 🏗️ 3D 매스 카메라 거리(range)가 지정되면 그 거리와 일치하는 줌으로 맞춥니다 */
+      if (VIEW0.range != null && isFinite(VIEW0.range)) VIEW0.zoom = rangeToZoom(VIEW0.range, VIEW0.lat);
       applyView(VIEW0, 0);
       /* VWorld 내부 초기화가 늦게 카메라를 덮어쓴다(타이밍 가변).
          사용자가 만지기 전이면 15초 동안 0.5초마다 초기 뷰를 벗어났는지 지켜보다 다시 잡는다.
@@ -644,6 +861,10 @@
   window.P3V3 = {
     setPins: setPins,
     select: selectPin,
+    /* 🏗️ 개략 가설계 3D 매스 — 반투명 매스 · 층선 · 라벨 (2026-12-19) */
+    setMass: setMass,
+    setMassStyle: setMassStyle,
+    massInfo: massInfo,
     flyTo: function (v, ms) { userInteracted = true; applyView(v, ms == null ? 900 : ms); },
     zoomBy: function (d) { userInteracted = true; zoomBy(d); },
     rotateBy: function (d) { userInteracted = true; rotateBy(d); },
@@ -667,6 +888,7 @@
         hasViewer: !!viewer,
         mode: mode,
         av: { lat: AV.lat, lng: AV.lng, heading: AV.heading, pitch: AV.pitch, eye: AV.eye, target: AV.target },
+        mass: massInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''
       };
     }

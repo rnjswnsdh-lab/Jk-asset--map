@@ -135,8 +135,16 @@ body.ms-body-lock { overflow: hidden; }
 }
 .ms-vb:hover { background: var(--panel-2); }
 .ms-vb.on { background: #eaf2fd; border-color: #b9d4f2; color: #0b4c92; }
-.ms-vb.main { margin-left: auto; background: #0b5cb0; border-color: #0b5cb0; color: #fff; }
+.ms-vb.main { background: #0b5cb0; border-color: #0b5cb0; color: #fff; }
 .ms-vb.main:hover { filter: brightness(1.07); }
+/* 🏗️ 3D 매스 보기 — 브이월드 3D(Cesium) 위에 반투명 매스 (2026-12-19) */
+.ms-vb.v3d {
+  margin-left: auto; background: linear-gradient(180deg, #0e8ea8 0%, #0b6e86 100%);
+  border-color: #0b6e86; color: #fff; font-weight: 800;
+}
+.ms-vb.v3d:hover { filter: brightness(1.07); }
+.ms-btn.v3d { background: linear-gradient(180deg, #0e8ea8 0%, #0b6e86 100%); border-color: #0b6e86; color: #fff; }
+.ms-btn.v3d:hover { filter: brightness(1.07); }
 .ms-vb-sep { width: 1px; height: 18px; background: var(--line, #dfe6ef); margin: 0 3px; }
 .ms-vb-check { display: inline-flex; align-items: center; gap: 4px; font-size: 10.6px; color: var(--muted, #6b7c91); }
 
@@ -295,4 +303,9 @@ a.ms-mini { display: inline-block; text-decoration: none; line-height: 1.6; }
   .ms-img-grid { grid-template-columns: 1fr; }
   .ms-foot-r { display: none; }
   .ms-ctx { max-width: 130px; }
+}
+/* ── 모바일 720px 이하: 🏗️ 3D 매스 보기 버튼을 한 줄 전체 · 큰 터치 크기로 ── */
+@media (max-width: 720px) {
+  .ms-vb.v3d { order: -1; flex: 1 1 100%; margin-left: 0; min-height: 42px; font-size: 13.5px; }
+  .ms-btn.v3d { flex: 1 1 100%; min-height: 40px; font-size: 13px; }
 }

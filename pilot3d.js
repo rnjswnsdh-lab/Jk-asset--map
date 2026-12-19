@@ -68,7 +68,9 @@
     /* 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 */
     priceBadges: true,
     /* 🗺️ 브이월드 3D 엔진 상태 (iframe) — null 이면 미사용/미로드 */
-    v3: null
+    v3: null,
+    /* 🏗️ 개략 가설계 3D 매스 — mass_study.js 가 넘긴 spec (2026-12-19) */
+    pendingMass: null, nextStart: null, massSpec: null, massVisible: true, massOpacity: 0.4
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -176,9 +178,17 @@
           '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-r" aria-label="오른쪽으로 회전" title="오른쪽으로 회전">⟳</button>' +
           '<button type="button" class="p3-btn p3-geo" data-act="geo" title="내 위치(GPS)로 이동 — 위치 정보는 이 브라우저 안에서만 사용하며 서버에 저장하지 않습니다">📍 내 위치</button>' +
+          /* 📷 로드뷰 — 현재 3D 위치(아바타·시점 중심) 또는 선택 물건 좌표로 카카오 로드뷰를 엽니다 (2026-12-19) */
+          '<button type="button" class="p3-btn p3-rv-btn" data-act="roadview" title="현재 3D 위치(아바타·보고 있는 지점) 또는 선택 물건 주변의 카카오 로드뷰를 엽니다">📷 로드뷰</button>' +
           '<button type="button" class="p3-btn p3-price-btn on" data-act="price-badge" aria-pressed="true" title="공개 확인 거래가 배지 표시 (시범) — 확대 시 표시">💰 가격 배지</button>' +
           '<button type="button" class="p3-btn" data-act="buildings" title="건물이 입체로 보이는 배율로 확대 — 물건이 많은 곳을 중심으로">🏙️ 건물 보기</button>' +
           '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
+          /* 🏗️ 개략 가설계 3D 매스 컨트롤 — 매스가 있을 때만 표시 (2026-12-19) */
+          '<span class="p3-mass-ctl hidden" role="group" aria-label="가설계 매스 표시">' +
+            '<button type="button" class="p3-btn p3-mass-btn" data-act="mass-toggle" aria-pressed="true" title="가설계 매스 숨기기 / 다시 보기">🏗️ 매스 숨기기</button>' +
+            '<label class="p3-mass-op" title="가설계 매스 투명도"><span>투명도</span><input type="range" id="p3MassOpacity" min="15" max="85" step="5" value="40" aria-label="가설계 매스 투명도"></label>' +
+            '<button type="button" class="p3-btn p3-mass-edit" data-act="mass-edit" title="가설계 입력으로 돌아가 층수·건폐율·용적률을 바꾼 뒤 다시 [🏗️ 3D 매스 보기]">🧱 가설계 수정</button>' +
+          '</span>' +
           '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
         '</div>' +
       '</div>' +
@@ -216,14 +226,17 @@
       var act = b.getAttribute('data-act');
       if (act === 'back') { close3d(); return; }
       if (act === 'geo') { locate3d(); return; }
+      if (act === 'roadview') { openRoadviewFrom3D(); return; }
       if (act === 'price-badge') { togglePriceBadge(); return; }
       /* 모바일 확인 대화상자 */
       if (act === 'v3-ok') { save('mobileAck', true); hideMobileConfirm(); startVWorldLoad(); return; }
       if (act === 'v3-cancel') { close3d(true); toast('2D 지도로 돌아왔습니다.'); return; }
       /* 🗺️ 브이월드 3D 엔진 */
       if (S.v3) {
+        if (act === 'mass-edit') { openMassEditor(); return; }
         var api = v3api();
         if (!api || !S.v3.ready) return;
+        if (act === 'mass-toggle') { setMassVisible(!S.massVisible); return; }
         if (act === 'view-bird') { api.setMode('bird'); return; }
         if (act === 'view-avatar') { api.setMode('avatar'); return; }
         if (act === 'av-fwd') { api.step(3, 0); return; }
@@ -249,6 +262,11 @@
 
     S.cardEl.addEventListener('click', onCardClick);
     S.cardEl.addEventListener('change', onCardChange);
+    /* 🏗️ 매스 투명도 슬라이더 */
+    root.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t && t.id === 'p3MassOpacity') setMassOpacity(Number(t.value) / 100);
+    });
     return root;
   }
 
@@ -596,7 +614,9 @@
     try { clearTimeout(S.v3.timer); } catch (e) { /* noop */ }
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
+    S.pendingMass = null; S.massSpec = null; S.nextStart = null;
     hideMobileConfirm();
+    paintMassCtl();
     if (S.root) S.root.classList.remove('p3-vworld');
     if (S.root) S.root.classList.remove('p3-avatar-on');
   }
@@ -608,8 +628,13 @@
     fr.className = 'p3-v3frame';
     fr.setAttribute('title', '브이월드 3D 지도');
     fr.setAttribute('allow', 'fullscreen; geolocation');
-    fr.src = VW_PAGE + '?v=20261219f#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
-      '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
+    var q = 'lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+      '&zoom=' + ((v.zoom != null && isFinite(v.zoom)) ? Number(v.zoom).toFixed(2) : '16.00') +
+      '&heading=' + (v.heading != null ? Number(v.heading) : BEARING) +
+      '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
+    /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
+    if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
+    fr.src = VW_PAGE + '?v=20261219g#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -628,10 +653,11 @@
     if (!st) { toast('지도 화면을 먼저 열어 주세요.', true); return; }
     var root = buildRoot();
     if (!root) { toast('지도 화면을 찾지 못했습니다.', true); return; }
-    var v = viewFrom2d();
-    S.baseZoom = v.zoom; S.baseLevel = v.level;
-    S.origin = { lat: v.lat, lng: v.lng, level: v.level };
-    S.start = { lat: v.lat, lng: v.lng, zoom: v.zoom };
+    var v = S.nextStart || viewFrom2d();
+    S.nextStart = null;
+    S.baseZoom = v.zoom; S.baseLevel = v.level || 8;
+    S.origin = { lat: v.lat, lng: v.lng, level: v.level || 8 };
+    S.start = { lat: v.lat, lng: v.lng, zoom: (v.range != null ? null : v.zoom) };
     S.open = true;
     root.classList.remove('hidden');
     root.setAttribute('aria-hidden', 'false');
@@ -647,7 +673,8 @@
     }
     paintBtn();
     S.v3 = { iframe: null, ready: false, loading: false, failing: false, timer: 0, sig: '', pins: [],
-      startView: { lat: v.lat, lng: v.lng, zoom: v.zoom } };
+      startView: { lat: v.lat, lng: v.lng, zoom: v.zoom, range: (v.range != null ? v.range : null),
+        heading: (v.heading != null ? v.heading : BEARING), pitch: (v.pitch != null ? v.pitch : PITCH) } };
     startPoll();
     /* 2) 모바일 첫 진입 확인 — 데이터 사용 경고 (기본 OFF 유지, 기기별 1회) */
     if (isMobileUA() && !load('mobileAck', false)) {
@@ -689,7 +716,13 @@
     if (S.geo) applyGeoV3(S.geo, !!S.geoPending);
     S.geoPending = false;
     if (S.cardKey) selectV3Pin(S.cardKey);
-    if (S.baseZoom < 14.2) toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
+    /* 🏗️ 가설계 3D 매스 — 대기 중인 spec 이 있으면 띄우고 그 위치로 카메라 이동 */
+    if (S.pendingMass) {
+      var pm = S.pendingMass; S.pendingMass = null;
+      applyMass(pm, true);
+    } else if (S.baseZoom < 14.2) {
+      toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
+    }
   }
   /* 🦅 버드뷰 / 🚶 아바타(휴먼스케일) 모드 UI 동기화 — iframe 의 'mode' 이벤트로도 갱신 */
   function paintVWorldMode(mode) {
@@ -749,6 +782,112 @@
     var t = densestTarget();
     if (!t) { toast('지금 필터에 좌표가 있는 물건이 없습니다.', true); return; }
     try { api.flyTo({ lat: t.lat, lng: t.lng, zoom: 17.6, heading: BEARING, pitch: PITCH }, 1600); } catch (e) { /* noop */ }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🏗️ 개략 가설계 3D 매스 (2026-12-19)
+     - mass_study.js 가 만든 spec 을 받아 브이월드 3D(Cesium) 위에 반투명 매스로 띄웁니다.
+     - 3D 가 닫혀 있으면 매스 위치로 3D 를 열고(카메라 거리 = massRange),
+       이미 열려 있으면 이전 매스를 지우고 새 매스로 즉시 갈아끼웁니다.
+     - HUD: 매스 숨기기/다시 보기 · 투명도 · [🧱 가설계 수정](mass_study 재열기).
+     ══════════════════════════════════════════════════════════════════════ */
+  function massRange(spec) {
+    var h = Number(spec && spec.heightM) || 30;
+    var w = Math.max(Number(spec && spec.footW) || 0, Number(spec && spec.footD) || 0);
+    /* 조감 시선(기울기 55°)에서 건물 높이와 주변 건물이 함께 들어오는 카메라 거리(m) —
+       높이의 2.8배(84m → 235m), 최소 200m·최대 1,200m */
+    return clamp(Math.max(h * 2.8, w * 2.6, 170), 200, 1200);
+  }
+  function openMass(spec) {
+    if (!spec || !isFinite(spec.lat) || !isFinite(spec.lng)) { toast('매스 위치 좌표가 없습니다.', true); return false; }
+    if (!USE_VWORLD) { toast('브이월드 3D 키가 없어 3D 매스를 띄울 수 없습니다.', true); return false; }
+    S.pendingMass = spec;
+    S.massVisible = true;
+    if (S.open) {
+      if (S.v3 && S.v3.ready) applyMass(spec, true);
+      return true;
+    }
+    S.nextStart = { lat: Number(spec.lat), lng: Number(spec.lng), zoom: 16, range: massRange(spec), heading: BEARING, pitch: PITCH };
+    open3d();
+    return true;
+  }
+  function applyMass(spec, fly) {
+    var api = v3api();
+    if (!api || !S.v3 || !S.v3.ready) return;
+    S.massSpec = spec;
+    S.massVisible = true;
+    try { api.setMass(spec); } catch (e) { /* noop */ }
+    try { api.setMassStyle({ visible: true, opacity: S.massOpacity }); } catch (e) { /* noop */ }
+    paintMassCtl();
+    if (fly !== false) {
+      try {
+        api.flyTo({ lat: Number(spec.lat), lng: Number(spec.lng), range: massRange(spec), heading: BEARING, pitch: PITCH }, 1000);
+      } catch (e) { /* noop */ }
+    }
+    status('');
+    toast('🏗️ 3D 매스 — 지상 ' + spec.aboveFloors + '층 · ' + Math.round(Number(spec.heightM) || 0) + 'm · 용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR') + '㎡');
+  }
+  function paintMassCtl() {
+    if (!S.root) return;
+    var ctl = $('.p3-mass-ctl', S.root);
+    if (!ctl) return;
+    ctl.classList.toggle('hidden', !S.massSpec);
+    var tb = $('.p3-mass-btn', ctl);
+    if (tb) {
+      tb.classList.toggle('on', !!S.massVisible);
+      tb.setAttribute('aria-pressed', String(!!S.massVisible));
+      tb.textContent = S.massVisible ? '🏗️ 매스 숨기기' : '🏗️ 매스 보기';
+    }
+    var rg = $('#p3MassOpacity', ctl);
+    if (rg) rg.value = String(Math.round(S.massOpacity * 100));
+  }
+  function setMassVisible(on) {
+    S.massVisible = !!on;
+    var api = v3api();
+    if (api) { try { api.setMassStyle({ visible: S.massVisible }); } catch (e) { /* noop */ } }
+    paintMassCtl();
+    toast(S.massVisible ? '🏗️ 가설계 매스 표시' : '🏗️ 가설계 매스 숨김 — 주변 실제 건물만 표시');
+  }
+  function setMassOpacity(a) {
+    S.massOpacity = clamp(Number(a) || 0.4, 0.15, 0.85);
+    var api = v3api();
+    if (api) { try { api.setMassStyle({ opacity: S.massOpacity }); } catch (e) { /* noop */ } }
+  }
+  /* 🧱 가설계 수정 — 가설계 패널을 3D 위에 다시 열어 층수·건폐율·용적률을 바꾸게 합니다 */
+  function openMassEditor() {
+    if (window.NAI_MASS && typeof window.NAI_MASS.openLast === 'function') {
+      try { window.NAI_MASS.openLast(); return; } catch (e) { /* noop */ }
+    }
+    toast('개략 가설계 화면을 찾지 못했습니다.', true);
+  }
+
+  /* 📷 로드뷰 — 3D HUD 버튼 (2026-12-19)
+     기준 좌표: ① 아바타(휴먼스케일) 모드이면 지금 서 있는 자리 → ② 카드로 고른 물건 →
+              ③ 보고 있는 시점 중심(getView) → ④ 가설계 3D 매스의 물건 위치. */
+  function openRoadviewFrom3D() {
+    if (!window.NAI_ROADVIEW || typeof window.NAI_ROADVIEW.open !== 'function') {
+      toast('로드뷰 모듈을 찾지 못했습니다 — 새로고침 후 다시 시도해 주세요.', true); return;
+    }
+    var lat = null, lng = null, name = '';
+    var api = v3api();
+    try {
+      if (api && api.getMode && api.getMode() === 'avatar' && api.stats) {
+        var st = api.stats();
+        if (st && st.av && isFinite(st.av.lat) && isFinite(st.av.lng)) { lat = st.av.lat; lng = st.av.lng; name = '현재 아바타 위치'; }
+      }
+      if (lat == null && S.cardKey && S.groups[S.cardKey] && S.groups[S.cardKey][0]) {
+        var a = S.groups[S.cardKey][0];
+        if (a.lat && a.lng) { lat = Number(a.lat); lng = Number(a.lng); name = a.name || ''; }
+      }
+      if (lat == null && api && api.getView) {
+        var v = api.getView();
+        if (v && isFinite(v.lat) && isFinite(v.lng)) { lat = v.lat; lng = v.lng; name = '3D 보고 있는 지점'; }
+      }
+    } catch (e) { /* noop */ }
+    if (lat == null && S.massSpec && isFinite(S.massSpec.lat)) { lat = S.massSpec.lat; lng = S.massSpec.lng; name = S.massSpec.name || ''; }
+    if (lat == null && S.geo) { lat = S.geo.lat; lng = S.geo.lng; name = '내 위치'; }
+    if (lat == null) { toast('로드뷰를 열 위치를 확인하지 못했습니다.', true); return; }
+    window.NAI_ROADVIEW.open({ lat: Number(lat), lng: Number(lng), name: name });
   }
 
   /* ── 지도 초기화 ─────────────────────────────────────────────────────── */
@@ -1292,7 +1431,7 @@
     if (st && st.map && st.mapReady) {
       var moved = false;
       if (v && S.start) {
-        moved = Math.abs(v.zoom - S.start.zoom) > 0.05 ||
+        moved = (S.start.zoom != null && Math.abs(v.zoom - S.start.zoom) > 0.05) ||
           Math.abs(v.lat - S.start.lat) > 1e-5 || Math.abs(v.lng - S.start.lng) > 1e-5;
       }
       try {
@@ -1327,6 +1466,13 @@
       if (!S.open) return;
       var body = $('.app-body');
       if (!body || body.classList.contains('hidden')) { close3d(true); return; }
+      /* 3D 보는 동안 상세 패널은 닫힌 상태 유지 — 뒤로가기 히스토리 복원(hashchange)으로
+         상세가 다시 열리면 닫습니다 (2026-12-19). */
+      var dp = $('#detailPanel');
+      if (dp && !dp.classList.contains('hidden')) {
+        var dc = dp.querySelector('.detail-close');
+        if (dc) { try { dc.click(); } catch (e0) { /* noop */ } }
+      }
       if (S.v3) { if (S.v3.ready) paintPins(false); }
       else if (S.map && S.ready) paintPins(false);
     }, 800);
@@ -1359,6 +1505,9 @@
 
   window.NAI_PILOT3D = {
     open: open3d,
+    /* 🏗️ 개략 가설계 3D 매스 — mass_study.js 의 [🏗️ 3D 매스 보기] 가 부릅니다 (2026-12-19) */
+    openMass: openMass,
+    mass: function () { return S.massSpec; },
     close: function () { close3d(); },
     isOpen: function () { return !!S.open; },
     refresh: function () { paintPins(true); },
@@ -1380,6 +1529,8 @@
       var api = v3api();
       var st = null;
       try { st = api && api.stats ? api.stats() : null; } catch (e) { st = null; }
+      var mi = null;
+      try { mi = api && api.massInfo ? api.massInfo() : null; } catch (e) { mi = null; }
       return {
         ready: !!S.v3.ready,
         loading: !!S.v3.loading,
@@ -1387,13 +1538,18 @@
         pins: S.v3.pins ? S.v3.pins.length : 0,
         mode: (api && api.getMode) ? api.getMode() : (S.v3.mode || 'bird'),
         view: api ? api.getView() : null,
-        stats: st
+        stats: st,
+        mass: S.massSpec ? { name: S.massSpec.name, heightM: S.massSpec.heightM, far: S.massSpec.far,
+          gfaM2: S.massSpec.gfaM2, aboveFloors: S.massSpec.aboveFloors, bands: (S.massSpec.bands || []).length,
+          visible: !!S.massVisible, opacity: S.massOpacity, info: mi } : null
       };
     }
   };
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !S.open) return;
+    /* 📷 로드뷰 패널이 3D 위에 열려 있으면 ESC 는 로드뷰만 닫습니다 */
+    if (window.NAI_ROADVIEW && window.NAI_ROADVIEW.isOpen && window.NAI_ROADVIEW.isOpen()) return;
     if (S.cardKey) closeCard();
     else close3d();
   });

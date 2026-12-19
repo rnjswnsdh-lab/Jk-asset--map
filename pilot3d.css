@@ -265,4 +265,22 @@
   .p3-seg .p3-btn { min-height: 34px; padding: 6px 10px; font-size: 12px; }
   .p3-dpad { left: 8px; bottom: 10px; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); }
   .p3-dbtn { width: 48px; height: 48px; font-size: 18px; }
+  /* 🏗️ 가설계 매스 컨트롤 — 한 줄 전체, 터치 크기 */
+  .p3-mass-ctl { flex: 1 0 100%; justify-content: flex-end; }
+  .p3-btn.p3-mass-btn, .p3-btn.p3-mass-edit { min-height: 32px; padding: 6px 9px; font-size: 11.5px; }
+  .p3-mass-op { min-height: 32px; padding: 4px 8px; font-size: 11px; }
+  .p3-mass-op input[type=range] { width: 84px; }
 }
+
+/* ── 🏗️ 개략 가설계 3D 매스 컨트롤 (2026-12-19) ────────────────────────── */
+.p3-mass-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.p3-mass-ctl.hidden { display: none; }
+.p3-btn.p3-mass-btn { border-color: #67e8f9; background: #ecfeff; color: #0e7490; }
+.p3-btn.p3-mass-btn.on { background: #0e7490; color: #fff; border-color: #0e7490; }
+.p3-btn.p3-mass-edit { border-color: #bae6fd; background: #f0f9ff; color: #075985; }
+.p3-mass-op {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: #0b3c53;
+  background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .55); border-radius: 8px;
+  padding: 3px 7px; box-shadow: 0 4px 12px rgba(15, 35, 60, .16);
+}
+.p3-mass-op input[type=range] { width: 62px; accent-color: #0e7490; }

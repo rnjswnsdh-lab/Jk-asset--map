@@ -608,7 +608,7 @@
     fr.className = 'p3-v3frame';
     fr.setAttribute('title', '브이월드 3D 지도');
     fr.setAttribute('allow', 'fullscreen; geolocation');
-    fr.src = VW_PAGE + '?v=20261219e#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+    fr.src = VW_PAGE + '?v=20261219f#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
       '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
     S.v3.iframe = fr;
     S.v3.loading = true;

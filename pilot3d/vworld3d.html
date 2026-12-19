@@ -573,9 +573,20 @@
       try { bindAvatarInput(); } catch (e) {}
 
       applyView(VIEW0, 0);
-      /* VWorld 내부 초기화가 늦게 카메라를 덮어쓰는 경우가 있어, 사용자가 만지기 전이면 한 번 더 자리를 잡는다 */
-      setTimeout(function () { if (!userInteracted) applyView(VIEW0, 0); }, 500);
-      setTimeout(function () { if (!userInteracted) applyView(VIEW0, 0); }, 1800);
+      /* VWorld 내부 초기화가 늦게 카메라를 덮어쓴다(타이밍 가변).
+         사용자가 만지기 전이면 15초 동안 0.5초마다 초기 뷰를 벗어났는지 지켜보다 다시 잡는다.
+         (4번 연속 정상이면 종료) */
+      var settleUntil = Date.now() + 15000, settleOk = 0;
+      var settleTimer = setInterval(function () {
+        if (userInteracted || Date.now() > settleUntil) { clearInterval(settleTimer); return; }
+        var g = getView();
+        if (Math.abs(g.lat - VIEW0.lat) > 0.05 || Math.abs(g.lng - VIEW0.lng) > 0.05 || Math.abs(g.zoom - VIEW0.zoom) > 0.3) {
+          settleOk = 0;
+          applyView(VIEW0, 0);
+        } else if (++settleOk >= 4) {
+          clearInterval(settleTimer);
+        }
+      }, 500);
       ready = true;
       notify('ready', {});
     } catch (e) {

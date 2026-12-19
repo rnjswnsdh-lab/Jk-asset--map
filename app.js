@@ -566,11 +566,13 @@
     s = String(s || '');
     if (!s) return '';
     if (/상가\s*[,·\/]?\s*오피스텔|상가,오피스텔/.test(s)) return 'shop';
+    /* 아파트 단지 안 상가동·근린시설은 건물명에 '아파트'가 있어도 상가로 먼저 판별합니다. */
+    if (/근린시설|근린생활시설|판매시설|시장|상업시설/.test(s)) return 'shop';
     if (/아파트|공동주택|주상복합/.test(s)) return 'apt';
     if (/오피스텔/.test(s)) return 'officetel';
     if (/다세대|연립|빌라/.test(s)) return 'multi';
     if (/단독주택|다가구/.test(s)) return 'house';
-    if (/근린|상가|판매시설|시장|상업시설|기타상가용및업무용/.test(s)) return 'shop';
+    if (/근린|상가|기타상가용및업무용/.test(s)) return 'shop';
     if (/업무시설|업무용|오피스빌딩|사무실|방송및통신/.test(s)) return 'office';
     if (/공장|창고|물류|지식산업센터|산업단지|공업|제조|냉동|산업용/.test(s)) return 'industrial';
     if (/숙박|호텔|모텔|콘도|리조트|위락|의료|병원|종교|주유소|자동차|체육|폐기물|동물/.test(s)) return 'lodging';

@@ -10,6 +10,8 @@ __pycache__/
 # 경·공매 모드 아티클·지표 보드 — 공개 통계·기사 초안(비공개 DB 아님). 아래 두 파일만 예외로 커밋합니다.
 !auction_housing_stats.json
 !auction_articles_draft.json
+# 2026-12-20 경·공매 아티클 자동 수집분(공개 보도 제목·매체·발행일·요약·원문 링크만)
+!auction_articles.json
 # 🧪 3D 시범 모드 배경 스타일 — 공개 지도 스타일(비공개 데이터 아님) (2026-12-13)
 !pilot3d/style.json
 _dev/
@@ -26,3 +28,4 @@ data/*
 !tools/rtms_sync.py
 !tools/rtms_selftest.py
 !tools/rtms_lawd_cd.json
+!tools/pull_auction_articles.py

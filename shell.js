@@ -2440,6 +2440,12 @@
       kpiCard('입찰일 미등록', cnt(nodate) + '건', pastTotal ? '지난 기일 ' + cnt(pastTotal) + '건 별도' : '자료 보강 중') +
       '</div>';
 
+    /* 📰 경·공매 아티클 — 상업용 모드 홈처럼 최신 아티클을 바로 노출 (2026-12-20) */
+    body += '<div class="auc-home-art"><div class="auc-home-art-h">' +
+      '<h3 class="sh-h3">📰 경·공매 아티클 <span class="sh-h3s">데일리 브리핑 · 법원경매 · 온비드/캠코 공매 · 전세·HUG · 규제·세제</span></h3>' +
+      '<button type="button" class="sh-btn" data-go="auc-board">아티클·지표 전체 →</button></div>' +
+      '<div id="shAucHomeArt" class="auc-art-body"><div class="sh-empty">아티클을 불러오는 중…</div></div></div>';
+
     /* ① D-7 이내 ② D-8~30 ③ D-31 이후 — 지난 기일은 보드에서 빼고 '마감'으로 따로 셉니다. */
     body += '<h3 class="sh-h3">⏳ 입찰 기일 D-day <span class="sh-h3s">마감임박 순 · 지난 기일 제외</span></h3>';
     if (up.length) {
@@ -2537,20 +2543,117 @@
       cb(STATS);
     });
   }
-  var DRAFT = { loaded: false, items: [], err: '', data: null };
-  function loadDrafts(cb) {
-    if (DRAFT.loaded) { cb(DRAFT); return; }
-    fetch('auction_articles_draft.json', { cache: 'no-store' }).then(function (r) {
+
+  /* 경·공매 아티클 피드 (2026-12-20 상업용 모드 수준으로 개편)
+     원천 1) auction_articles.json — tools/pull_auction_articles.py 가 매일 수집·누적 + 데일리 브리핑
+     2) auction_articles_draft.json — 기존 심층 초안 3건(이제 '초안' 표시 없이 주제 분석 기사로 표시)
+     3) auction_housing_stats.json news — 기존 지표 파일에 묶인 주택·경매 기사
+     세 원천을 합쳐 제목 중복을 빼고 날짜 내림차순·같은 날짜는 데일리 먼저로 정렬합니다. */
+  var AUC_ART = { loading: false, loaded: false, err: '', items: [], byId: {}, q: '', shown: 0, cbs: [] };
+  var AUC_ART_INIT = 20, AUC_ART_STEP = 30;
+
+  function aucNormKey(t) { return String(t || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); }
+  function aucDayNum(a) {
+    var m = String((a && a.date) || '').match(/(\d{4})\D?(\d{1,2})\D?(\d{1,2})/);
+    return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : 0;
+  }
+  function aucIsDaily(a) { return !!(a && (a.daily || a.kind === 'briefing' || /데일리/.test(a.title || ''))); }
+  function aucSortItems(list) {
+    return (list || []).slice().sort(function (x, y) {
+      var d = aucDayNum(y) - aucDayNum(x);
+      if (d) return d;
+      var xd = aucIsDaily(x) ? 1 : 0, yd = aucIsDaily(y) ? 1 : 0;
+      if (xd !== yd) return yd - xd;
+      var p = String(y.published || '').localeCompare(String(x.published || ''));
+      if (p) return p;
+      return String(y.id || '').localeCompare(String(x.id || ''));
+    });
+  }
+  function aucTags(v) {
+    if (!v) return [];
+    if (typeof v === 'string') return v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    return v.slice ? v.slice() : [];
+  }
+  function aucItemFromFeed(raw) {
+    var date = String(raw.date || raw.published || '').slice(0, 10);
+    return {
+      id: raw.id || ('auc-' + date.replace(/-/g, '') + '-' + Math.abs(aucHash(raw.title || ''))),
+      kind: raw.kind || 'news', daily: !!raw.daily, date: date, published: raw.published || '',
+      publisher: raw.publisher || raw.media || raw.source || '', author: raw.author || '',
+      title: raw.title || '(제목 없음)', summary: raw.summary || '',
+      topic: raw.topic || raw.category || '', tags: aucTags(raw.tags),
+      url: raw.url || raw.link || '',
+      body_markdown: raw.body_markdown || '', summary_bullets: raw.summary_bullets || raw.key_numbers || [],
+      key_points: raw.key_points || [], data_citations: raw.data_citations || [],
+      reading_minutes: raw.reading_minutes || 0, disclaimer: raw.disclaimer || ''
+    };
+  }
+  function aucItemFromDraft(raw) {
+    return {
+      id: raw.id || raw.slug || ('art-' + aucHash(raw.title || '')),
+      kind: 'feature', daily: false,
+      date: String(raw.created_at || raw.date || '').slice(0, 10), published: raw.created_at || raw.date || '',
+      publisher: raw.author || '딜브릿지 리서치', author: raw.author || '',
+      title: raw.title || '(제목 없음)', summary: raw.dek || raw.summary || '',
+      topic: raw.category || '주제분석', tags: aucTags(raw.tags), url: '',
+      body_markdown: raw.body_markdown || '', summary_bullets: raw.summary_bullets || [],
+      key_points: raw.key_points || [], data_citations: raw.data_citations || [],
+      reading_minutes: raw.reading_minutes || 0, disclaimer: raw.disclaimer || ''
+    };
+  }
+  function aucItemFromStatNews(raw) {
+    var date = String(raw.published || raw.date || '').slice(0, 10);
+    return {
+      id: raw.id || ('stat-news-' + aucHash(raw.title || '')), kind: 'news', daily: false,
+      date: date, published: raw.published || date,
+      publisher: raw.publisher || '', author: raw.reporter ? raw.reporter + ' 기자' : '',
+      title: raw.title || '(제목 없음)', summary: raw.summary || '',
+      topic: raw.topic || '주택시장', tags: [raw.topic || '주택시장'], url: raw.url || '',
+      body_markdown: '', summary_bullets: raw.key_numbers || [], key_points: [],
+      data_citations: [], reading_minutes: 0, disclaimer: ''
+    };
+  }
+  function aucHash(s) {
+    var h = 0, t = String(s || '');
+    for (var i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0;
+    return h;
+  }
+  function aucFetchJson(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('http ' + r.status);
       return r.json();
-    }).then(function (j) {
-      DRAFT.loaded = true; DRAFT.data = j || null;
-      DRAFT.items = (j && j.articles) || [];
-      DRAFT.err = '';
-      cb(DRAFT);
-    }).catch(function (e) {
-      DRAFT.loaded = true; DRAFT.items = []; DRAFT.err = String((e && e.message) || e);
-      cb(DRAFT);
+    });
+  }
+  function aucFlushCbs() {
+    var cbs = AUC_ART.cbs.slice(); AUC_ART.cbs = [];
+    cbs.forEach(function (f) { try { f(AUC_ART); } catch (e) { /* noop */ } });
+  }
+  function loadAucArticles(cb) {
+    if (cb) AUC_ART.cbs.push(cb);
+    if (AUC_ART.loaded) { aucFlushCbs(); return; }
+    if (AUC_ART.loading) return;
+    AUC_ART.loading = true; AUC_ART.err = '';
+    Promise.all([
+      aucFetchJson('auction_articles.json').catch(function (e) { AUC_ART.err = String((e && e.message) || e); return null; }),
+      aucFetchJson('auction_articles_draft.json').catch(function () { return null; }),
+      aucFetchJson('auction_housing_stats.json').catch(function () { return null; })
+    ]).then(function (res) {
+      var feed = res[0], draft = res[1], stats = res[2];
+      var items = [], seen = {};
+      function add(a) {
+        if (!a || !a.title) return;
+        var k = aucNormKey(a.title);
+        if (!k || seen[k]) return;
+        seen[k] = 1; items.push(a);
+      }
+      ((feed && feed.articles) || []).forEach(function (r) { add(aucItemFromFeed(r)); });
+      ((draft && draft.articles) || []).forEach(function (r) { add(aucItemFromDraft(r)); });
+      ((stats && stats.news) || []).forEach(function (r) { add(aucItemFromStatNews(r)); });
+      AUC_ART.items = aucSortItems(items);
+      AUC_ART.byId = {};
+      AUC_ART.items.forEach(function (x) { AUC_ART.byId[x.id] = x; });
+      AUC_ART.loaded = true; AUC_ART.loading = false;
+      aucFlushCbs();
     });
   }
 
@@ -2634,11 +2737,18 @@
   }
 
   function viewAucBoard() {
-    var body = pageHead('📰 경·공매 아티클 & 주택 지표', '권역별 6대 지표 — 집값 · 거래량 · 거래가격 · 전세가율 · 월세전환율 · 낙찰가율', '') +
+    var body = pageHead('📰 경·공매 아티클 & 주택 지표', '경·공매 데일리 브리핑 · 법원경매 · 온비드/캠코 공매 · 전세·HUG · 규제·세제 최신 보도 — 최신순', '') +
+      '<div class="auc-art-sec">' +
+        '<div class="art-search">' +
+          '<input id="shAucArtQ" type="search" autocomplete="off" placeholder="제목 · 요약 · 날짜 · 태그 검색 (예: 온비드, 12/18, 전세)" value="' + esc(AUC_ART.q || '') + '">' +
+          '<span class="art-qcount" id="shAucArtCount"></span>' +
+          '<button type="button" class="mini-btn" data-auc-open-list="1">🔎 전체 목록</button>' +
+        '</div>' +
+        '<div id="shAucArtBody" class="auc-art-body"><div class="sh-empty">아티클을 불러오는 중…</div></div>' +
+      '</div>' +
+      '<h3 class="sh-h3">📊 권역별 주택·경·공매 지표 <span class="sh-h3s">집값 · 거래량 · 거래가격 · 전세가율 · 월세전환율 · 낙찰가율</span></h3>' +
       '<div id="shStats" class="sh-stats"><div class="sh-empty">권역별 지표를 불러오는 중…</div></div>' +
-      '<h3 class="sh-h3">📰 주택·경매 최신 기사</h3><div id="shAucArt" class="sh-arts"><div class="sh-empty">기사를 불러오는 중…</div></div>' +
-      '<h3 class="sh-h3">✍️ 경·공매 아티클 <span class="sh-h3s">초안 — 발행 전 검토</span></h3><div id="shDrafts" class="sh-arts"></div>' +
-      '<div class="sh-note">모든 수치에 <b>기준일·출처</b>를 붙였습니다. 공표되지 않은 값은 <b>미공표</b>로 두고 추정치를 넣지 않습니다.</div>';
+      '<div class="sh-note">모든 수치에 <b>기준일·출처</b>를 붙였습니다. 공표되지 않은 값은 <b>미공표</b>로 두고 추정치를 넣지 않습니다. 아티클은 제목·매체·발행일·요약·원문 링크만 수집하며 기사 전문은 복제하지 않습니다.</div>';
     return '<div class="sh-page auc-board">' + body + '</div>';
   }
 
@@ -2703,67 +2813,179 @@
     box.innerHTML = html;
   }
 
-  function articleCard(a, opt) {
-    opt = opt || {};
-    var t = esc(a.title || '(제목 없음)');
-    var dt = esc(String(a.published || a.date || a.created_at || '').slice(0, 10));
-    var media = esc(a.publisher || a.media || opt.media || '');
-    var sm = esc(String(a.summary || a.dek || '').replace(/\s+/g, ' ').slice(0, 190));
-    var url = a.url || a.link || '';
-    return '<article class="sh-art">' +
-      '<div class="sa-top">' +
-      (opt.draft ? '<span class="sh-chip draft">draft</span>' : '') +
-      (a.topic || a.category ? '<span class="sh-chip">' + esc(a.topic || a.category) + '</span>' : '') +
-      (media ? '<span class="sh-art-media">' + media + '</span>' : '') +
-      '<time>' + dt + '</time></div>' +
-      '<h4>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + t + ' ↗</a>' : t) + '</h4>' +
-      '<p>' + sm + '</p>' +
-      (opt.draft ? '<button type="button" class="sh-mini" data-draft="' + esc(a.id || a.slug || '') + '">초안 전문 보기</button>' : '') +
-      '</article>';
+  /* ── 경·공매 아티클 렌더링 — 상업용 모드(home.js)와 같은 구조: 목록 행 → 상세 모달 ── */
+  function aucMd(md) {
+    var s = String(md || '');
+    try {
+      if (window.NAI_QA && window.NAI_QA.mdToHtml) return window.NAI_QA.mdToHtml(s);
+      if (window.NAI_AI_INLINE && window.NAI_AI_INLINE.mdToHtml) return window.NAI_AI_INLINE.mdToHtml(s);
+    } catch (e) { /* noop */ }
+    return '<pre class="dr-pre">' + esc(s) + '</pre>';
   }
-  function paintAucArticles(box, A) {
-    if (!box) return;
-    var d = STATS.data || {};
-    var news = (d.news || []).slice(0, 5);
-    if (!news.length) {
-      box.innerHTML = '<div class="sh-empty">주택·경매 기사가 아직 없습니다.' + (A && A.err ? '<br><span class="sh-sub2">(' + esc(A.err) + ')</span>' : '') + '</div>';
-      return;
+  function aucArtRowHTML(a) {
+    var top = '<span class="aa-date">' + esc(a.date || '') + '</span>';
+    if (aucIsDaily(a)) top += '<em class="ai-badge">데일리</em>';
+    else if (a.kind === 'feature') top += '<span class="aa-topic feat">주제 심층</span>';
+    if (a.topic && !aucIsDaily(a) && a.kind !== 'feature') top += '<span class="aa-topic">' + esc(a.topic) + '</span>';
+    if (aucIsDaily(a) && a.topic && a.topic !== '데일리') top += '<span class="aa-topic">' + esc(a.topic) + '</span>';
+    if (a.publisher) top += '<span class="aa-media">' + esc(a.publisher) + '</span>';
+    if (a.tags && a.tags.length) {
+      top += '<span class="aa-tags">' + a.tags.slice(0, 3).map(function (t) { return '#' + esc(t); }).join(' ') + '</span>';
     }
-    box.innerHTML = '<div class="sh-arts-grid">' + news.map(function (a) {
-      return articleCard({ title: a.title, published: a.published, publisher: a.publisher, summary: a.summary, url: a.url, topic: a.topic });
-    }).join('') + '</div>';
+    return '<button type="button" class="art-item auc-art-item" data-auc-art="' + esc(a.id) + '">' +
+      '<span class="aa-top">' + top + '</span>' +
+      '<span class="ai-title">' + esc(a.title) + '</span>' +
+      (a.summary ? '<span class="ai-sum">' + esc(a.summary) + '</span>' : '') +
+      '</button>';
   }
-  function paintDrafts(box, D) {
-    if (!box) return;
-    if (!D.items.length) {
-      box.innerHTML = '<div class="sh-empty">아티클 초안 파일(<code>auction_articles_draft.json</code>)을 불러오지 못했습니다.' +
-        (D.err ? '<br><span class="sh-sub2">(' + esc(D.err) + ')</span>' : '') + '</div>';
-      return;
+  function aucHay(a) {
+    var d = String(a.date || '');
+    var short = d.slice(5);
+    return [d, d.replace(/-/g, '/'), short, short.replace(/-/g, '/'), short.replace(/-/g, '.'),
+      a.title, a.summary, a.publisher, a.author, a.topic, (a.tags || []).join(' ')].join(' ').toLowerCase();
+  }
+  function aucFiltered() {
+    var q = String(AUC_ART.q || '').trim().toLowerCase();
+    if (!q) return AUC_ART.items.slice();
+    return AUC_ART.items.filter(function (a) { return aucHay(a).indexOf(q) >= 0; });
+  }
+  function aucNewsBody(a) {
+    var h = '';
+    if (a.summary) h += '<p>' + esc(a.summary) + '</p>';
+    if (a.summary_bullets && a.summary_bullets.length) {
+      h += '<ul class="auc-bullets">' + a.summary_bullets.map(function (b) { return '<li>' + esc(String(b)) + '</li>'; }).join('') + '</ul>';
     }
-    box.innerHTML = '<div class="sh-arts-grid">' + D.items.map(function (a) {
-      return articleCard({ id: a.id, title: a.title, dek: a.dek, created_at: a.created_at, category: a.category, url: '' }, { draft: true });
-    }).join('') + '</div>';
+    return h || '<p class="hs-empty">요약이 없는 기사입니다. 아래 원문 링크에서 확인하세요.</p>';
   }
-  function openDraft(id) {
-    var a = (DRAFT.items || []).filter(function (x) { return (x.id === id || x.slug === id); })[0];
-    if (!a) return;
-    var md = String(a.body_markdown || '');
-    var htmlBody = '';
-    try { htmlBody = (window.NAI_QA && window.NAI_QA.mdToHtml) ? window.NAI_QA.mdToHtml(md) : ''; } catch (e) { htmlBody = ''; }
-    if (!htmlBody) htmlBody = '<pre class="dr-pre">' + esc(md) + '</pre>';
-    var cites = (a.data_citations || []).map(function (c) {
-      var t = typeof c === 'string' ? c : (c.label || c.metric || c.name || '');
-      var u = (c && c.url) || '';
-      return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + ' ↗</a>' : esc(t)) + '</li>';
+  function aucBodyHTML(a) {
+    var h = '';
+    if (a.body_markdown) h += '<div class="auc-md">' + aucMd(a.body_markdown) + '</div>';
+    else h += aucNewsBody(a);
+    if (a.kind === 'feature' && a.key_points && a.key_points.length) {
+      h += '<div class="auc-keypts"><h4>핵심 포인트</h4><ul>' + a.key_points.map(function (p) { return '<li>' + esc(String(p)) + '</li>'; }).join('') + '</ul></div>';
+    }
+    return h;
+  }
+  function aucCiteHTML(a) {
+    var c = a.data_citations || [];
+    if (!c.length) return '';
+    var li = c.map(function (x) {
+      if (typeof x === 'string') return '<li>' + esc(x) + '</li>';
+      var label = x.label || x.metric || x.name || '';
+      var meta = [x.period, x.source].filter(Boolean).join(' · ');
+      var u = x.url || '';
+      return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + ' ↗</a>' : esc(label)) +
+        (meta ? ' <span class="sh-sub2">' + esc(meta) + '</span>' : '') + '</li>';
     }).join('');
-    var body = '<div class="dr-head"><span class="sh-chip draft">draft</span>' +
-      '<span class="sh-chip">' + esc(a.category || '경·공매') + '</span>' +
-      '<span class="sh-sub2">' + esc(a.author || '딜브릿지 리서치') + ' · ' + esc(String(a.created_at || '').slice(0, 10)) + '</span></div>' +
-      '<p class="dr-dek">' + esc(a.dek || '') + '</p>' +
-      '<div class="dr-body">' + htmlBody + '</div>' +
-      (cites ? '<h4 class="sh-h3">데이터 출처</h4><ul class="dr-cites">' + cites + '</ul>' : '') +
+    return '<div class="auc-cites"><h4 class="sh-h3">데이터 출처</h4><ul class="dr-cites">' + li + '</ul></div>';
+  }
+  function aucOriginHTML(a) {
+    if (!a.url) return '';
+    var host = '';
+    try { host = new URL(a.url).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
+    var isG = /news\.google\.com/.test(a.url), isD = /(^|\.)daum\.net/.test(host);
+    var label = (isG || isD) ? '기사 열기 ↗' : '원문 기사 보기 ↗';
+    return '<div class="auc-origin">' +
+      '<a class="sh-btn primary" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' +
+      '<span class="sh-sub2">' + esc(a.publisher || '') + (a.date ? ' · ' + esc(a.date) : '') + (host ? ' · ' + esc(host) : '') +
+        (a.summary ? ' · 요약 발췌(메타 설명·검색 스니펫)' : '') + '</span></div>';
+  }
+  function paintAucHomeArt(box) {
+    if (!box) return;
+    if (!AUC_ART.loaded) { box.innerHTML = '<div class="sh-empty">아티클을 불러오는 중…</div>'; return; }
+    if (!AUC_ART.items.length) {
+      box.innerHTML = '<div class="sh-empty">경·공매 아티클이 아직 없습니다.' + (AUC_ART.err ? '<br><span class="sh-sub2">(' + esc(AUC_ART.err) + ')</span>' : '') + '</div>';
+      return;
+    }
+    var list = AUC_ART.items.slice(0, 4);
+    box.innerHTML = '<div class="art-list auc-art-list">' + list.map(aucArtRowHTML).join('') + '</div>' +
+      '<div class="art-foot"><span class="art-count">전체 ' + AUC_ART.items.length.toLocaleString('ko-KR') + '건 · 최신순</span>' +
+      '<span class="art-btns"><button type="button" class="mini-btn" data-auc-open-list="1">🔎 전체 아티클 검색</button>' +
+      '<button type="button" class="mini-btn art-all-btn" data-go="auc-board">더 보기 →</button></span></div>';
+  }
+  function paintAucBoardArticles() {
+    var box = $('#shAucArtBody');
+    if (!box) return;
+    var cntEl = $('#shAucArtCount');
+    if (!AUC_ART.loaded) {
+      box.innerHTML = '<div class="sh-empty">아티클을 불러오는 중…</div>';
+      return;
+    }
+    if (!AUC_ART.items.length) {
+      box.innerHTML = '<div class="sh-empty">경·공매 아티클이 아직 없습니다.' + (AUC_ART.err ? '<br><span class="sh-sub2">(' + esc(AUC_ART.err) + ')</span>' : '') + '</div>';
+      if (cntEl) cntEl.textContent = '0건';
+      return;
+    }
+    var q = String(AUC_ART.q || '').trim();
+    var rows = aucFiltered();
+    if (cntEl) cntEl.textContent = rows.length.toLocaleString('ko-KR') + '건';
+    if (!rows.length) {
+      box.innerHTML = '<div class="sh-empty">검색 결과가 없습니다. 다른 키워드로 찾아보세요. (예: 온비드, 12/18, 전세, 세제)</div>';
+      return;
+    }
+    var shown = Math.min(Math.max(AUC_ART.shown || AUC_ART_INIT, AUC_ART_INIT), rows.length);
+    var rest = rows.length - shown;
+    var h = '<div class="art-list auc-art-list">' + rows.slice(0, shown).map(aucArtRowHTML).join('') + '</div>' +
+      '<div class="art-foot"><span class="art-count">' + rows.length.toLocaleString('ko-KR') + '건 · 최신순' +
+      (rest > 0 ? ' · ' + shown + '건 표시' : '') + (q ? ' · 검색어 “' + esc(q) + '”' : '') + '</span><span class="art-btns">';
+    if (rest > 0) h += '<button type="button" class="mini-btn" data-auc-more="1">더 보기 (+' + Math.min(AUC_ART_STEP, rest) + '건)</button>';
+    h += '<button type="button" class="mini-btn art-all-btn" data-auc-open-list="1">🔎 전체 아티클 검색</button></span></div>';
+    box.innerHTML = h;
+  }
+  function openAucArticleList() {
+    if (!AUC_ART.loaded && !AUC_ART.loading) loadAucArticles(function () { renderAucArtAll(); });
+    var body = '<div class="art-search"><input id="aucArtQ" type="search" autocomplete="off" placeholder="제목 · 요약 · 날짜 · 태그 검색 (예: 온비드, 12/18, 전세)" value="' + esc(AUC_ART.q || '') + '">' +
+      '<span class="art-qcount" id="aucArtQCount"></span></div>' +
+      '<div class="art-all-list" id="aucArtAllList"><p class="hs-empty">불러오는 중…</p></div>';
+    var m = openDbModal('📰 경·공매 아티클 — 최신순', body);
+    var card = m.querySelector('.db-modal-card');
+    if (card) card.classList.add('art-modal');
+    renderAucArtAll();
+    var q = m.querySelector('#aucArtQ');
+    if (q) {
+      q.addEventListener('input', function () { AUC_ART.q = q.value; renderAucArtAll(); });
+      q.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;
+        AUC_ART.q = q.value; renderAucArtAll();
+      });
+      setTimeout(function () { try { q.focus(); } catch (e) { /* noop */ } }, 60);
+    }
+  }
+  function renderAucArtAll() {
+    var host = $('#aucArtAllList');
+    if (!host) return;
+    if (!AUC_ART.loaded) { host.innerHTML = '<p class="hs-empty">불러오는 중…</p>'; return; }
+    var rows = aucFiltered();
+    var cntEl = $('#aucArtQCount');
+    if (cntEl) cntEl.textContent = rows.length.toLocaleString('ko-KR') + '건';
+    if (!rows.length) { host.innerHTML = '<p class="hs-empty">검색 결과가 없습니다. 다른 키워드로 찾아보세요.</p>'; return; }
+    host.innerHTML = rows.map(aucArtRowHTML).join('');
+    host.scrollTop = 0;
+  }
+  function openAucArticle(id, fromList) {
+    var a = AUC_ART.byId[id];
+    if (!a) return;
+    var meta = '<span class="aa-date">' + esc(a.date || '') + '</span>';
+    if (aucIsDaily(a)) meta += '<em class="ai-badge">데일리</em>';
+    if (a.topic && !(aucIsDaily(a) && a.topic === '데일리')) meta += '<span class="sh-chip' + (aucIsDaily(a) ? ' hot' : '') + '">' + esc(a.topic) + '</span>';
+    if (a.publisher) meta += '<span class="aa-media">' + esc(a.publisher) + '</span>';
+    if (a.author && a.author !== a.publisher) meta += '<span class="sh-sub2">' + esc(a.author) + '</span>';
+    if (a.reading_minutes) meta += '<span class="sh-sub2">약 ' + a.reading_minutes + '분</span>';
+    var body = (fromList ? '<div class="read-top"><button type="button" class="mini-btn" data-auc-list="1">← 아티클 목록</button></div>' : '') +
+      '<div class="read-meta auc-read-meta">' + meta + '</div>' +
+      '<h2 class="read-title">' + esc(a.title) + '</h2>' +
+      (a.summary ? '<p class="read-sum">' + esc(a.summary) + '</p>' : '') +
+      '<div class="read-body auc-read-body">' + aucBodyHTML(a) + '</div>' +
+      aucOriginHTML(a) +
+      aucCiteHTML(a) +
+      (a.tags && a.tags.length ? '<div class="rd-tags">' + a.tags.map(function (t) { return '<span class="rd-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
       (a.disclaimer ? '<p class="dr-dis">⚠️ ' + esc(a.disclaimer) + '</p>' : '');
-    openDbModal('✍️ 아티클 초안 — ' + (a.title || ''), body);
+    var m = openDbModal('📰 ' + a.title, body);
+    var card = m.querySelector('.db-modal-card');
+    if (card) card.classList.add('art-modal');
+    m.setAttribute('data-auc-open', id);
   }
 
   /* ─────────────────────────── 9. 화면 라우터 ─────────────────────────── */
@@ -2813,9 +3035,15 @@
       try { window.NAI_CM.mount($('#cmHost', host)); } catch (eCm) { host.innerHTML = emptyBox('캐피탈마켓 화면을 그리지 못했습니다. 새로고침해 주세요.'); return; }
     }
     if (view === 'auc-board') {
-      var b1 = $('#shStats', host), b2 = $('#shAucArt', host), b3 = $('#shDrafts', host);
-      loadStats(function (S) { paintStats(b1, S); paintAucArticles(b2, { items: [], err: '' }); });
-      loadDrafts(function (D) { paintDrafts(b3, D); });
+      var b1 = $('#shStats', host);
+      loadStats(function (S) { paintStats(b1, S); });
+      paintAucBoardArticles();
+      loadAucArticles(function () { paintAucBoardArticles(); });
+    }
+    if (view === 'auc-home') {
+      var hb = $('#shAucHomeArt', host);
+      paintAucHomeArt(hb);
+      loadAucArticles(function () { paintAucHomeArt(hb); });
     }
     if (window.innerWidth <= 900) host.scrollTop = 0;
   }
@@ -2954,6 +3182,11 @@
         render('owner-holdings');
         var oinp = $('#owq');
         if (oinp) { try { oinp.focus(); oinp.setSelectionRange(opos, opos); } catch (er4) { /* noop */ } }
+      }
+      /* 경·공매 아티클 검색 — 목록만 다시 그리고 입력 포커스는 유지 (2026-12-20) */
+      if (e.target.id === 'shAucArtQ') {
+        AUC_ART.q = e.target.value;
+        paintAucBoardArticles();
       }
     });
     host.addEventListener('click', function (e) {
@@ -3132,7 +3365,18 @@
         if (window.NAI_HOME && window.NAI_HOME.openLOI) { try { window.NAI_HOME.openLOI(''); } catch (e4) { /* noop */ } return; }
       }
       var dft = e.target.closest('[data-draft]');
-      if (dft) { openDraft(dft.getAttribute('data-draft')); return; }
+      if (dft) { return; }
+      /* 경·공매 아티클 — 행 클릭 → 상세 모달, 더 보기, 전체 목록 */
+      var aart = e.target.closest('[data-auc-art]');
+      if (aart) { openAucArticle(aart.getAttribute('data-auc-art'), false); return; }
+      var aol = e.target.closest('[data-auc-open-list]');
+      if (aol) { openAucArticleList(); return; }
+      var amore = e.target.closest('[data-auc-more]');
+      if (amore) {
+        AUC_ART.shown = Math.min(AUC_ART.items.length, Math.max(AUC_ART.shown || AUC_ART_INIT, AUC_ART_INIT) + AUC_ART_STEP);
+        paintAucBoardArticles();
+        return;
+      }
       var vb = e.target.closest('[data-vdr]');
       if (vb && window.NAI_VDR && window.NAI_VDR.openForAsset) {
         try { window.NAI_VDR.openForAsset(vb.getAttribute('data-vdr')); } catch (e5) { /* noop */ }
@@ -3382,6 +3626,24 @@
       renderTopTools();
     }
   };
+  /* 경·공매 아티클 — 모달 내부 클릭(목록 행 → 기사, 기사 → 목록 복귀). 모달은 #shellView 밖에 있어 document 에서 받습니다. */
+  document.addEventListener('click', function (e) {
+    var al = e.target.closest('[data-auc-list]');
+    if (al) { e.preventDefault(); openAucArticleList(); return; }
+    if (e.target.closest('#dbModal')) {
+      var ma = e.target.closest('#dbModal [data-auc-art]');
+      if (ma) { e.preventDefault(); openAucArticle(ma.getAttribute('data-auc-art'), !!e.target.closest('#aucArtAllList')); }
+    }
+  });
+
+  window.NAI_AUC_ART = {
+    state: function () { return { loaded: AUC_ART.loaded, loading: AUC_ART.loading, count: AUC_ART.items.length, q: AUC_ART.q, shown: AUC_ART.shown, err: AUC_ART.err }; },
+    items: function () { return AUC_ART.items.slice(); },
+    load: loadAucArticles,
+    open: openAucArticle,
+    openList: openAucArticleList
+  };
+
   window.NAI_SHELL = {
     render: render,
     mode: function () { return curMode; },

@@ -1,0 +1,960 @@
+{
+ "schema_version": "1.0",
+ "kind": "dealbridge.auction_articles",
+ "title": "딜브릿지 경·공매 아티클 (자동 수집 + 데일리 브리핑)",
+ "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
+ "collector": "tools/pull_auction_articles.py",
+ "generated_at": "2026-12-20T07:27:52+09:00",
+ "updated_at": "2026-12-20T07:27:52+09:00",
+ "window_days": 7,
+ "sources": [
+  {
+   "id": "google_news_rss",
+   "name": "Google 뉴스 RSS",
+   "note": "최근 7일 · 쿼리 20개 (법원경매, 부동산 경매, 아파트 경매, 강남 아파트 경매, 오피스텔 경매, 빌라 경매, 상가 경매, 온비드 공매 등)"
+  }
+ ],
+ "editorial_rules": [
+  "제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫 200자 이내)·원문 링크만 보관한다. 기사 전문은 복제하지 않는다.",
+  "기존 수집분은 지우거나 덮어쓰지 않고 새 기사만 추가한다(append-only, 제목 정규화 해시 + 유사 제목 중복 제외).",
+  "요약이 없는 기사는 summary 를 비워 두고 원문 링크만 제공한다 — 추정으로 채우지 않는다.",
+  "다른 매체의 같은 사안 보도에서 가져온 스니펫은 summary_basis=daum_related_snippet 으로 구분한다.",
+  "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
+ ],
+ "stats": {
+  "total": 40,
+  "news": 39,
+  "briefings": 1,
+  "by_date": {
+   "2026-12-20": 4,
+   "2026-12-19": 5,
+   "2026-12-18": 6,
+   "2026-12-17": 6,
+   "2026-12-16": 6,
+   "2026-12-15": 6,
+   "2026-12-14": 6
+  }
+ },
+ "articles": [
+  {
+   "id": "auc-daily-20261220",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-20",
+   "published": "2026-12-20T07:27:52+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 20일(일) 경·공매 데일리 — 오늘 4건 · 최근 7일 39건",
+   "summary": "오늘(12/20)까지 새로 올라온 공개 보도 4건과 최근 7일(12/14~12/20) 수집분 39건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)",
+    "감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤 (뉴스1, 12/20)",
+    "집값 내리고 성장전망 밝은데…내년 대출규제 어떻게 (매일경제 마켓, 12/20)",
+    "서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지 (재경일보, 12/20)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/20) 새 소식\n\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 02:49 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤** — 뉴스1 06:10 · [원문](https://v.daum.net/v/20261220061204026)\n- **집값 내리고 성장전망 밝은데…내년 대출규제 어떻게** — 매일경제 마켓 06:33 · [원문](https://v.daum.net/v/20261220063454193)\n- **서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지** — 재경일보 06:51 · [원문](https://news.jkn.co.kr/post/1179748)\n\n## 2. 최근 7일(12/14~12/20) 꼭 볼 헤드라인\n\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매** — 이뉴스투데이 · 12/18 · [원문](https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5)\n- **전세사기 걱정 없는 임대차 모델…HUG 안심신탁 첫발** — 더팩트 · 12/17 · [원문](https://v.daum.net/v/20261217153522495)\n- **[12월 3주] 수도권 아파트 경매 올해 최다... 낙찰률은 최저** — 충남일보 · 12/16 · [원문](http://www.chungnamilbo.co.kr/news/articleView.html?idxno=927765)\n- **HUG, 안심신탁 매물 37건 '저조' 지적에 \"신청 주택 중 일부만 게시\"** — 뉴스1 · 12/15 · [원문](https://v.daum.net/v/20261215110106270)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제8편 유찰이 많이 된 물건은 정말 좋은 물건일까?** — 뉴스N연합 · 12/14 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE4xeUVRbWs3d2JsUjJrRUlZVzYtQUdTSGhtcTlNMnV4dFFTSzQ5LVdMNUViQXJlaC1qblUzNjNwTDNMNkx2VVMyY2IwVzZzY28?oc=5)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 6 | 서울 집값 치솟자 경기 지역 경매 찾아나선 실수요자들 (동아일보) |\n| 주거경매 | 6 | 감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤 (뉴스1) |\n| 상업경매 | 2 | [엄정숙 칼럼] 경매 낙찰받은 상가..명도소송 대신 인도명령 가능할까? (데일리카) |\n| 공매·온비드 | 6 | 캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드) |\n| 시장·지표 | 4 | 수도권 아파트 경매 진행건수 496건 '연중 최다'…서울 낙찰률 4.5% 급락 (뉴스핌) |\n| 전세·HUG | 6 | 주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지 (뉴스핌) |\n| 규제·세제 | 8 | 서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지 (재경일보) |\n| PF·금융 | 1 | 공사비 못 줬는데…경매 나온 5000억대 자산 물적분할 추진 (한국경제) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰",
+     "source": "비즈월드 2026-12-20",
+     "url": "http://www.bizwnews.com/news/articleView.html?idxno=155826"
+    },
+    {
+     "label": "감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤",
+     "source": "뉴스1 2026-12-20",
+     "url": "https://v.daum.net/v/20261220061204026"
+    },
+    {
+     "label": "집값 내리고 성장전망 밝은데…내년 대출규제 어떻게",
+     "source": "매일경제 마켓 2026-12-20",
+     "url": "https://v.daum.net/v/20261220063454193"
+    },
+    {
+     "label": "서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지",
+     "source": "재경일보 2026-12-20",
+     "url": "https://news.jkn.co.kr/post/1179748"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 6,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261220-f82c61e581",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T06:51:00+09:00",
+   "publisher": "재경일보",
+   "title": "서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지",
+   "summary": "서울 집값 꺾였는데도…금융당국, 내년 대출 규제 유지(사진 : 연합뉴스) 서울 아파트값이 2년 8개월여 만에 하락세로 돌아선 가운데 금융당국이 2027년에도 가계대출 총량 관리 기조를 유지하기로 했다. 대출 증가율 목표는 올해보다 높아질 수 있지만, 금융당국은...",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "대출규제"
+   ],
+   "url": "https://news.jkn.co.kr/post/1179748",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE1YNDZKOHN3MUR4eVc3RkRsOFZTbDA2elJCbFBqSG8ySTZ6dFZ3VnJzc1JudXVlZ1d5bHV0VC0ya25XbHQ2MHdyZ01yRQ?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "가계대출 규제",
+   "score": 1.8,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261220-afcf01875b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T06:33:02+09:00",
+   "publisher": "매일경제 마켓",
+   "title": "집값 내리고 성장전망 밝은데…내년 대출규제 어떻게",
+   "summary": "(서울=연합뉴스) 배영경 기자 = 서울 집값이 하락세로 돌아서고 내년 경제성장률 전망치가 큰 폭으로 상향되면서 금융당국의 가계대출 규제에 변화가 있을지 관심이 쏠린다. 금융당국은 내년에도 강력한 가계부채 관리 기조를 유지하겠다는 입장이지만 고금리에 따른 대출 수요 감소와 실수요자 불편 등을 고려하면 현행 규제를 그대로 유지하기도 쉽지 않은 상황이다. 여기에",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "대출규제"
+   ],
+   "url": "https://v.daum.net/v/20261220063454193",
+   "google_url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE8zMHpsaTZmQmM5M0pwTXNBLU5aQy0zei0xSUpYTlNoWjlVUklSdXAyM1lscW8ydTJId0ttM3BxRllaQ1VSY19yTFRzS3hOWVZnWlE?oc=5",
+   "source_url": "https://stock.mk.co.kr",
+   "source_query": "가계대출 규제",
+   "score": 1.8,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261220-0f40358ec0",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T06:10:00+09:00",
+   "publisher": "뉴스1",
+   "title": "감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤",
+   "summary": "(서울=뉴스1) 오현주 기자 # 부산 해운대구에 거주하는 50대 전문직 여성 김성실 씨(가명). 김 씨는 지난해부터 주말이면 기차 타고 서울에 올라와 강남권 아파트 경매 매물을 둘러봤다. 서울 아파트를 경매로 낙찰받으면 실거주 의무가 없다는 점에서 똘똘한 투자처로 고려했다. 하지만 내년부터 비거주 초고가 주택에 대한 세 부담이 커지면서 경매 계획을 재검",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "유찰",
+    "감정가",
+    "아파트"
+   ],
+   "url": "https://v.daum.net/v/20261220061204026",
+   "google_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9Jc196WWM1cmdHTVBNdzNWSXVNU2NzbWFSUDN3RndwNkcyUGZaLUswUjQ5alM3OU1scHlIdzRxRmF0Y3FlaXU1cXZzQ01heHpiY0l2cUgtcEN2M1k?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "아파트 경매",
+   "score": 6.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261220-24d27d2ff9",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T02:49:00+09:00",
+   "publisher": "비즈월드",
+   "title": "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰",
+   "summary": "[비즈월드] 한국자산관리공사(캠코)는 오는 21일부터 23일까지 온비드에서 1136억원 규모의 압류재산 922건을 공매한다고 20일 밝혔다.이번 매각 대상은 부동산 878건과 동산 44건이다. 입찰 기간은 사흘이며 개찰 결과는 오는 24일 공개된다.",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "온비드",
+    "캠코"
+   ],
+   "url": "http://www.bizwnews.com/news/articleView.html?idxno=155826",
+   "google_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1YNFRyNm5vYlFxVXA2bFhuUXc1M3hpZ3p1WFRRbGRGR0JjVkNuenhWbG95bkhxWmdyYkx0NjBCb0Z2WHZKSi14SGt5ZENFcV9SbG5xbWw1SG80SDNTZEMxNHVKTVVrblJmR3c?oc=5",
+   "source_url": "http://www.bizwnews.com",
+   "source_query": "온비드 공매",
+   "score": 9.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261219-96b04c9bfa",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T16:25:06+09:00",
+   "publisher": "서울STV뉴스",
+   "title": "감정가 6억대 김포 아파트 41억원에 낙찰… '0' 하나 더 쓴 것으로 추정",
+   "summary": "[서울=뉴시스] 지난 17일 경기 김포시 걸포동의 한 아파트가 감정가의 약 6배에 달하는 41억여원에 낙찰됐다는 내용의 게시물이 사회관계망서비스(SNS)에 올라왔다. (사진 = SNS 캡처) 2026.12.18. [서울=뉴시스]오영주 기자 = 경기 김포시의 한 아파트가 법원 경매...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "감정가",
+    "아파트"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA4a0xTU0lYQVFSaklmMDUxcWVwRE1JUVdmbjBjbE9BRGlqQjh3WkEzUGs5cG12blpzaHRVcFU0dXJ6VktKaTlZck1DTTVCTWpsWVF2X0xCWENQSl92dnpiV0NSZkxsYlE?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA4a0xTU0lYQVFSaklmMDUxcWVwRE1JUVdmbjBjbE9BRGlqQjh3WkEzUGs5cG12blpzaHRVcFU0dXJ6VktKaTlZck1DTTVCTWpsWVF2X0xCWENQSl92dnpiV0NSZkxsYlE?oc=5",
+   "source_url": "https://www.stvnews.kr",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "daum_related_snippet"
+  },
+  {
+   "id": "auc-20261219-9bc0d4b70d",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T12:40:01+09:00",
+   "publisher": "서플 뉴스",
+   "title": "집에 살면 14억·안 살면 12억…1주택 종부세 공제 차등안 재경위 의결",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "종부세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5YbXE5ZWgtUUJEUDR4RUszMXRKS09MbHB6aHp3Vnpjek9sbktMbVdDWUkxUTlxTjZwRDhobnM3SUdHV1YyLU9TcGhhOWlfNmhmOU4yNFktUVdrbnVo?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5YbXE5ZWgtUUJEUDR4RUszMXRKS09MbHB6aHp3Vnpjek9sbktMbVdDWUkxUTlxTjZwRDhobnM3SUdHV1YyLU9TcGhhOWlfNmhmOU4yNFktUVdrbnVo?oc=5",
+   "source_url": "https://supple.kr",
+   "source_query": "종부세 양도세",
+   "score": 4.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261219-bad49168c1",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T12:35:00+09:00",
+   "publisher": "신아일보",
+   "title": "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각",
+   "summary": "[사진=신아일보DB] 다음 주 온비드에서 서울 압구정동 '아파트' 등 압류재산에 대한 공매를 진행한다. 19일 한국자산관리공사(캠코)에...가평군 가평읍 개곡리 '대' 259건이 있다. 매각 예정가가 감정가의 90%인 물건은 △서울 성동구 용답동 '오피스텔' △경남 함안...",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "캠코",
+    "아파트"
+   ],
+   "url": "https://v.daum.net/v/20261219123502276",
+   "google_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBxWGtZR20zSnlNSXNNY3RnOF9nUWh2Y3h5ejVsdUlIRW5YR3ZVbGNVTEJNT21GejBuVTlTcUZFVm9tRndPYkxUelRaMndZUkJ2aHZPbUgxclo4UENYcUdxS0VHOGZEY2pVM0pRbHBFVWw?oc=5",
+   "source_url": "https://www.shinailbo.co.kr",
+   "source_query": "캠코 공매",
+   "score": 9.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261219-2cb482ef4f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T08:43:00+09:00",
+   "publisher": "동아일보",
+   "title": "서울 집값 치솟자 경기 지역 경매 찾아나선 실수요자들",
+   "summary": "\"작더라도 내 집이 있는 게 낫겠다 싶어 왔어요.\" 12월 15일 경기 고양시 의정부지방법원 고양지원 경매 법정에서 만난 이모 씨(67). 그의 서울 은평구 전셋집의 계약 만기일은 2028년 5월이다. 시세를 알아보려고 최근 부동산중개업소에 들렀던 그는 \"4년 전 가격을 생각했다가 깜짝 놀랐다\"고 말했다. 이 씨는 \"가격이 말도 안 되게 많이 올라 경매로",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261219070321025",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1WdFhmNVY2enFPVVBfZ0Y3LWVuQUU0MHV2aDhPMzg4YUQtS29IMFA0dWcxWUNaNWw0WlpRMTVRZ0VVQ0FVcjNsamY2c1BaRE5QTTNlZkQ3UWw5T0F0R3lDT3kybWtpcVNIYmhsNDJXY3liQU8wTnfSAWZBVV95cUxNZDdMelpleDBOUnNnMEhCTHFNemg1ZlYtSFlNNzNtZDUxbFozYmUwa3J0X0pqT0dod1dEQ2QwcEhTcVkzREM5NVhvV0h4XzZEOGNiU20takM2NEpOelpScVVjMGxraUE?oc=5",
+   "source_url": "https://www.donga.com",
+   "source_query": "법원경매",
+   "score": 2.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261219-0fa6f04084",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T06:00:00+09:00",
+   "publisher": "뉴스핌",
+   "title": "주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지",
+   "summary": "[서울=뉴스핌] 이동훈 선임기자 = 정부가 내년 1월 1일부터 공식 도입하는 주택연금·전월세안심신탁 상품 가입자는 지방에 주택 한 채를 추가로 매입해 거주할 수 있다.다만 전월세안심신탁 가입자가 아파트를 매입하더라도 매입임대사업자로 등록할 수 없어",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "안심신탁",
+    "양도세"
+   ],
+   "url": "https://www.newspim.com/news/view/20261218001043",
+   "google_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1vUlRyekZGSDBiYk5YcTB5RXlQM3F2OERCMzRWNFhmN2pNQXZhT253b3IzRUpGMExUWkJ3OHZPVU9fU0VYdXZza2NzTDA4cTlSeWZORGJEV2F4UjI2?oc=5",
+   "source_url": "https://www.newspim.com",
+   "source_query": "전월세 안심신탁",
+   "score": 7.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261218-07c73e096c",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T23:22:00+09:00",
+   "publisher": "주간조선",
+   "title": "감정가 6억짜리 김포 아파트가 41억에 낙찰…또 ‘0’ 하나의 실수?",
+   "summary": "전용면적 136.93㎡ 아파트 경매에서 해당 물건이 41억11만1000원에 낙찰됐다. 이 아파트의 감정가는 6억9200만원으로, 지난 10월과...낙찰자가 당초 4억1000만원가량을 적으려다 실수로 숫자 ‘0’을 하나 더 써넣었을 가능성이 큰 것으로 보고 있다. 추정대로...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "감정가",
+    "아파트"
+   ],
+   "url": "https://weekly.chosun.com/news/articleView.html?idxno=60876",
+   "google_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5OQzhtQnFFMFpiNGpfeGk4WWFIbEZDdzhHSHl4a01BNkQyQ0k5aGJud1BUZmJsTzdIN2ExeUpnOU03SUFmNHNUNlJ6XzlHdlpNOWVvOG1DcUxDVnpzRzZTMEs5RE8xQ0lXbjZB?oc=5",
+   "source_url": "https://weekly.chosun.com",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261218-3481684a0f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T22:20:57+09:00",
+   "publisher": "로톡",
+   "title": "전세사기 1심 중형 항소심 감형, HUG 변제·경매 배당 판례",
+   "summary": "",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "경매",
+    "전세",
+    "HUG"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE92MXN1MVVNMWJxa2ZKTU1CRFk2dDNSZm1uR292X0tkazVudEVTWWxFaUhCbENFTnUzTUwyclQyaF9qbnJ4NlRTM1ZnN2hDOUk?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE92MXN1MVVNMWJxa2ZKTU1CRFk2dDNSZm1uR292X0tkazVudEVTWWxFaUhCbENFTnUzTUwyclQyaF9qbnJ4NlRTM1ZnN2hDOUk?oc=5",
+   "source_url": "https://www.lawtalk.co.kr",
+   "source_query": "법원경매",
+   "score": 6.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261218-9d409742d7",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T19:58:31+09:00",
+   "publisher": "이뉴스투데이",
+   "title": "감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매",
+   "summary": "",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "캠코",
+    "감정가"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5",
+   "source_url": "http://www.enewstoday.co.kr",
+   "source_query": "캠코 공매",
+   "score": 7.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261218-90f90cd6d2",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T17:59:46+09:00",
+   "publisher": "고령자주택신문",
+   "title": "잠실센트럴파크 첫 경매 유찰…서울시 “입찰가 낮아지면 매각 가능성 커져”",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매",
+    "유찰"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE50WTJ3OXlWZnhnMFlob3NMc3BhTk5ReUU2aDZDYl83c1dEZzljM0xGYzgzMWkyaFN0cW5STnNRaHdrR1pNOXZEdUpEZ21XMmpRNFRINzVUSEI4Z0NyMmFlaTJZS1hYSHo5Q2NDVkNWQ3NsZw?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMickFVX3lxTE50WTJ3OXlWZnhnMFlob3NMc3BhTk5ReUU2aDZDYl83c1dEZzljM0xGYzgzMWkyaFN0cW5STnNRaHdrR1pNOXZEdUpEZ21XMmpRNFRINzVUSEI4Z0NyMmFlaTJZS1hYSHo5Q2NDVkNWQ3NsZw?oc=5",
+   "source_url": "https://www.elderlypress.co.kr",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261218-fff03390c8",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T17:56:00+09:00",
+   "publisher": "뉴스핌",
+   "title": "수도권 아파트 경매 진행건수 496건 '연중 최다'…서울 낙찰률 4.5% 급락",
+   "summary": "[서울=뉴스핌] 송현도 기자 = 이달 셋째 주 수도권 아파트 경매 시장에서 진행 물건이 올해 들어 가장 많은 496건으로 늘었으나 낙찰률은 24.0%까지 떨어지며 연중 최저치를 기록했다.18일 경매 업계에 따르면 지난 12월 3주 수도권 아파트 경매 진행건수는",
+   "topic": "시장·지표",
+   "tags": [
+    "시장·지표",
+    "경매",
+    "낙찰률",
+    "아파트"
+   ],
+   "url": "https://www.newspim.com/news/view/20261218001110",
+   "google_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFB4dmJSeVRlLVJMNjFVcjVLdDRnUEdtT0d0bzFiUXFpalNYTzlfT3pnZnJUbTRYQ3MtSFFac243bEpPWWtDaVJ0UHJuZUk0ZU5KMVVseGdFQXl5ZTM5?oc=5",
+   "source_url": "https://www.newspim.com",
+   "source_query": "경매 낙찰가율",
+   "score": 6.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261218-f24224a8bb",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-18",
+   "published": "2026-12-18T15:58:00+09:00",
+   "publisher": "Chosunbiz",
+   "title": "지방 주담대 스트레스 DSR 완화 내년 6월까지 연장… 수도권은 3% 유지",
+   "summary": "금융 당국이 지방 주택 시장 경기 활성화를 위해 비수도권·비규제 지역 주택담보대출(주담대)에 적용하는 스트레스 총부채원리금상환비율(DSR·Debt Service Ratio) 규제 완화 조치를 내년 6월 말까지 연장한다. 수도권과 규제 지역 주담대에는 최소 3.0%포인트의 스트레스 금리를 적용하는 반면, 지방 비규제 지역에는 스트레스 금리의 절반만 반영하는",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대",
+    "DSR"
+   ],
+   "url": "https://v.daum.net/v/20261218160030794",
+   "google_url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOcGZjR3pTeGdHNy01U1JfdnFKTzBKeUR5dXg3Z1ZrWFlqbGItR01GTHlyS01NVTlEN0IwbWNQcmFidEhQNFE4bDNMeENTYmpTRTN3QVVDZFh0UVJ5SFFuSk9FVTVudl9SQmJpV2E4Y000ZnRNaGtpSEJ2OExxRmJoMUY0WjFMeGRoZjlvTDg0N0JGNEIw0gGUAUFVX3lxTE5wZmNHelN4Z0c3LTVTUl92cUpPMEp5RHl1eDdnVmtYWWpsYi1HTUZMeXJLTU1VOUQ3QjBtY1ByYWJ0SFA0UThsM0x4Q1NialNFM3dBVUNkWHRRUnlIUW5KT0VVNW52X1JCYmlXYThjTTRmdE1oa2lIQnY4THFGYmgxRjRaMUx4ZGhmOW9MODQ3QkY0QjA?oc=5",
+   "source_url": "https://biz.chosun.com",
+   "source_query": "주담대 규제",
+   "score": 5.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261217-c6dd602f58",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T20:00:25+09:00",
+   "publisher": "뉴스버즈",
+   "title": "주식 쳐다도 안 보고 18억 벌었다…김영철 청담동 아파트 경매의 법칙",
+   "summary": "",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "아파트"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9DNENCMGF2Ny1pNkhYV3VEbF9sOG1pbG13RmlSZnV0ZE5BUF81Z3UtS3lMdWlCdk8wclRDbS1HR1Q2YnRYYXFHV0ZFTW8wdDhaeFFJS25DZ051NFhhVDEtQW1FaHM4Q2JYT3p0dw?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9DNENCMGF2Ny1pNkhYV3VEbF9sOG1pbG13RmlSZnV0ZE5BUF81Z3UtS3lMdWlCdk8wclRDbS1HR1Q2YnRYYXFHV0ZFTW8wdDhaeFFJS25DZ051NFhhVDEtQW1FaHM4Q2JYT3p0dw?oc=5",
+   "source_url": "https://www.newsbuzz.co.kr",
+   "source_query": "부동산 경매",
+   "score": 3.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261217-e6a175ba07",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T18:00:00+09:00",
+   "publisher": "아주경제",
+   "title": "[AJU+MONEY] 경매로 내 집 마련? 낙찰가만 믿었다간 낭패",
+   "summary": "시세 5억원짜리 아파트를 4억원에 살 수 있다면 어떨까. 집값 1억원을 아끼는 것도 모자라 대출까지 더 잘 나온다는 이야기에 솔깃해진다. 부동산 경매가 내 집 마련의 우회로로 주목받는 이유다. 하지만 저렴한 낙찰가에만 눈이 멀었다가는 집은커녕 수천만 원의 입찰보증금만 날릴 수 있다. 17일 경·공매 데이터 전문기업 지지옥션에 따르면 지난달 전국 아파트",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261217180043466",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE52U21HZG9pOUxpa2VzNnAtWkI1ZVNpU1pqTGpoMWRyaUhDd0RuTGUwckt1NjJDaGNXdzJOSFpjcVN0ZEFuaE05cUFwbnBsbDZ6RnVzaFFSMGZQd9IBWEFVX3lxTFBTT3Bod0pBRE5oa3V6T0l0SXV6YXN4RDhpaERLYUVmZ2VvNmJjdTRTZ2tLRjI2QkQtTjRFZ24tTExVenl0X2ZycUtsRGpGSGpQakNZZm51YVQ?oc=5",
+   "source_url": "https://www.ajunews.com",
+   "source_query": "법원경매",
+   "score": 3.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261217-510a911343",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T17:28:37+09:00",
+   "publisher": "한국경제",
+   "title": "공사비 못 줬는데…경매 나온 5000억대 자산 물적분할 추진",
+   "summary": "건설경기 침체 속에 발주처의 공사대금 미지급이 늘면서 건설회사의 재무 부담이 커지고 있다. 협력업체와 금융기관 등 여러 이해관계자가 얽힌 사업장을 중심으로 채권 회수 절차를 서두르고 실질적인 권리 보호 방안을 마련해야 한다는 지적이 나온다. 17일 업계에 따르면 화학소재업체 금양의 부산 기장공장 경매에 신고된 채권 총액은 2875억원이다. 건설사와 설비업",
+   "topic": "PF·금융",
+   "tags": [
+    "PF·금융",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261217173035097",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1ORHJ1SGhsaEJpM3hERzVzV1NoaDJmelJrSHpDZmtrNVFQYk5HV3VpSmhTX056WXM2UEx1RGJ2cEVUVkxySFVkUmpXa1I3ME15UVJLNWdHN3BJUQ?oc=5",
+   "source_url": "https://www.hankyung.com",
+   "source_query": "부동산 경매",
+   "score": 2.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261217-8caabee1ad",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T15:33:31+09:00",
+   "publisher": "더팩트",
+   "title": "전세사기 걱정 없는 임대차 모델…HUG 안심신탁 첫발",
+   "summary": "돌려준다. 전세사기 여파로 임대차 시장의 월세화가 빨라지고 임차인의 주거비 부담이 커지는 가운데, 보증금 미반환 위험을 해소하고...돌려받을 수 있을지에 대한 것이었다\"며 \"임대인이 HUG의 전월세 안심신탁 사업에 참여한다고 해 믿음이 갔다\"고 했다. 최종원...",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세",
+    "HUG",
+    "안심신탁"
+   ],
+   "url": "https://v.daum.net/v/20261217153522495",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5kLVdPUkhtYkJ1MzdqR2g3dl9iNnlvUEJxMmJhQm51NUZYYkhTM2ZBM2ZDb1FDV1lRS0c5YVE3OTN0OEx6N3o1MTNlcGpMV2kzM3dvU2Q3OHlLQdIBVEFVX3lxTE8zT3k4ZjlpdjVtam5JSDh5amZ6MDJDME9oS1NnYWkxcEZEemNWSTlBcVZNeHMxOGF4Z3c3NHY0ZDdSNWhxM2VydXJxY085RnBaM05LXw?oc=5",
+   "source_url": "https://news.tf.co.kr",
+   "source_query": "전세사기 HUG",
+   "score": 8.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261217-f7c1c2e8a9",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T09:49:00+09:00",
+   "publisher": "재경일보",
+   "title": "주담대 금리 5% 턱밑…서울 아파트 거래절벽 깊어져, 강남3구 급매물 늘었다",
+   "summary": "매도 물량이 늘어난 가운데 매수세는 약해져 급매물 거래조차 쉽지 않은 상황이다.주담대 금리 5% 턱밑…서울 아파트 거래절벽 깊어져...강남3구 급매물 늘었다(사진 : 지난 10월 26일 서울 강남구 한 부동산 중개업소 매물표 모습 [연합뉴스 자료사진. 재판매 및 DB...",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "아파트",
+    "주담대",
+    "금리"
+   ],
+   "url": "https://news.jkn.co.kr/post/1172175",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFB2TDhYVl9wcXhjaTBqWXhYUWZWcUhtNzVJcUppR093RTRBejEtMHBCc29jQUVsQThqVWstcExzVkItOV85clRQNnYxVQ?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "강남 아파트 경매",
+   "score": 4.6,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261217-888f98b064",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-17",
+   "published": "2026-12-17T01:43:03+09:00",
+   "publisher": "시사매거진",
+   "title": "[천살의 부동산 칼럼] 한 달 만에 급반전한 아파트 경매 시장… 서울 낙찰가율 94.4% 추락과 4,736건 매물 홍수 속 ‘옥석 가리기’",
+   "summary": "",
+   "topic": "시장·지표",
+   "tags": [
+    "시장·지표",
+    "경매",
+    "낙찰가율",
+    "아파트"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1tbGNLbk9MTjlsc1o4QzFTWGgzanZ5d0V5ektocll5QUV4TjJ2RXVPUjJNNS1tSFBBaWdnRmVOR0NvSjgzdDFsRGpENG1JaU9pWGZxR2tRWVJNT2FBNDVlajNn?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1tbGNLbk9MTjlsc1o4QzFTWGgzanZ5d0V5ektocll5QUV4TjJ2RXVPUjJNNS1tSFBBaWdnRmVOR0NvSjgzdDFsRGpENG1JaU9pWGZxR2tRWVJNT2FBNDVlajNn?oc=5",
+   "source_url": "https://www.sisamagazine.co.kr",
+   "source_query": "법원경매",
+   "score": 6.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261216-2bbbf09586",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T17:00:00+09:00",
+   "publisher": "충남일보",
+   "title": "[12월 3주] 수도권 아파트 경매 올해 최다... 낙찰률은 최저",
+   "summary": "옥션이 18일 발표한 ‘수도권 아파트 주간 경매 동향’을 살펴보면 12월 3주(14~18일) 수도권 아파트 경매 진행건수는 496건으로 전주...감소했다. 서울의 낙찰률(36.7%→4.5%)은 전주보다 32.2%p 떨어지며 올해 최저치를 기록했으나 낙찰가율(83.1%→87.8%)은 4.7...",
+   "topic": "시장·지표",
+   "tags": [
+    "시장·지표",
+    "경매",
+    "낙찰률",
+    "아파트"
+   ],
+   "url": "http://www.chungnamilbo.co.kr/news/articleView.html?idxno=927765",
+   "google_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBjMzBlcFFUTFN0elU0bmlkd1QzRjYtQldaOS1EdWhFRkpMT0xsajRCam81U1JSMy1udjRmd2Y0OVhqZ1hTangyenZiQk9hblVtYzNnb1lYdDJiX1lac2l4N1N5aFpjR1lXOFNSVWNFMXVyVHM?oc=5",
+   "source_url": "https://www.chungnamilbo.co.kr",
+   "source_query": "경매 낙찰가율",
+   "score": 6.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261216-af03da2347",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T15:28:34+09:00",
+   "publisher": "매일신문",
+   "title": "새집 마련 꿈이 공매 악몽으로, 삶의 터전 잃을 위기 놓인 태평라이프아파트 주민들",
+   "summary": "새집 약속에 맡긴 헌 집, 결국 공매로 16일 매일신문 취재를 종합하면 중구 태평라이프아파트는 지난 10일부터 일부 세대에 대한 공매가 시작됐다. 1985년 준공된 이 아파트는 지상 10층, 181세대 규모의 공동주택이다. 건물 노후화에 따라 지난 2021년부터 지주공동...",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "아파트"
+   ],
+   "url": "https://v.daum.net/v/20261216152845273",
+   "google_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5YTllJc1BnWmw0ZG9uNWFxSk5ydW9ZZl9qUTVOV0U4aVVMWXYycDFWM2ZoWFRQaUU5Qkl2azUtWXhzbXhGZEVOX0IzblhDWGVLQ1ZHYzQwU0ZfQ00yR2pRM2FR?oc=5",
+   "source_url": "https://www.imaeil.com",
+   "source_query": "신탁공매",
+   "score": 4.9,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261216-d966bf259a",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T14:51:00+09:00",
+   "publisher": "브런치",
+   "title": "낙찰 뒤 셀프등기, 순서가 다릅니다",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiQ0FVX3lxTE41QnlvcFlrdnF0THhBMGtPWVBKdmZINEUxWHM2OUEtODEzWERva2lKaUdwblcxaHh0b256ZjFnZGRob2c?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiQ0FVX3lxTE41QnlvcFlrdnF0THhBMGtPWVBKdmZINEUxWHM2OUEtODEzWERva2lKaUdwblcxaHh0b256ZjFnZGRob2c?oc=5",
+   "source_url": "https://brunch.co.kr",
+   "source_query": "법원경매",
+   "score": 3.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261216-538fc11d4b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T10:23:13+09:00",
+   "publisher": "글로벌이코노믹",
+   "title": "HUG \"전월세 안심신탁 신청 세 자릿수\"…국토부와 현황 공개 조율",
+   "summary": "주택도시보증공사(HUG)의 전월세 안심신탁 사업 신청 건수가 세 자릿수에 이르는 것으로 나타났다. 포털에 공개된 매물이 적어 사업 참여가 저조하다는 지적이 나오는 가운데 HUG는 국토교통부와 구체적인 사업 현황을 공개하는 방안을 협의하고 있다.전월세 안심신탁은 정부가 세입자 주거비 부",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "HUG",
+    "안심신탁"
+   ],
+   "url": "https://www.g-enews.com/view.php?ud=2026121610003347011d2373fc0f_1",
+   "google_url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOaGlsLWIxeUZFZlJOUFpPYlpTeDd1T1ZfVlROWnhTY21ZNU9MTGEzUW5JMVFLajk1bDBUSXI0ZlFYUkNfNXA4c3Z0bUtMQjJMeDBvdFRnYUZkQU9heGRweFh4aWU0aEgyR0hzZmctMjhlMTJleVVTVDkta01KVzN3eTl3ems?oc=5",
+   "source_url": "https://www.g-enews.com",
+   "source_query": "전월세 안심신탁",
+   "score": 5.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261216-e9f66d9455",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T06:00:30+09:00",
+   "publisher": "MTN 머니투데이방송",
+   "title": "31억 은마도 22억 서초아이파크도 유찰…강남 아파트 경매시장 '찬바람'",
+   "summary": "서울 강남권 초고가 아파트들이 경매시장에서 잇따라 새 주인을 찾지 못하고 있다. 재건축 기대감이 높은 대치동 은마아파트부터 입주 6년 차인 서초동 준신축 아파트까지 나란히 유찰되면서 수억원씩 몸값을 낮춰 다시 경매시장에 나올 예정이다. 16일 서울중앙지방법원에 따르면, 전날 진행된 경매에서 강남구 대치동 은마아파트 전용 76㎡형(5층)이 최저입찰가격 31억",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "유찰",
+    "아파트"
+   ],
+   "url": "https://v.daum.net/v/20261216060104175",
+   "google_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5jUks5dFFhazEwbFYyRkNlaEIzOU93Mld3N183WXpoamhNMTJ2QnVNRDJ5OWd5aHpRY25pX1dTZXF0RFJqenN2SEpWRFpOQXg3cE9Dbkd2MzZXamFHX0RF?oc=5",
+   "source_url": "https://news.mtn.co.kr",
+   "source_query": "부동산 경매",
+   "score": 5.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261216-d4f3d2288f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-16",
+   "published": "2026-12-16T04:06:00+09:00",
+   "publisher": "얼리어답터뉴스",
+   "title": "“양도세 유예 끝났다”…2026년 현재, 공시가격 2억 이하 지방주택 투자의 생존 전략",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "양도세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1zNG93TmcydWw1UGh0LXBvMU1LU2JTWExPSHpNdFJCbHc2SWlVb3ZuaTlSRHU0ZEw4SlJhMi1wd1BzY3JyQlN0Rg?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1zNG93TmcydWw1UGh0LXBvMU1LU2JTWExPSHpNdFJCbHc2SWlVb3ZuaTlSRHU0ZEw4SlJhMi1wd1BzY3JyQlN0Rg?oc=5",
+   "source_url": "https://www.eanews.kr",
+   "source_query": "종부세 양도세",
+   "score": 4.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261215-94e33f5fac",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T18:34:57+09:00",
+   "publisher": "Dosya Haber",
+   "title": "반값에도 외면받는 지방 부동산 공매…낙찰률 5%대 추락",
+   "summary": "",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "낙찰률"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE12VnVsekpPYl9CNUJPOWZSeGdiZl9GUXFEeE5SOG5OOVh1SzAtT1JXZHNQNW12M2ZBUzJqOGNXSzhUb1NyQWVabURuRms1bUpiNGZxQUFTT2ZEbVdGSGFNZEhWR1E?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE12VnVsekpPYl9CNUJPOWZSeGdiZl9GUXFEeE5SOG5OOVh1SzAtT1JXZHNQNW12M2ZBUzJqOGNXSzhUb1NyQWVabURuRms1bUpiNGZxQUFTT2ZEbVdGSGFNZEhWR1E?oc=5",
+   "source_url": "https://dosyahaber.com",
+   "source_query": "부동산 PF 공매",
+   "score": 6.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261215-63e2e6e255",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T17:51:55+09:00",
+   "publisher": "서울경제",
+   "title": "국민은행, 주담대 3억 제한 해 넘긴다",
+   "summary": "KB국민은행이 올 7월부터 시행한 주택담보대출 3억 원 한도 제한이 해를 넘길 것으로 전망된다. 지난해 5대 시중은행 중 유일하게 가계대출 증가 목표치를 초과해 이듬해 대출 한도가 깎인 전례가 있어 한도 완화에 신중한 모습이다. 우리은행도 신용대출 한도를 1000만 원으로 축소하면서 은행권이 연말을 앞두고 가계대출 관리에 나서고 있다. 15일 금융계에 따르",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대"
+   ],
+   "url": "https://v.daum.net/v/20261215175406989",
+   "google_url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE16ZkFPSXhRYW5IOHFxV1NrZEVtczV5QngyQ0g1NTFKMHdNUGM3Q3RrWFZBREZrdlk0NGhabUZ0S3BJeGhFT3g5R2FCdEZMemNWSGfSAVNBVV95cUxOZXBOME1ScGcwYUgteVpIa2hzelRxc3R2QzZFbkpZaDR1ek5zeVM5OGY2M0FYX1R1NFVUa2JvMF9FQ3dFTDhGQ0VUb204clp5Nk5EZw?oc=5",
+   "source_url": "https://www.sedaily.com",
+   "source_query": "주담대 규제",
+   "score": 3.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261215-e3e6ebdda6",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T10:59:48+09:00",
+   "publisher": "뉴스1",
+   "title": "HUG, 안심신탁 매물 37건 '저조' 지적에 \"신청 주택 중 일부만 게시\"",
+   "summary": "(서울=뉴스1) 황보준엽 기자 = HUG는 전월세 안심신탁 사업의 홈페이지 게시 매물이 37건에 불과하다는 보도와 관련해 \"게시 매물은 전체 신청 건 중 극히 일부\"라며 사업 참여 실적을 게시 건수만으로 판단하기 어렵다고 반박했다. HUG는 15일 보도해명자료를 통해 \"가입심사를 마친 주택 중 임차인 매칭 지원을 희망하는 주택만 게시된다\"며 이같이 밝혔",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "HUG",
+    "안심신탁"
+   ],
+   "url": "https://v.daum.net/v/20261215110106270",
+   "google_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5keFMweEMyWUthNHViSXBIQ3ZmREc2NTJnaHZmQVptV0JleG1PYjFReGJoQ3k5aVVYQ0Y1MWFYb2w5RHVGcWNuUnU1M0VRNnM3aDlZTm5vWEIwaXM?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "전월세 안심신탁",
+   "score": 6.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261215-1858877573",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T08:54:27+09:00",
+   "publisher": "로톡",
+   "title": "소유 법인 이사가 유치권 신고, 경매방해일까",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBwSDByUDVkbWQ0aURlVXdKVVgzOUlxYmlTOTgwbEhGbFdpSy1XbU5LTzRNaVUtR1B5THpScHh2TEVoVHhqT2xaYmc0WDFaYTA?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBwSDByUDVkbWQ0aURlVXdKVVgzOUlxYmlTOTgwbEhGbFdpSy1XbU5LTzRNaVUtR1B5THpScHh2TEVoVHhqT2xaYmc0WDFaYTA?oc=5",
+   "source_url": "https://www.lawtalk.co.kr",
+   "source_query": "법원경매",
+   "score": 2.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261215-b9db73c95f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T05:00:00+09:00",
+   "publisher": "매일경제",
+   "title": "“강남 30억 아파트 경매 왜 이래” … 낙찰률 15%, 1년새 급락 [손품브리핑]",
+   "summary": "",
+   "topic": "시장·지표",
+   "tags": [
+    "시장·지표",
+    "경매",
+    "낙찰률",
+    "아파트"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1PcmhlenV2bVVaUjZKTHRQbmZocUpWWVZfY19EaHRMMktrT2s1QTU1T1l1S2ZUeXJKYWkyMUh4NlQ2cllUYnRzTjhGaE82aGEtcExJckhzeXY?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1PcmhlenV2bVVaUjZKTHRQbmZocUpWWVZfY19EaHRMMktrT2s1QTU1T1l1S2ZUeXJKYWkyMUh4NlQ2cllUYnRzTjhGaE82aGEtcExJckhzeXY?oc=5",
+   "source_url": "https://www.mk.co.kr",
+   "source_query": "부동산 경매",
+   "score": 6.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261215-3d59257598",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-15",
+   "published": "2026-12-15T02:02:10+09:00",
+   "publisher": "데일리카",
+   "title": "[엄정숙 칼럼] 경매 낙찰받은 상가..명도소송 대신 인도명령 가능할까?",
+   "summary": "경매에서 상가를 낙찰받았는데 기존 점유자가 나가지 않는다면 반드시 명도소송부터 제기해야 할까. 매각대금을 납부한 매수인은 일정한 요건 아래 인도명령을 신청할 수 있다. 다만 신청 기간과 상대방의 점유 권원을 확인해야 하며, 낙찰을 받았다는 사실만으로 모든 점유자를 곧바로 내보낼 수 있는 것은 아니다. 경매 부동산의 인도를 준비할 때는 명도소송과 인도명령..",
+   "topic": "상업경매",
+   "tags": [
+    "상업경매",
+    "경매",
+    "상가"
+   ],
+   "url": "https://www.dailycar.co.kr/content/news.html?type=view&autoId=63439",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE40cUZfaGs4RThtS0dEal9Za3FUUFUySDg4MmFOQVRFMFZKN2dVVGhkMS0tLUNqOXRyRlhIMXhMMlBxa2FIbUpMcFU2aHNmTWxpWC03ZURQTmpxekd2MXUxbTRZTWNhY2tJekdabFpKOGV1VGdzb0E?oc=5",
+   "source_url": "https://www.dailycar.co.kr",
+   "source_query": "부동산 경매",
+   "score": 4.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261214-f8a3068e72",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T18:26:13+09:00",
+   "publisher": "시사매거진",
+   "title": "[천살의 부동산 칼럼] 월세 300만 원짜리 꼬마빌딩 낙찰받았는데 남는 돈이 ‘0원’?… 2026년 상가 경매의 숨은 비용과 밸류애드 해법",
+   "summary": "",
+   "topic": "상업경매",
+   "tags": [
+    "상업경매",
+    "경매",
+    "상가",
+    "빌딩"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBTWmxncmtDTDJpMDhGM1Z2RF9PY3FMUk5pSHo0ckszUjcyazFTVmRIbFF2dFNRcUtnTWRtZC0zeTA0T09rWEhScHNNWEFIOXpVWnAtT3pLbm52OUZzaTNHU1VR?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBTWmxncmtDTDJpMDhGM1Z2RF9PY3FMUk5pSHo0ckszUjcyazFTVmRIbFF2dFNRcUtnTWRtZC0zeTA0T09rWEhScHNNWEFIOXpVWnAtT3pLbm52OUZzaTNHU1VR?oc=5",
+   "source_url": "https://www.sisamagazine.co.kr",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261214-f38b6e81e0",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T17:40:00+09:00",
+   "publisher": "Dosya Haber",
+   "title": "고위험 주담대 자본규제 강화…25억 초과 고가주택 영향은 제한적",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE50VWRQbVA3VjFYS2NBRGpNWGwyZmFZYlR3ZFZjMllCeEtrYl9Ub0lSdHQ2MTVtX09ta0tNLU1aX0c0YVZES2dKUVN0RXpiYUdPTG5rRjNmSTY3V0gxTWpmTkZyNUQ?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE50VWRQbVA3VjFYS2NBRGpNWGwyZmFZYlR3ZFZjMllCeEtrYl9Ub0lSdHQ2MTVtX09ta0tNLU1aX0c0YVZES2dKUVN0RXpiYUdPTG5rRjNmSTY3V0gxTWpmTkZyNUQ?oc=5",
+   "source_url": "https://dosyahaber.com",
+   "source_query": "주담대 규제",
+   "score": 4.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261214-ce1d82f599",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T17:35:21+09:00",
+   "publisher": "MTN 머니투데이방송",
+   "title": "청년안심주택 잇따른 경매 유찰에 청년층 주거불안 장기화",
+   "summary": "아니다보니까 계속 유찰되는 게 아닌가 싶습니다.] 청년안심주택은 서울시가 청년들의 주거 문제 해소를 위해 청년·신혼부부...민간 임대사업자의 잇따른 경영난에 경매마저 장기화할 가능성이 커지면서 청년들의 주거 불안은 당분간 지속될 것으로 보입니다...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "유찰"
+   ],
+   "url": "https://v.daum.net/v/20261214173521992",
+   "google_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1YOGx4RnVTcnZuNmFlXzZOWXBGckx3MktGUjJSM09FT1ZCM1RLd0IzT0VEeTJCeXl5WkZ1VDA2TWtOS1l4dlU4MjBEUmU5cTdEZDNYYUdUOUxmVVow?oc=5",
+   "source_url": "https://news.mtn.co.kr",
+   "source_query": "경매 유찰",
+   "score": 4.9,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261214-b214a5ecd1",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T17:30:09+09:00",
+   "publisher": "동아일보",
+   "title": "잠실 청년안심주택 142세대 경매 전부 유찰… 보증금 반환도 ‘불안’",
+   "summary": "잠실센트럴파크 전경. 서울동부지방법원 제공 공사대금 미지급으로 강제경매에 부쳐진 서울 송파구 잠실동 잠실센트럴파크의 청년안심주택 민간임대 142세대가 1차 경매에서 모두 유찰됐다. 서울시 지원을 받아 청년과 신혼부부의 주거 안정을 위해 공급된 신축 임대주택이 준공 3년여 만에 경매에 넘어간 데 이어 매각에도 실패하면서 사업 관리와 임차인 보호 체계의 허점",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "경매",
+    "유찰"
+   ],
+   "url": "https://v.daum.net/v/20261214173204862",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1CVzRRWG5iVW83ei1HUDlxMEQtMEQxR3B3TVMzSEJpSVFyYUFKMzR3T0d2U0UtSzBSeWNJai1POFFrb1FPWWJuN3Z6bjlJOHhyRVhHekNGaEdKZ3V5ZnpPWUMwOVBXc25XVjUtbEh4TmVDa3NuSGfSAWZBVV95cUxOSHRLS3JDUERETGNZZTdqVjkzTDdsSVVxUUFxRkoyOFhRY0tKejNkZUJwOTkya19zNFpEYXhZXzE4REdOSXJRTDluYkJfWkNSdEtESG42M1JxcmYtZzFZNUxsYmpmQlE?oc=5",
+   "source_url": "https://www.donga.com",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261214-1c4a71306f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T17:02:20+09:00",
+   "publisher": "뉴스1",
+   "title": "경매로 낙찰받은 집 대출도 모바일로…삼성화재, 모니모 활용 검토",
+   "summary": "(서울=뉴스1) 박재찬 보험전문기자 = 삼성화재가 대면 채널에서만 취급해 온 경락잔금대출의 신청 채널을 모바일로 확대하는 방안을 검토하고 있다. 상대적으로 대출 절차가 복잡한 경락잔금대출의 이용 편의성을 높이고 소비자의 다양한 금융 수요에 대응하기 위해서다. 14일 보험업계에 따르면 삼성화재는 삼성금융 통합 애플리케이션(앱)",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261214170404650",
+   "google_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE84SkRwQVVPMlF3enFTOHJqeHVDeGhBZlA3ZTZ4S3hrWXQ4Y04xck96eFJCWlRRTjB3b01feFlWeE9uTFZxX2I5cmJUeklOQTNhbG1nWVFESDRuYXV2Vmc2YQ?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "상가 경매",
+   "score": 2.8,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261214-d3f5faee42",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-14",
+   "published": "2026-12-14T05:08:00+09:00",
+   "publisher": "뉴스N연합",
+   "title": "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제8편 유찰이 많이 된 물건은 정말 좋은 물건일까?",
+   "summary": "",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "유찰"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE4xeUVRbWs3d2JsUjJrRUlZVzYtQUdTSGhtcTlNMnV4dFFTSzQ5LVdMNUViQXJlaC1qblUzNjNwTDNMNkx2VVMyY2IwVzZzY28?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE4xeUVRbWs3d2JsUjJrRUlZVzYtQUdTSGhtcTlNMnV4dFFTSzQ5LVdMNUViQXJlaC1qblUzNjNwTDNMNkx2VVMyY2IwVzZzY28?oc=5",
+   "source_url": "https://www.newsyonhap.com",
+   "source_query": "부동산 경매",
+   "score": 8.0,
+   "summary_basis": "none"
+  }
+ ]
+}

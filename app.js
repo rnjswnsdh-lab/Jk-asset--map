@@ -197,6 +197,34 @@
   }
   var STATUS_CAT_LABEL = { dev: '🏗️ 개발중(인허가 포함)', oper: '🏢 운용중(준공자산)' };
   var STATUS_CAT_ORDER = ['dev', 'oper'];
+  /* 진행 상태 2분류 선택 저장 — 상단 섹터(nai-map:top-sector:v1)와 같은 방식으로 새로고침 뒤에도 유지 (2026-12-19) */
+  var STATUS_LS_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':top-status:v1';
+  function loadSavedStatuses() {
+    try {
+      var raw = localStorage.getItem(STATUS_LS_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return;
+      STATUS_CAT_ORDER.forEach(function (g) { if (o[g] === false) state.filters.statuses[g] = false; });
+    } catch (eLS) { /* noop */ }
+  }
+  function saveStatuses() {
+    try {
+      var o = {};
+      STATUS_CAT_ORDER.forEach(function (g) { o[g] = state.filters.statuses[g] !== false; });
+      localStorage.setItem(STATUS_LS_KEY, JSON.stringify(o));
+    } catch (eSS) { /* noop */ }
+  }
+  /* 상단 상태 필터를 바꾼 뒤 섹터 카드 등 현재 셸 화면·홈도 같은 상태로 다시 그립니다 */
+  function rerenderTopViews() {
+    var home = $('#homeView');
+    if (home && !home.classList.contains('hidden') && window.NAI_HOME && window.NAI_HOME.refresh) {
+      try { window.NAI_HOME.refresh(); } catch (eH) { /* noop */ }
+    }
+    if (window.NAI_TOP && window.NAI_TOP.rerenderCurrent) {
+      try { window.NAI_TOP.rerenderCurrent(); } catch (eS) { /* noop */ }
+    }
+  }
 
   /* ─────────── 진행상태 표기 정규화 (2026-11-27) ───────────
      시트 assets 의 status_group / status 에 '운영중'과 '운용중'이 섞여 들어와
@@ -1250,6 +1278,8 @@
       if (topK && a.sector !== topK) return;
       /* 화주 입주현황(점유)은 별도 탭 몫 — 물건지도 일반자산 건수·목록에서는 제외 (기존 기본값과 동일) */
       if (a.sector === 'shipper') return;
+      /* 상단 진행 상태 필터(개발중/운용중)가 꺼진 분류는 좌측 건수에서도 빼 목록과 일치시킵니다 (2026-12-19) */
+      if (state.filters.statuses[statusCategoryOf(a)] === false) return;
       if (!a._tr) { if (isAuction(a)) dealAll.auction++; else dealAll.general++; }
       /* 🏢/🔨 2모드 — 칩 숫자도 모드 안에서 계산해 목록과 어꺼나지 않게 합니다 (2026-12-08) */
       if (modeNow === 'commercial' && isAuction(a)) return;
@@ -3747,11 +3777,10 @@
       if (!btn) return;
       var g = btn.getAttribute('data-status');
       state.filters.statuses[g] = state.filters.statuses[g] === false;
-      btn.classList.toggle('is-on', state.filters.statuses[g] !== false);
-      btn.classList.toggle('is-off', state.filters.statuses[g] === false);
-      btn.setAttribute('aria-pressed', String(state.filters.statuses[g] !== false));
-      updateStatusAllLabel();
+      saveStatuses();
+      initFilters();
       applyFilters();
+      rerenderTopViews();
     });
     /* 진행 상태 — 다른 필터처럼 '전체 선택 / 전체 해제' 토글 (2026-11-27 수정)
        원인: 이 버튼은 라벨이 '전체' 하나로 고정돼 있었고, 핸들러도 항상 '전부 켜기'만
@@ -3764,14 +3793,10 @@
       keys.forEach(function (g) {
         state.filters.statuses[g] = !allOn ? true : false;
       });
-      $$('#statusFilters .chip').forEach(function (c) {
-        var on = state.filters.statuses[c.getAttribute('data-status')] !== false;
-        c.classList.toggle('is-on', on);
-        c.classList.toggle('is-off', !on);
-        c.setAttribute('aria-pressed', String(on));
-      });
-      updateStatusAllLabel();
+      saveStatuses();
+      initFilters();
       applyFilters();
+      rerenderTopViews();
     });
     $('#regionSelect').addEventListener('change', function (e) {
       state.filters.region = e.target.value;
@@ -3784,6 +3809,7 @@
     });
     $('#btnResetFilters').addEventListener('click', function () {
       state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', trade: '', region: 'ALL', subType: 'ALL', query: '' };
+      saveStatuses();
       /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
       $('#searchInput').value = '';
@@ -4404,6 +4430,7 @@
   function boot() {
     bindUI();
     bindGate();
+    loadSavedStatuses();
 
     if (!isRemote()) {
       showFatal('config.js 의 SYNC_URL 이 비어 있습니다. 설정을 확인해 주세요.');
@@ -4449,6 +4476,15 @@
       applyFilters();
     },
     refreshFilters: function () { initFilters(); applyFilters(); },
+    /* 상단 진행 상태 토글(개발중/운용중) — shell.js #dbTopTools 가 호출 (2026-12-19) */
+    toggleStatus: function (g) {
+      if (g !== 'dev' && g !== 'oper') return;
+      state.filters.statuses[g] = state.filters.statuses[g] === false;
+      saveStatuses();
+      initFilters();
+      applyFilters();
+      rerenderTopViews();
+    },
     /* 📍 강남 18개 블록 — 그 18건만 지도에 남기고 화면을 맞춥니다. [필터 초기화] 로 풀립니다 (2026-12-09) */
     /* 📊 상장리츠 주가 현황 등 — ids 필터 + 결과 건수에 표시할 이름(예: '신한알파리츠 보유자산') */
     focusIds: function (ids, label) {
@@ -4500,6 +4536,7 @@
       f = state.filters;
       if (f.sectors) Object.keys(f.sectors).forEach(function (k) { f.sectors[k] = true; });
       f.statuses = {};
+      saveStatuses();
       f.dealType = 'ALL';
       f.trade = ''; f.region = 'ALL'; f.subType = 'ALL'; f.query = '';
       f.ids = targets.map(function (a) { return a.id; });

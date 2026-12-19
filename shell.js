@@ -78,13 +78,23 @@
     var sg = String((a && a.status_group) || '');
     return /개발|인허가/.test(sg) ? 'dev' : 'oper';
   }
+  /* 진행 상태 2분류(개발중/운용중) 토글 — 꺼진 분류는 셸 화면 목록·섹터 카드에서도 뺍니다 (2026-12-19) */
+  function statusAllows(a) {
+    try {
+      var s = st();
+      if (s && s.filters && s.filters.statuses && s.filters.statuses[catOf(a)] === false) return false;
+    } catch (e) { /* noop */ }
+    return true;
+  }
   function renderTopTools() {
     var host = $('#dbTopTools');
     if (!host) return;
     var list = assets();
     var base = list.filter(function (a) { return curMode === 'auction' ? isAuc(a) : !isAuc(a); });
+    var stat = (st() && st().filters && st().filters.statuses) || {};
+    var stOff = function (a) { return stat[catOf(a)] === false; };
     var secCount = {};
-    base.forEach(function (a) { secCount[a.sector] = (secCount[a.sector] || 0) + 1; });
+    base.forEach(function (a) { if (stOff(a)) return; secCount[a.sector] = (secCount[a.sector] || 0) + 1; });
     var opts = '<option value="ALL"' + (TOPF.sector === 'ALL' ? ' selected' : '') + '>전체 섹터</option>' +
       TOP_SECTORS.map(function (k) {
         var S = CFG.SECTORS[k] || {};
@@ -92,12 +102,23 @@
           esc((S.icon || '') + ' ' + (S.label || k)) + ' (' + (secCount[k] || 0) + ')</option>';
       }).join('');
     var scope = topScope();
+    var scoped = base.filter(function (a) { return !scope || a.sector === scope; });
     var tc = { sale: 0, lease: 0 };
-    base.forEach(function (a) {
-      if (scope && a.sector !== scope) return;
+    scoped.forEach(function (a) {
+      if (stOff(a)) return;
       tradeStates(a).forEach(function (t) { tc[t] = (tc[t] || 0) + 1; });
     });
+    /* 진행 상태 2분류 건수 — 토글과 무관하게 분류별 건수(상단 섹터 범위 안) */
+    var catN = { dev: 0, oper: 0 };
+    scoped.forEach(function (a) { catN[catOf(a) === 'dev' ? 'dev' : 'oper']++; });
     var tr = (st() && st().filters && st().filters.trade) || '';
+    var statSeg = ['dev', 'oper'].map(function (g) {
+      var on = stat[g] !== false;
+      var lb = (GROUP_LABEL && GROUP_LABEL[g]) || (g === 'dev' ? '🏗️ 개발중(인허가 포함)' : '🏢 운용중(준공자산)');
+      return '<button type="button" class="dbn-tbtn t-stat t-' + g + (on ? ' on' : '') + '" data-top-status="' + g + '" aria-pressed="' + on + '" ' +
+        'title="' + (g === 'dev' ? '개발중(인허가 포함) 물건 보기·숨기기 (다시 누르면 해제)' : '운용중(준공자산) 물건 보기·숨기기 (다시 누르면 해제)') + '">' +
+        esc(lb) + ' <b>' + cnt(catN[g] || 0) + '</b></button>';
+    }).join('');
     host.innerHTML =
       '<label class="dbn-tsel" title="섹터 선택 — 모든 화면에 적용됩니다"><span>섹터</span>' +
         '<select id="dbTopSector" aria-label="섹터 필터">' + opts + '</select></label>' +
@@ -106,6 +127,8 @@
         '<button type="button" class="dbn-tbtn t-sale' + (tr === 'sale' ? ' on' : '') + '" data-top-trade="sale" aria-pressed="' + (tr === 'sale') + '" title="매각 진행 자산만 보기 (다시 누르면 해제)">🏷️ 매각 ' + cnt(tc.sale) + '</button>' +
         '<button type="button" class="dbn-tbtn t-lease' + (tr === 'lease' ? ' on' : '') + '" data-top-trade="lease" aria-pressed="' + (tr === 'lease') + '" title="임대(임차인 모집·진행) 자산만 보기 (다시 누르면 해제)">🔑 임대 ' + cnt(tc.lease) + '</button>' +
       '</span>' +
+      '<span class="dbn-tdiv"></span>' +
+      '<span class="dbn-tseg dbn-tstat" role="group" aria-label="진행 상태 필터">' + statSeg + '</span>' +
       (scope ? '<span class="dbn-tinfo">' + esc(sectorLabel(scope)) + '만 보기</span>' : '');
   }
   function applyTopSector(k) {
@@ -578,6 +601,8 @@
     var list = (curMode === 'auction') ? all.filter(isAuc) : all.filter(function (a) { return !isAuc(a); });
     var k = topScope();
     if (k) list = list.filter(function (a) { return a.sector === k; });
+    /* 상단 진행 상태 필터(개발중/운용중)도 같은 모집단에 적용 (2026-12-19) */
+    list = list.filter(statusAllows);
     return list;
   }
   /* 상단 섹터 필터와 무관하게 쓰는 모집단 — 화주 입주현황 탭 전용 */
@@ -2765,6 +2790,18 @@
         if (e.target && e.target.id === 'dbTopSector') applyTopSector(e.target.value);
       });
       topTools.addEventListener('click', function (e) {
+        var sb = e.target.closest('[data-top-status]');
+        if (sb) {
+          var g = sb.getAttribute('data-top-status');
+          if (window.naiMap && window.naiMap.toggleStatus) { window.naiMap.toggleStatus(g); return; }
+          var s4 = st();
+          if (!s4) return;
+          if (!s4.filters.statuses) s4.filters.statuses = {};
+          s4.filters.statuses[g] = s4.filters.statuses[g] === false;
+          if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (er1) { /* noop */ } }
+          renderTopTools();
+          return;
+        }
         var b = e.target.closest('[data-top-trade]');
         if (!b) return;
         var s2 = st();
@@ -3248,6 +3285,12 @@
     setSector: applyTopSector,
     trade: function () { var s = st(); return (s && s.filters && s.filters.trade) || ''; },
     render: renderTopTools,
+    /* 상단 상태 필터 변경 뒤 app.js 가 현재 셸 화면(섹터 카드 등)을 다시 그림 */
+    rerenderCurrent: function () {
+      try {
+        if (document.body.classList.contains('view-shell') && RENDER[LAST_VIEW]) rerenderKeepScroll(LAST_VIEW);
+      } catch (e) { /* noop */ }
+    },
     /* 필터 초기화 뒤 상단 섹터 선택을 다시 적용 (app.js) */
     applyMap: function () {
       var s = st();

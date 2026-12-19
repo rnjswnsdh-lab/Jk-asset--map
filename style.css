@@ -5442,3 +5442,19 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
   .hm-locate { font-size: 11px; padding: 4px 8px; }
 }
 .hm-head-act + .hm-close { margin-left: 0; }
+
+/* ── 상단 진행 상태 토글 (개발중(인허가 포함) / 운용중(준공자산)) — #dbTopTools, 2026-12-19 ──
+   shell.css 이후에 로드되므로 상단 필터 셀렉터는 #dbTopTools 로 특이도를 높여 덮습니다. */
+#dbTopTools.dbn-tools { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; row-gap: 3px; }
+#dbTopTools .dbn-tstat { gap: 2px; }
+#dbTopTools .dbn-tstat .dbn-tbtn.t-stat b { font-size: 10.5px; font-weight: 800; opacity: .85; margin-left: 1px; }
+#dbTopTools .dbn-tbtn.t-stat.on.t-dev { background: #b45309; color: #fff; }
+#dbTopTools .dbn-tbtn.t-stat.on.t-oper { background: #12a06b; color: #fff; }
+#dbTopTools .dbn-tbtn.t-stat:not(.on) { color: #8a9aac; text-decoration: line-through; }
+@media (max-width: 720px) {
+  .dbn-subsbar .dbn-subs-scroll { flex: 1 1 100%; padding-left: 8px; }
+  .dbn-subsbar #dbTopTools.dbn-tools { flex: 1 1 100%; margin-left: 0; justify-content: flex-start; padding: 3px 4px 5px 8px; }
+  .dbn-subsbar #dbTopTools .dbn-tstat { flex-wrap: wrap; border-radius: 12px; max-width: 100%; }
+  .dbn-subsbar #dbTopTools .dbn-tbtn { font-size: 10.5px; padding: 3px 7px; }
+  .dbn-subsbar #dbTopTools .dbn-tsel select { max-width: 118px; }
+}

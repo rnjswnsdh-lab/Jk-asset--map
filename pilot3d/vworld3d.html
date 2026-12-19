@@ -29,6 +29,10 @@
     try { CFG = (window.parent && window.parent.NAI_MAP_CONFIG) || {}; } catch (e) {}
     var KEY = String(CFG.VWORLD_3D_KEY || '').trim();
     var DOMAIN = String(CFG.VWORLD_3D_DOMAIN || CFG.VWORLD_DOMAIN || 'dealbridge.co.kr').trim();
+    /* VWorld 는 domain 파라미터에 https:// 스킴이 없으면 http:// 스크립트를 불러와
+       https 페이지에서 혼합 콘텐츠로 차단됩니다. 등록 서비스URL(https://dealbridge.co.kr)
+       처럼 스킴을 붙여 보냅니다. */
+    var DOMAIN_FULL = DOMAIN.indexOf('://') >= 0 ? DOMAIN : ((location.protocol === 'http:' ? 'http:' : 'https:') + '//' + DOMAIN);
     var view0 = { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
     try {
       var h = {};
@@ -40,12 +44,12 @@
         if (h[k] != null && isFinite(Number(h[k]))) view0[k] = Number(h[k]);
       });
     } catch (e) {}
-    window.__P3V3 = { key: KEY, domain: DOMAIN, hasKey: !!KEY, view0: view0 };
+    window.__P3V3 = { key: KEY, domain: DOMAIN, domainFull: DOMAIN_FULL, hasKey: !!KEY, view0: view0 };
     if (KEY) {
       document.write(
         '<script type="text/javascript" src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0' +
         '&apiKey=' + encodeURIComponent(KEY) +
-        '&domain=' + encodeURIComponent(DOMAIN) + '"><\/script>'
+        '&domain=' + encodeURIComponent(DOMAIN_FULL) + '"><\/script>'
       );
     }
   })();

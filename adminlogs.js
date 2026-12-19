@@ -85,10 +85,10 @@
   /* ───────────────────── 파싱 · 집계 ───────────────────── */
 
   function roleLabel(r) {
-    return r === 'admin' ? '관리자' : (r === 'internal' ? '사용 제한' : (r === 'external' ? '외부' : (r || '—')));
+    return r === 'admin' ? '관리자' : (r === 'external' ? '외부' : (r || '—'));
   }
   function roleCls(r) {
-    return r === 'admin' ? 'ra' : (r === 'internal' ? 'ri' : (r === 'external' ? 're' : ''));
+    return r === 'admin' ? 'ra' : (r === 'external' ? 're' : '');
   }
   function fmtTime(iso) {
     var d = new Date(String(iso || ''));
@@ -353,7 +353,7 @@
     html += '<div class="ad-filters">';
     html += '<input id="adQ" type="search" data-enter="search" placeholder="검색 — 방문자 · 회사 · 물건명 · 동작" value="' + esc(S.q) + '" autocomplete="off">';
     html += '<select id="adRole">' +
-      ['ALL', 'admin', 'internal', 'external'].map(function (r) {
+      ['ALL', 'admin', 'external'].map(function (r) {
         return '<option value="' + r + '"' + (S.role === r ? ' selected' : '') + '>' + (r === 'ALL' ? '권한 전체' : roleLabel(r)) + '</option>';
       }).join('') + '</select>';
     html += '<select id="adDays">' +

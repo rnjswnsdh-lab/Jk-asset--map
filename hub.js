@@ -94,7 +94,6 @@
   function requesterMasked(row) {
     if (!row) return false;
     /* 🏭 물류TFT — 요청자·연락처는 서버 응답과 무관하게 화면에서도 감춥니다 (2026-12-08) */
-    if (!isAdmin() && window.naiMap && window.naiMap.isLogiTft && window.naiMap.isLogiTft()) return true;
     if (row.requester_private === true || String(row.requester_private) === 'true') return true;
     if (row && (row.requester_masked === true || String(row.requester_masked) === 'true')) return true;
     return String(row.name || '') === '비공개';
@@ -545,7 +544,6 @@
 
   /* ───────────────────────── 허브 모달 ───────────────────────── */
   var HUB = { type: 'tr', prefill: null, mode: 'form' };
-  var RESTRICT = { logi: false };
 
   function ensureHost() {
     var host = $('#hubModal');
@@ -562,9 +560,8 @@
   function axisPickerHTML(active) {
     var h = '';
     AXES.forEach(function (a) {
-      var hide = RESTRICT.logi && a.code !== 'commercial';
       h += '<button type="button" class="hub-axpick ax-' + a.code + (a.code === active ? ' on' : '') + '"' +
-        (hide ? ' hidden' : '') + ' data-hub-axis="' + a.code + '" aria-pressed="' + (a.code === active) + '">' +
+        ' data-hub-axis="' + a.code + '" aria-pressed="' + (a.code === active) + '">' +
         '<span class="ha-top"><span class="ha-i">' + a.icon + '</span><span class="ha-t">' + esc(a.label) + '</span></span>' +
         '<span class="ha-d">' + esc(a.note) + '</span></button>';
     });
@@ -574,8 +571,7 @@
   function chipsHTML(active, axis) {
     var list = typesOfAxis(axis || axisOfType(active));
     return list.map(function (t, i) {
-      var hide = RESTRICT.logi && ['sale', 'lease', 'tr'].indexOf(t.code) < 0;
-      return '<button type="button" class="hub-type' + (hide ? ' hidden' : '') + '"' + (t.code === active ? ' on' : '') + '" data-hub-type="' + t.code + '">' +
+      return '<button type="button" class="hub-type' + (t.code === active ? ' on' : '') + '" data-hub-type="' + t.code + '">' +
         '<span class="ht-i">' + t.icon + '</span><span class="ht-n">' + (i + 1) + '</span>' +
         '<span class="ht-l">' + esc(t.short) + '</span></button>';
     }).join('');
@@ -1720,18 +1716,7 @@
     }).catch(function () { localRender('local'); });
   }
 
-  /** 물류TF 제한 — 매각·임대·TR 3종만 노출 */
-  function restrict(mode) {
-    if (mode !== 'logi') return;
-    RESTRICT.logi = true;
-    var host = $('#hubModal');
-    if (host) $$('[data-hub-type]', host).forEach(function (b) {
-      var c = b.getAttribute('data-hub-type');
-      if (['sale', 'lease', 'tr'].indexOf(c) < 0) b.classList.add('hidden');
-    });
-  }
-
-  window.NAI_HUB = { open: open, close: close, openList: openList, TYPES: TYPES, restrict: restrict };
+  window.NAI_HUB = { open: open, close: close, openList: openList, TYPES: TYPES };
   /* 기존 호출부(홈 타일·AI 매칭 버튼) 호환 */
   window.NAI_TR = { open: function (p) { open('tr', p); }, close: close };
 })();

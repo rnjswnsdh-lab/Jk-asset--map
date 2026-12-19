@@ -85,7 +85,7 @@
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function isAdmin() { return role() === 'admin'; }
-  function isOperator() { var r = role(); return r === 'admin' || r === 'internal'; }
+  function isOperator() { return role() === 'admin'; }
   /* 운영자도 '투자자 시점 미리보기'를 켜면 블라인드·CA 게이트를 그대로 체험합니다. */
   function operatorView() { return isOperator() && !S.asInvestor; }
   function me() { return (window.naiMap && window.naiMap.me) ? window.naiMap.me() : null; }

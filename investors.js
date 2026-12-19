@@ -344,7 +344,7 @@
       b.disabled = !allowed;
     });
     var hint = $('#poolView .pool-subhint');
-    if (hint) hint.classList.toggle('hidden', r === 'logi' || !!(sc && sc.length < 3));
+    if (hint) hint.classList.toggle('hidden', !!(sc && sc.length < 3));
     /* 범위상 지금 모드가 막혔다면(예: 화주만 부여된 계정) 열 수 있는 첫 모드로 */
     if (firstOk && state.mode !== firstOk && !modeAllowed_(state.mode) && !syncSubTabs._busy) {
       syncSubTabs._busy = true;
@@ -359,9 +359,7 @@
   /** 모드(si/fi/ship)를 지금 역할·범위로 볼 수 있는가 — app.js canSeePool 과 같은 규칙 */
   function modeAllowed_(m) {
     var r = appRole_();
-    if (r === 'admin' || r === 'internal') return true;
-    if (r === 'logi') return m === 'ship';
-    if (r === 'logistics_tft' || isLogiTft_()) return m === 'ship';   /* 물류TFT — 화주만 */
+    if (r === 'admin') return true;
     if (r === 'person' || r === 'guest') {
       var sc = (window.naiMap && window.naiMap.scopes) ? window.naiMap.scopes() : null;
       if (!sc) return false;
@@ -440,29 +438,27 @@
     }).then(function (r) { return r.json(); });
   }
 
-  /* 컨택포인트 편집: 관리자·내부(CM) 허용, 물류TF는 화주(shipper)만, 개인 계정은 부여 범위+수정 허용, 외부·게스트 불가 */
+  /* 컨택포인트 편집: 관리자 허용, 개인 계정은 부여 범위+수정 허용, 외부·게스트 불가 */
   function canEdit() {
-    if (isLogiTft_()) return false;                 /* 물류TFT — 컨택포인트 수정 불가(연락처 비노출) */
-    if (state.role === 'admin' || state.role === 'internal' || state.role === 'logi') return true;
+    if (state.role === 'admin') return true;
     if (state.role === 'person') return !!(window.naiMap && window.naiMap.canEditScope && window.naiMap.canEditScope());
     return false;
   }
   function canEditRow(r) {
-    if (state.role === 'admin' || state.role === 'internal') return true;
-    if (state.role === 'logi') return !r || r.kind === 'shipper';
+    if (state.role === 'admin') return true;
     if (state.role === 'person') return canEdit();
     return false;
   }
   function canDelete() { return state.role === 'admin'; }
   function isExternal() { return state.role === 'external'; }
   function isAdminUser() { return state.role === 'admin'; }
-  /** 🔒 2026-12-15 — 사내(관리자·CM팀·물류TF)가 아닌 외부 회원에게는 이메일 원문 대신 **익명 코드**.
-     사내는 종전과 동일(이름·직함 원본, 이메일은 앞 2자만 보이는 부분 가림) — 새 가림 없음. */
+  /** 🔒 2026-12-15 — 관리자가 아닌 외부 회원에게는 이메일 원문 대신 **익명 코드**.
+     관리자는 종전과 동일(이름·직함 원본, 이메일은 앞 2자만 보이는 부분 가림) — 새 가림 없음. */
   function cmask_() { return window.DealBridgeContact || null; }
   function isSa_() {
     var C = cmask_();
     if (C && C.canSeeRaw) { try { return !!C.canSeeRaw(); } catch (e) { /* noop */ } }
-    return state.role === 'admin' || state.role === 'internal' || state.role === 'logi' || state.role === 'logistics_tft';
+    return state.role === 'admin';
   }
   function maskEmail(v) {
     var s0 = String(v == null ? '' : v).trim();
@@ -500,11 +496,8 @@
   var CONTACT_HINT = '연락처는 담당자에게 문의';
   function roleName_() {
     return state.role === 'admin' ? '관리자'
-      : (state.role === 'logistics_tft' || isLogiTft_()) ? '물류TFT'
-      : state.role === 'logi' ? '물류TF'
-        : state.role === 'internal' ? 'CM팀 내부'
-          : state.role === 'person' ? '담당자'
-            : state.role === 'guest' ? '초대 열람' : '외부 방문자';
+      : state.role === 'person' ? '담당자'
+        : state.role === 'guest' ? '초대 열람' : '외부 방문자';
   }
   /** 서버가 '권한 없음'류로 거부한 응답인지 — 이 경우 요청 모양을 바꿔도 결과가 같습니다. */
   function isDenied_(e) { return /unauth|forbid|denied|permission|not\s*allowed|권한|거부/i.test(String(e || '')); }
@@ -517,21 +510,12 @@
       return { ok: false, error: (e && e.message) || 'network' };
     });
   }
-  function isLogi_() { return state.role === 'logi' || ((window.naiMap && window.naiMap.role) ? window.naiMap.role() === 'logi' : false); }
-  /* 🏭 물류센터 TFT (2026-12-08) — 화주사 리스트는 보되 담당자·연락처·이메일은 전부 감춥니다 */
-  function isLogiTft_() {
-    if (window && window.naiMap && window.naiMap.isLogiTft) { try { return !!window.naiMap.isLogiTft(); } catch (e) { return false; } }
-    return state.role === 'logistics_tft';
-  }
-  var TFT_CONTACT_BLIND = '🔒 물류TFT 권한 — 담당자 이름·연락처·이메일은 표시하지 않습니다';
   function normRole_(r) {
     var s = String(r || '');
     if (s === 'admin') return 'admin';
-    if (s === 'logistics_tft' || s === 'logi_tft') return 'logistics_tft';
-    if (s === 'logi') return 'logi';
     if (s === 'person') return 'person';
     if (s === 'guest') return 'guest';
-    if (s === 'internal' || s === 'readonly') return 'internal';
+    /* 레거시 internal·readonly·logi·logistics_tft·logi_tft 등은 모두 일반 접속자로 차단 (2026-12-20) */
     return 'external';
   }
 
@@ -843,8 +827,6 @@
         return;
       }
       state.role = normRole_(j.role);
-      /* 물류TF · 물류TFT — 화주 풀만 사용 */
-      if (state.role === 'logi' || state.role === 'logistics_tft' || isLogiTft_()) { try { setMode('ship'); } catch (e0) { /* noop */ } }
       state.rows = (j.investors || []).map(function (r) {
         var o = Object.assign({}, r);
         o.kind = normKind(o.kind);
@@ -877,13 +859,10 @@
       /* 투자자 Pool 자체가 열리지 않는 화면(일반 접속자·👁️ 공개 미리보기)에서는 역할 칩도 감춥니다 */
       var poolOpen = (window.naiMap && window.naiMap.canSeePool) ? window.naiMap.canSeePool() : true;
       badge.classList.toggle('hidden', !poolOpen);
-      badge.className = 'role-chip' + ((state.role === 'internal' || state.role === 'logi' || state.role === 'person' || state.role === 'logistics_tft') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
+      badge.className = 'role-chip' + ((state.role === 'person') ? ' is-internal' : ((ext || state.role === 'guest') ? ' is-external' : ''));
       badge.textContent = state.role === 'admin' ? '관리자'
-        : (state.role === 'internal' ? '사용 제한 · 전화번호 비공개'
-          : (state.role === 'logistics_tft' || isLogiTft_() ? '물류TFT · 화주사 리스트(연락처 비공개)'
-            : (state.role === 'logi' ? '사용 제한(물류TF) · 화주만'
-              : (state.role === 'person' ? '사용 제한(범위) · 본인 등록 컨택트만'
-                : (state.role === 'guest' ? '사용 제한(초대)' : '일반 방문자 · 연락처 비공개')))));
+        : (state.role === 'person' ? '사용 제한(범위) · 본인 등록 컨택트만'
+          : (state.role === 'guest' ? '사용 제한(초대)' : '일반 방문자 · 연락처 비공개'));
     }
     var add = $('#poolAddBtn');
     if (add) add.classList.toggle('hidden', !canEdit());
@@ -1249,7 +1228,7 @@
      🔒 2026-12-15 — 외부 회원은 내보내는 파일에서도 코드만 나갑니다(원문 없음). */
   function exportContactView(r) {
     var phone = String((r && r.phone) || '');
-    if (isExternal() || (r && r.contact_private) || isLogiTft_()) {
+    if (isExternal() || (r && r.contact_private)) {
       return { contact: '비공개', title: '', email: '', phone: '비공개' };
     }
     if (!isAdminUser()) {
@@ -1260,15 +1239,14 @@
         phone: phone ? maskPhone(phone) : ''
       };
     }
-    if (state.role === 'internal' || state.role === 'logi' || !phone || phone === '비공개') phone = CONTACT_HINT;
+    if (!phone || phone === '비공개') phone = CONTACT_HINT;
     return {
       contact: (r && r.contact) || '', title: (r && r.title) || '',
       email: maskEmail(r && r.email), phone: phone
     };
   }
 
-  /** 🏭 물류TFT — 원문 출처(메신저·명함 등)는 파일에도 남기지 않습니다 */
-  function tftSrc_(v) { return isLogiTft_() ? '' : v; }
+  function tftSrc_(v) { return v; }
   /* 🧭 판정 내보내기 칸 — 데이터가 없는 탭은 빈 값 */
   function tierCell_(r) { var t = tierInfo_(r); return t ? t.t : ''; }
   function tierReason_(r) { var t = tierInfo_(r); return t ? t.r : ''; }
@@ -1308,9 +1286,8 @@
     if (!d.count) { toast('다운로드할 항목이 없습니다. 필터를 조정해 보세요.', true); return; }
     var base = 'NAI_' + d.name + '_' + ymd();
     var note = isExternal() ? '외부 공개본(연락처 비공개)'
-      : (state.role === 'internal' || state.role === 'logi') ? '사용 제한(전화번호 비공개)'
-        : state.role === 'person' ? '담당자용(본인 등록분 외 비공개)'
-          : state.role === 'guest' ? '초대 열람용(등록자 외 비공개)' : '관리자용';
+      : state.role === 'person' ? '담당자용(본인 등록분 외 비공개)'
+        : state.role === 'guest' ? '초대 열람용(등록자 외 비공개)' : '관리자용';
     if (window.XLSX && window.XLSX.utils) {
       try {
         var aoa = [d.head].concat(d.body);
@@ -1414,9 +1391,6 @@
     if (isExternal()) {
       return '<div class="pr-contact pr-masked">🔒 담당자 연락처·이메일은 비공개입니다 <span class="pc-title">· 문의: ' + esc(platName()) + '</span></div>';
     }
-    if (isLogiTft_()) {
-      return '<div class="pr-contact pr-masked">' + esc(TFT_CONTACT_BLIND) + '</div>';
-    }
     /* 다른 사람이 등록한 컨택트 포인트 — 서버가 값을 내려보내지 않습니다 */
     if (r && r.contact_private) {
       return '<div class="pr-contact pr-masked">🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다</div>';
@@ -1493,13 +1467,11 @@
   function contactLine(r) {
     var on = !!state.sel[r.id];
     var priv = !!r.contact_private;
-    var masked = isExternal() || priv || isLogiTft_();
+    var masked = isExternal() || priv;
     var phone = String(r.phone || '');
     var body;
     if (isExternal()) {
       body = '🔒 담당자 연락처·이메일은 비공개입니다 <span class="pc-title">· 문의: ' + esc(platName()) + '</span>';
-    } else if (isLogiTft_()) {
-      body = esc(TFT_CONTACT_BLIND);
     } else if (priv) {
       body = '🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다';
     } else if (!isSa_()) {
@@ -1906,7 +1878,7 @@
         esc(catOf(r)) + (r.category_confidence ? ' · ' + esc(r.category_confidence) : '') +
         (r.category_basis ? ' — ' + esc(r.category_basis) : '') + '</div></div>';
     }
-    if (r.source && !isLogiTft_()) {   /* 🏭 물류TFT — 원문 출처(메신저·명함) 비노출 */ 
+    if (r.source) {
       body += '<div class="dc-sec"><h4>출처</h4><div class="dc-text">' + esc(r.source) + (r.updated_at ? ' · ' + esc(r.updated_at) : '') + '</div></div>';
     }
     /* 🗒 미팅·의향 히스토리 (사용 제한·관리자만) */
@@ -2023,8 +1995,7 @@
     row = row || {
       id: '',
       /* 화주 탭에서 새로 추가할 때는 구분·권역 기본값도 화주에 맞춤 */
-      kind: (state.role === 'logi' ? 'shipper'
-        : (state.mode === 'fi' ? 'blind_fund' : (state.mode === 'ship' ? 'shipper' : 'office'))),
+      kind: (state.mode === 'fi' ? 'blind_fund' : (state.mode === 'ship' ? 'shipper' : 'office')),
       region: (state.mode === 'fi' ? '전국' : (state.mode === 'ship' ? '전국·미확인' : 'CBD')),
       company: '', industry: '', role: '', case_info: '', amount: '', year: '', contact: '', title: '',
       email: '', phone: '', temp: '', centers: '', expansion: '', notes: '', source: '',
@@ -2032,7 +2003,6 @@
     };
     var kindPairs = KINDS.filter(function (x) { return x.k !== 'all'; })
       .map(function (x) { return [x.k, x.label]; });
-    if (state.role === 'logi') kindPairs = kindPairs.filter(function (p) { return p[0] === 'shipper'; });
     /* 2026-12-19 — SI 탭에서는 SI 세부 구분(🏨 Hotel Op.Co / ⚡ DC Op.Co / 🏢 임차사 투자자 / ❔ 분류 확인)을 고릅니다 */
     var siCls0 = '';
     if (siMode()) {
@@ -2378,10 +2348,10 @@
         home = true;
       }
     }
-    /* RFP 발주는 의뢰인(관리자·내부 CM) 화면 — 자문사·매수자는 🤝 자문사 포털로 보냅니다 */
+    /* RFP 발주는 의뢰인(관리자) 화면 — 자문사·매수자는 🤝 자문사 포털로 보냅니다 */
     if (rfpView) {
       var r1 = (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external';
-      if (r1 !== 'admin' && r1 !== 'internal') {
+      if (r1 !== 'admin') {
         if (window.naiToast) window.naiToast('RFP 발주는 의뢰인 화면입니다. 자문사·매수자는 🤝 자문사 포털을 이용하세요.', true);
         view = 'portal'; rfpView = false; portalView = true;
       }

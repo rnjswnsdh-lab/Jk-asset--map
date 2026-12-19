@@ -24,7 +24,7 @@
   var S = { cat: 'ALL', status: 'ALL', overdue: false, q: '' };
 
   function ss() { return C.session(); }
-  function isStaff() { var r = C.role(); return r === 'admin' || r === 'internal'; }
+  function isStaff() { return C.role() === 'admin'; }
   function badge(t, c) { return '<span class="rfp-tag ' + (c || '') + '">' + esc(t) + '</span>'; }
 
   function all() { return C.list('services').slice(); }

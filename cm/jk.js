@@ -93,11 +93,11 @@
   function roleOf(r) {
     var s = String(r || '');
     if (s === 'admin') return 'admin';
-    if (s === 'internal' || s === 'readonly') return 'internal';
+    /* 레거시 internal·readonly(CM팀 공용 코드)는 2026-12-20 폐지 — 관리자 코드만 접속합니다 */
     return 'external';
   }
   function roleLabel() {
-    return ROLE === 'admin' ? '관리자' : ROLE === 'internal' ? 'CM팀' : '외부';
+    return ROLE === 'admin' ? '관리자' : '외부';
   }
 
   function connect(t) {
@@ -106,7 +106,7 @@
     return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.ok !== true) throw new Error((j && j.error === 'unauthorized') ? 'unauthorized' : ((j && j.error) || 'server_error'));
       var ro = roleOf(j.role);
-      if (ro !== 'admin' && ro !== 'internal') throw new Error('forbidden_role');
+      if (ro !== 'admin') throw new Error('forbidden_role');
       if (!Array.isArray(j.assets) || !j.assets.length) throw new Error('empty');
       ROLE = ro;
       ME = j.me || null;
@@ -132,7 +132,7 @@
     if (who) who.textContent = ME ? (ME.name || '') + (ME.company ? ' · ' + ME.company : '') : '';
     status(roleLabel() + ' 세션');
     var chip = $('#jkRole');
-    if (chip) chip.title = ROLE === 'admin' ? '관리자 코드 — 메인 타겟(★)까지 보입니다' : 'CM팀 코드 — 메인 타겟(★)·연락처는 숨김';
+    if (chip) chip.title = '관리자 코드 — 메인 타겟(★)까지 보입니다';
   }
 
   function render() {

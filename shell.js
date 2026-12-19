@@ -332,14 +332,7 @@
     /* 새 대분류 화면(shell.js)은 .vt-btn 이 없습니다 — 같은 판정(canView)으로 봅니다 */
     try { return !!(window.naiMap && window.naiMap.canView && window.naiMap.canView(view)); } catch (e) { return false; }
   }
-  /* 🏭 물류TFT (2026-12-08) — 관리자 탭은 '관리자'가 아니라 화주·LM 모음으로 보여 줍니다.
-     (탭 노출 자체는 canView 가 결정 — 여기서는 이름만 바꿉니다) */
-  function isLogiTft_() {
-    if (window && window.naiMap && window.naiMap.isLogiTft) { try { return !!window.naiMap.isLogiTft(); } catch (e) { return false; } }
-    return false;
-  }
   function tabLabel(t) {
-    if (t.id === 'admin' && isLogiTft_()) return '🏭 화주·LM';
     return t.label;
   }
   function tabVisible(tab) {
@@ -890,7 +883,6 @@
     h += '<div class="shd-acts"><button type="button" class="sh-btn" data-owrfp="' + esc(id) + '">📑 RFP 발주 · 렌트롤 관리</button></div></div>';
     return h;
   }
-  var TFT_CONTACT_RE = /(담당|연락|전화|휴대|이메일|메일|문의|컨택|contact|phone|e-?mail|카톡|메신저|명함)/i;
   /* 좌표 유무 — 상세의 📍 위치 확인 버튼 활성/사유 판정 (2026-12-19) */
   function shHasCoord(a) {
     if (!a) return false;
@@ -901,7 +893,6 @@
     return true;
   }
   function inlineDetail(a) {
-    var tft = isLogiTft_();
     var kv = [
       ['섹터', sectorIcon(a.sector) + ' ' + sectorLabel(a.sector)],
       ['권역', a.region],
@@ -923,7 +914,6 @@
       }).join('') + '</table>';
     var facts = (a.facts || []).filter(function (f) {
       if (!f || !String(f.value || '').trim()) return false;
-      if (tft && TFT_CONTACT_RE.test(String(f.label || ''))) return false;
       return true;
     });
     if (facts.length) {
@@ -931,7 +921,7 @@
         return '<span class="shd-f"><i>' + esc(f.label) + '</i>' + esc(pii(f.value)) + '</span>';
       }).join('') + '</div>';
     }
-    if (a.notes && !tft) {
+    if (a.notes) {
       html += '<p class="shd-note">📝 ' + esc(pii(String(a.notes).slice(0, 400))) + '</p>';
     }
     if (a.source && canSeeSrc()) html += '<p class="shd-src">출처 · ' + esc(a.source) + '</p>';

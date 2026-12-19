@@ -4,11 +4,11 @@
    준오 님 지시(2026-12-15 07:47 통화): "연락처는 원본으로만 보관하고 화면엔
    익명 코드만 띄우고, 매칭되면 중간에서 연결" / "관리자는 다 볼 수 있어도
    상관없다. 내 건데." → **관리자(admin) 화면은 원본 그대로**, 그 밖의 모든
-   역할(지정회원 CM팀·물류TF·범위 계정·게스트·일반 방문자)은 **원문 대신
-   담당자 코드**만 봅니다.
+   역할(범위 계정·게스트·일반 방문자)은 **원문 대신 담당자 코드**만 봅니다.
+   (2026-12-20 — 사내 CM팀 internal·물류TF logi/logistics_tft 권한 폐지)
 
    원칙  (2026-12-15 08:0x 확인 반영)
-     ① 사내(admin·CM팀 internal·물류TF logi/logistics_tft) = 원본 그대로
+     ① 사내(admin) = 원본 그대로
         — 준오 님: "내부에서만 보면 공개 문제는 없습니다" / "관리자 화면은 그대로 두고 외부 회원 쪽만 가리면 됩니다"
      ② 그 밖의 모든 역할(범위 지정 person·게스트 guest·외부 external·비로그인·미지정)
         = 전화·이메일·개인명+직함 → `연락처 코드 JK-A-7K2M` 형태
@@ -79,7 +79,7 @@ window.DealBridgeContact = (function () {
     return role() === 'admin';
   }
   /* 사내 역할 — 원본을 볼 수 있는 사람들(2026-12-15 지시). 공개 미리보기면 외부로 취급. */
-  var SA_ROLES = { admin: 1, internal: 1, logi: 1, logistics_tft: 1 };
+  var SA_ROLES = { admin: 1 };
   function canSeeRaw() {
     try {
       if (window.naiMap && typeof window.naiMap.previewPublic === 'function' && window.naiMap.previewPublic()) return false;

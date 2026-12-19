@@ -110,7 +110,7 @@
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function role() { try { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; } catch (e) { return 'external'; } }
   function isAdmin() { return role() === 'admin'; }
-  function isOperator() { var r = role(); return r === 'admin' || r === 'internal'; }
+  function isOperator() { return role() === 'admin'; }
   function toast(msg, err) {
     if (window.naiToast) { try { window.naiToast(msg, err); return; } catch (e) { /* noop */ } }
     var el = $('#toast');

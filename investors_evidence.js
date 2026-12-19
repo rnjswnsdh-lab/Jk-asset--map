@@ -1824,7 +1824,7 @@ window.NAI_INV_EVIDENCE = {
   canSee: function () {
     try {
       var r = (window.naiMap && window.naiMap.role) ? window.naiMap.role() : '';
-      return r === 'admin' || r === 'internal' || r === 'logi';
+      return r === 'admin';
     } catch (e) { return false; }
   }
 

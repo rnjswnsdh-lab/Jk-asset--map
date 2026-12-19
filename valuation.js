@@ -519,10 +519,9 @@
     return (lo + hi) / 2;
   }
 
-  /* 외부·게스트 화면에는 As-Is 수익률만 — 밸류애드·역산 매수가는 전문사(내부·유료)에게만 (2026-12-09) */
+  /* 외부·게스트 화면에는 As-Is 수익률만 — 밸류애드·역산 매수가는 관리자에게만 (2026-12-09) */
   function vaAllowed() {
-    var role = (S.role || '');
-    return role === 'admin' || role === 'internal' || role === 'logi';
+    return (S.role || '') === 'admin';
   }
   function vaLockedHTML() {
     return '<section class="val-block"><h3>🏗️ 밸류애드 · 🔁 역산 매수가</h3>' +

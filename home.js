@@ -77,7 +77,7 @@
   /* 접속자 표기는 역할만 — 개인 실명을 화면에 쓰지 않습니다 (2026-11-28) */
   function roleTag() {
     var r = (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external';
-    return ({ admin: '관리자', internal: '사용 제한', logi: '사용 제한(물류TF)', person: '사용 제한(범위)', guest: '사용 제한(초대)', external: '일반 열람' })[r] || '열람';
+    return ({ admin: '관리자', person: '사용 제한(범위)', guest: '사용 제한(초대)', external: '일반 열람' })[r] || '열람';
   }
   function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
@@ -85,7 +85,6 @@
   function isAdmin() { return role() === 'admin'; }
   /* 출처·근거 표기는 관리자 세션에만 (2026-12-06) */
   function canSeeSource() { return role() === 'admin'; }
-  function isLogi() { return role() === 'logi'; }
 
   function toast(msg, err) {
     var el = $('#toast');
@@ -967,7 +966,7 @@
     html += '<div class="apply-grid">';
     html += applyBtn('tr', '📋', 'TR 신청', '임차의뢰 · 희망 조건 접수', '화주·임차인');
     html += applyBtn('lease', '🔑', 'LM 신청', '임대 물건·공실 등록', '임대 자문');
-    if (!isLogi()) html += applyBtn('buy', '🎯', '매입 신청', '사옥·투자 매입 의향', '예산·권역 조건');
+    html += applyBtn('buy', '🎯', '매입 신청', '사옥·투자 매입 의향', '예산·권역 조건');
     html += applyBtn('sale', '🏷️', '매각 신청', '매물 등록 · 매각 자문', '검토 → 입찰');
     html += applyBtn('finance', '🏦', '대출신청·금융주선', '금리·LTV·트랑슈 조건 제시', '자격증명 필수');
     html += applyBtn('advisor', '🧾', '자문사 딜 참여', '매각·매입·임대·금융 자문 참여', '자격·실적 확인');
@@ -986,7 +985,7 @@
     html += tile('🤖', 'AI 매물 매칭', '문장으로 조건 검색', 'match');
     html += tile('📝', '인수·임차의향서', '매입·임차 조건 제출', 'loi');
     html += tile('📝', '딜·참여 등록', '매각·매입·임대·TR·호텔·금융·자문 7종', 'hub');
-    if (!isLogi()) html += tile('🏢', '자문사 VDR', 'RFP·렌트롤·LOI·AI 쇼트리스트', 'vdr'); /* 물류TF 는 VDR·FI·SI 접근 없음 */
+    html += tile('🏢', '자문사 VDR', 'RFP·렌트롤·LOI·AI 쇼트리스트', 'vdr');
     html += '</div></section>';
 
     /* ② 🏛️ 경·공매 · 입찰임박 — 업무 신청·STO·진행 중인 딜 참여 다음, 매각 위 (2026-12-19 순서 변경) */

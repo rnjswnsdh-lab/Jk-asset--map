@@ -31,7 +31,7 @@
   function num(v) { return Number(v || 0).toLocaleString('ko-KR'); }
   function st() { return (window.naiMap && window.naiMap.state) || null; }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
-  function isInternal() { var r = role(); return r === 'admin' || r === 'internal'; }
+  function isInternal() { return role() === 'admin'; }
 
   function rows() {
     var s = st();

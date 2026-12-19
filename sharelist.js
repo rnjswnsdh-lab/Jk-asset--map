@@ -25,7 +25,7 @@
     try { var el = $('#toast'); if (el) { el.textContent = msg; el.className = 'toast' + (err ? ' err' : ''); } } catch (e) { /* noop */ }
   }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
-  function canManage() { var r = role(); return r === 'logi' || r === 'admin'; }
+  function canManage() { return role() === 'admin'; }
 
   function read() {
     try { var v = JSON.parse(localStorage.getItem(KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }

@@ -15,12 +15,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   function groups() { return (CFG.SHARE_GROUPS || []).filter(function (g) { return g && g.key; }); }
-  /* 관리자 '범위 미리보기' 목록에서 빼는 그룹 (2026-12-08) — 🏭 물류TFT 화면은 TFT 코드로 로그인해
-     확인하면 되므로 미리보기 칩을 띄우지 않습니다. 역할·권한 발급(관리자 › 시스템·권한 › 🏭 물류TFT)은
-     그대로 두고, 미리보기 목록 렌더에서만 거릅니다. */
-  var PREVIEW_SKIP = { logistics_tft: 1, logi_tft: 1, logisticsTFT: 1, logi_tft_person: 1 };
+  /* 관리자 '범위 미리보기' 목록 — config.js SHARE_GROUPS 의 그룹 (2026-12-20 물류TFT 그룹 제거) */
   function previewGroups() {
-    return groups().filter(function (g) { return !PREVIEW_SKIP[String(g.key || '')]; });
+    return groups();
   }
   function get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function set(k) { try { localStorage.setItem(KEY, k || ''); } catch (e) { /* noop */ } }
@@ -30,13 +27,9 @@
      화면에서 그룹을 눌러 켜고 끄지 않습니다. 관리자만 '범위 미리보기'로 바꿀 수 있습니다. */
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function isAdmin() { return role() === 'admin'; }
-  /** 계정 권한 → 소속 공유 그룹 (물류TF = logistics_tft) */
+  /** 계정 권한 → 소속 공유 그룹 — 역할별 자동 배정은 폐지(관리자 미리보기만 사용) */
   function groupForRole() {
-    var r = role();
-    if (r !== 'logi') return null;
-    var list = groups();
-    return list.filter(function (g) { return g.key === 'logistics_tft'; })[0] ||
-      list.filter(function (g) { return (g.sectors || []).indexOf('logistics') >= 0; })[0] || null;
+    return null;
   }
   var activeStored = get();
   function activeKey() {

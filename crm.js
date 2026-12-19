@@ -29,7 +29,7 @@
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function me() { return (window.naiMap && window.naiMap.me) ? window.naiMap.me() : null; }
-  function visible() { var r = role(); return r === 'admin' || r === 'internal' || r === 'logi'; }
+  function visible() { return role() === 'admin'; }
   function authorStored() { try { return localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) { return ''; } }
   function authorSet(v) { try { localStorage.setItem(AUTHOR_KEY, v); } catch (e) { /* noop */ } }
 
@@ -120,7 +120,7 @@
       (list.length ? '<ol class="crm-time">' + list.map(function (x) {
         return '<li><div class="crm-tl-head"><span class="crm-stage s-' + esc(String(x.stage || '').replace(/\s/g, '')) + '">' + esc(x.stage || '-') + '</span>' +
           '<b>' + esc(x.author || '작성자 미기재') + '</b><em>' + esc(dateText(x.timestamp)) + '</em>' +
-          (x.role ? '<span class="crm-role">' + esc(x.role === 'admin' ? '관리자' : (x.role === 'internal' ? '사용 제한' : x.role)) + '</span>' : '') + '</div>' +
+          (x.role ? '<span class="crm-role">' + esc(x.role === 'admin' ? '관리자' : x.role) + '</span>' : '') + '</div>' +
           '<p>' + esc(x.note || '') + '</p></li>';
       }).join('') + '</ol>'
         : '<p class="crm-empty">아직 기록이 없습니다. 상담·미팅 후 의향과 단계를 남겨 두면 다음 담당자가 이어받기 쉽습니다.</p>') +

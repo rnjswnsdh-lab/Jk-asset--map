@@ -57,7 +57,7 @@
   function itemDesc(it) { return ITEM_DESC[it] || ''; }
 
   function isParty() { var s = ss(); return !!(s && s.holder_type); }
-  function isStaff() { var r = C.role(); return r === 'admin' || r === 'internal'; }
+  function isStaff() { return C.role() === 'admin'; }
   function meName() { var s = ss(); return s ? String(s.holder || '') : ''; }
   function badge(t, c) { return '<span class="rfp-tag ' + (c || '') + '">' + esc(t) + '</span>'; }
   function catOf(k) { return CATS.filter(function (c) { return c.key === k; })[0] || CATS[0]; }

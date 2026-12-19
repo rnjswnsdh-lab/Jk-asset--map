@@ -122,7 +122,7 @@
   function role() { return (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external'; }
   function me() { return (window.naiMap && window.naiMap.me) ? window.naiMap.me() : null; }
   function isAdmin() { return role() === 'admin'; }
-  function canClient() { var r = role(); return r === 'admin' || r === 'internal'; }
+  function canClient() { return role() === 'admin'; }
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   /* 코드 세션이면 코드 토큰을, 아니면 앱 접속 토큰을 씁니다(RFP API 전용). */
   function apiToken() { return API_TOKEN || token(); }

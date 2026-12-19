@@ -149,8 +149,7 @@
   function isAdmin() { return role() === 'admin'; }
   function canOpen() {
     if (window.naiMap && window.naiMap.canSeeInternalOps) return window.naiMap.canSeeInternalOps();
-    var r = role();
-    return r === 'admin' || r === 'internal';
+    return role() === 'admin';
   }
   function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   function toast(msg, err) { if (window.naiToast) window.naiToast(msg, err); }

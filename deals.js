@@ -22,8 +22,7 @@
 
   function me() { return (window.naiMap && window.naiMap.me) ? window.naiMap.me() : null; }
   function isStaff() {
-    var r = C.role();
-    return r === 'admin' || r === 'internal';
+    return C.role() === 'admin';
   }
   function ss() { return C.session(); }
   function isAdvisor() { var s = ss(); return !!(s && s.holder_type === '자문사'); }

@@ -588,7 +588,7 @@
     fr.className = 'p3-v3frame';
     fr.setAttribute('title', '브이월드 3D 지도');
     fr.setAttribute('allow', 'fullscreen; geolocation');
-    fr.src = VW_PAGE + '?v=20261219b#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+    fr.src = VW_PAGE + '?v=20261219c#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
       '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
     S.v3.iframe = fr;
     S.v3.loading = true;
@@ -596,7 +596,7 @@
     status('브이월드 3D를 불러오는 중…', false, true);
     S.v3.timer = setTimeout(function () {
       if (S.v3 && !S.v3.ready) failVWorld('timeout', '브이월드 3D 응답이 제한 시간 안에 오지 않았습니다');
-    }, 22000);
+    }, 60000);
   }
   function enterVWorldFlow() {
     /* 1) WebGL 지원 점검 — 컨텍스트를 못 만들면 2D 유지 + 안내 */

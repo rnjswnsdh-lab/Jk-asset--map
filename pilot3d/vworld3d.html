@@ -402,9 +402,19 @@
     }
     try { viewer = window.ws3d && window.ws3d.viewer; } catch (e) { viewer = null; }
     if (!viewer) { fail('viewer', '브이월드 3D 뷰어를 만들지 못했습니다.'); return; }
-    /* 로드 완료 콜백 + 안전장치(콜백이 안 와도 뷰어가 있으면 이어서 진행) */
+    /* 로드 완료 콜백 + 안전장치: 콜백이 오지 않아도 20초 뒤부터 뷰어가 준비돼 있으면 이어서 진행 */
     try { window.vw.ws3dInitCallBack = function () { onReady(); }; } catch (e) {}
-    setTimeout(function () { if (!ready && !failSent) onReady(); }, 12000);
+    var tries = 0;
+    var wt = setInterval(function () {
+      if (ready || failSent) { clearInterval(wt); return; }
+      tries++;
+      if (tries < 10) return;            /* 최소 20초는 콜백을 기다림 */
+      if (tries > 30) { clearInterval(wt); return; }
+      try {
+        var v = window.ws3d && window.ws3d.viewer;
+        if (v && v.scene && v.scene.primitives && v.entities && v.camera) { clearInterval(wt); onReady(); }
+      } catch (e) {}
+    }, 2000);
   }
 
   window.P3V3 = {
@@ -435,8 +445,10 @@
   function start() {
     try { boot(); } catch (e) { fail('boot', (e && e.message) || String(e)); }
   }
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start);
+  /* head 의 브이월드 스크립트들은 document.write 로 파서 블로킹 로드되므로 이 본문 스크립트가
+     실행되는 시점엔 vw·ws3d 가 이미 준비되어 있습니다. window load(이미지·기타 대기)를 기다리지 않고 바로 시작. */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
   window.addEventListener('error', function (e) {
     if (!ready && e && e.message) fail('script', e.message);
   });

@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="mass_study.css?v=20261219a">
 <link rel="stylesheet" href="devcase.css?v=20261210a">
 <link rel="stylesheet" href="auction_rights.css?v=20261129a">
-<link rel="stylesheet" href="auction_adv.css?v=20261220a">
+<link rel="stylesheet" href="auction_adv.css?v=20261220b">
 <link rel="stylesheet" href="comments.css?v=20261130b">
 <link rel="stylesheet" href="docstudio.css?v=20261203b">
 <link rel="stylesheet" href="dc.css?v=20261219c">
@@ -164,8 +164,8 @@
   <div class="header-actions">
     <!-- 🏢 상업용 부동산 ↔ 🔨 경·공매 — 최상위 2모드 (2026-12-08). shell.js 가 상태를 관리합니다. -->
     <div class="mode-seg" id="modeSeg" role="group" aria-label="모드 전환">
-      <button type="button" data-mode="commercial" class="is-active" title="상업용 부동산 모드 — 일반 자산·NAI 매각·임대 (경·공매 제외)">🏢<span> 상업용</span></button>
-      <button type="button" data-mode="auction" title="경·공매 모드 — 법원경매·온비드 공매 중심">🔨<span> 경·공매</span></button>
+      <button type="button" data-mode="commercial" class="is-active" title="상업용 부동산 모드 — 일반자산 + 대형 경·공매(감정가 30억 이상)">🏢<span> 상업용</span></button>
+      <button type="button" data-mode="auction" title="경·공매 모드 — 감정가 30억 미만 소액·중소형 경·공매">🔨<span> 경·공매</span></button>
     </div>
     <!-- ↻ 새로고침 — 어느 화면에서도 서버(비공개 시트) 최신 데이터를 다시 받아옵니다 (2026-12-18 홈 상단 바에서 헤더로 이동 · home.js 가 연결) -->
     <button id="btnHeaderRefresh" class="btn btn-ghost" type="button" aria-label="새로고침" title="서버(비공개 시트)에서 최신 데이터를 다시 받아옵니다"><span class="hdr-rf-i" aria-hidden="true">↻</span><span class="hdr-rf-t">새로고침</span></button>
@@ -255,7 +255,7 @@
       <section class="filter-block deal-block">
         <div class="filter-title">
           <span>구분 · 거래</span>
-          <button id="btnDealAuction" class="mini-btn" type="button" title="경·공매만 보기 (토지 100억↑ · 건물포함 300억↑)">경·공매만</button>
+          <button id="btnDealAuction" class="mini-btn" type="button" title="감정가 30억 미만 소액·중소형 경·공매 모드로 전환">소액 경·공매</button>
         </div>
         <!-- 자산 구분 — 일반자산 / 경·공매 2분류 (NAI 실행 딜은 관리자 탭으로 이동 · 2026-12-19) -->
         <div id="dealTypeFilters" class="deal-chips" role="group" aria-label="물건 구분 (일반자산 / 경·공매)"></div>
@@ -629,13 +629,13 @@
       <button type="button" class="mp-opt" data-mode="commercial">
         <span class="mp-ico">🏢</span>
         <strong>상업용 부동산</strong>
-        <span class="mp-desc">오피스·물류·DC·호텔·리테일·토지 등 일반 자산과 NAI 매각·임대 딜</span>
+        <span class="mp-desc">일반자산(오피스·물류·DC·호텔·리테일·토지 등) + 대형 경·공매(감정가 30억 이상) · NAI 매각·임대 딜</span>
         <span class="mp-num" data-mp-count="commercial">—</span>
       </button>
       <button type="button" class="mp-opt" data-mode="auction">
         <span class="mp-ico">🔨</span>
         <strong>경·공매</strong>
-        <span class="mp-desc">법원경매·온비드 공매 — 상업·개발 / 주거·소액, 권리분석·낙찰가율 지표</span>
+        <span class="mp-desc">감정가 30억 미만 소액·중소형 경·공매 — 용도 섹터·권리분석 전용 탭·낙찰가율 지표</span>
         <span class="mp-num" data-mp-count="auction">—</span>
       </button>
     </div>
@@ -705,7 +705,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="config.js?v=20261219a"></script>
+<script src="config.js?v=20261220a"></script>
 <!-- 🔒 담당자 연락처 익명 코드 (2026-12-15) — app.js 보다 먼저 로드되어야 합니다 -->
 <script src="contactmask.js?v=20261215b"></script>
 <script src="auction_bid_dates.js?v=20261209a"></script>
@@ -763,8 +763,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="mass_study.js?v=20261219a"></script>
 <script src="devcase.js?v=20261218a"></script>
 <script src="backnav.js?v=20261129g"></script>
-<script src="auction_rights.js?v=20261129c"></script>
-<script src="auction_adv.js?v=20261220a"></script>
+<script src="auction_rights.js?v=20261220a"></script>
+<script src="auction_adv.js?v=20261220b"></script>
 <script src="comments.js?v=20261208b"></script>
 <script src="dc_data.js?v=20261219a"></script>
 <script src="dc_power_data.js?v=20261219b"></script>
@@ -779,7 +779,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="partners-data.js?v=20261210b"></script>
 <script src="partners-ui.js?v=20261215a"></script>
 <script src="pipeline_sync.js?v=20261219a"></script>
-<script src="shell.js?v=20261219h"></script>
+<script src="shell.js?v=20261220a"></script>
 <script src="ownpo.js?v=20261210a"></script>
 <!-- 🗺️ 지적도 레이어 — 카카오 지적편집도(필지 경계·지번·용도지역) 토글 (2026-12-10) -->
 <script src="mapcad.js?v=20261210a"></script>

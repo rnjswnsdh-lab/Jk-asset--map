@@ -422,12 +422,39 @@
     return esc(v) + ' ' + G_FIX;
   }
 
+  function alertList(a) {
+    try {
+      if (window.naiMap && window.naiMap.auctionAlerts) return window.naiMap.auctionAlerts(a) || [];
+    } catch (e) { /* noop */ }
+    return [];
+  }
+
+  function wonAny(v) {
+    if (v === null || v === undefined || v === '') return '-';
+    var n = Number(String(v).replace(/[^0-9.]/g, ''));
+    if (isFinite(n) && n > 0) return wonFmt(n);
+    return esc(String(v));
+  }
+
   function rightsHTML(a) {
     var r = rightsData(a);
     var isPublic = false;
     try { isPublic = !!(window.naiMap && window.naiMap.state && window.naiMap.state.role === 'external'); } catch (e) { /* noop */ }
+    var alerts = alertList(a);
     var h = '<section class="detail-section aa-block aa-rights" data-aa="rights">';
-    h += '<h4>⚖️ 권리분석 요약 <span class="aa-sub">현황조사서 · 매각물건명세서 기반</span></h4>';
+    h += '<h4>⚖️ 권리분석 <span class="aa-sub">현황조사서 · 매각물건명세서 기반 · 인수 위험 우선 확인</span></h4>';
+    /* 인수 위험·특수조건 배너 — 권리 요약이 있는데 경고가 없을 때만 '경고 없음', 데이터가 없으면 미확인으로 둡니다. */
+    if (alerts.length) {
+      h += '<div class="auc-alert-banner danger"><div class="auc-alert-h">⚠ 인수 위험·특수조건 경고 ' + alerts.length + '건</div>' +
+        '<div class="auc-alert-chips">' + alerts.map(function (al) {
+          return '<span class="auc-warn-chip ' + (al.cls === 'danger' ? 'danger' : 'warn') + '">' + esc(al.label) + '</span>';
+        }).join('') + '</div>' +
+        '<div class="auc-alert-note">인수 범위·대항력은 전입일·확정일자·말소기준권리와 함께 최종 판단해야 합니다. 아래 권리 요약과 등기부등본·매각물건명세서 원문을 비교하세요.</div></div>';
+    } else if (r.has) {
+      h += '<div class="auc-alert-banner ok">✓ 수집된 권리 요약 기준 인수 위험·특수조건 경고 없음 <span>— 말소기준권리·등기 권리·배당요구종기는 미수집이므로 원문 확인</span></div>';
+    } else {
+      h += '<div class="auc-alert-banner neutral">권리 요약(현황조사서·매각물건명세서) 미확인 — 아래 항목은 등기부등본·법원경매정보 원문으로 확인하세요.</div>';
+    }
     h += '<div class="aa-grid">';
     h += cell('임차인 수', r.tenant_cnt !== null ? esc(r.tenant_cnt + '명') + ' ' + G_FIX : G_NA);
     h += cell('임차보증금 합계', r.deposit_sum !== null ? esc(wonFmt(r.deposit_sum)) + ' ' + G_FIX : G_NA);
@@ -442,19 +469,22 @@
     h += '</div>';
 
     if (r.tenants.length) {
-      h += '<div class="aa-tlist-h">임차 내역 <span>현황조사서 기재 · 실명은 원천에서 마스킹됨</span></div><ul class="aa-tenants">';
-      r.tenants.slice(0, 6).forEach(function (t, i) {
-        var bits = [];
-        if (t.part) bits.push(esc(t.part));
-        if (t.usage) bits.push(esc(t.usage));
-        if (t.deposit !== undefined && t.deposit !== null) bits.push('보증금 ' + esc(wonFmt(t.deposit)));
-        if (t.rent) bits.push('월세 ' + esc(wonFmt(t.rent)));
-        if (t.move_in) bits.push('전입 ' + esc(t.move_in));
-        if (t.fixed_date) bits.push('확정일자 ' + esc(t.fixed_date));
-        h += '<li><b>' + esc(t.no || (i + 1)) + ')</b> ' + bits.join(' · ') + '</li>';
+      h += '<div class="aa-tlist-h">임차 내역 표 <span>현황조사서 기재 · 실명은 원천에서 마스킹됨 · 보증금 0은 미기재</span></div>' +
+        '<div class="aa-tb-wrap"><table class="aa-tb"><thead><tr><th>#</th><th>구분</th><th>호·부분</th><th>용도</th><th>보증금</th><th>월세</th><th>전입일</th><th>확정일자</th></tr></thead><tbody>';
+      r.tenants.slice(0, 12).forEach(function (t, i) {
+        h += '<tr>' +
+          '<td>' + esc(t.no || (i + 1)) + '</td>' +
+          '<td>' + esc(t.party || t.kind || '-') + '</td>' +
+          '<td>' + esc(t.part || '-') + '</td>' +
+          '<td>' + esc(t.usage || '-') + '</td>' +
+          '<td class="num">' + (t.deposit !== undefined && t.deposit !== null && t.deposit !== '' && Number(t.deposit) > 0 ? wonAny(t.deposit) : '-') + '</td>' +
+          '<td class="num">' + (t.rent !== undefined && t.rent !== null && t.rent !== '' && Number(t.rent) > 0 ? wonAny(t.rent) : '-') + '</td>' +
+          '<td>' + esc(t.move_in || '-') + '</td>' +
+          '<td>' + esc(t.fixed_date || '-') + '</td>' +
+        '</tr>';
       });
-      if (r.tenants.length > 6) h += '<li class="aa-more">외 ' + (r.tenants.length - 6) + '명</li>';
-      h += '</ul>';
+      h += '</tbody></table></div>';
+      if (r.tenants.length > 12) h += '<div class="aa-more-line">상위 12명 표시 · 외 ' + (r.tenants.length - 12) + '명</div>';
     }
 
     if (r.has) {
@@ -479,9 +509,11 @@
   }
 
   function fillRtms(assetId) {
-    var host = $('#aucAdv');
-    if (!host || host.getAttribute('data-asset') !== assetId) return;
-    var slot = host.querySelector('[data-aa-rtms-slot]');
+    var panel = $('#detailPanel');
+    if (!panel) return;
+    var goodsHost = $('#aucAdvGoodsHost', panel);
+    if (!goodsHost || goodsHost.getAttribute('data-asset') !== assetId) return;
+    var slot = goodsHost.querySelector('[data-aa-rtms-slot]');
     if (!slot) return;
     var st = window.naiMap && window.naiMap.state;
     var a = st && st.index ? st.index[assetId] : null;
@@ -496,31 +528,38 @@
     if (!panel || panel.classList.contains('hidden')) return;
     var a = selectedAsset();
     if (!a || !isAuction(a)) return;
-    var old = $('#aucAdv', panel);
-    if (old && old.getAttribute('data-asset') === a.id) return;
-    if (old && old.parentNode) old.parentNode.removeChild(old);
     var ai = infoOf(a);
     if (!ai) return;
 
+    /* 2026-12-20 개편 — 상세 패널이 [📋 물건·시세] / [⚖️ 권리분석] 전용 탭으로 나뉘어
+       시세 카드는 goods 탭, 권리 카드는 rights 탭 호스트에 각각 채웁니다. */
+    var goodsHost = $('#aucAdvGoodsHost', panel);
+    var rightsHost = $('#aucRightsHost', panel);
+    if (goodsHost && goodsHost.getAttribute('data-filled') !== a.id) {
+      goodsHost.setAttribute('data-filled', a.id);
+      goodsHost.innerHTML = trendHTML(a, ai) + '<div class="aa-rtms-slot" data-aa-rtms-slot="1">' + rtmsHTML(a) + '</div>';
+      var R = window.OAAB_RTMS;
+      if (R && R.ready) {
+        Promise.resolve().then(function () { return R.ready(); }).then(function () { fillRtms(a.id); }).catch(function () { fillRtms(a.id); });
+      }
+    }
+    if (rightsHost && rightsHost.getAttribute('data-filled') !== a.id) {
+      rightsHost.setAttribute('data-filled', a.id);
+      rightsHost.innerHTML = rightsHTML(a);
+    }
+    /* 호스트가 없는 예전 상세(호환) — 기존 방식으로 붙입니다. */
+    if (goodsHost || rightsHost) return;
+    var old = $('#aucAdv', panel);
+    if (old && old.getAttribute('data-asset') === a.id) return;
+    if (old && old.parentNode) old.parentNode.removeChild(old);
     var host = document.createElement('div');
     host.id = 'aucAdv';
     host.className = 'auc-adv';
     host.setAttribute('data-asset', a.id);
     host.innerHTML = trendHTML(a, ai) + '<div class="aa-rtms-slot" data-aa-rtms-slot="1">' + rtmsHTML(a) + '</div>' + rightsHTML(a);
-
     var anchor = panel.querySelector('.auc-block') || panel.querySelector('.detail-section');
-    if (anchor && anchor.parentNode) {
-      var calc = panel.querySelector('#arCalc');
-      if (calc && calc.parentNode === anchor.parentNode) anchor.parentNode.insertBefore(host, calc);
-      else anchor.parentNode.insertBefore(host, anchor.nextSibling);
-    } else {
-      panel.appendChild(host);
-    }
-    /* RTMS 데이터가 아직이면 한 번 더 채웁니다 */
-    var R = window.OAAB_RTMS;
-    if (R && R.ready) {
-      Promise.resolve().then(function () { return R.ready(); }).then(function () { fillRtms(a.id); }).catch(function () { fillRtms(a.id); });
-    }
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(host, anchor.nextSibling);
+    else panel.appendChild(host);
   }
 
   function start() {
@@ -547,6 +586,7 @@
     rtmsHTML: rtmsHTML,
     rightsHTML: rightsHTML,
     rightsData: rightsData,
+    alerts: alertList,
     rtmsCompare: rtmsCompare,
     areaOf: areaOf
   };

@@ -40,7 +40,20 @@
   function assets() { var s = st(); return (s && s.assets) || []; }
   function toast(msg, err) { if (window.naiToast) { try { window.naiToast(msg, err); } catch (e) { /* noop */ } } }
   function isAuc(a) { return !!(window.naiMap && window.naiMap.isAuction && window.naiMap.isAuction(a)); }
+  function isSmallAuc(a) { return !!(window.naiMap && window.naiMap.isSmallAuction && window.naiMap.isSmallAuction(a)); }
+  function isLargeAuc(a) { return !!(window.naiMap && window.naiMap.isLargeAuction && window.naiMap.isLargeAuction(a)); }
   function trackOf(a) { return (window.naiMap && window.naiMap.auctionTrack) ? window.naiMap.auctionTrack(a) : (a && a.track) || ''; }
+  /* 2026-12-20 개편 — 상업용 = 일반자산 + 대형 경·공매(감정가 30억↑), 경·공매 = 소액·중소형만 */
+  function inMode(a, m) { return m === 'auction' ? isSmallAuc(a) : !isSmallAuc(a); }
+  function aucSecOf(a) { return (window.naiMap && window.naiMap.auctionSector) ? window.naiMap.auctionSector(a) : 'land'; }
+  function aucSecLabel(a) { return (window.naiMap && window.naiMap.auctionSectorLabel) ? window.naiMap.auctionSectorLabel(aucSecOf(a)) : '숙박·기타'; }
+  function aucSecIcon(a) { return (window.naiMap && window.naiMap.auctionSectorIcon) ? window.naiMap.auctionSectorIcon(aucSecOf(a)) : '🏷️'; }
+  function aucSecColor(a) { return (window.naiMap && window.naiMap.auctionSectorColor) ? window.naiMap.auctionSectorColor(aucSecOf(a)) : '#64748b'; }
+  /* 현재 모드에서 이 물건이 속한 섹터 키 — 경·공매 모드의 경·공매 물건만 경·공매 용도 섹터를 씁니다. */
+  function secKeyOf(a) { return (curMode === 'auction' && isAuc(a)) ? aucSecOf(a) : (a && a.sector) || ''; }
+  function secLabelOf(a) { return (curMode === 'auction' && isAuc(a)) ? aucSecLabel(a) : sectorLabel(a && a.sector); }
+  function secIconOf(a) { return (curMode === 'auction' && isAuc(a)) ? aucSecIcon(a) : sectorIcon(a && a.sector); }
+  function secColorOf(a) { return (curMode === 'auction' && isAuc(a)) ? aucSecColor(a) : sectorColor(a && a.sector); }
   function tradeStates(a) { try { return (window.naiMap.tradeStates(a) || []); } catch (e) { return []; } }
   function ownerLabel(a) { try { return window.naiMap.ownerLabel(a); } catch (e) { return (a && a.owner_amc) || ''; } }
   function isNai(a) { try { return !!window.naiMap.isNai(a); } catch (e) { return false; } }
@@ -66,13 +79,18 @@
      홈·섹터별 물건정보·연도별 딜현황 등 모든 화면에 같은 섹터 선택을 적용합니다.
      매각/임대는 지도 상단에서 따로 클릭·필터합니다(state.filters.trade). */
   var TOP_SECTOR_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':top-sector:v1';
-  var TOPF = { sector: 'ALL' };
+  var TOP_AUC_SECTOR_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':top-auc-sector:v1';
+  var TOPF = { sector: 'ALL', aucSector: 'ALL' };
   try {
     var __ts = localStorage.getItem(TOP_SECTOR_KEY);
     if (__ts === 'ALL' || (CFG.SECTORS && CFG.SECTORS[__ts] && ['tr', 'si', 'shipper'].indexOf(__ts) < 0)) TOPF.sector = __ts;
+    var __ta = localStorage.getItem(TOP_AUC_SECTOR_KEY);
+    if (__ta === 'ALL' || (CFG.AUCTION_SECTORS && CFG.AUCTION_SECTORS[__ta])) TOPF.aucSector = __ta;
   } catch (eTS) { /* noop */ }
   var TOP_SECTORS = Object.keys(CFG.SECTORS || {}).filter(function (k) { return ['tr', 'si', 'shipper'].indexOf(k) < 0; });
-  function topScope() { return (TOPF.sector && TOPF.sector !== 'ALL') ? TOPF.sector : ''; }
+  var TOP_AUC_SECTORS = Object.keys(CFG.AUCTION_SECTORS || {});
+  function topKey() { return curMode === 'auction' ? (TOPF.aucSector || 'ALL') : (TOPF.sector || 'ALL'); }
+  function topScope() { var k = topKey(); return (k && k !== 'ALL') ? k : ''; }
   function catOf(a) {
     try { if (window.naiMap && window.naiMap.statusCategory) return window.naiMap.statusCategory(a); } catch (e) { /* noop */ }
     var sg = String((a && a.status_group) || '');
@@ -90,15 +108,44 @@
     var host = $('#dbTopTools');
     if (!host) return;
     var list = assets();
-    var base = list.filter(function (a) { return curMode === 'auction' ? isAuc(a) : !isAuc(a); });
+    var aucMode = curMode === 'auction';
+    /* 경·공매 모드 = 소액·중소형, 상업용 모드 = 일반자산 + 대형 경·공매.
+       참고 IM·벤치마크(isNaiRef)는 물건 지도 목록에서 빠지므로 상단 숫자에서도 뺍니다. */
+    var base = list.filter(function (a) {
+      if (isNai(a) && window.naiMap && window.naiMap.naiKind && window.naiMap.naiKind(a) === '참고') return false;
+      return inMode(a, curMode);
+    });
     var stat = (st() && st().filters && st().filters.statuses) || {};
-    var stOff = function (a) { return stat[catOf(a)] === false; };
+    var stOff = aucMode ? function () { return false; } : function (a) { return stat[catOf(a)] === false; };
     var secCount = {};
-    base.forEach(function (a) { if (stOff(a)) return; secCount[a.sector] = (secCount[a.sector] || 0) + 1; });
-    var opts = '<option value="ALL"' + (TOPF.sector === 'ALL' ? ' selected' : '') + '>전체 섹터</option>' +
+    base.forEach(function (a) {
+      if (stOff(a)) return;
+      if (a.sector === 'shipper') return;
+      var k = aucMode ? aucSecOf(a) : a.sector;
+      secCount[k] = (secCount[k] || 0) + 1;
+    });
+    var curKey = aucMode ? (TOPF.aucSector || 'ALL') : (TOPF.sector || 'ALL');
+    if (aucMode) {
+      var aopts = '<option value="ALL"' + (curKey === 'ALL' ? ' selected' : '') + '>전체 용도</option>' +
+        TOP_AUC_SECTORS.map(function (k) {
+          var S = (CFG.AUCTION_SECTORS || {})[k] || {};
+          return '<option value="' + esc(k) + '"' + (curKey === k ? ' selected' : '') + '>' +
+            esc((S.icon || '') + ' ' + (S.label || k)) + ' (' + (secCount[k] || 0) + ')</option>';
+        }).join('');
+      var ascope = topScope();
+      var minEok = (window.naiMap && window.naiMap.auctionLargeMinEok) ? window.naiMap.auctionLargeMinEok() : 30;
+      host.innerHTML =
+        '<label class="dbn-tsel" title="경·공매 용도 선택 — 경·공매 모드 목록에 적용됩니다"><span>경·공매 용도</span>' +
+          '<select id="dbTopSector" aria-label="경·공매 용도 필터">' + aopts + '</select></label>' +
+        '<span class="dbn-tdiv"></span>' +
+        '<span class="dbn-tinfo">소액·중소형 ' + cnt(base.length) + '건 · 감정가 ' + esc(String(minEok)) + '억 미만</span>' +
+        (ascope ? '<span class="dbn-tinfo">' + esc((CFG.AUCTION_SECTORS[ascope] || {}).icon + ' ' + (CFG.AUCTION_SECTORS[ascope] || {}).label) + '만 보기</span>' : '');
+      return;
+    }
+    var opts = '<option value="ALL"' + (curKey === 'ALL' ? ' selected' : '') + '>전체 섹터</option>' +
       TOP_SECTORS.map(function (k) {
         var S = CFG.SECTORS[k] || {};
-        return '<option value="' + esc(k) + '"' + (TOPF.sector === k ? ' selected' : '') + '>' +
+        return '<option value="' + esc(k) + '"' + (curKey === k ? ' selected' : '') + '>' +
           esc((S.icon || '') + ' ' + (S.label || k)) + ' (' + (secCount[k] || 0) + ')</option>';
       }).join('');
     var scope = topScope();
@@ -136,10 +183,22 @@
   }
   function applyTopSector(k) {
     k = k || 'ALL';
+    var s = st();
+    if (curMode === 'auction') {
+      if (k !== 'ALL' && !(CFG.AUCTION_SECTORS && CFG.AUCTION_SECTORS[k])) k = 'ALL';
+      TOPF.aucSector = k;
+      try { localStorage.setItem(TOP_AUC_SECTOR_KEY, k); } catch (eA1) { /* noop */ }
+      if (s && s.filters) s.filters.aucSector = k;
+      renderTopTools();
+      if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (eAR) { /* noop */ } }
+      if (document.body.classList.contains('view-shell') && RENDER[LAST_VIEW]) {
+        try { rerenderKeepScroll(LAST_VIEW); } catch (eAS) { /* noop */ }
+      }
+      return;
+    }
     if (k !== 'ALL' && !(CFG.SECTORS && CFG.SECTORS[k])) k = 'ALL';
     TOPF.sector = k;
     try { localStorage.setItem(TOP_SECTOR_KEY, k); } catch (e1) { /* noop */ }
-    var s = st();
     if (s && s.filters) {
       if (!s.filters.sectors) s.filters.sectors = {};
       Object.keys(CFG.SECTORS || {}).forEach(function (x) {
@@ -243,12 +302,8 @@
     ],
     auction: [
       { id: 'home', label: '🏠 홈', view: 'auc-home' },
-      {
-        id: 'search', label: '🔍 물건검색', view: 'map', subs: [
-          { id: 'comm', label: '🏗️ 상업·개발', view: 'map', track: 'commercial' },
-          { id: 'resi', label: '🏠 주거·소액', view: 'map', track: 'residential' }
-        ]
-      },
+      /* 2026-12-20 개편 — 상업·개발/주거·소액 트랙 구분 제거. 경·공매 모드는 소액·중소형 전체를 한 목록으로 봅니다. */
+      { id: 'search', label: '🔍 물건검색', view: 'map' },
       { id: 'rights', label: '⚖️ 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       { id: 'board', label: '📰 아티클·지표', view: 'auc-board' },
@@ -410,6 +465,20 @@
     opts = opts || {};
     m = (m === 'auction') ? 'auction' : 'commercial';
     curMode = m;
+    /* 모드별 상단 섹터 상태를 app.js 필터에 먼저 동기화한 뒤 필터를 계산합니다 (2026-12-20). */
+    var s0 = st();
+    if (s0 && s0.filters) {
+      if (!s0.filters.sectors) s0.filters.sectors = {};
+      if (m === 'auction') {
+        s0.filters.aucSector = (TOPF.aucSector && CFG.AUCTION_SECTORS && CFG.AUCTION_SECTORS[TOPF.aucSector]) ? TOPF.aucSector : 'ALL';
+      } else {
+        var k0 = TOPF.sector || 'ALL';
+        Object.keys(CFG.SECTORS || {}).forEach(function (x) {
+          if (x === 'tr' || x === 'si' || x === 'shipper') s0.filters.sectors[x] = (k0 === x);
+          else s0.filters.sectors[x] = (k0 === 'ALL' || x === k0);
+        });
+      }
+    }
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(m); } catch (e) { /* noop */ } }
     renderNav();
     if (!opts.quiet) {
@@ -420,7 +489,7 @@
       }
       renderNav();
     }
-    if (opts.toast) toast(m === 'auction' ? '🔨 경·공매 모드 — 법원경매·온비드 공매만 표시합니다.' : '🏢 상업용 부동산 모드 — 경·공매를 제외하고 표시합니다.');
+    if (opts.toast) toast(m === 'auction' ? '🔨 경·공매 모드 — 감정가 30억 미만 소액·중소형 경·공매만 표시합니다.' : '🏢 상업용 부동산 모드 — 일반자산과 대형 경·공매(감정가 30억 이상)를 함께 표시합니다.');
   }
 
   function go(view) {
@@ -500,7 +569,7 @@
   var pickShown = false;
   function modeCounts() {
     var all = assets(), c = 0, a = 0;
-    all.forEach(function (x) { if (isAuc(x)) a++; else c++; });
+    all.forEach(function (x) { if (isSmallAuc(x)) a++; else c++; });
     return { commercial: c, auction: a };
   }
   function paintPickCounts() {
@@ -601,18 +670,16 @@
   /* 모드 경계(상업용/경·공매)만 적용한 모집단 — 권한 경계는 state.assets 가 이미 지킵니다 */
   function modeAssets() {
     var all = assets();
-    var list = (curMode === 'auction') ? all.filter(isAuc) : all.filter(function (a) { return !isAuc(a); });
+    var list = all.filter(function (a) { return inMode(a, curMode); });
     var k = topScope();
-    if (k) list = list.filter(function (a) { return a.sector === k; });
-    /* 상단 진행 상태 필터(개발중/운용중)도 같은 모집단에 적용 (2026-12-19) */
-    list = list.filter(statusAllows);
+    if (k) list = list.filter(function (a) { return secKeyOf(a) === k; });
+    /* 상단 진행 상태 필터(개발중/운용중)도 같은 모집단에 적용 (2026-12-19) — 경·공매 모드에서는 쓰지 않습니다 */
+    if (curMode !== 'auction') list = list.filter(statusAllows);
     return list;
   }
   /* 상단 섹터 필터와 무관하게 쓰는 모집단 — 화주 입주현황 탭 전용 */
   function modeAssetsAllSectors() {
-    var all = assets();
-    if (curMode === 'auction') return all.filter(isAuc);
-    return all.filter(function (a) { return !isAuc(a); });
+    return assets().filter(function (a) { return inMode(a, curMode); });
   }
   function hasSale(a) { return tradeStates(a).indexOf('sale') >= 0; }
   function hasLease(a) { return tradeStates(a).indexOf('lease') >= 0; }
@@ -2319,7 +2386,7 @@
     var cls = x.dd <= 3 ? 'hot' : (x.dd <= 7 ? 'warm' : '');
     var when = (m.d.getMonth() + 1) + '/' + m.d.getDate() + (m.hm ? ' ' + m.hm : '');
     var ap = aucAppraisal(a, m);
-    var sub = [sectorLabel(a.sector), a.region].filter(Boolean).join(' · ');
+    var sub = [aucSecLabel(a), a.region].filter(Boolean).join(' · ');
     var courtShort = String(m.court || '').replace(/(지방법원|고등법원|가정법원|회생법원)/, '');
     var ref = [courtShort, m.caseNo ? m.caseNo + (m.itemNo ? ' 물건' + m.itemNo : '') : ''].filter(Boolean).join(' ');
     return '<button type="button" class="sh-dday ' + cls + '" data-asset="' + esc(a.id) + '"' +
@@ -2334,9 +2401,8 @@
   function viewAucHome() {
     var s = st();
     var base = (s && s.base) || [];
-    var auc = base.filter(isAuc);
-    var comm = auc.filter(function (a) { return trackOf(a) !== 'residential'; });
-    var resi = auc.filter(function (a) { return trackOf(a) === 'residential'; });
+    /* 2026-12-20 개편 — 경·공매 홈은 소액·중소형(감정가 30억 미만)만 보여 줍니다. */
+    var auc = base.filter(isSmallAuc);
     var up = [], past = [], nodate = 0;
     auc.forEach(function (a) {
       var m = parseBidMeta(a);
@@ -2358,17 +2424,17 @@
     var g3 = up.filter(function (x) { return x.dd >= 31; });
     var src = window.NAI_AUC_BID_DATES || {};
 
+    var largeN = base.filter(isLargeAuc).length;
     var body = '<div class="sh-hero auc"><div class="sh-hero-txt"><h2>🔨 경·공매</h2>' +
-      '<p>법원경매 · 온비드 공매 <b>' + cnt(auc.length) + '건</b> — 상업·개발 ' + cnt(comm.length) + ' · 주거·소액 ' + cnt(resi.length) + '</p>' +
+      '<p>법원경매 · 온비드 공매 중 개인 투자용 <b>소액·중소형 ' + cnt(auc.length) + '건</b> — 감정가 30억원 미만 · 용도별 필터로 바로 찾기</p>' +
       '<div class="sh-hero-btns">' +
-      '<button type="button" class="sh-btn primary" data-track="commercial">🏗️ 상업·개발 검색</button>' +
-      '<button type="button" class="sh-btn" data-track="residential">🏠 주거·소액 검색</button>' +
+      '<button type="button" class="sh-btn primary" data-go="map">🔍 소액 경·공매 검색</button>' +
       '<button type="button" class="sh-btn" data-go="auc-rights">⚖️ 권리분석기</button>' +
       '<button type="button" class="sh-btn" data-go="auc-board">📰 아티클·지표</button>' +
       '</div></div></div>';
 
     body += '<div class="sh-kpis">' +
-      kpiCard('경·공매 전체', cnt(auc.length) + '건', '상업·개발 + 주거·소액') +
+      kpiCard('소액·중소형 경·공매', cnt(auc.length) + '건', '감정가 30억 미만' + (largeN ? ' · 대형 ' + cnt(largeN) + '건은 상업용 모드' : '')) +
       kpiCard('입찰 임박', cnt(g1.filter(function (x) { return x.dd >= 0; }).length) + '건', 'D-7 이내') +
       kpiCard('입찰 예정', cnt(g2.length + g3.length) + '건', 'D-8 이후') +
       kpiCard('입찰일 미등록', cnt(nodate) + '건', pastTotal ? '지난 기일 ' + cnt(pastTotal) + '건 별도' : '자료 보강 중') +
@@ -2394,7 +2460,7 @@
           return '<button type="button" class="sh-dday past" data-asset="' + esc(x.a.id) + '">' +
             '<span class="dd-d">' + aucBidLabel(x.dd) + '</span>' +
             '<span class="dd-n">' + esc(x.a.name) + '</span>' +
-            '<span class="dd-m">' + esc([sectorLabel(x.a.sector), x.a.region].filter(Boolean).join(' · ')) + '</span>' +
+            '<span class="dd-m">' + esc([aucSecLabel(x.a), x.a.region].filter(Boolean).join(' · ')) + '</span>' +
             '<span class="dd-t">' + (x.d.getMonth() + 1) + '/' + x.d.getDate() + ' 기일 경과</span></button>';
         }).join('') + (past.length > 24 ? '<span class="dd-more">외 ' + cnt(past.length - 24) + '건</span>' : '') + '</div></details>';
     }
@@ -2433,27 +2499,27 @@
   /* 9-2. 경·공매 권리분석기 */
   function viewAucRights() {
     var s = st();
-    var auc = ((s && s.base) || []).filter(isAuc);
-    var body = '<div class="sh-note">물건을 고르면 <b>지도 상세</b>에서 실투자금 계산기와 AI 권리분석기가 열립니다. (말소기준권리·대항력·인수위험·HUG 우선매수권 점검, 임차인 실명은 자동 마스킹)</div>';
-    body += '<div class="sh-tools-line"><button type="button" class="sh-btn" data-track="commercial">🏗️ 상업·개발</button>' +
-      '<button type="button" class="sh-btn" data-track="residential">🏠 주거·소액</button></div>';
-    if (!auc.length) return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석', '') + body + emptyBox('경·공매 물건이 없습니다.');
+    var auc = ((s && s.base) || []).filter(isSmallAuc);
+    var body = '<div class="sh-note">물건을 고르면 <b>지도 상세 › ⚖️ 권리분석 탭</b>에서 인수 위험·특수조건 경고, 권리 요약, 실투자금 계산기와 AI 권리분석기가 한 화면에 열립니다. (말소기준권리·대항력·인수위험·HUG 우선매수권 점검, 임차인 실명은 자동 마스킹)</div>';
+    if (!auc.length) return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석', '') + body + emptyBox('소액·중소형 경·공매 물건이 없습니다.');
     body += '<div class="sh-list">';
     auc.slice(0, 40).forEach(function (a) {
       var r = a.rights || {};
       var bits = [];
-      if (r.lessees) bits.push('임차인 ' + r.lessees);
-      if (r.deposit) bits.push('보증금 ' + r.deposit);
-      if (r.takeover) bits.push('인수 ' + r.takeover);
+      if (r.tenant_cnt !== undefined && r.tenant_cnt !== '') bits.push('임차인 ' + r.tenant_cnt + '명');
+      else if (r.lessees) bits.push('임차인 ' + r.lessees);
+      if (r.deposit_sum) bits.push('보증금 ' + Math.round(Number(r.deposit_sum) / 1e8 * 10) / 10 + '억');
+      else if (r.deposit) bits.push('보증금 ' + r.deposit);
+      if (r.inherit_risk) bits.push('인수 위험');
       var d = parseBidDate(a);
       body += '<button type="button" class="sh-row" data-asset="' + esc(a.id) + '">' +
-        '<span class="shr-dot" style="background:#b45309"></span>' +
+        '<span class="shr-dot" style="background:' + esc(aucSecColor(a)) + '"></span>' +
         '<span class="shr-main"><b>' + esc(a.name) + '</b><span class="shr-sub">' +
-        esc([sectorLabel(a.sector), a.region, a.status].filter(Boolean).join(' · ')) + '</span></span>' +
+        esc([aucSecLabel(a), a.region, a.status].filter(Boolean).join(' · ')) + '</span></span>' +
         '<span class="shr-x">' + esc(bits.join(' · ') || (d ? '입찰 ' + (d.getMonth() + 1) + '/' + d.getDate() : '권리 요약 없음')) + '</span></button>';
     });
     body += '</div>';
-    return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석 (물건 상세에서 실행)', '') + body;
+    return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석 (물건 상세의 ⚖️ 권리분석 탭에서 실행)', '') + body;
   }
 
   /* 9-3. 경·공매 아티클·지표 보드 */
@@ -3099,11 +3165,17 @@
     var s = st();
     if (!s) return;
     /* 상단 섹터 필터를 그 섹터로 바꾸고 지도로 — 모든 화면의 섹터 선택이 함께 바뀝니다 (2026-12-19) */
-    TOPF.sector = k || 'ALL';
-    try { localStorage.setItem(TOP_SECTOR_KEY, TOPF.sector); } catch (eL) { /* noop */ }
+    if (curMode === 'auction') {
+      TOPF.aucSector = k || 'ALL';
+      try { localStorage.setItem(TOP_AUC_SECTOR_KEY, TOPF.aucSector); } catch (eL2) { /* noop */ }
+      if (s.filters) s.filters.aucSector = TOPF.aucSector;
+    } else {
+      TOPF.sector = k || 'ALL';
+      try { localStorage.setItem(TOP_SECTOR_KEY, TOPF.sector); } catch (eL) { /* noop */ }
+    }
     go('map');
     setTimeout(function () {
-      applyTopSector(TOPF.sector);
+      applyTopSector(topKey());
       if (s.map && s.map.relayout) { try { s.map.relayout(); } catch (e2) { /* noop */ } }
     }, 80);
   }
@@ -3244,7 +3316,8 @@
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(curMode); } catch (e) { /* noop */ } }
     renderNav();
     /* 저장된 상단 섹터 선택을 지도 필터·좌측 숫자에도 적용 (2026-12-19) */
-    if (TOPF.sector && TOPF.sector !== 'ALL') { try { applyTopSector(TOPF.sector); } catch (eTop0) { /* noop */ } }
+    var savedTop = topKey();
+    if (savedTop && savedTop !== 'ALL') { try { applyTopSector(savedTop); } catch (eTop0) { /* noop */ } }
 
     /* 권한이 늦게 확정되면(app.js applyRoleUI) 탭 노출이 바뀝니다 — 그때마다 다시 그립니다 */
     var mo = null;
@@ -3284,6 +3357,7 @@
   /* 🌐 상단 필터 공개 인터페이스 — app.js(필터 초기화) · home.js 가 같은 선택을 공유합니다 */
   window.NAI_TOP = {
     sector: function () { return TOPF.sector || 'ALL'; },
+    aucSector: function () { return TOPF.aucSector || 'ALL'; },
     scope: topScope,
     setSector: applyTopSector,
     trade: function () { var s = st(); return (s && s.filters && s.filters.trade) || ''; },
@@ -3303,6 +3377,7 @@
           if (x === 'tr' || x === 'si' || x === 'shipper') s.filters.sectors[x] = (TOPF.sector === x);
           else s.filters.sectors[x] = (TOPF.sector === 'ALL' || x === TOPF.sector);
         });
+        if (curMode === 'auction') s.filters.aucSector = (TOPF.aucSector && TOPF.aucSector !== 'ALL') ? TOPF.aucSector : 'ALL';
       }
       renderTopTools();
     }

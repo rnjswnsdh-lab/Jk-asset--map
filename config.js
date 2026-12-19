@@ -55,6 +55,25 @@ window.NAI_MAP_CONFIG = {
      판별 순서: ① track 컬럼 ② facts '경매트랙' ③ 용도·물건명 키워드(아파트·오피스텔 등) ④ 이 소액 기준 */
   AUCTION_RESI_MAX_EOK: 5,
 
+  /* 🔨 경·공매 대형 ↔ 소액 구분 기준 (2026-12-20 개편)
+     감정가 30억원 이상은 기관·법인 검토 대상 '대형 경·공매'로 보고 상업용 모드에 함께 노출합니다.
+     감정가 30억원 미만은 개인 투자자는 소액·중소형 경·공매 모드로 봅니다.
+     (감정가가 없는 수집분은 최저입찰가·면적으로 보완 판정합니다 — app.js auctionIsLarge 참고) */
+  AUCTION_LARGE_MIN_EOK: 30,
+
+  /* 🔨 경·공매 용도 섹터 — 상업용 섹터(멀티패밀리·임대·코리빙 등)와 분리해 경·공매 모드에서만 씁니다 (2026-12-20) */
+  AUCTION_SECTORS: {
+    apt:        { label: "아파트",          icon: "🏢", color: "#2563eb", short: "아파트" },
+    officetel:  { label: "오피스텔",        icon: "🏢", color: "#7c3aed", short: "오피스텔" },
+    multi:      { label: "다세대/연립",     icon: "🏘️", color: "#0891b2", short: "다세대" },
+    house:      { label: "다가구/단독",     icon: "🏠", color: "#0f766e", short: "단독" },
+    shop:       { label: "근린·상가",       icon: "🛍️", color: "#db2777", short: "상가" },
+    office:     { label: "오피스",          icon: "🏢", color: "#12a06b", short: "오피스" },
+    industrial: { label: "공장·물류·창고",  icon: "🏭", color: "#2f6fed", short: "공장" },
+    land:       { label: "토지·임야",       icon: "🏞️", color: "#65a30d", short: "토지" },
+    lodging:    { label: "숙박·기타",       icon: "🏨", color: "#d97706", short: "기타" }
+  },
+
   /* 지도 초기 위치 (서울시청) */
   DEFAULT_CENTER: { lat: 37.5665, lng: 126.9780 },
   DEFAULT_LEVEL: 8,

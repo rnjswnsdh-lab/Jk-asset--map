@@ -277,17 +277,12 @@
     host.setAttribute('data-ar-sig', sig);
   }
 
-  /** 경·공매 칩 아래에 토글 자리를 만듭니다. (app.js 가 #dealTypeFilters 를 다시 그려도 유지) */
+  /** 2026-12-20 개편 — 상업·개발 / 주거·소액 트랙 토글은 폐지했습니다.
+      혹시 남아 있는 토글 호스트가 있으면 제거하고 새로 만들지 않습니다. */
   function ensureTrackHost() {
-    var deal = $('#dealTypeFilters');
-    if (!deal) return null;
     var host = $('#arTrackHost');
-    if (host && host.parentNode === deal) return host;
-    host = document.createElement('div');
-    host.id = 'arTrackHost';
-    host.className = 'ar-track-host';
-    deal.appendChild(host);
-    return host;
+    if (host && host.parentNode) host.parentNode.removeChild(host);
+    return null;
   }
 
   function bindTrack() {
@@ -823,7 +818,6 @@
     if ($('#arCalc') && $('#arCalc').getAttribute('data-asset') === a.id) return;
 
     /* 경·공매 핵심 지표 섹션 뒤에 계산기, 그 뒤에 AI 분석기를 넣습니다. */
-    var anchor = panel.querySelector('.auc-block') || panel.querySelector('.detail-section');
     var calc = document.createElement('div');
     calc.innerHTML = calcHTML(a);
     var calcEl = calc.firstChild;
@@ -832,12 +826,21 @@
     ai.innerHTML = aiHTML(a);
     var aiEl = ai.firstChild;
 
-    if (anchor && anchor.parentNode) {
-      anchor.parentNode.insertBefore(calcEl, anchor.nextSibling);
-      calcEl.parentNode.insertBefore(aiEl, calcEl.nextSibling);
+    /* 2026-12-20 개편 — 계산기·AI 권리분석기는 상세 패널의 [⚖️ 권리분석] 탭 안에 붙입니다. */
+    var host = panel.querySelector('#aucCalcAiHost');
+    if (host) {
+      host.innerHTML = '';
+      host.appendChild(calcEl);
+      host.appendChild(aiEl);
     } else {
-      panel.appendChild(calcEl);
-      panel.appendChild(aiEl);
+      var anchor = panel.querySelector('.auc-block') || panel.querySelector('.detail-section');
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(calcEl, anchor.nextSibling);
+        calcEl.parentNode.insertBefore(aiEl, calcEl.nextSibling);
+      } else {
+        panel.appendChild(calcEl);
+        panel.appendChild(aiEl);
+      }
     }
     if (THEME.state && THEME.state.assetId !== a.id) THEME.state = null;
     bindCalc(a);

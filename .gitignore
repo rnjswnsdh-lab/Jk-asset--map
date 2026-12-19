@@ -13,3 +13,16 @@ __pycache__/
 # 🧪 3D 시범 모드 배경 스타일 — 공개 지도 스타일(비공개 데이터 아님) (2026-12-13)
 !pilot3d/style.json
 _dev/
+
+# 📡 국토부 실거래 신고분 자동 반영 파이프라인 (2026-12-19)
+# — 국토부가 공개하는 상업업무용 매매 실거래 신고분(매수·매도는 개인/법인 구분만)과
+#   공개 시군구 코드표, 수집 스크립트만 예외로 커밋합니다. 원본 CSV·캐시·키는 올리지 않습니다.
+!data/
+data/*
+!data/rtms_deals_*.json
+!tools/
+!tools/rtms_collect.py
+!tools/rtms_match.py
+!tools/rtms_sync.py
+!tools/rtms_selftest.py
+!tools/rtms_lawd_cd.json

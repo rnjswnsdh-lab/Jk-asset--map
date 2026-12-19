@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""국토부 실거래 신고분 자동 반영 파이프라인 한 번 돌리기 (rtms_sync)
+
+  ① 수집(rtms_collect) → ② assets 스냅샷(Google 시트 'assets' 탭, gog 읽기 전용)
+  → ③ 지번 매칭(rtms_match) → ④ data/rtms_deals_{YYYY}.json 갱신(추가·upsert)
+
+인증키가 없으면 수집을 건너뛰고 `{"ok": false, "code": "no_service_key", ...}` 를 인쇄한다.
+키: 환경변수 RTMS_SERVICE_KEY 또는 /workspace/.config/rtms/service_key (둘 다 공개 저장소 밖).
+
+사용 예
+  python3 tools/rtms_sync.py --months 2                      # 매일: 최근 2개월(당월·전월)
+  python3 tools/rtms_sync.py --months 6 --end 2026-12-19    # 백필: 최근 6개월
+  python3 tools/rtms_sync.py --months 6 --deals work/deals.json --assets work/assets.json   # 수집 없이 매칭만
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import time
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_DIR = os.path.dirname(BASE_DIR)
+WORK_DIR = os.environ.get("RTMS_WORK", "/workspace/work/rtms_pipeline")
+SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # NAI Korea 통합 물건 DB (비공개 시트, 읽기만)
+ASSET_RANGE_COLS = "A:F"   # id, sector, sub_type, name, address, region
+
+
+def log(msg):
+    print(msg, file=sys.stderr)
+
+
+# ───────────────────── assets 스냅샷 (gog, 읽기 전용) ─────────────────────
+def gog_read_chunk(rng, retries=4):
+    for i in range(retries):
+        r = subprocess.run(["gog", "--readonly", "sheets", "get", SHEET_ID, rng, "--json"],
+                           capture_output=True, text=True, timeout=110)
+        try:
+            j = json.loads(r.stdout)
+        except Exception:
+            j = None
+        if j and j.get("ok"):
+            d = j.get("data", {})
+            vals = d.get("values")
+            # 큰 결과는 values 가 {"omitted": "list", ...} 로 오고 전체는 saved_to 파일에 있다
+            if not isinstance(vals, list):
+                if d.get("saved_to"):
+                    p = d["saved_to"]
+                    if not os.path.isabs(p):
+                        p = os.path.join("/workspace", p)
+                    with open(p, encoding="utf-8") as f:
+                        vals = json.load(f)["data"]["values"]
+                else:
+                    vals = []
+            return vals or []
+        code = (j or {}).get("code", "")
+        if code == "rate_limited":
+            time.sleep(45)
+        else:
+            time.sleep(4 * (i + 1))
+    raise RuntimeError("gog sheets get 실패: %s" % rng)
+
+
+def fetch_assets(out_path, max_row=20000, chunk=3000):
+    """assets!A:F 를 덩어리로 읽어 [{id,sector,sub_type,name,address,region}] 로 저장."""
+    rows, start = [], 2
+    while start <= max_row:
+        end = min(start + chunk - 1, max_row)
+        vals = gog_read_chunk("assets!%s%d:%s%d" % (ASSET_RANGE_COLS[0], start, ASSET_RANGE_COLS[-1], end))
+        rows.extend(vals)
+        if len(vals) < (end - start + 1):
+            break
+        start = end + 1
+        time.sleep(1.0)
+    recs = []
+    for v in rows:
+        if not v or not str(v[0]).strip():
+            continue
+        v = list(v) + [""] * (6 - len(v))
+        recs.append({"id": str(v[0]).strip(), "sector": str(v[1]).strip(), "sub_type": str(v[2]).strip(),
+                     "name": str(v[3]).strip(), "address": str(v[4]).strip(), "region": str(v[5]).strip()})
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    json.dump(recs, open(out_path, "w", encoding="utf-8"), ensure_ascii=False)
+    return len(recs)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="rtms 실거래 자동 반영 파이프라인")
+    ap.add_argument("--months", type=int, default=2)
+    ap.add_argument("--end", default="", help="기준일 YYYY-MM-DD (기본 오늘)")
+    ap.add_argument("--deals", default="", help="이미 모은 표준 레코드 JSON (있으면 수집 생략)")
+    ap.add_argument("--assets", default="", help="assets 스냅샷 JSON (있으면 gog 읽기 생략)")
+    ap.add_argument("--out", default="", help="출력 데이터 파일 (기본 <repo>/data/rtms_deals_{YYYY}.json)")
+    ap.add_argument("--masked-min-eok", type=float, default=100.0)
+    ap.add_argument("--refresh", action="store_true", help="API 캐시 무시")
+    ap.add_argument("--only", nargs="*", default=None, help="시도 필터(수집 시)")
+    a = ap.parse_args()
+
+    end = dt.date.fromisoformat(a.end) if a.end else dt.date.today()
+    asof = end.isoformat()
+    os.makedirs(WORK_DIR, exist_ok=True)
+    out = a.out or os.path.join(REPO_DIR, "data", "rtms_deals_%d.json" % end.year)
+    deals_path = a.deals or os.path.join(WORK_DIR, "deals_%s.json" % end.strftime("%Y%m%d"))
+
+    # ① 수집
+    if not os.path.isfile(a.deals):
+        cmd = [sys.executable, os.path.join(BASE_DIR, "rtms_collect.py"),
+               "--source", "api", "--months", str(a.months), "--end", asof, "--out", deals_path]
+        if a.refresh:
+            cmd.append("--refresh")
+        if a.only:
+            cmd += ["--only"] + a.only
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        log(r.stdout.strip()[:1000] + (" " + r.stderr.strip()[:500] if r.stderr.strip() else ""))
+        if r.returncode != 0:
+            # no_service_key(2) · api_failed(3) — 그대로 알린다
+            try:
+                j = json.loads(r.stdout.strip().splitlines()[-1])
+            except Exception:
+                j = {"ok": False, "code": "collect_failed", "raw": r.stdout[-500:]}
+            j["returncode"] = r.returncode
+            print(json.dumps(j, ensure_ascii=False))
+            return r.returncode
+
+    # ② assets 스냅샷
+    assets_path = a.assets or os.path.join(WORK_DIR, "assets_%s.json" % end.strftime("%Y%m%d"))
+    if not a.assets:
+        n = fetch_assets(assets_path)
+        log("assets rows: %d → %s" % (n, assets_path))
+
+    # ③④ 매칭 + 병합
+    cmd = [sys.executable, os.path.join(BASE_DIR, "rtms_match.py"), "--deals", deals_path,
+           "--assets", assets_path, "--out", out, "--asof", asof,
+           "--masked-min-eok", str(a.masked_min_eok)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    log(r.stdout.strip()[:1000] + (" " + r.stderr.strip()[:500] if r.stderr.strip() else ""))
+    if r.returncode != 0:
+        print(json.dumps({"ok": False, "code": "match_failed"}, ensure_ascii=False))
+        return r.returncode
+    try:
+        last = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        last = {}
+    # 회차 기록은 작업 폴더에만 남긴다(공개 저장소 밖)
+    try:
+        with open(os.path.join(WORK_DIR, "runs.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": dt.datetime.now().isoformat(timespec="seconds"), "asOf": asof,
+                                "months": a.months, "changed": last.get("changed"),
+                                "matched": last.get("matched"), "counts": last.get("counts")},
+                               ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+    print(json.dumps({"ok": True, "out": out, "asOf": asof, "months": a.months,
+                      "changed": last.get("changed"), "matched": last.get("matched"),
+                      "counts": last.get("counts")}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

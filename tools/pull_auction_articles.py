@@ -560,10 +560,19 @@ def collect_candidates(window_days, timeout):
     by_key = {}
     per_query = {}
     for q, w in QUERIES:
-        try:
-            items = fetch_rss(q, window_days, timeout=timeout + 5)
-        except Exception as e:
-            log("RSS 실패 %s: %s" % (q, str(e)[:100]))
+        items = None
+        last_err = None
+        for attempt in range(3):
+            try:
+                items = fetch_rss(q, window_days, timeout=timeout + 5)
+                break
+            except Exception as e:
+                last_err = e
+                if attempt < 2:
+                    time.sleep(2.0 + attempt * 2.5)   # 429·타임아웃은 잠시 쉬었다 재시도
+        if items is None:
+            log("RSS 실패 %s: %s" % (q, str(last_err)[:100]))
+            time.sleep(0.6)
             continue
         per_query[q] = len(items)
         for it in items:
@@ -581,7 +590,7 @@ def collect_candidates(window_days, timeout):
             elif sc > cur["score"]:
                 cur["score"] = sc
                 cur["query"] = q
-        time.sleep(0.25)
+        time.sleep(0.5)
     return list(by_key.values()), per_query
 
 

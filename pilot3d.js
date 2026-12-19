@@ -166,6 +166,11 @@
       '<div class="p3-hud">' +
         '<div class="p3-title"><b>🧪 3D 시범</b><span>메타버스 · STO 실험 화면 — 실제 서비스 전 확인용</span></div>' +
         '<div class="p3-actions">' +
+          /* 🦅 버드뷰 / 🚶 아바타(휴먼스케일) 시점 전환 — 브이월드 3D (2026-12-19) */
+          '<span class="p3-seg" role="group" aria-label="시점 전환 (버드뷰 · 아바타)">' +
+            '<button type="button" class="p3-btn p3-vmode on" data-act="view-bird" aria-pressed="true" title="버드뷰 — 위에서 내려다보는 조감도">🦅 버드뷰</button>' +
+            '<button type="button" class="p3-btn p3-vmode" data-act="view-avatar" aria-pressed="false" title="아바타(휴먼스케일) — 사람 눈높이에서 건물 보기 · 드래그 시선 회전 · WASD/방향 버튼 이동">🚶 아바타</button>' +
+          '</span>' +
           '<button type="button" class="p3-btn p3-zoom" data-act="zoom-in" aria-label="확대">＋</button>' +
           '<button type="button" class="p3-btn p3-zoom" data-act="zoom-out" aria-label="축소">−</button>' +
           '<button type="button" class="p3-btn p3-rot" data-act="rot-l" aria-label="왼쪽으로 회전" title="왼쪽으로 회전">⟲</button>' +
@@ -179,6 +184,13 @@
       '</div>' +
       '<div class="p3-legend hidden" aria-label="섹터 범례"></div>' +
       '<div class="p3-hint2">드래그: 이동 · 우클릭 드래그: 회전·기울기 · Ctrl+드래그: 기울기 · 휠·핀치: 확대</div>' +
+      /* 🚶 아바타 뷰 온스크린 이동 버튼 (모바일 터치용 · 아바타 모드에서만 보임) */
+      '<div class="p3-dpad hidden" role="group" aria-label="아바타 이동 (앞·뒤·좌·우)">' +
+        '<button type="button" class="p3-dbtn" data-act="av-fwd" aria-label="앞으로 한 걸음">▲</button>' +
+        '<button type="button" class="p3-dbtn" data-act="av-left" aria-label="왼쪽 한 걸음">◀</button>' +
+        '<button type="button" class="p3-dbtn" data-act="av-back" aria-label="뒤로 한 걸음">▼</button>' +
+        '<button type="button" class="p3-dbtn" data-act="av-right" aria-label="오른쪽 한 걸음">▶</button>' +
+      '</div>' +
       '<div class="p3-status hidden"></div>' +
       '<div class="p3-card hidden" role="dialog" aria-label="3D 물건 카드"></div>' +
       /* 📱 모바일 첫 3D 진입 확인 — 데이터 사용 경고 (기본 OFF 유지) */
@@ -212,6 +224,12 @@
       if (S.v3) {
         var api = v3api();
         if (!api || !S.v3.ready) return;
+        if (act === 'view-bird') { api.setMode('bird'); return; }
+        if (act === 'view-avatar') { api.setMode('avatar'); return; }
+        if (act === 'av-fwd') { api.step(3, 0); return; }
+        if (act === 'av-back') { api.step(-3, 0); return; }
+        if (act === 'av-left') { api.step(0, -2.5); return; }
+        if (act === 'av-right') { api.step(0, 2.5); return; }
         if (act === 'zoom-in') api.zoomBy(1);
         else if (act === 'zoom-out') api.zoomBy(-1);
         else if (act === 'buildings') showBuildingsV3();
@@ -580,6 +598,7 @@
     S.v3 = null;
     hideMobileConfirm();
     if (S.root) S.root.classList.remove('p3-vworld');
+    if (S.root) S.root.classList.remove('p3-avatar-on');
   }
   function startVWorldLoad() {
     if (!S.v3 || S.v3.loading || S.v3.ready) return;
@@ -589,7 +608,7 @@
     fr.className = 'p3-v3frame';
     fr.setAttribute('title', '브이월드 3D 지도');
     fr.setAttribute('allow', 'fullscreen; geolocation');
-    fr.src = VW_PAGE + '?v=20261219d#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
+    fr.src = VW_PAGE + '?v=20261219e#lat=' + Number(v.lat).toFixed(6) + '&lng=' + Number(v.lng).toFixed(6) +
       '&zoom=' + Number(v.zoom).toFixed(2) + '&heading=' + BEARING + '&pitch=' + PITCH;
     S.v3.iframe = fr;
     S.v3.loading = true;
@@ -664,12 +683,30 @@
     clearTimeout(S.v3.timer);
     status('');
     S.v3.sig = '';
+    paintVWorldMode('bird');
     paintPins(true);
     applyPriceBadgeLayer();
     if (S.geo) applyGeoV3(S.geo, !!S.geoPending);
     S.geoPending = false;
     if (S.cardKey) selectV3Pin(S.cardKey);
     if (S.baseZoom < 14.2) toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
+  }
+  /* 🦅 버드뷰 / 🚶 아바타(휴먼스케일) 모드 UI 동기화 — iframe 의 'mode' 이벤트로도 갱신 */
+  function paintVWorldMode(mode) {
+    if (!S.root) return;
+    var av = mode === 'avatar';
+    S.root.classList.toggle('p3-avatar-on', av);
+    var bb = $('.p3-btn[data-act="view-bird"]', S.root);
+    var ab = $('.p3-btn[data-act="view-avatar"]', S.root);
+    if (bb) { bb.classList.toggle('on', !av); bb.setAttribute('aria-pressed', String(!av)); }
+    if (ab) { ab.classList.toggle('on', av); ab.setAttribute('aria-pressed', String(av)); }
+    var dp = $('.p3-dpad', S.root);
+    if (dp) dp.classList.toggle('hidden', !av);
+    if (S.v3) S.v3.mode = av ? 'avatar' : 'bird';
+  }
+  function onVWorldMode(mode) {
+    if (!S.v3) return;
+    paintVWorldMode(mode === 'avatar' ? 'avatar' : 'bird');
   }
   function onVWorldPick(key) {
     if (!S.v3) return;
@@ -1336,6 +1373,7 @@
       if (type === 'ready') onVWorldReady();
       else if (type === 'error') failVWorld(data && data.code, data && data.message);
       else if (type === 'pick') onVWorldPick(data && data.key);
+      else if (type === 'mode') onVWorldMode(data && data.mode);
     },
     v3: function () {
       if (!S.v3) return null;
@@ -1347,6 +1385,7 @@
         loading: !!S.v3.loading,
         hasIframe: !!(S.v3.iframe && S.v3.iframe.parentNode),
         pins: S.v3.pins ? S.v3.pins.length : 0,
+        mode: (api && api.getMode) ? api.getMode() : (S.v3.mode || 'bird'),
         view: api ? api.getView() : null,
         stats: st
       };

@@ -109,6 +109,7 @@
   /* ── 카메라: 목표 지점(화면 중앙) + 방위 + 기울기(MapLibre 식) + 거리 ── */
   function applyView(v, animate) {
     if (!viewer || !C) return;
+    if (mode === 'avatar') exitAvatar();
     var lat = Number(v.lat), lng = Number(v.lng);
     if (!isFinite(lat) || !isFinite(lng)) return;
     var zoom = (v.zoom != null) ? Number(v.zoom) : 12;
@@ -162,16 +163,208 @@
   }
 
   function zoomBy(delta) {
+    if (mode === 'avatar') { avStep(delta > 0 ? 4 : -4, 0); return; }
     var v = getView();
     v.zoom = Math.max(3, Math.min(18.4, v.zoom + delta));
     delete v.range;
     applyView(v, 230);
   }
   function rotateBy(deg) {
+    if (mode === 'avatar') { AV.heading = avNormDeg(AV.heading + deg); paintAvatar(); return; }
     var v = getView();
     v.heading = v.heading + deg;
     applyView(v, 300);
   }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🦅 버드뷰 ↔ 🚶 아바타(휴먼스케일) 뷰 — 2026-12-19
+     · 버드뷰: 지금까지의 조감 카메라 (HeadingPitchRange lookAt/fly).
+     · 아바타: 지면 고도 + 눈높이 1.75m, 시선 pitch 수평 근처(-4°).
+       드래그=360° 둘러보기 · WASD/방향키·온스크린 버튼=걸음 이동 · 클릭=그 지점으로 이동.
+     ══════════════════════════════════════════════════════════════════════ */
+  var mode = 'bird';
+  var birdState = null;
+  var AV = { lat: 0, lng: 0, heading: -18, pitch: -4, eye: 1.75, target: null };
+  var AV_SPEED = 5.0;
+  var avTimer = 0, avKeys = { fwd: 0, back: 0, left: 0, right: 0 };
+  var avDrag = { down: false, x: 0, y: 0, moved: 0, t: 0 };
+  var avBound = false;
+
+  function avNormDeg(h) { return ((h % 360) + 360) % 360; }
+  function groundHeight(lat, lng) {
+    try {
+      var carto = C.Cartographic.fromDegrees(lng, lat);
+      var gh = viewer.scene.globe.getHeight(carto);
+      if (gh != null && isFinite(gh)) return gh;
+    } catch (e) {}
+    return 0;
+  }
+  function paintAvatar() {
+    if (!viewer || !C) return;
+    var h = groundHeight(AV.lat, AV.lng) + AV.eye;
+    try {
+      viewer.camera.setView({
+        destination: C.Cartesian3.fromDegrees(AV.lng, AV.lat, h),
+        orientation: { heading: C.Math.toRadians(AV.heading), pitch: C.Math.toRadians(AV.pitch), roll: 0 }
+      });
+    } catch (e) {}
+    scheduleNameLabels(60);
+  }
+  function avStep(fwd, right) {
+    var hr = AV.heading * Math.PI / 180;
+    var dN = fwd * Math.cos(hr) + right * (-Math.sin(hr));
+    var dE = fwd * Math.sin(hr) + right * Math.cos(hr);
+    AV.lat += dN / 111320;
+    AV.lng += dE / (111320 * Math.max(0.2, Math.cos(AV.lat * Math.PI / 180)));
+    AV.lat = Math.max(-80, Math.min(80, AV.lat));
+    paintAvatar();
+  }
+  function avTick() {
+    if (mode !== 'avatar') return;
+    if (avKeys.fwd || avKeys.back || avKeys.left || avKeys.right) {
+      var f = (avKeys.fwd ? 1 : 0) - (avKeys.back ? 1 : 0);
+      var r = (avKeys.right ? 1 : 0) - (avKeys.left ? 1 : 0);
+      if (f || r) {
+        var len = Math.sqrt(f * f + r * r) || 1;
+        avStep(f / len * AV_SPEED * 0.05, r / len * AV_SPEED * 0.05);
+      }
+    }
+    if (AV.target) {
+      var cosLat = Math.max(0.2, Math.cos(AV.lat * Math.PI / 180));
+      var dN = (AV.target.lat - AV.lat) * 111320;
+      var dE = (AV.target.lng - AV.lng) * 111320 * cosLat;
+      var dist = Math.sqrt(dN * dN + dE * dE);
+      var step = AV_SPEED * 0.05;
+      if (dist <= Math.max(step, 0.5)) {
+        AV.lat = AV.target.lat; AV.lng = AV.target.lng; AV.target = null;
+        paintAvatar();
+      } else {
+        var want = Math.atan2(dE, dN) * 180 / Math.PI;
+        var diff = ((want - AV.heading + 540) % 360) - 180;
+        AV.heading = avNormDeg(AV.heading + Math.max(-6, Math.min(6, diff)));
+        AV.lat += (dN / dist) * step / 111320;
+        AV.lng += (dE / dist) * step / (111320 * cosLat);
+        paintAvatar();
+      }
+    }
+  }
+  function startAvTimer() { if (!avTimer) avTimer = setInterval(avTick, 50); }
+  function stopAvTimer() { if (avTimer) { clearInterval(avTimer); avTimer = 0; } }
+
+  function avClick(px, py) {
+    try {
+      var picked = viewer.scene.pick(new C.Cartesian2(px, py));
+      if (C.defined(picked) && picked && picked.id && (picked.id.p3key || picked.id.p3sel)) return; /* 핀은 기존 클릭 핸들러가 카드로 */
+      var ground = viewer.camera.pickEllipsoid(new C.Cartesian2(px, py), viewer.scene.globe.ellipsoid);
+      if (!ground) return;
+      var carto = C.Cartographic.fromCartesian(ground);
+      AV.target = { lat: C.Math.toDegrees(carto.latitude), lng: C.Math.toDegrees(carto.longitude) };
+      startAvTimer();
+    } catch (e) {}
+  }
+
+  function bindAvatarInput() {
+    if (avBound) return;
+    var cv = viewer.scene.canvas;
+    avBound = true;
+    cv.addEventListener('pointerdown', function (e) {
+      if (mode !== 'avatar') return;
+      avDrag.down = true; avDrag.x = e.clientX; avDrag.y = e.clientY; avDrag.moved = 0; avDrag.t = Date.now();
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (mode !== 'avatar' || !avDrag.down) return;
+      var dx = e.clientX - avDrag.x, dy = e.clientY - avDrag.y;
+      avDrag.x = e.clientX; avDrag.y = e.clientY;
+      avDrag.moved += Math.abs(dx) + Math.abs(dy);
+      if (avDrag.moved < 3) return;
+      AV.heading = avNormDeg(AV.heading + dx * 0.22);
+      AV.pitch = Math.max(-30, Math.min(12, AV.pitch - dy * 0.18));
+      paintAvatar();
+    });
+    function up(e) {
+      if (mode !== 'avatar' || !avDrag.down) return;
+      avDrag.down = false;
+      var dur = Date.now() - avDrag.t;
+      if (avDrag.moved < 7 && dur < 450) {
+        var r = cv.getBoundingClientRect();
+        avClick(e.clientX - r.left, e.clientY - r.top);
+      }
+    }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', function () { avDrag.down = false; });
+    cv.addEventListener('wheel', function (e) {
+      if (mode !== 'avatar') return;
+      try { e.preventDefault(); } catch (er) {}
+      avStep(e.deltaY < 0 ? 2.5 : -2.5, 0);
+    }, { passive: false });
+
+    /* 키보드 — iframe 이 포커스를 못 받아도 되도록 부모 문서에 등록(같은 출처) */
+    var doc = (P && P.document) || document;
+    function isTyping(t) {
+      if (!t) return false;
+      var n = String(t.tagName || '').toUpperCase();
+      return n === 'INPUT' || n === 'TEXTAREA' || n === 'SELECT' || t.isContentEditable;
+    }
+    doc.addEventListener('keydown', function (e) {
+      if (mode !== 'avatar' || isTyping(e.target)) return;
+      var k = e.key, used = true;
+      if (k === 'w' || k === 'W' || k === 'ArrowUp') avKeys.fwd = 1;
+      else if (k === 's' || k === 'S' || k === 'ArrowDown') avKeys.back = 1;
+      else if (k === 'a' || k === 'A' || k === 'ArrowLeft') avKeys.left = 1;
+      else if (k === 'd' || k === 'D' || k === 'ArrowRight') avKeys.right = 1;
+      else if (k === 'q' || k === 'Q') { AV.heading = avNormDeg(AV.heading - 8); paintAvatar(); }
+      else if (k === 'e' || k === 'E') { AV.heading = avNormDeg(AV.heading + 8); paintAvatar(); }
+      else used = false;
+      if (used) { try { e.preventDefault(); } catch (er) {} }
+    });
+    doc.addEventListener('keyup', function (e) {
+      var k = e.key;
+      if (k === 'w' || k === 'W' || k === 'ArrowUp') avKeys.fwd = 0;
+      else if (k === 's' || k === 'S' || k === 'ArrowDown') avKeys.back = 0;
+      else if (k === 'a' || k === 'A' || k === 'ArrowLeft') avKeys.left = 0;
+      else if (k === 'd' || k === 'D' || k === 'ArrowRight') avKeys.right = 0;
+    });
+    try { window.addEventListener('blur', function () { avKeys.fwd = avKeys.back = avKeys.left = avKeys.right = 0; }); } catch (e) {}
+  }
+
+  function enterAvatar() {
+    if (mode === 'avatar' || !viewer) return;
+    var v = getView();
+    birdState = v;
+    AV.lat = v.lat; AV.lng = v.lng;
+    AV.heading = (isFinite(v.heading) ? v.heading : -18);
+    AV.pitch = -4;
+    AV.eye = 1.75;
+    AV.target = null;
+    mode = 'avatar';
+    userInteracted = true;
+    try { if (viewer.scene.screenSpaceCameraController) viewer.scene.screenSpaceCameraController.enableInputs = false; } catch (e) {}
+    paintAvatar();
+    startAvTimer();
+    notify('mode', { mode: 'avatar' });
+  }
+  function exitAvatar() {
+    if (mode !== 'avatar') return;
+    stopAvTimer();
+    AV.target = null;
+    avKeys.fwd = avKeys.back = avKeys.left = avKeys.right = 0;
+    try { if (viewer.scene.screenSpaceCameraController) viewer.scene.screenSpaceCameraController.enableInputs = true; } catch (e) {}
+    mode = 'bird';
+    notify('mode', { mode: 'bird' });
+  }
+  function setMode(m) {
+    if (m === 'avatar') { enterAvatar(); return; }
+    if (m !== 'bird' || mode !== 'avatar') return;
+    var b = birdState || VIEW0;
+    var here = { lat: AV.lat, lng: AV.lng };
+    var zoom = (b.zoom != null) ? b.zoom : 16;
+    var heading = (b.heading != null) ? b.heading : -18;
+    var pitch = (b.pitch != null) ? b.pitch : 55;
+    exitAvatar();
+    applyView({ lat: here.lat, lng: here.lng, zoom: zoom, heading: heading, pitch: pitch }, 700);
+  }
+  function avStepBy(fwd, right) { if (mode === 'avatar') avStep(fwd, right); }
 
   /* ── 핀(물건) — PointPrimitiveCollection + LabelCollection ───────────── */
   function cssColor(s, fallback) {
@@ -376,6 +569,9 @@
         }, C.ScreenSpaceEventType.LEFT_CLICK);
       } catch (e) {}
 
+      /* 🚶 아바타 뷰 입력(드래그 시선·WASD·휠·클릭 이동) 바인딩 */
+      try { bindAvatarInput(); } catch (e) {}
+
       applyView(VIEW0, 0);
       /* VWorld 내부 초기화가 늦게 카메라를 덮어쓰는 경우가 있어, 사용자가 만지기 전이면 한 번 더 자리를 잡는다 */
       setTimeout(function () { if (!userInteracted) applyView(VIEW0, 0); }, 500);
@@ -441,6 +637,10 @@
     zoomBy: function (d) { userInteracted = true; zoomBy(d); },
     rotateBy: function (d) { userInteracted = true; rotateBy(d); },
     reset: function () { userInteracted = true; applyView(VIEW0, 520); },
+    /* 🦅 버드뷰 ↔ 🚶 아바타(휴먼스케일) 전환 · 한 걸음 이동 · 현재 모드 */
+    setMode: setMode,
+    step: avStepBy,
+    getMode: function () { return mode; },
     setGeo: setGeo,
     setPriceBadges: function (on) { try { if (badgeLabels) badgeLabels.show = !!on; } catch (e) {} },
     getView: getView,
@@ -454,6 +654,8 @@
         nameLabels: nameLabels ? nameLabels.length : 0,
         hasCesium: !!C || !!window.Cesium,
         hasViewer: !!viewer,
+        mode: mode,
+        av: { lat: AV.lat, lng: AV.lng, heading: AV.heading, pitch: AV.pitch, eye: AV.eye, target: AV.target },
         sampleKey: pins.length ? String(pins[0].key) : ''
       };
     }

@@ -329,6 +329,8 @@
 .dcs-pw-cap { font-size: 14px; color: #0b3f7a; }
 .dcs-pw-near { min-width: 340px; display: flex; flex-direction: column; gap: 2px; }
 .dcs-pw-nrow { font-size: 10.9px; white-space: nowrap; }
+.dcs-pw-aux { white-space: normal; color: #56677c; font-size: 10.4px; padding-top: 1px; border-top: 1px dashed #d7e3f0; }
+.dcs-pw-aux b { color: #0b3f7a; }
 .dcs-pw-nrow .dcs-linkbtn { font-size: 10.5px; padding: 0 4px; }
 .dcs-pw-footnote { padding: 7px 10px; font-size: 10.6px; color: var(--muted); border-top: 1px solid var(--line-2); background: #fbfcfe; }
 .dcs-kpi .dcs-pw-grade { margin-top: 2px; }

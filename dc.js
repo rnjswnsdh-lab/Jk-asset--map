@@ -853,6 +853,20 @@
     var sub = (c.cap === 0) ? '<div class="dcs-pw-sub dcs-dim">입주 0(개발 전)</div>' : '';
     return '<b class="dcs-pw-cap">' + (c.cap === 0 ? '0' : fmt(c.cap, 1)) + '</b><span class="dcs-dim">MW</span>' + sub + g;
   }
+  /** ① 인입 여유 합산에 포함된 154kV 2026 공시값 보조 변전소(최근접 1~3 밖) — 03시트 구분 '154kV 공시값 보조' */
+  function pwAuxRows(c) {
+    return (c.det || []).filter(function (d) {
+      var v = d.y154 && d.y154[0];
+      return !/^최근접/.test(d.kind) && v != null && v !== '' && v !== '미공시' && v !== '미확인';
+    });
+  }
+  function pwAuxHtml(c) {
+    var aux = pwAuxRows(c);
+    if (!aux.length) return '';
+    return '<div class="dcs-pw-nrow dcs-pw-aux"><span class="dcs-dim">① 154kV 2026 공시 합산:</span> ' + aux.map(function (d) {
+      return esc(d.name) + ' <b>' + esc(String(d.y154[0])) + '</b>MW';
+    }).join(' · ') + '</div>';
+  }
   function pwNearCell(c) {
     var rows = (c.det || []).filter(function (d) { return /^최근접/.test(d.kind); }).slice(0, 3);
     if (!rows.length) return '<span class="dcs-dim">-</span>';
@@ -862,7 +876,7 @@
       var bay = (d.bay && d.bay !== '미공시') ? ('Bay ' + esc(d.bay)) : '<span class="dcs-dim">Bay 미확인</span>';
       return '<div class="dcs-pw-nrow"><button type="button" class="dcs-linkbtn" data-pwsub="' + esc(d.name) + '" title="지도에서 이 변전소 위치 보기">' + esc(d.name) + '</button> ' +
         '<span class="dcs-dim">' + esc(d.kv) + 'kV · ' + esc(d.km) + 'km</span> · ' + vt + ' · ' + bay + '</div>';
-    }).join('') + '</div>';
+    }).join('') + pwAuxHtml(c) + '</div>';
   }
 
   function renderPower(wrap) {
@@ -1149,6 +1163,9 @@
       var v = (d.y154 && d.y154[0]) ? String(d.y154[0]) : '';
       var vt = (!v || v === '미공시' || v === '미확인') ? '미확인' : (esc(v) + 'MW');
       rows.push('<div class="dcs-mi-row"><b>' + esc(d.name) + '</b> ' + esc(d.kv) + 'kV · ' + esc(d.km) + 'km · 154kV 2026 ' + vt + (d.bay && d.bay !== '미공시' ? ' · Bay ' + esc(d.bay) : '') + '</div>');
+    });
+    pwAuxRows(c).forEach(function (d) {
+      rows.push('<div class="dcs-mi-row"><span class="dcs-dim">① 공시 합산</span> <b>' + esc(d.name) + '</b> ' + esc(d.kv) + 'kV · ' + esc(d.km) + 'km · 154kV 2026 ' + esc(String(d.y154[0])) + 'MW' + (d.bay && d.bay !== '미공시' ? ' · Bay ' + esc(d.bay) : '') + '</div>');
     });
     rows.push('</div>');
     if (c.t345) rows.push('<div class="dcs-mi-row dcs-dim">345kV 최근접(참고): ' + esc(c.t345) + '</div>');

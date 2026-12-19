@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261219a">
+<link rel="stylesheet" href="style.css?v=20261219b">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261215b">
 <link rel="stylesheet" href="mass_study.css?v=20261210a">
@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="stylesheet" href="insurance.css?v=20261206c">
 <link rel="stylesheet" href="cm.css?v=20261215m">
-<link rel="stylesheet" href="shell.css?v=20261210b">
+<link rel="stylesheet" href="shell.css?v=20261219a">
 <link rel="stylesheet" href="ownpo.css?v=20261209a">
 <link rel="stylesheet" href="home-bid.css?v=20261209b">
 <!-- 🧪 3D 시범 모드 — 메타버스·STO 실험 화면 (2026-12-13) -->
@@ -226,7 +226,11 @@
 <!-- ───────────── 🧭 2모드 · 8개 대분류 탭 골격 (2026-12-08 · shell.js) ───────────── -->
 <nav id="dbNav" class="db-nav hidden" aria-label="대분류 탭">
   <div class="dbn-row dbn-main" id="dbTabs" role="tablist" aria-label="대분류"></div>
-  <div class="dbn-row dbn-subs" id="dbSubs" role="tablist" aria-label="하위 탭"></div>
+  <div class="dbn-row dbn-subsbar">
+    <div class="dbn-subs-scroll" id="dbSubs" role="tablist" aria-label="하위 탭"></div>
+    <!-- 섹터 · 매각/임대 — 지도 상단 고정 필터 (2026-12-19 개편 · shell.js 가 그립니다) -->
+    <div class="dbn-tools" id="dbTopTools" role="group" aria-label="상단 필터 (섹터 · 매각/임대)"></div>
+  </div>
 </nav>
 
 <div class="app-body hidden">
@@ -248,19 +252,12 @@
           <span>구분 · 거래</span>
           <button id="btnDealAuction" class="mini-btn" type="button" title="경·공매만 보기 (토지 100억↑ · 건물포함 300억↑)">경·공매만</button>
         </div>
-        <div id="dealTypeFilters" class="deal-chips" role="group" aria-label="물건 구분 (자산 구분 / NAI 실행 딜)"></div>
-        <div id="tradeFilters" class="trade-chips" role="group" aria-label="거래 상태 (매각중 / 임대중)"></div>
+        <!-- 자산 구분 — 일반자산 / 경·공매 2분류 (NAI 실행 딜은 관리자 탭으로 이동 · 2026-12-19) -->
+        <div id="dealTypeFilters" class="deal-chips" role="group" aria-label="물건 구분 (일반자산 / 경·공매)"></div>
         <p id="dealTypeHint" class="deal-hint">불러오는 중…</p>
       </section>
 
-      <section class="filter-block">
-        <div class="filter-title">
-          <span>섹터</span>
-          <button id="btnSectorAll" class="mini-btn" type="button">전체 선택/해제</button>
-        </div>
-        <div id="sectorFilters" class="chip-grid"></div>
-      </section>
-
+      <!-- 섹터 · 매각/임대 필터는 지도 상단(#dbTopTools)으로 이동 (2026-12-19) -->
       <section class="filter-block">
         <div class="filter-title">
           <span>진행 상태</span>
@@ -698,16 +695,16 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="reits_quotes.js?v=20261219b"></script>
 <script src="price_chart_20y.js?v=20261219b"></script>
-<script src="app.js?v=20261219b"></script>
+<script src="app.js?v=20261219c"></script>
 <!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
 <script src="investors_evidence.js?v=20261216a"></script>
 <script src="dealsteps.js?v=20261216a"></script>
 <script src="investors_fin.js?v=20261129f"></script>
-<script src="investors.js?v=20261216a"></script>
+<script src="investors.js?v=20261219a"></script>
 <script src="valsec.js?v=20261215c"></script>
 <script src="valuation.js?v=20261218d"></script>
 <script src="modalgrow.js?v=20261129f"></script>
-<script src="home.js?v=20261218a"></script>
+<script src="home.js?v=20261219a"></script>
 <script src="advisordata.js?v=20261219a"></script>
 <script src="home-bid.js?v=20261209b"></script>
 <script src="advisor.js?v=20261216b"></script>
@@ -739,7 +736,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <!-- vdr.js 는 위(460줄)에서 이미 한 번 로드됩니다. 캐시 버전만 다른 중복 로드라 제거(2026-12-01) -->
 <script src="match.js?v=20261217a"></script>
 <script src="adminlogs.js?v=20261218a"></script>
-<script src="adminhq.js?v=20261213d"></script>
+<script src="adminhq.js?v=20261219a"></script>
 <script src="settle.js?v=20261205a"></script>
 <script src="broadcast.js?v=20261129f"></script>
 <script src="acl.js?v=20261208b"></script>
@@ -749,8 +746,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261129c"></script>
 <script src="comments.js?v=20261208b"></script>
-<script src="dc_data.js?v=20261218h"></script>
-<script src="dc.js?v=20261218f"></script>
+<script src="dc_data.js?v=20261219a"></script>
+<script src="dc.js?v=20261219a"></script>
 <script src="demand_data.js?v=20261209a"></script>
 <script src="demand.js?v=20261209a"></script>
 <script src="insurance.js?v=20261206c"></script>
@@ -758,7 +755,8 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <!-- 🧩 파트너 매칭 — 종류별 카테고리·호텔 운영사·요청 저장 (2026-12-08) -->
 <script src="partners-data.js?v=20261210b"></script>
 <script src="partners-ui.js?v=20261215a"></script>
-<script src="shell.js?v=20261215a"></script>
+<script src="pipeline_sync.js?v=20261219a"></script>
+<script src="shell.js?v=20261219a"></script>
 <script src="ownpo.js?v=20261210a"></script>
 <!-- 🗺️ 지적도 레이어 — 카카오 지적편집도(필지 경계·지번·용도지역) 토글 (2026-12-10) -->
 <script src="mapcad.js?v=20261210a"></script>

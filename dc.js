@@ -16,7 +16,11 @@
   'use strict';
 
   var META = window.NAI_DC_META || {};
-  var ALL = window.NAI_DC_RECORDS || [];
+  /* ⚡ 데이터센터 물건목록·스크리닝에서 종로플레이스(DC-151 · 컨버전 검토) 제외 (2026-12-19 지시)
+     — 종로플레이스는 오피스 자산(off-008)으로만 유지합니다. */
+  var ALL = (window.NAI_DC_RECORDS || []).filter(function (r) {
+    return !(String(r && r.id || '').toUpperCase() === 'DC-151' || /종로플레이스/.test(String(r && r.name || '')));
+  });
   if (!ALL.length) return;
 
   var SITES = ALL.filter(function (r) { return r.type !== '변전소'; });

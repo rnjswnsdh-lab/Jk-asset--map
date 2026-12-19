@@ -5368,3 +5368,55 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .mt-ev-i { font-size:10.5px; padding:1px 6px; border-radius:6px; background:#f4f6f9; color:#5b6475; border:1px solid #e6eaf1; }
 .mt-ev-i b { color:#334155; }
 .mt-ev-i.t1 { background:#e8f6ee; color:#15803d; border-color:#b7e2c6; }
+
+/* ═════ 2026-12-19 홈 개편 — 섹터지표 아래 물건검색·오늘 아티클 / STO 거래현황 ═════ */
+.home-below-mkt { display: grid; gap: 14px; margin-top: 14px; }
+.hc-sto { grid-column: span 12; }
+.sto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 4px 0 10px; }
+.sto-card { background: #fff; border: 1px solid var(--line, #dde5ee); border-radius: 12px; padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sto-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sto-sec { color: #fff; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.sto-stat { font-size: 10.5px; font-weight: 700; color: #64748b; background: #f1f5f9; border-radius: 999px; padding: 2px 7px; }
+.sto-stat.on { color: #0b6bcb; background: #e8f1fb; }
+.sto-name { font-size: 13.5px; font-weight: 800; color: #0b2a4a; line-height: 1.3; word-break: keep-all; }
+.sto-addr { font-size: 11px; color: #64748b; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sto-gauge { height: 7px; background: #e7edf5; border-radius: 999px; overflow: hidden; margin-top: 3px; }
+.sto-gauge i { display: block; height: 100%; background: linear-gradient(90deg, #0b6bcb, #12a06b); border-radius: 999px; }
+.sto-gauge-cap { display: flex; justify-content: space-between; gap: 6px; font-size: 10.8px; color: #475569; }
+.sto-gauge-cap b { color: #0b2a4a; }
+.sto-lim { font-size: 10.3px; color: #94a3b8; }
+.sto-mine-done { font-size: 11px; font-weight: 700; color: #0b7a50; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; padding: 5px 7px; }
+.sto-btn { margin-top: 4px; width: 100%; }
+.sto-apps { border-top: 1px dashed var(--line, #dde5ee); margin-top: 8px; padding-top: 9px; font-size: 11.5px; }
+.sto-apps-n { color: #94a3b8; font-size: 10.8px; margin-left: 4px; }
+.sto-apps-empty { margin: 5px 0 0; color: #94a3b8; font-size: 11px; }
+.sto-apps-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sto-apps-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 4px 6px; background: #f8fafc; border-radius: 6px; }
+.sto-apps-list .sa-dt { color: #94a3b8; font-size: 10.5px; }
+.sto-apps-list .sa-st { margin-left: auto; color: #0b6bcb; font-weight: 700; font-size: 10.8px; }
+.sto-agree { display: flex; gap: 7px; align-items: flex-start; margin-top: 10px; font-size: 11.8px; line-height: 1.5; color: #334155; }
+.sto-disc { margin: 8px 0 0; font-size: 10.6px; color: #94a3b8; line-height: 1.5; }
+
+/* 🗂️ 행정(관리자) — NAI 실행 딜 그룹 (좌측 검색 탭에서 이동 · 2026-12-19) */
+.hq-naideal { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; }
+.hq-nai-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.hq-nai-h b { font-size: 13px; color: #0b2a4a; }
+.hq-nai-h span { font-size: 11px; color: #64748b; }
+.hq-nai-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 7px; }
+.hq-nai-btn { border: 1px solid var(--line, #dde5ee); background: #fbfcfe; color: #0b2a4a; border-radius: 9px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.hq-nai-btn b { font-size: 12.5px; margin-left: 2px; }
+.hq-nai-btn.t-sale:hover { border-color: #0b6bcb; background: #f0f7ff; }
+.hq-nai-btn.t-lm:hover { border-color: #0f766e; background: #effaf7; }
+.hq-nai-note { font-size: 10.8px; color: #94a3b8; }
+
+/* 📅 연도별 딜현황·예정 — 클릭 필터 셀 */
+.pipe-table td .sh-tbl-n.on { background: #0b2a4a; color: #fff; border-radius: 6px; }
+.pipe-table tr.pipe-total td { background: #f8fafc; font-weight: 700; border-top: 2px solid #e2e8f0; }
+.pipe-list-anchor { margin-top: 14px; scroll-margin-top: 12px; }
+@media (max-width: 900px) {
+  .hc-sto { grid-column: span 1; }
+  .sto-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .sto-grid { grid-template-columns: 1fr; }
+}

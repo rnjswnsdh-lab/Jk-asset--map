@@ -330,6 +330,18 @@
     slots: function () { return NBL_SLOTS.slice(); }
   };
 
+  /* 🏷️ NAI 실행 딜 — 좌측 검색 탭에서 관리자(행정) 탭으로 옮긴 그룹 (2026-12-19 지시).
+     기존 dealType 필터(naiSale · naiLm)와 카운트 로직을 그대로 씁니다. 누르면 지도 목록으로 이동합니다. */
+  function naiDealHTML() {
+    var c = (window.naiMap && window.naiMap.naiDealCounts) ? window.naiMap.naiDealCounts() : { naiSale: 0, naiLm: 0, nai: 0 };
+    return '<div class="hq-nai-h"><b>🏷️ NAI 실행 딜</b>' +
+      '<span>좌측 검색 탭에서 옮긴 NAI 매각 · 임대(LM) 그룹 — 기존 필터·건수 그대로 동작합니다. 누르면 지도 목록이 그 조건으로 열립니다.</span></div>' +
+      '<div class="hq-nai-btns">' +
+        '<button type="button" class="hq-nai-btn t-sale" data-hq-naideal="naiSale">🏷️ NAI 매각 <b>' + (c.naiSale || 0) + '</b></button>' +
+        '<button type="button" class="hq-nai-btn t-lm" data-hq-naideal="naiLm">🔑 NAI 임대(LM) <b>' + (c.naiLm || 0) + '</b></button>' +
+        '<span class="hq-nai-note">합계 ' + ((c.naiSale || 0) + (c.naiLm || 0)) + '건 · 매각·임대 병행 ' + (c.dual || 0) + '건</span>' +
+      '</div>';
+  }
   function shellHTML() {
     var settleTab = isAdmin()
       ? '<button type="button" class="vdr-tab' + (S.tab === 'settle' ? ' on' : '') + '" data-hq-tab="settle" role="tab" aria-selected="' + (S.tab === 'settle') + '">🧮 자문 보수 정산</button>'
@@ -351,6 +363,7 @@
       settleTab +
       '</div>' +
       '<div id="hqNotesPane">' +
+      '<div id="hqNaiDealWrap" class="hq-naideal"></div>' +
       '<div id="hqKpi" class="ad-kpi"></div>' +
       '<div class="ad-bar">' +
       '<div class="ad-subs" id="hqModeChips"></div>' +
@@ -627,6 +640,8 @@
     if (!host) return;
     if (!built()) { host.innerHTML = shellHTML(); bindShell(); }
     applyTab();
+    var nd = $('#hqNaiDealWrap');
+    if (nd) nd.innerHTML = naiDealHTML();
     renderMode(); renderKpi(); renderChips(); renderBody();
   }
 
@@ -665,6 +680,13 @@
     host.addEventListener('click', function (e) {
       var tb = e.target.closest('[data-hq-tab]');
       if (tb) { S.tab = tb.getAttribute('data-hq-tab'); render(); return; }
+      var ndb = e.target.closest('[data-hq-naideal]');
+      if (ndb) {
+        var ndk = ndb.getAttribute('data-hq-naideal');
+        if (window.naiMap && window.naiMap.setDealType) { try { window.naiMap.setDealType(ndk); } catch (eNd) { /* noop */ } }
+        if (window.naiShowView) { try { window.naiShowView('map'); } catch (eNd2) { /* noop */ } }
+        return;
+      }
       var md = e.target.closest('[data-hq-mode]');
       if (md) {
         S.mode = md.getAttribute('data-hq-mode'); S.q = '';

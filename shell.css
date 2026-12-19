@@ -27,6 +27,30 @@ body.db-shell .app-tabs { display: none; }
 .dbn-row { display: flex; align-items: center; gap: 3px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .dbn-main { height: 42px; }
 .dbn-subs { height: 33px; border-top: 1px dashed var(--line-2, #eef2f7); background: #fbfcfe; }
+/* 상단 필터 줄 — 하위 탭 왼쪽 · 섹터/매각·임대 도구 오른쪽 고정 (2026-12-19) */
+.dbn-subsbar { min-height: 33px; border-top: 1px dashed var(--line-2, #eef2f7); background: #fbfcfe; padding: 0 8px 0 0; gap: 6px; flex-wrap: wrap; overflow: visible; }
+.dbn-subs-scroll { display: flex; align-items: center; gap: 3px; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-left: 8px; }
+.dbn-subs-scroll::-webkit-scrollbar { height: 4px; }
+.dbn-subs-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+.dbn-subs-scroll.hidden { display: none; }
+.dbn-tools { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: 5px; padding: 3px 0; }
+.dbn-tools:empty { display: none; }
+.dbn-tsel { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted, #64748b); white-space: nowrap; }
+.dbn-tsel select { max-width: 190px; height: 25px; border: 1px solid var(--line, #dde5ee); border-radius: 7px; background: #fff; color: #0b2a4a; font-size: 11.5px; font-weight: 700; padding: 0 6px; cursor: pointer; }
+.dbn-tdiv { width: 1px; height: 16px; background: var(--line, #dde5ee); display: inline-block; }
+.dbn-tseg { display: inline-flex; align-items: center; gap: 2px; background: #eef3f9; border: 1px solid var(--line, #dde5ee); border-radius: 999px; padding: 1px; }
+.dbn-tbtn { border: 0; background: transparent; color: #5b6b7f; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; line-height: 1.2; }
+.dbn-tbtn:hover { background: #fff; color: #0b2a4a; }
+.dbn-tbtn.on { background: #0b2a4a; color: #fff; }
+.dbn-tbtn.on.t-sale { background: #dc2626; }
+.dbn-tbtn.on.t-lease { background: #0f766e; }
+.dbn-tinfo { font-size: 10.5px; color: #7c8fa5; white-space: nowrap; }
+@media (max-width: 720px) {
+  .dbn-subsbar { padding-right: 4px; }
+  .dbn-tsel span { display: none; }
+  .dbn-tsel select { max-width: 128px; font-size: 11px; }
+  .dbn-tinfo { display: none; }
+}
 .dbn-row::-webkit-scrollbar { height: 4px; }
 .dbn-row::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
 .dbn-tab {
@@ -466,6 +490,7 @@ ul.sh-check li { font-size: 11.8px; line-height: 1.8; color: #334155; }
   ul.sh-check { columns: 1; }
   .dbn-main { height: 38px; }
   .dbn-subs { height: 31px; }
+  .dbn-subsbar { min-height: 31px; }
   .detail-actions { padding: 0 12px; }
   .detail-lede { padding: 10px 12px 0; }
 }

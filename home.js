@@ -683,6 +683,195 @@
     }
   }
 
+  /* ─────────────────── 🪙 STO 거래현황 · 투자 신청 (시범 · 모의, 2026-12-19 추가) ───────────────────
+     · 3D 시범(pilot3d.js)의 STO 관심 저장(localStorage 'nai-map:3d:v1:sto:<자산ID>' = {amount, people})과
+       같은 저장소를 함께 씁니다. 신청 내역은 'nai-map:sto:apps:v1'에 이 기기에 접수(모의)됩니다.
+     · 공개 기본 필드(물건명·섹터·권역·주소)만 표시합니다 — 가격·소유주·내부 수치는 쓰지 않습니다. */
+  var STO_STORE = (CFG.STORAGE_PREFIX || 'nai-map') + ':3d:v1:';
+  var STO_APPS_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':sto:apps:v1';
+  var STO_UNIT_PRICE = 10000;   /* 1좌 = 1만원 (모의) */
+  var STO_UNITS = [1, 5, 10, 50, 100];
+
+  function stoFmtWon(v) {
+    v = Math.max(0, Math.round(Number(v) || 0));
+    if (v >= 100000000) return (Math.round(v / 10000000) / 10) + '억원';
+    if (v >= 10000) return Math.round(v / 10000) + '만원';
+    return v + '원';
+  }
+  function stoTarget(id) {   /* pilot3d.js 와 같은 모의 모집 한도 (3억 ~ 11.9억) */
+    var h = 0, s = String(id || 'x');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000;
+    return 300000000 + (h % 90) * 10000000;
+  }
+  function stoStateOf(id) {
+    try {
+      var raw = localStorage.getItem(STO_STORE + 'sto:' + id);
+      var o = raw ? JSON.parse(raw) : null;
+      return { amount: Number(o && o.amount) || 0, people: Number(o && o.people) || 0 };
+    } catch (e) { return { amount: 0, people: 0 }; }
+  }
+  function stoSaveState(id, st) {
+    try { localStorage.setItem(STO_STORE + 'sto:' + id, JSON.stringify(st)); return true; }
+    catch (e) { return false; }
+  }
+  function stoApps() {
+    try { var a = JSON.parse(localStorage.getItem(STO_APPS_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function stoSaveApps(list) {
+    try { localStorage.setItem(STO_APPS_KEY, JSON.stringify(list.slice(0, 200))); return true; }
+    catch (e) { return false; }
+  }
+  function stoScopeAssets() {
+    var all = assets();
+    var k = (window.NAI_TOP && window.NAI_TOP.sector) ? window.NAI_TOP.sector() : 'ALL';
+    if (k && k !== 'ALL') all = all.filter(function (a) { return a.sector === k; });
+    return all;
+  }
+  function stoCandidates() {
+    var secs = ['office', 'logistics', 'datacenter', 'hotel', 'retail'];
+    var all = stoScopeAssets().filter(function (a) { return !isAuction(a) && secs.indexOf(a.sector) >= 0; });
+    var active = all.filter(function (a) { return hasTradeState(a, 'sale') || hasTradeState(a, 'lease'); });
+    var base = active.length ? active : all;
+    base = base.slice().sort(function (a, b) {
+      var d = secs.indexOf(a.sector) - secs.indexOf(b.sector);
+      return d || String(a.name).localeCompare(String(b.name), 'ko');
+    });
+    var out = [], seen = {};
+    base.forEach(function (a) {
+      if (out.length >= 6) return;
+      var nm = String(a.name || '');
+      if (seen[nm]) return;
+      seen[nm] = 1; out.push(a);
+    });
+    return out;
+  }
+  function stoSectionHTML() {
+    var list = stoCandidates();
+    var apps = stoApps();
+    var h = '<section class="home-card hc-sto" id="hcSto">' +
+      '<div class="hc-head"><h2>🪙 STO 거래현황 <span class="hc-tag">시범 · 모의</span></h2>' +
+      '<span class="hc-hint">실제 금융상품·청약이 아닙니다 — 관심 금액·참여 수는 이 기기에만 저장되는 모의 값이며, 3D 시범의 STO 관심과 같은 저장소를 씁니다</span></div>';
+    if (!list.length) {
+      h += '<p class="hs-empty">' + (assets().length ? '표시할 STO 후보 물건이 없습니다.' : '물건 데이터를 불러오는 중입니다.') + '</p></section>';
+      return h;
+    }
+    h += '<div class="sto-grid">';
+    list.forEach(function (a) {
+      var st = stoStateOf(a.id);
+      var target = stoTarget(a.id);
+      var pct = Math.min(100, Math.round((st.amount / target) * 1000) / 10);
+      var mine = apps.filter(function (x) { return x.assetId === a.id; });
+      var mineAmt = mine.reduce(function (n, x) { return n + (Number(x.amount) || 0); }, 0);
+      var mineUnits = mine.reduce(function (n, x) { return n + (Number(x.units) || 0); }, 0);
+      var stat = pct >= 100 ? '모집 완료(모의)' : (st.amount > 0 ? '모집 중(모의)' : '모집 예정(모의)');
+      h += '<article class="sto-card" data-sto-id="' + esc(a.id) + '">' +
+        '<div class="sto-top"><span class="sto-sec" style="background:' + sectorColor(a.sector) + '">' + esc(sectorLabel(a.sector)) + '</span>' +
+        '<span class="sto-stat' + (st.amount > 0 ? ' on' : '') + '">' + esc(stat) + '</span></div>' +
+        '<b class="sto-name">' + esc(a.name) + '</b>' +
+        '<span class="sto-addr">' + esc([a.region, a.address].filter(Boolean).join(' · ')) + '</span>' +
+        '<div class="sto-gauge"><i style="width:' + Math.max(1, Math.min(100, pct)) + '%"></i></div>' +
+        '<div class="sto-gauge-cap"><span>관심 금액 <b>' + stoFmtWon(st.amount) + '</b> · 참여 ' + (st.people || 0) + '명</span><span>' + pct + '%</span></div>' +
+        '<div class="sto-lim">모의 모집 한도 ' + stoFmtWon(target) + '</div>' +
+        (mine.length
+          ? '<div class="sto-mine-done">✅ 내 신청 ' + mineUnits + '좌 · ' + stoFmtWon(mineAmt) + ' · ' + esc(mine[mine.length - 1].status || '접수(모의)') + '</div>'
+          : '') +
+        '<button type="button" class="btn btn-solid sto-btn" data-home="sto-open" data-id="' + esc(a.id) + '">' +
+          (mine.length ? '추가 투자 신청' : '투자 신청') + '</button>' +
+        '</article>';
+    });
+    h += '</div>';
+    /* 내 신청 내역 (최근 5건) */
+    h += '<div class="sto-apps"><b>📋 내 투자 신청 내역</b> <span class="sto-apps-n">' + apps.length + '건' + (apps.length > 5 ? ' · 최근 5건 표시' : '') + '</span>';
+    if (!apps.length) h += '<p class="sto-apps-empty">아직 신청 내역이 없습니다. 위 카드에서 <b>투자 신청</b>을 누르면 이 기기에 접수(모의)됩니다.</p>';
+    else {
+      h += '<ul class="sto-apps-list">' + apps.slice(0, 5).map(function (x) {
+        var d = String(x.at || '').slice(0, 16).replace('T', ' ');
+        return '<li><span class="sa-dt">' + esc(d) + '</span><b>' + esc(x.assetName || x.assetId) + '</b>' +
+          '<span>' + (Number(x.units) || 0) + '좌 · ' + stoFmtWon(x.amount) + '</span>' +
+          '<span class="sa-st">' + esc(x.status || '접수(모의)') + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    h += '</div>';
+    h += '<p class="sto-disc">⚠️ 시범(모의) 화면입니다. 실제 청약·결제·금융상품 가입이 아니며 금액이 청구·예치되지 않습니다. 접수 내역은 이 브라우저(localStorage)에만 저장되고 서버로 전송되지 않습니다.</p>';
+    h += '</section>';
+    return h;
+  }
+  function openStoModal(id) {
+    var a = assets().filter(function (x) { return x.id === id; })[0];
+    if (!a) { toast('물건을 찾지 못했습니다.', true); return; }
+    var m = me() || {};
+    var unitOpts = STO_UNITS.map(function (u) {
+      return '<option value="' + u + '"' + (u === 10 ? ' selected' : '') + '>' + u + '좌 (' + stoFmtWon(u * STO_UNIT_PRICE) + ')</option>';
+    }).join('');
+    var body = '<p class="fm-note">🪙 <b>' + esc(a.name) + '</b> — <b>시범(모의)</b> 투자 신청서입니다. 실제 청약·결제가 아니며, 신청 내역은 이 기기에 접수(모의)되고 3D 시범 카드의 STO 관심 금액에도 함께 반영됩니다.</p>' +
+      '<div class="fm-grid">' +
+        '<label class="fm wide"><span>물건</span><input readonly value="' + esc(a.name) + '"></label>' +
+        '<label class="fm"><span>신청 좌수 (1좌 = ' + STO_UNIT_PRICE.toLocaleString('ko-KR') + '원 · 모의) *</span>' +
+          '<select id="stoUnits">' + unitOpts + '</select></label>' +
+        '<label class="fm"><span>신청 금액 (모의)</span><input id="stoAmount" readonly value="' + stoFmtWon(10 * STO_UNIT_PRICE) + '"></label>' +
+        '<label class="fm"><span>성명 *</span><input id="stoName" value="' + esc(m.name || '') + '" placeholder="이름"></label>' +
+        '<label class="fm"><span>연락처 *</span><input id="stoContact" value="' + esc(m.email || m.phone || m.contact || '') + '" placeholder="휴대폰 또는 이메일"></label>' +
+        '<label class="fm wide"><span>회사 · 직함</span><input id="stoCompany" value="' + esc([m.company, m.title].filter(Boolean).join(' / ')) + '" placeholder="회사명 (선택)"></label>' +
+        '<label class="fm wide"><span>전달 사항 (선택)</span><textarea id="stoMemo" rows="2" placeholder=""></textarea></label>' +
+      '</div>' +
+      '<label class="sto-agree"><input type="checkbox" id="stoAgree"> <span>이 신청은 <b>시범(모의) UI</b>이며 실제 청약·결제·금융상품 가입이 아님을 확인했습니다. *</span></label>' +
+      '<div class="fm-actions"><button type="button" class="btn btn-solid" data-home="sto-submit" data-id="' + esc(id) + '">투자 신청 접수 (모의)</button>' +
+      '<span class="fm-hint">접수 내역은 이 브라우저(localStorage)에만 저장됩니다.</span></div>' +
+      '<div class="fm-err hidden" id="stoErr"></div>';
+    openModal('🪙 STO 투자 신청 (시범) — ' + a.name, body, {
+      wide: true,
+      onMount: function (root) {
+        var sel = root.querySelector('#stoUnits');
+        if (sel) sel.addEventListener('change', function () {
+          var amt = root.querySelector('#stoAmount');
+          if (amt) amt.value = stoFmtWon(Number(sel.value || 0) * STO_UNIT_PRICE);
+        });
+      }
+    });
+  }
+  function submitSto(id) {
+    var root = $('.home-modal');
+    if (!root) return;
+    var a = assets().filter(function (x) { return x.id === id; })[0];
+    if (!a) { toast('물건을 찾지 못했습니다.', true); return; }
+    var units = Number((root.querySelector('#stoUnits') || {}).value) || 0;
+    var name = String((root.querySelector('#stoName') || {}).value || '').trim();
+    var contact = String((root.querySelector('#stoContact') || {}).value || '').trim();
+    var company = String((root.querySelector('#stoCompany') || {}).value || '').trim();
+    var memo = String((root.querySelector('#stoMemo') || {}).value || '').trim();
+    var agree = !!(root.querySelector('#stoAgree') || {}).checked;
+    var errEl = root.querySelector('#stoErr');
+    function fail(msg) {
+      if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+      toast(msg, true);
+    }
+    if (!(units > 0)) return fail('신청 좌수를 선택하세요.');
+    if (!name) return fail('성명을 입력하세요.');
+    if (!contact) return fail('연락처(휴대폰 또는 이메일)를 입력하세요.');
+    if (!agree) return fail('시범(모의) 신청 확인에 체크해 주세요.');
+    var amount = units * STO_UNIT_PRICE;
+    var rec = {
+      id: 'sto-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      assetId: a.id, assetName: a.name, sector: a.sector,
+      units: units, unitPrice: STO_UNIT_PRICE, amount: amount,
+      name: name, company: company, contact: contact, memo: memo,
+      status: '접수(모의)', at: new Date().toISOString()
+    };
+    var apps = stoApps();
+    apps.unshift(rec);
+    if (!stoSaveApps(apps)) return fail('저장에 실패했습니다(브라우저 저장 공간 부족 등).');
+    var st = stoStateOf(a.id);
+    st.amount = (Number(st.amount) || 0) + amount;
+    st.people = (Number(st.people) || 0) + 1;
+    stoSaveState(a.id, st);
+    try { if (window.naiLog) window.naiLog('sto', a.id + ' · ' + units + '좌(모의)'); } catch (eL) { /* noop */ }
+    closeModal();
+    var host = document.getElementById('hcSto');
+    if (host) host.outerHTML = stoSectionHTML();
+    toast('🪙 STO 투자 신청(모의) 접수 완료 — ' + a.name + ' · ' + units + '좌 · ' + stoFmtWon(amount));
+  }
+
   /* ─────────────────── 홈 렌더 (2026-11-27 재배치) ───────────────────
      순서: 히어로·KPI → 물건검색 → 오늘 아티클 → 공지 → 업무신청 → 매각중 물건 → 진행중인 deal 참여
      · KPI 박스를 누르면 해당 조건의 물건 리스트가 바로 열립니다.
@@ -692,7 +881,9 @@
     if (!host) return;
     var st = window.naiMap && window.naiMap.state;
     var all = assets();
-    var auc = all.filter(isAuction);
+    /* 상단 섹터 필터가 있으면 홈도 그 섹터에 한정 (2026-12-19 지시) */
+    var topSc = (window.NAI_TOP && window.NAI_TOP.sector) ? window.NAI_TOP.sector() : 'ALL';
+    if (topSc && topSc !== 'ALL') { all = all.filter(function (a) { return a.sector === topSc; }); }
     var liveAuc = auc.filter(function (a) { var d = daysUntil(auctionBidStr(a)); return d !== null && d >= 0; });
     var nego = auc.filter(function (a) { return /수의계약/.test(fact(a, '입찰일') + String(a.status || '')); });
     var saleN = all.filter(function (a) { return hasTradeState(a, 'sale'); }).length;
@@ -725,6 +916,34 @@
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */
     html += sectorStripHTML();
 
+    /* ⑧ 물건검색 · 오늘의 아티클 — 섹터별 지표 아래로 이동 (2026-12-19 지시) */
+    html += '<div class="home-below-mkt">';
+    /* ④ 물건검색 — 업무 신청 위 (2026-11-27) */
+    html += '<section class="home-card hc-search" id="hcSearch">';
+    html += '<div class="hc-head"><h2>🔍 물건검색</h2><span class="hc-hint">결과를 누르면 지도·상세로 이동합니다</span></div>';
+    html += '<div class="hs-form">';
+    html += '<input id="hsQ" type="search" data-enter="search" placeholder="건물명 · 주소 · 운용사 · 임차인 검색" autocomplete="off">';
+    html += '<select id="hsSector"><option value="ALL">전체 섹터</option></select>';
+    html += '<select id="hsDeal"><option value="ALL">일반+경공매</option><option value="general">일반 자산</option><option value="auction">경·공매</option><option value="sale">매각중</option><option value="lease">임대중</option></select>';
+    html += '<select id="hsRegion"><option value="ALL">전체 권역</option></select>';
+    html += '<select id="hsPrice"><option value="ALL">가격 전체</option><option value="0-300">300억 미만</option><option value="300-1000">300~1,000억</option><option value="1000-3000">1,000~3,000억</option><option value="3000-">3,000억 이상</option><option value="none">가격 미상</option></select>';
+    html += '<button type="button" class="btn btn-solid" data-home="do-search">검색</button>';
+    html += '</div>';
+    html += '<div id="hsResult" class="hs-result"><p class="hs-empty">조건을 선택하고 <b>검색</b>을 누르세요. (전체 ' + all.length.toLocaleString('ko-KR') + '건)</p></div>';
+    html += '</section>';
+
+    /* ⑤ 오늘의 아티클 · 공지 — 업무신청 바로 윗줄, 글자 위주 (2026-11-27) */
+    html += '<section class="home-card hc-today" id="hcToday">';
+    html += '<div class="today-row" id="hrArt"><span class="tr-k">📰 오늘 아티클</span><span class="tr-v">불러오는 중…</span></div>';
+    html += '<div class="today-row noti" id="hrNoti"><span class="tr-k">📢 공지</span><span class="tr-v">불러오는 중…</span></div>';
+    html += '<div class="today-more">' +
+      '<button type="button" class="mini-btn" data-home="art-all">아티클 전체 보기</button>' +
+      (isAdmin() ? '<button type="button" class="mini-btn" data-home="noti-new">＋ 공지 등록</button>' : '') +
+      (isAdmin() ? '<button type="button" class="mini-btn" data-home="art-new">＋ 아티클 등록</button>' : '') + '</div>';
+    html += '</section>';
+
+    html += '</div>';
+
     html += '<div class="home-grid">';
 
     /* ① 🗓️ 입찰 기일 — 자문사 진행 중 입찰 (2026-12-09 최상단)
@@ -752,30 +971,6 @@
     html += '<div id="leaseStrip" class="deal-strip"></div>';
     html += '</section>';
 
-    /* ④ 물건검색 — 업무 신청 위 (2026-11-27) */
-    html += '<section class="home-card hc-search" id="hcSearch">';
-    html += '<div class="hc-head"><h2>🔍 물건검색</h2><span class="hc-hint">결과를 누르면 지도·상세로 이동합니다</span></div>';
-    html += '<div class="hs-form">';
-    html += '<input id="hsQ" type="search" data-enter="search" placeholder="건물명 · 주소 · 운용사 · 임차인 검색" autocomplete="off">';
-    html += '<select id="hsSector"><option value="ALL">전체 섹터</option></select>';
-    html += '<select id="hsDeal"><option value="ALL">일반+경공매</option><option value="general">일반 자산</option><option value="auction">경·공매</option><option value="sale">매각중</option><option value="lease">임대중</option></select>';
-    html += '<select id="hsRegion"><option value="ALL">전체 권역</option></select>';
-    html += '<select id="hsPrice"><option value="ALL">가격 전체</option><option value="0-300">300억 미만</option><option value="300-1000">300~1,000억</option><option value="1000-3000">1,000~3,000억</option><option value="3000-">3,000억 이상</option><option value="none">가격 미상</option></select>';
-    html += '<button type="button" class="btn btn-solid" data-home="do-search">검색</button>';
-    html += '</div>';
-    html += '<div id="hsResult" class="hs-result"><p class="hs-empty">조건을 선택하고 <b>검색</b>을 누르세요. (전체 ' + all.length.toLocaleString('ko-KR') + '건)</p></div>';
-    html += '</section>';
-
-    /* ⑤ 오늘의 아티클 · 공지 — 업무신청 바로 윗줄, 글자 위주 (2026-11-27) */
-    html += '<section class="home-card hc-today" id="hcToday">';
-    html += '<div class="today-row" id="hrArt"><span class="tr-k">📰 오늘 아티클</span><span class="tr-v">불러오는 중…</span></div>';
-    html += '<div class="today-row noti" id="hrNoti"><span class="tr-k">📢 공지</span><span class="tr-v">불러오는 중…</span></div>';
-    html += '<div class="today-more">' +
-      '<button type="button" class="mini-btn" data-home="art-all">아티클 전체 보기</button>' +
-      (isAdmin() ? '<button type="button" class="mini-btn" data-home="noti-new">＋ 공지 등록</button>' : '') +
-      (isAdmin() ? '<button type="button" class="mini-btn" data-home="art-new">＋ 아티클 등록</button>' : '') + '</div>';
-    html += '</section>';
-
     /* ⑥ 업무 신청 — TR · LM · 매입 · 매각 + 대출·금융주선(자격증명) + 자문사 딜 참여 */
     html += '<section class="home-card hc-apply" id="hcApply">';
     html += '<div class="hc-head"><h2>🧾 업무 신청 <span class="hc-tag">바로 접수</span></h2>' +
@@ -791,6 +986,9 @@
     html += '<div class="hc-foot"><button type="button" class="mini-btn" data-home="hub-list">📥 접수 내역 보기</button> ' +
       '<button type="button" class="mini-btn" data-home="advise">🧾 자문사별 진행현황판</button></div>';
     html += '</section>';
+
+    /* ⑨-1 🪙 STO 거래현황 — 시범(모의) 투자 신청 (2026-12-19 추가) */
+    html += stoSectionHTML();
 
     /* ⑨ 진행중인 deal 참여 — 중복 항목(물건검색·물건등록·TM·IM·3Q리포트·대출) 정리 */
     html += '<section class="home-card hc-quick">';
@@ -821,6 +1019,7 @@
         secSel.appendChild(o);
       });
     }
+    if (secSel && topSc && topSc !== 'ALL') { try { secSel.value = topSc; } catch (eS) { /* noop */ } }
     var regSel = $('#hsRegion');
     if (regSel) {
       var regs = {};
@@ -861,7 +1060,11 @@
   }
 
   /* ── 매각중·임대중 물건 스트립 — 홈은 '진행 중'만, 섹터는 오피스·데이터센터 중심 (2026-11-27) ── */
-  function homeSector() { return BOOT.homeSector || 'ALL'; }
+  function homeSector() {
+    var top = (window.NAI_TOP && window.NAI_TOP.sector) ? window.NAI_TOP.sector() : 'ALL';
+    if (top && top !== 'ALL') return top;
+    return BOOT.homeSector || 'ALL';
+  }
   function inHomeSector(a) {
     /* 공유 그룹(TFT)이 켜져 있으면 그 그룹의 섹터만 (예: 물류센터 TFT → logistics) */
     if (window.NAI_TFT && window.NAI_TFT.isActive && window.NAI_TFT.isActive()) {
@@ -2257,7 +2460,9 @@
     var deal = val('hsDeal');
     var region = val('hsRegion');
     var price = val('hsPrice');
+    var topSc2 = (window.NAI_TOP && window.NAI_TOP.sector) ? window.NAI_TOP.sector() : 'ALL';
     var list = assets().filter(function (a) {
+      if (topSc2 && topSc2 !== 'ALL' && a.sector !== topSc2) return false;
       if (sector !== 'ALL' && a.sector !== sector) return false;
       if (deal === 'auction' && !isAuction(a)) return false;
       if (deal === 'general' && isAuction(a)) return false;
@@ -2314,13 +2519,17 @@
         setTimeout(function () { if (window.naiMap) window.naiMap.select(id); }, 60);
         return;
       }
+      if (act === 'sto-open') { openStoModal(btn.getAttribute('data-id')); return; }
+      if (act === 'sto-submit') { submitSto(btn.getAttribute('data-id')); return; }
       if (act === 'do-search') { doSearch(); return; }
       if (act === 'refresh') { refreshHome(); return; }
       if (act === 'kpi') { openKpiList(btn.getAttribute('data-kpi')); return; }
       if (act === 'kpi-sector') { KPL.sector = btn.getAttribute('data-sector') || 'ALL'; renderKpiList(); return; }
       if (act === 'kpi-xlsx') { downloadKpiList(); return; }
       if (act === 'home-sector') {
-        BOOT.homeSector = btn.getAttribute('data-sector') || 'office';
+        var sk = btn.getAttribute('data-sector') || 'office';
+        BOOT.homeSector = sk;
+        if (window.NAI_TOP && window.NAI_TOP.setSector) { window.NAI_TOP.setSector(sk); return; }
         renderDealStrip();
         return;
       }

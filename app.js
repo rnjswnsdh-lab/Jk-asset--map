@@ -186,6 +186,18 @@
     return statusColor(a.status_group);
   }
 
+  /** 진행상태 2분류 (2026-12-19 개편) — 개발중(인허가 포함) / 운용중(준공자산)
+     세부 진행사항(매각 예정·매각 진행중·매각 완료 등)은 상세 패널과 연도별 딜현황·자문사 딜에서 봅니다. */
+  function statusCategoryOf(a) {
+    if (!a) return 'oper';
+    var sg = String(a.status_group || '');
+    var st = String(a.status || '');
+    if (/개발|인허가/.test(sg) || /개발\s*(중|검토|진행|예정)|인허가|착공|신축|허가\s*(신청|진행|대기)/.test(st)) return 'dev';
+    return 'oper';
+  }
+  var STATUS_CAT_LABEL = { dev: '🏗️ 개발중(인허가 포함)', oper: '🏢 운용중(준공자산)' };
+  var STATUS_CAT_ORDER = ['dev', 'oper'];
+
   /* ─────────── 진행상태 표기 정규화 (2026-11-27) ───────────
      시트 assets 의 status_group / status 에 '운영중'과 '운용중'이 섞여 들어와
      진행 상태 칩이 두 개로 갈라졌습니다(운영중 947 · 운용중 365).
@@ -789,7 +801,7 @@
   var LOGI_TFT_SCOPE = 'logi_tft';
   var LOGI_TFT_SECTORS = ['logistics', 'datacenter', 'shipper'];   /* 물류센터 + 데이터센터(개발·DC) + 화주 입주 현황 */
   var LOGI_TFT_VIEWS = [
-    'home', 'map', 'sector', 'sectorlist', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
+    'home', 'map', 'sector', 'sectorlist', 'occupy', 'pipeline',          /* 일반 열람 + 물류센터 자산 검색 */
     'nai', 'lm',                                  /* NAI 매각 · 임대(LM) */
     'pool', 'ship',                               /* 화주사(투자자 Pool 화주 탭) */
     'demand',                                     /* 화주 수요 */
@@ -1128,6 +1140,11 @@
       } catch (e0) { /* noop */ }
     }
     state.assets.forEach(function (a) { normAssetStatus(a); applySeniorSector(a); hydrateAuctionRights(a); state.index[a.id] = a; });
+    /* ⚡ 데이터센터 물건목록에서 종로플레이스(dc-151 · 컨버전 검토) 제외 (2026-12-19 지시)
+       — 종로플레이스는 오피스 자산(off-008)으로만 유지합니다. DC 스크리닝(dc.js)에서도 같은 기준으로 뺍니다. */
+    state.assets = state.assets.filter(function (a) { return String(a.id || '').toLowerCase() !== 'dc-151'; });
+    state.index = {};
+    state.assets.forEach(function (a) { state.index[a.id] = a; });
     /* 🏭 물류TFT — 화면에서도 물류센터·데이터센터 자산만 남깁니다(서버 sector_scope 와 이중 방어, 2026-12-08) */
     if (isLogiTft()) {
       state.assets = state.assets.filter(function (a) { return LOGI_TFT_SECTORS.indexOf(a.sector) >= 0; });
@@ -1213,12 +1230,15 @@
   function initFilters() {
     var sc = {}, gc = {}, regions = {}, subTypes = {};
     var dealCount = { ALL: 0, general: 0, auction: 0, aucComm: 0, aucResi: 0, nai: 0, naiSale: 0, naiLm: 0, demand: 0, trPin: 0, buyPin: 0 };
+    /* 자산 구분 2분류(일반자산/경·공매) 칩 숫자 — 모드와 무관한 전체 건수 (2026-12-19) */
+    var dealAll = { general: 0, auction: 0 };
     var tradeCount = { sale: 0, lease: 0 };
     var modeNow = state.filters.mode || 'ALL';
     state.assets.forEach(function (a) {
       /* 📎 참고자료(벤치마크 IM)는 물건 지도에서 제외 — 집계에도 넣지 않습니다 (2026-11-27) */
       if (isNaiRef(a)) return;
-      /* 🏢/🔨 2모드 — 칩 숫자도 모드 안에서 계산해 목록과 어꺸나지 않게 합니다 (2026-12-08) */
+      if (!a._tr) { if (isAuction(a)) dealAll.auction++; else dealAll.general++; }
+      /* 🏢/🔨 2모드 — 칩 숫자도 모드 안에서 계산해 목록과 어꺼나지 않게 합니다 (2026-12-08) */
       if (modeNow === 'commercial' && isAuction(a)) return;
       if (modeNow === 'auction' && !isAuction(a)) return;
       dealCount.ALL++;
@@ -1227,7 +1247,7 @@
       if (a.region) regions[a.region] = (regions[a.region] || 0) + 1;
       if (a.sub_type) subTypes[a.sub_type] = (subTypes[a.sub_type] || 0) + 1;
       tradeStatesOf(a).forEach(function (ts) { tradeCount[ts]++; });
-      /* 매각·임대 병행 건은 NAI 매각 집계에도 한 건 잡히게(상태에 '임대'가 있어 임대 트랙으로만 세지도록 보정) */
+      /* 매각·임대 병행 건은 NAI 매각 집계에도 한 건 잡히게(상태에 '임대'가 있어 임대 트랙으로만 세지 않도록 보정) */
       if (isDualTrade(a)) dealCount.naiSale++;
       /* TR·매입 수요 핀은 '자산(일반 자산)'이 아니라 실수요자 집계로 잡습니다 (2026-11-27) */
       if (a._tr) {
@@ -1250,11 +1270,12 @@
       if (state.filters.sectors[k] === undefined) state.filters.sectors[k] = (DEMAND_SECTORS.indexOf(k) < 0);
     });
 
-    // 물건 구분 칩 — ① 전체 / 일반 자산 / 경·공매  ② NAI 실행 딜(매각·임대) 별도 구분 (2026-11-27)
+    /* 물건 구분 칩 — 🏢 일반자산 / 🏛️ 경·공매 2분류 (2026-12-19 개편)
+       · 전체 / 일반자산 / 경·공매 — 클릭하면 해당하는 모드로도 함께 바뀝니다(shell.js).
+       · NAI 실행 딜(naiSale · naiLm)은 좌측 검색 탭에서 빼고 관리자(행정) 탭에서 따로 봅니다. */
     var dhost = $('#dealTypeFilters');
     if (dhost) {
       var cur = state.filters.dealType || 'ALL';
-      /* 경·공매 구분 토글(auction_rights.js)은 경·공매 선택 시에만 보입니다 — style.css 규칙이 이 속성을 봅니다 */
       dhost.setAttribute('data-deal-type', cur);
       var dealChip = function (k, label, n, color) {
         var on = (cur === k);
@@ -1263,103 +1284,65 @@
           '<span class="dl">' + label + '</span><span class="cnt">' + n + '</span></button>';
       };
       var modeC = state.filters.mode || 'ALL';
-      var aucLabel = (cur === 'auction' && state.filters.track === 'residential') ? dealCount.aucResi : dealCount.auction;
-      var dealRow =
-        '<div class="deal-row ' + (modeC === 'ALL' ? 'cols-3' : 'cols-2') + '">' +
-          dealChip('ALL', (modeC === 'auction' ? '🔨 전체' : '전체'), dealCount.ALL, '#334155') +
-          (modeC === 'commercial' ? '' : dealChip('auction', '🏛️ 경·공매', aucLabel, '#b45309')) +
-          (modeC === 'auction' ? '' : dealChip('general', '🏢 일반 자산', dealCount.general, '#0b2a4a')) +
-        '</div>';
+      var totalNow = modeC === 'auction' ? dealAll.auction : (modeC === 'commercial' ? dealAll.general : (dealAll.general + dealAll.auction));
+      var aucLabel = (cur === 'auction' && state.filters.track === 'residential') ? dealCount.aucResi : dealAll.auction;
       dhost.innerHTML =
         '<div class="deal-group">' +
-          '<div class="dg-head">자산 구분' + (modeC === 'auction' ? ' · 경·공매' : (modeC === 'commercial' ? ' · 상업용' : '')) + '</div>' +
-          (modeC === 'ALL'
-            ? '<div class="deal-row cols-3">' +
-                dealChip('ALL', '전체', dealCount.ALL, '#334155') +
-                dealChip('general', '🏢 일반 자산', dealCount.general, '#0b2a4a') +
-                dealChip('auction', '🏛️ 경·공매', aucLabel, '#b45309') +
-              '</div>'
-            : dealRow) +
-        '</div>' +
-        (modeC === 'auction' ? '' :
-        '<div class="deal-group">' +
-          '<div class="dg-head">NAI 실행 딜</div>' +
-          '<div class="deal-row cols-2">' +
-            dealChip('naiSale', '🏷️ NAI 매각', dealCount.naiSale, '#0b6bcb') +
-            dealChip('naiLm', '🔑 NAI 임대(LM)', dealCount.naiLm, '#0f766e') +
+          '<div class="dg-head">자산 구분 <span class="dg-sub">' + (modeC === 'auction' ? '경·공매 모드' : '상업용 모드') + '</span></div>' +
+          '<div class="deal-row cols-3">' +
+            dealChip('ALL', '전체', totalNow, '#334155') +
+            dealChip('general', '🏢 일반자산', dealAll.general, '#0b2a4a') +
+            dealChip('auction', '🏛️ 경·공매', aucLabel, '#b45309') +
           '</div>' +
-        '</div>');
+        '</div>';
     }
     var dealHint = $('#dealTypeHint');
     if (dealHint) {
       var hints = {
-        auction: '경·공매 ' + dealCount.auction + '건 — 상업·개발 ' + dealCount.aucComm + ' · 주거·소액 ' + dealCount.aucResi +
-          ' (온비드 2026-11-22 수집 + 법원경매)',
-        naiSale: '🏷️ NAI 매각 ' + dealCount.naiSale + '건 — NAI가 수행 중인 매각·매각자문 건 (source 「NAI 매각·LM」 기준 · 임대 제외)',
-        naiLm: '🔑 NAI 임대(LM) ' + dealCount.naiLm + '건 — 임대 진행 건 전체 (모두 NAI 임대자문 건 · 임차인 모집/임대 진행/임대 완료)',
-        nai: 'NAI 매각·임대(LM) ' + dealCount.nai + '건 — 매각 ' + dealCount.naiSale + ' · 임대 ' + dealCount.naiLm,
-        general: '일반 자산 ' + dealCount.general + '건 — AMC·리츠·오너 보유 및 거래·개발 자산'
+        auction: '🏛️ 경·공매 ' + dealAll.auction + '건 — 상업·개발 ' + dealCount.aucComm + ' · 주거·소액 ' + dealCount.aucResi + ' (온비드 2026-11-22 수집 + 법원경매)',
+        general: '🏢 일반자산 ' + dealAll.general + '건 — 오피스·물류·DC·호텔·리테일·토지 등 (경·공매 제외)',
+        ALL: '전체 ' + totalNow + '건 — 🏢 일반자산 ' + dealAll.general + ' · 🏛️ 경·공매 ' + dealAll.auction
       };
-      dealHint.textContent = ((state.filters.mode === 'auction') ? '🔨 경·공매 모드 — ' : (state.filters.mode === 'commercial' ? '🏢 상업용 모드 — ' : '')) + (hints[cur] ||
-        ('전체 ' + dealCount.ALL + '건 — 일반 ' + dealCount.general + ' · 경·공매 ' + dealCount.auction +
-          ' · NAI 매각 ' + dealCount.naiSale + ' · NAI 임대 ' + dealCount.naiLm +
-          (dealCount.demand ? (' · 수요 핀 ' + dealCount.demand + '건(TR ' + dealCount.trPin + '·매입 ' + dealCount.buyPin + ')') : '')));
+      dealHint.textContent = (state.filters.mode === 'auction' ? '🔨 경·공매 모드 — ' : '🏢 상업용 모드 — ') + (hints[cur] || hints.ALL);
     }
 
-    /* 거래 상태 칩 — 매각중 · 임대중 (일반자산/경·공매와 별개로 따로 표시 · 필터) */
+    /* 거래 상태 칩(매각/임대) — 지도 상단(#dbTopTools)으로 이동 — shell.js 가 state.filters.trade 를 그립니다 */
     var thost = $('#tradeFilters');
-    if (thost) {
-      var T = CFG.TRADE_STATES || {};
-      thost.innerHTML = ['sale', 'lease'].map(function (k) {
-        var on = state.filters.trade === k;
-        return '<button type="button" class="trade-chip' + (on ? ' is-on' : '') + ' t-' + k + '" data-trade="' + k + '" ' +
-          'style="--tc:' + ((T[k] && T[k].color) || '#334155') + '" aria-pressed="' + on + '" ' +
-          'title="' + (k === 'sale' ? '매각이 진행 중인 자산만 보기' : '임대(임차인 모집)가 진행 중인 자산만 보기') + '">' +
-          '<span class="dot"></span><span>' + ((T[k] && T[k].icon) || '') + ' ' + ((T[k] && T[k].label) || k) + '</span>' +
-          '<span class="cnt">' + (tradeCount[k] || 0) + '</span></button>';
+    if (thost) thost.innerHTML = '';
+
+    /* 섹터 칩 — 지도 상단(#dbTopTools)으로 이동했으므로 좌측에는 그리지 않습니다 (2026-12-19) */
+    var host = $('#sectorFilters');
+    if (host) host.innerHTML = '';
+
+    /* 상태 칩 — 🏗️ 개발중(인허가 포함) / 🏢 운용중(준공자산) 2분류만 (2026-12-19) */
+    var catCount = { dev: 0, oper: 0 };
+    state.assets.forEach(function (a) {
+      if (isNaiRef(a)) return;
+      if (modeNow === 'commercial' && isAuction(a)) return;
+      if (modeNow === 'auction' && !isAuction(a)) return;
+      catCount[statusCategoryOf(a)]++;
+    });
+    var shost = $('#statusFilters');
+    if (shost) {
+      shost.innerHTML = STATUS_CAT_ORDER.map(function (g) {
+        var on = state.filters.statuses[g] !== false;
+        return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + '" data-status="' + g + '" ' +
+          'style="color:' + statusCatColor(g) + '" aria-pressed="' + on + '">' +
+          '<span class="dot" style="background:' + statusCatColor(g) + '"></span>' +
+          '<span style="color:var(--text)">' + esc(STATUS_CAT_LABEL[g]) + '</span>' +
+          '<span class="cnt">' + (catCount[g] || 0) + '</span></button>';
       }).join('');
     }
 
-    // 섹터 칩 — 🎯 실수요자(SI·화주·TR) / 🏢 자산 으로 묶어서 표시 (2026-11-27)
-    var host = $('#sectorFilters');
-    var groups = CFG.SECTOR_GROUPS || null;
-    if (groups && groups.length) {
-      var shown = {};
-      host.innerHTML = groups.map(function (g) {
-        var inner = (g.sectors || []).filter(function (k) { return !!SECTORS[k]; }).map(function (k) {
-          shown[k] = 1;
-          return sectorChipHTML(k, sc[k] || 0);
-        }).join('');
-        if (!inner) return '';
-        return '<div class="sector-group"><div class="sg-head"><b>' + esc(g.label) + '</b><span>' + esc(g.hint || '') + '</span></div>' +
-          '<div class="chip-grid">' + inner + '</div></div>';
-      }).join('') +
-        SECTOR_KEYS.filter(function (k) { return !shown[k]; }).map(function (k) { return sectorChipHTML(k, sc[k] || 0); }).join('');
-    } else {
-      host.innerHTML = SECTOR_KEYS.map(function (k) { return sectorChipHTML(k, sc[k] || 0); }).join('');
-    }
-
-    // 상태 칩 (데이터에 있는 그룹만, 의미 있는 순서)
-    var order = ['운영중', '개발중', '🏗️ 개발 인허가', '거래진행중', '계약체결', '거래완료', '참고/벤치마크', '만기·매각예정', '검토중', '매각철회', '경·공매'];
-    Object.keys(gc).forEach(function (g) { if (order.indexOf(g) === -1) order.push(g); });
-    var statuses = order.filter(function (g) { return gc[g]; });
-    var shost = $('#statusFilters');
-    shost.innerHTML = statuses.map(function (g) {
-      var on = state.filters.statuses[g] !== false;
-      return '<button type="button" class="chip ' + (on ? 'is-on' : 'is-off') + '" data-status="' + esc(g) + '" ' +
-        'style="color:' + statusColor(g) + '" aria-pressed="' + on + '">' +
-        '<span class="dot" style="background:' + statusColor(g) + '"></span>' +
-        '<span style="color:var(--text)">' + esc(g) + '</span>' +
-        '<span class="cnt">' + gc[g] + '</span></button>';
-    }).join('');
-
     // 지역
     var sel = $('#regionSelect');
-    var rs = Object.keys(regions).sort(function (a, b) { return regions[b] - regions[a]; });
-    sel.innerHTML = '<option value="ALL">전체 지역 (' + dealCount.ALL + ')</option>' +
-      rs.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + ' (' + regions[r] + ')</option>'; }).join('');
-    if (state.filters.region !== 'ALL' && rs.indexOf(state.filters.region) === -1) state.filters.region = 'ALL';
-    sel.value = state.filters.region;
+    if (sel) {
+      var rs = Object.keys(regions).sort(function (a, b) { return regions[b] - regions[a]; });
+      sel.innerHTML = '<option value="ALL">전체 지역 (' + dealCount.ALL + ')</option>' +
+        rs.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + ' (' + regions[r] + ')</option>'; }).join('');
+      if (state.filters.region !== 'ALL' && rs.indexOf(state.filters.region) === -1) state.filters.region = 'ALL';
+      sel.value = state.filters.region;
+    }
 
     // 구분(sub_type)
     var stSel = $('#subTypeSelect');
@@ -1373,7 +1356,10 @@
 
     updateSectorAllLabel();
     updateStatusAllLabel();
+    /* 지도 상단 필터(섹터 · 매각/임대)의 숫자·활성 상태를 함께 갱신 (shell.js) */
+    if (window.NAI_TOP && window.NAI_TOP.render) { try { window.NAI_TOP.render(); } catch (eTop) { /* noop */ } }
   }
+  function statusCatColor(g) { return g === 'dev' ? '#f59e0b' : '#12a06b'; }
 
   /** 섹터 칩 하나 (실수요자·자산 그룹 공통) */
   function sectorChipHTML(k, n) {
@@ -1423,11 +1409,12 @@
         if (f.dealType === 'nai' && !nai) return false;
         if (f.dealType === 'naiSale' && !(nai && (naiKindOf(a) === '매각·LM' || !isLeaseTrack(a)))) return false;
         if (f.dealType === 'naiLm' && !isLeaseTrack(a)) return false;
-        if (f.dealType === 'general' && (au || nai || isLeaseTrack(a) || a._tr)) return false;      }
+        if (f.dealType === 'general' && (au || a._tr)) return false;
+      }
       /* 📍 강남 18개 블록만 보기 — 목록에서 특정 물건만 남기는 필터 (2026-12-09). 필터 초기화·섹터 이동 시 풀립니다. */
       if (f.ids && f.ids.length && f.ids.indexOf(a.id) < 0) return false;
       if (f.sectors[a.sector] === false) return false;
-      if (f.statuses[a.status_group] === false) return false;
+      if (f.statuses[statusCategoryOf(a)] === false) return false;
       if (f.region !== 'ALL' && a.region !== f.region) return false;
       if (f.subType !== 'ALL' && a.sub_type !== f.subType) return false;
       if (tokens.length) {
@@ -1776,6 +1763,7 @@
       ['섹터', sectorLabel(a.sector)],
       ['구분', a.sub_type],
       ['진행상태', (isDualTrade(a) ? (a.status || '임대 중 · 매각 중') : (isNaiLm(a) ? lmStatusOf(a) + ' (' + (a.status || 'LM') + ')' : (a.status || a.status_group)))],
+      ['세부 진행사항', [String(a.status_group || '').trim(), String(a.status || '').trim()].filter(Boolean).filter(function (v, i, arr) { return arr.indexOf(v) === i; }).join(' · ')],
       [aucInfo ? '진행기관(신탁사)' : '운용사/소유주', aucInfo ? aucInfo.institution : ownerRedact(a.owner_amc)],
       ['펀드/리츠', curRole() === 'admin' ? a.fund_vehicle : piiRedact(a.fund_vehicle)],
       ['규모', piiRedact(a.scale_info)],
@@ -3689,18 +3677,23 @@
     if (dealHost) dealHost.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-deal]');
       if (!btn) return;
-      state.filters.dealType = btn.getAttribute('data-deal') || 'ALL';
-      $$('#dealTypeFilters .deal-chip').forEach(function (c) {
-        var on = c === btn;
-        c.classList.toggle('is-on', on);
-        c.setAttribute('aria-pressed', String(on));
-      });
-      var hint = $('#dealTypeHint');
-      if (hint) hint.setAttribute('data-deal', state.filters.dealType);
-      initFilters();   // 배지·섹터 건수를 현재 구분 기준으로 다시 표시
+      var k = btn.getAttribute('data-deal') || 'ALL';
+      var curModeNow = state.filters.mode || 'ALL';
+      /* 🏢 일반자산 ↔ 🏛️ 경·공매 — 모드까지 함께 전환합니다 (헤더 모드 버튼·탭과 동기화, 2026-12-19) */
+      if (k === 'auction' && curModeNow !== 'auction') {
+        if (window.NAI_SHELL && window.NAI_SHELL.setMode) window.NAI_SHELL.setMode('auction');
+        state.filters.mode = 'auction'; state.filters.dealType = 'auction'; state.filters.trade = '';
+      } else if ((k === 'general' || k === 'ALL') && curModeNow === 'auction') {
+        if (window.NAI_SHELL && window.NAI_SHELL.setMode) window.NAI_SHELL.setMode('commercial');
+        state.filters.mode = 'commercial'; state.filters.dealType = k;
+      } else {
+        state.filters.dealType = k;
+      }
+      initFilters();
       applyFilters();
     });
-    $('#sectorFilters').addEventListener('click', function (e) {
+    var sfHost = $('#sectorFilters');
+    if (sfHost) sfHost.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-sector]');
       if (!btn) return;
       var k = btn.getAttribute('data-sector');
@@ -3711,13 +3704,15 @@
       updateSectorAllLabel();
       applyFilters();
     });
-    $('#btnSectorAll').addEventListener('click', function () {
+    var sAllBtn = $('#btnSectorAll');
+    if (sAllBtn) sAllBtn.addEventListener('click', function () {
       var allOn = SECTOR_KEYS.every(function (k) { return state.filters.sectors[k] !== false; });
       SECTOR_KEYS.forEach(function (k) { state.filters.sectors[k] = !allOn; });
       initFilters();
       applyFilters();
     });
-    $('#statusFilters').addEventListener('click', function (e) {
+    var stHost = $('#statusFilters');
+    if (stHost) stHost.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-status]');
       if (!btn) return;
       var g = btn.getAttribute('data-status');
@@ -3731,7 +3726,8 @@
     /* 진행 상태 — 다른 필터처럼 '전체 선택 / 전체 해제' 토글 (2026-11-27 수정)
        원인: 이 버튼은 라벨이 '전체' 하나로 고정돼 있었고, 핸들러도 항상 '전부 켜기'만
        해서 꾸준히 동작이 보이지 않았습니다. */
-    $('#btnStatusAll').addEventListener('click', function () {
+    var stAllBtn = $('#btnStatusAll');
+    if (stAllBtn) stAllBtn.addEventListener('click', function () {
       var keys = $$('#statusFilters .chip').map(function (c) { return c.getAttribute('data-status'); });
       var allOn = keys.every(function (g) { return state.filters.statuses[g] !== false; });
       state.filters.statuses = {};
@@ -3762,12 +3758,17 @@
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
       $('#searchInput').value = '';
       $('#btnClearSearch').classList.add('hidden');
+      /* 상단 섹터 선택은 유지 — 초기화 뒤 다시 적용 (2026-12-19) */
+      if (window.NAI_TOP && window.NAI_TOP.applyMap) { try { window.NAI_TOP.applyMap(); } catch (eT) { /* noop */ } }
       initFilters();
       applyFilters();
     });
     var btnDealAuc = $('#btnDealAuction');
     if (btnDealAuc) btnDealAuc.addEventListener('click', function () {
-      state.filters.dealType = (state.filters.dealType === 'auction') ? 'ALL' : 'auction';
+      var toAuction = state.filters.dealType !== 'auction';
+      if (toAuction && window.NAI_SHELL && window.NAI_SHELL.setMode) { window.NAI_SHELL.setMode('auction'); }
+      else if (!toAuction && window.NAI_SHELL && window.NAI_SHELL.setMode) { window.NAI_SHELL.setMode('commercial'); }
+      state.filters.dealType = toAuction ? 'auction' : 'ALL';
       initFilters();
       applyFilters();
     });
@@ -4479,9 +4480,19 @@
       buildLegend();
     },
     setDealType: function (k) {
-      /* 'auction'|'auc' → 경·공매 (트랙은 상업·개발부터), 'sale'|'lease' → 일반 자산 + 거래상태 (home.js 스트립) */
+      /* 'auction'|'auc' → 경·공매 (트랙은 상업·개발부터), 'sale'|'lease' → 일반 자산 + 거래상태 (home.js 스트립)
+         'general' → 일반자산 · 'naiSale'|'naiLm' → NAI 실행 딜 (관리자 탭 전용, 2026-12-19) */
       if (k === 'auction' || k === 'auc') {
         state.filters.dealType = 'auction'; state.filters.trade = ''; state.filters.track = 'commercial';
+      } else if (k === 'naiSale' || k === 'naiLm' || k === 'nai') {
+        if (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() !== 'commercial' && window.NAI_SHELL.setMode) {
+          window.NAI_SHELL.setMode('commercial');
+        }
+        state.filters.mode = 'commercial';
+        state.filters.dealType = k;
+      } else if (k === 'general') {
+        if (state.filters.mode === 'auction') state.filters.mode = 'commercial';
+        state.filters.dealType = 'general'; state.filters.trade = '';
       } else {
         state.filters.dealType = 'ALL'; state.filters.trade = (k === 'sale' || k === 'lease') ? k : '';
       }
@@ -4497,6 +4508,21 @@
     lmStatus: lmStatusOf,
     displayStatus: displayStatus,
     displayStatusColor: displayStatusColor,
+    /* 진행상태 2분류(개발중/운용중) · NAI 실행 딜 카운트 — shell.js · adminhq.js 가 같은 기준을 씁니다 (2026-12-19) */
+    statusCategory: statusCategoryOf,
+    statusCategoryLabel: function (a) { return STATUS_CAT_LABEL[statusCategoryOf(a)] || ''; },
+    statusCategories: function () { return STATUS_CAT_ORDER.slice(); },
+    naiDealCounts: function () {
+      var out = { naiSale: 0, naiLm: 0, nai: 0, dual: 0 };
+      state.assets.forEach(function (a) {
+        if (isNaiRef(a) || a._tr || isAuction(a)) return;
+        if (isDualTrade(a)) out.dual++;
+        if (isLeaseTrack(a)) out.naiLm++;
+        else if (isNaiDeal(a)) { out.nai++; if (isNaiSale(a)) out.naiSale++; }
+        if (isDualTrade(a)) out.naiSale++;
+      });
+      return out;
+    },
     /* 공개 화면용 표기 — 아티클 엔터티 패널(entlink.js)이 같은 기준을 씁니다 (2026-12-06) */
     ownerLabel: function (a) { return ownerRedact(a && a.owner_amc); },
     pii: function (s) { return piiRedact(s); },

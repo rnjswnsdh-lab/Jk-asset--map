@@ -1024,7 +1024,7 @@
     if (!ids.length) { toast('좌표가 있는 물건이 없습니다.', true); return; }
     leaveArticle();
     if (window.naiMap && window.naiMap.focusAssets) {
-      var r = window.naiMap.focusAssets(ids, { select: false });
+      var r = window.naiMap.focusAssets(ids, { select: false, label: ids.length > 1 ? '연결된 물건' : '' });
       if (r && r.ok === false) toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true);
       return;
     }

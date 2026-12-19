@@ -1302,7 +1302,7 @@
     MAPCTX = { view: 'gangnam18', scroll: (host ? host.scrollTop : 0), id: '', backView: 'gangnam18', backLabel: '강남 18개 블록' };
     go('map');
     setTimeout(function () {
-      if (window.naiMap && window.naiMap.focusIds) { try { window.naiMap.focusIds(ids); } catch (e) { /* noop */ } }
+      if (window.naiMap && window.naiMap.focusIds) { try { window.naiMap.focusIds(ids, '강남 18개 블록'); } catch (e) { /* noop */ } }
       if (s && s.map && s.map.relayout) { try { s.map.relayout(); } catch (e2) { /* noop */ } }
     }, 140);
     paintMapBack();

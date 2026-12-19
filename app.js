@@ -1491,7 +1491,7 @@
     var withCoord = state.filtered.filter(function (a) { return a.lat && a.lng; }).length;
     var idsOnly = (state.filters.ids && state.filters.ids.length) ? state.filters.ids.length : 0;
     $('#resultCount').textContent = n + '건' + (withCoord < n ? ' (지도 표시 ' + withCoord + ')' : '') +
-      (idsOnly ? ' · ' + (state.filters.idsLabel || '18블록만') : '');
+      (idsOnly ? ' · ' + (state.filters.idsLabel || '선택 물건만') : '');
   }
 
   /* ────────────────────────────── 목록 ────────────────────────────── */
@@ -4564,8 +4564,14 @@
       setTimeout(function () { if (!doFit()) state._pendingFit = true; }, 120);
       setTimeout(function () { doFit(); }, 320);
       setTimeout(function () { doFit(); }, 620);
-      /* 단일 물건이면 오른쪽 상세 패널에도 표시 (지도 이동은 fitBounds 가 맡습니다) */
-      if (opts.select !== false && targets.length === 1) {
+      /* 📍 위치 확인 뒤 상세 패널 — 넓은 화면(>900px)은 오른쪽 패널에 단일 물건 상세를 띄웁니다.
+         좁은 화면(≤900px)에서는 상세 패널이 화면 아래 바텀시트(max-height 76vh)로 지도를 거의 덮어
+         이동한 위치가 안 보이므로, 시트를 닫아 지도에 포커스된 위치가 보이게 합니다 (2026-12-19). */
+      var sheetUI = false;
+      try { sheetUI = !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); } catch (eMq) { /* noop */ }
+      if (sheetUI) {
+        try { if (state.selectedId || detailOpen()) closeDetail('focus'); } catch (eCd) { /* noop */ }
+      } else if (opts.select !== false && targets.length === 1) {
         setTimeout(function () { try { selectAsset(targets[0].id, { pan: false }); } catch (eSel) { /* noop */ } }, 80);
       }
       return { ok: true, count: targets.length, missing: missing.length, ids: targets.map(function (a) { return a.id; }) };

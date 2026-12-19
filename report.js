@@ -76,7 +76,7 @@
     if (!m) return '';
     return '<section class="rp-sec"><h3>① 거시·금리 <span>기준금리 · 국고채 · Cap 스프레드</span></h3>' +
       '<div class="rp-table-wrap"><table class="rp-table"><thead><tr>' +
-      '<th>지표</th><th>2026 1Q</th><th>2Q</th><th>3Q</th><th>4Q(입력)</th><th>단위</th></tr></thead><tbody>' +
+      '<th>지표</th><th>2026 1Q</th><th>2Q</th><th>3Q</th><th>4Q(전망)</th><th>단위</th></tr></thead><tbody>' +
       (m.rows || []).map(function (r) {
         return '<tr><th>' + esc(r.label) + '</th>' +
           '<td class="num">' + esc(r.q1) + '</td>' +
@@ -86,7 +86,7 @@
           '<td>' + esc(r.unit) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<ul class="rp-li rp-li-sm">' + (m.comments || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="rp-hint">*Source : NAI 내부 자료(2026-10-29 갱신) · 4Q는 입력값(전망 성격)</p></section>';
+      '<p class="rp-hint">*Source : 딜브릿지 리서치(2026-10-29 갱신) · 4Q는 전망치</p></section>';
   }
 
   /* ② 오피스 임대 — 공실률 2계열 + NOC 2계열 */
@@ -96,7 +96,7 @@
     var vacancy = '<div class="rp-table-wrap"><table class="rp-table"><thead><tr>' +
       '<th>계열</th><th>기관(표본)</th><th>서울</th><th>CBD</th><th>GBD</th><th>YBD</th><th>기타</th><th>QoQ</th></tr></thead><tbody>' +
       (l.vacancy || []).map(function (r) {
-        var c = r.cluster === '자체표본' ? ' style="opacity:.72"' : '';
+        var c = r.cluster === '참고표본' ? ' style="opacity:.72"' : '';
         return '<tr' + c + '><th>' + esc(r.cluster) + '</th>' +
           '<td>' + esc(r.org) + '<br><span class="rp-note">' + esc(r.sample) + '</span></td>' +
           '<td class="num b">' + esc(r.seoul) + '</td>' +
@@ -121,13 +121,13 @@
     return '<section class="rp-sec"><h3>② 오피스 임대시장 <span>공실률 2계열 · NOC 2계열 (2026 3Q)</span></h3>' +
       '<div class="rp-kpis">' +
       kpi('프라임 공실률', (b.prime || '-') + '<small>%</small>', 'CBRE~JLL 5개사 밴드', 'good') +
-      kpi('전체 공실률', (b.all || '-') + '<small>%</small>', '알스퀘어·젠스타·NAI 내부 자료', '') +
+      kpi('전체 공실률', (b.all || '-') + '<small>%</small>', '알스퀘어·젠스타·딜브릿지 리서치', '') +
       kpi('NOC(전용)', '290,534<small>원/평</small>', 'CBD · 임대면적 환산 164,808', '') +
-      kpi('자체표본', (b.own || '-') + '<small>%</small>', '각주 전용 · 외부 인용 금지', 'bad') +
+      kpi('참고표본', (b.own || '-') + '<small>%</small>', '표본·분모 미공개 · 비교 시 주의', 'bad') +
       '</div>' + vacancy +
       '<p class="rp-hint">단위: % · 2026-09-30 기준. 프라임·A급과 전체 오피스는 표본이 달라 직접 비교하지 않습니다.</p>' +
       h4('NOC · 임대료 — 단위 원/3.3㎡·월') + noc +
-      '<p class="rp-hint">*Source : NAI 내부 자료(NOC 전용) / NAI 내부 자료(명목임대·관리비, 2Q) / 젠스타메이트 3Q. 배율 1.76 = 1÷전용률 56.7%.</p>' +
+      '<p class="rp-hint">*Source : 딜브릿지 리서치(NOC 전용) / 딜브릿지 리서치(명목임대·관리비, 2Q) / 젠스타메이트 3Q. 배율 1.76 = 1÷전용률 56.7%.</p>' +
       '<ul class="rp-li rp-li-sm">' + (l.comments || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>';
   }
 
@@ -172,11 +172,11 @@
       kpi('Cap Rate', '4.2~4.5<small>%</small>', '5개사 수렴 · 스프레드 0.10%p', '') +
       kpi('사옥 SI', '20.4<small>%</small>', '12건 2.56조', '') +
       '</div>' + cap +
-      h4('분기 거래 (CM Deal Status)') + q +
+      h4('분기 거래') + q +
       h4('권역별 평당가') + reg +
       h4('매수자 구성') + '<ul class="rp-li rp-li-sm">' + buy + '</ul>' +
       h4('2026년 상위 10건') + top +
-      '<p class="rp-hint">*Source : NAI 내부 자료(거래사례) · 각 사 3Q 리포트(Cap Rate)</p>' +
+      '<p class="rp-hint">*Source : 딜브릿지 리서치(거래사례) · 각 사 3Q 리포트(Cap Rate)</p>' +
       '<ul class="rp-li rp-li-sm">' + (d.comments || []).map(function (t2) { return '<li>' + esc(t2) + '</li>'; }).join('') + '</ul></section>';
   }
 
@@ -232,7 +232,7 @@
       '<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>항목</th><th>전망</th><th>근거</th></tr></thead><tbody>' +
       rows + '</tbody></table></div>' +
       h4('시사점') + '<ul class="rp-li rp-li-sm">' + im + '</ul>' +
-      '<p class="rp-hint">*Source : 세빌스 2026 Q3 / NAI 내부 자료(거시·투자) / JLL 3Q. [추정] 표기는 원문에 수치가 없어 자체 산출한 값입니다.</p></section>';
+      '<p class="rp-hint">*Source : 세빌스 2026 Q3 / 딜브릿지 리서치(거시·투자) / JLL 3Q. [추정] 표기는 원문에 수치가 없어 자체 산출한 값입니다.</p></section>';
   }
 
   /* ⑥ 출처·한계 */
@@ -253,7 +253,7 @@
       h4('한계와 후속 확인') +
       '<ul class="rp-li rp-li-sm">' + l + '</ul>' +
       (nx ? h4('다음 섹터 (준비 중)') + '<div class="rp-next"><ul class="rp-li rp-li-sm" style="margin:0">' + nx + '</ul></div>' : '') +
-      '<p class="rp-hint">외부 리포트의 문장·도표·표 배열은 옮기지 않고, 수치·사실만 자체 표·자체 문장으로 재구성했습니다. NAI 자료는 “NAI 내부 자료”로만 표기합니다.</p></section>';
+      '<p class="rp-hint">외부 리포트의 문장·도표·표 배열은 옮기지 않고, 수치·사실만 자체 표·자체 문장으로 재구성했습니다. 딜브릿지 자체 집계 수치는 ‘딜브릿지 리서치’로 표기합니다.</p></section>';
   }
 
   /* 요약 — 섹터 한눈에 */
@@ -339,7 +339,7 @@
 
     return '<div class="rp-tabs" role="tablist">' + tabs + '</div>' + panels +
       '<p class="rp-foot">딜브릿지 통합 마켓 리포트 · ' + esc((d.meta || {}).as_of || '') + ' 기준 · ' + esc((d.meta || {}).published || '') + ' 발간<br>' +
-      esc((d.meta || {}).note || '') + '<br>본 리포트는 내부·고객 검토용이며, 수치의 기준(표본·면적)을 확인한 뒤 인용해야 합니다.</p>';
+      esc((d.meta || {}).note || '') + '<br>본 리포트는 시장 참고 자료이며, 수치의 기준(표본·면적)을 확인한 뒤 인용해야 합니다.</p>';
   }
 
   /* 탭 전환 */

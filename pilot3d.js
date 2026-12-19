@@ -792,11 +792,11 @@
      - HUD: 매스 숨기기/다시 보기 · 투명도 · [🧱 가설계 수정](mass_study 재열기).
      ══════════════════════════════════════════════════════════════════════ */
   function massRange(spec) {
-    var h = Number(spec && spec.heightM) || 30;
+    var h = Math.max(Number(spec && spec.heightM) || 0, Number(spec && spec.topY) || 0) || 30;
     var w = Math.max(Number(spec && spec.footW) || 0, Number(spec && spec.footD) || 0);
     /* 조감 시선(기울기 55° · 세로 화면각 32°)에서 건물 꼭대기 라벨까지 HUD 아래에 들어오는 카메라 거리(m) —
-       높이의 4.6배(60m → 280m) — 실측 투영(60m 빌딩 꼭대기 라벨이 HUD 에 가리지 않는 거리) 기준 */
-    return clamp(Math.max(h * 4.6, w * 3.0, 240), 280, 1400);
+       지면 고도(서울 ≈ +10m)까지 포함해 높이×5.4 + 60 (60m → 384m · 104m → 622m, 최소 320·최대 1,700m) */
+    return clamp(Math.max(h * 5.4 + 60, w * 3.0, 260), 320, 1700);
   }
   function openMass(spec) {
     if (!spec || !isFinite(spec.lat) || !isFinite(spec.lng)) { toast('매스 위치 좌표가 없습니다.', true); return false; }

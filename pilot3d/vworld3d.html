@@ -66,6 +66,9 @@
   var VIEW0 = META.view0 || { lat: 37.5665, lng: 126.978, zoom: 8, heading: -18, pitch: 55 };
   var C = null, viewer = null, mapObj = null;
   var ready = false, failSent = false, pins = [], userInteracted = false;
+  /* 🎯 마지막으로 지정한 카메라 시점 — VWorld 내부 초기화가 늦게 카메라를 덮어쓰면 이 시점으로 되돌립니다.
+     (예: 🏗️ 3D 매스로 진입할 때 flyTo 한 시점을 VWorld 가 몇 초 뒤에 자기 시점으로 바꿔 버리는 문제 — 2026-12-19) */
+  var desiredView = null, flightUntil = 0;
   var pts = null, countLabels = null, badgeLabels = null, nameLabels = null, selRing = null;
   var geoDot = null, geoAcc = null;
   var nameTimer = 0;
@@ -120,6 +123,9 @@
     var cesPitch = -(90 - mapPitch);                            /* Cesium HPR 고도각(음수=위에서 내려다봄) */
     var target = C.Cartesian3.fromDegrees(lng, lat, 0);
     var offset = new C.HeadingPitchRange(C.Math.toRadians(heading), C.Math.toRadians(cesPitch), range);
+    /* 마지막 지정 시점(desiredView)을 기억 — settleTimer 가 이 시점을 기준으로 감시합니다 */
+    desiredView = { lat: lat, lng: lng, range: range, heading: heading, pitch: mapPitch };
+    if (animate && animate > 0) flightUntil = Date.now() + animate + 500;
     if (animate && animate > 0) {
       viewer.camera.flyToBoundingSphere(new C.BoundingSphere(target, 1), {
         offset: offset,
@@ -796,10 +802,13 @@
       var settleUntil = Date.now() + 15000, settleOk = 0;
       var settleTimer = setInterval(function () {
         if (userInteracted || Date.now() > settleUntil) { clearInterval(settleTimer); return; }
+        if (mode === 'avatar' || Date.now() < flightUntil) return;   /* 아바타·비행 중에는 건드리지 않음 */
+        var w = desiredView || VIEW0;
+        var wZoom = (w.range != null) ? rangeToZoom(w.range, w.lat) : ((w.zoom != null) ? w.zoom : VIEW0.zoom);
         var g = getView();
-        if (Math.abs(g.lat - VIEW0.lat) > 0.05 || Math.abs(g.lng - VIEW0.lng) > 0.05 || Math.abs(g.zoom - VIEW0.zoom) > 0.3) {
+        if (Math.abs(g.lat - w.lat) > 0.05 || Math.abs(g.lng - w.lng) > 0.05 || Math.abs(g.zoom - wZoom) > 0.3) {
           settleOk = 0;
-          applyView(VIEW0, 0);
+          applyView(w, 0);
         } else if (++settleOk >= 4) {
           clearInterval(settleTimer);
         }
@@ -865,10 +874,10 @@
     setMass: setMass,
     setMassStyle: setMassStyle,
     massInfo: massInfo,
-    flyTo: function (v, ms) { userInteracted = true; applyView(v, ms == null ? 900 : ms); },
-    zoomBy: function (d) { userInteracted = true; zoomBy(d); },
-    rotateBy: function (d) { userInteracted = true; rotateBy(d); },
-    reset: function () { userInteracted = true; applyView(VIEW0, 520); },
+    flyTo: function (v, ms) { applyView(v, ms == null ? 900 : ms); },
+    zoomBy: function (d) { zoomBy(d); },
+    rotateBy: function (d) { rotateBy(d); },
+    reset: function () { applyView(VIEW0, 520); },
     /* 🦅 버드뷰 ↔ 🚶 아바타(휴먼스케일) 전환 · 한 걸음 이동 · 현재 모드 */
     setMode: setMode,
     step: avStepBy,

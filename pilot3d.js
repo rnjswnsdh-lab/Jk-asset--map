@@ -634,7 +634,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261219g#' + q;
+    fr.src = VW_PAGE + '?v=20261219h#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);

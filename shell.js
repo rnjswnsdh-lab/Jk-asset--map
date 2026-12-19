@@ -3149,6 +3149,8 @@
     bindDetailExtras();
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(curMode); } catch (e) { /* noop */ } }
     renderNav();
+    /* 저장된 상단 섹터 선택을 지도 필터·좌측 숫자에도 적용 (2026-12-19) */
+    if (TOPF.sector && TOPF.sector !== 'ALL') { try { applyTopSector(TOPF.sector); } catch (eTop0) { /* noop */ } }
 
     /* 권한이 늦게 확정되면(app.js applyRoleUI) 탭 노출이 바뀝니다 — 그때마다 다시 그립니다 */
     var mo = null;

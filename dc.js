@@ -26,6 +26,16 @@
   var SITES = ALL.filter(function (r) { return r.type !== '변전소'; });
   var SUBS = ALL.filter(function (r) { return r.type === '변전소'; });
 
+  /* ⚡ 산단·공장 여유전력 추정표 (2026-12-19) — dc_power_data.js (원본 xlsx 시트 02~05 그대로).
+     모든 값은 후보 선별용 추정이며 확정 수전용량이 아닙니다. ① 한전ON 154kV 2026 공시 · ② 추정 · 상한 이론적 상한 · 공란은 0이 아니라 미확인. */
+  var POW = window.NAI_DC_POWER || {};
+  var POWER = Array.isArray(POW.complexes) ? POW.complexes : [];
+  var PTEN = (POW.tenants && Array.isArray(POW.tenants.rows)) ? POW.tenants : { cols: [], rows: [], total: 0, note: '' };
+  var PWR = {
+    sort: { key: 'cap', dir: -1 },
+    tOpen: false, tq: '', tSort: { key: 'rank', dir: 1 }
+  };
+
   var SLACK_ASOF = META.slack_asof || '2026-11-23';
   var SLACK_TIP = '기준일 ' + SLACK_ASOF + ' · 분산전원 연계 공시값(발전 연계 기준). 수전 확정 용량이 아닙니다 — 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능.';
   var CAP_TIP = '수전 용량이 공개 자료에 없습니다(null) — 0(여유 없음)과 다릅니다.';
@@ -381,6 +391,7 @@
               '<button type="button" class="dcs-sclear hidden" id="dcSearchClear" aria-label="검색어 지우기">×</button></span>' +
             '<button type="button" class="dcs-chip is-on" data-dctab="sites">DC·후보지<span class="dcs-n">' + nSites + '</span></button>' +
             '<button type="button" class="dcs-chip" data-dctab="subs">변전소<span class="dcs-n">' + nSubs + '</span></button>' +
+            (POWER.length ? '<button type="button" class="dcs-chip" data-dctab="power" title="산단·공장 여유전력 추정표 — 한전ON 154kV 공시 여유 + 공장 잉여 추정 2층 판단 (추정)">⚡ 산단·공장 여유전력<span class="dcs-n">' + POWER.length + '</span></button>' : '') +
             '<span class="dcs-count" id="dcCount"></span>' +
           '</div>' +
           '<div class="dcs-frow" id="dcSiteFilters">' +
@@ -470,6 +481,8 @@
       if (t.closest('[data-dcclose]')) { closeDetail(); return; }
       var go = t.closest('[data-dcmap]');
       if (go) { goMap(byId(go.getAttribute('data-dcmap'))); return; }
+      var pg = t.closest('[data-pmap]');
+      if (pg) { var pcr = powerById(pg.getAttribute('data-pmap')); if (pcr) { closeDetail(); goPowerMap(pcr); } return; }
       var sim = t.closest('[data-dcsim]');
       if (sim) { openDcFeas(byId(sim.getAttribute('data-dcsim'))); return; }
     });
@@ -512,6 +525,35 @@
       renderTable();
       return;
     }
+    /* ⚡ 산단·공장 여유전력 탭 — 정렬·상세·지도 이동 */
+    var pts = t.closest('[data-tpsort]');
+    if (pts) {
+      var pk = pts.getAttribute('data-tpsort');
+      if (PWR.sort.key === pk) PWR.sort.dir = -PWR.sort.dir;
+      else PWR.sort = { key: pk, dir: (pk === 'name' || pk === 'rank') ? 1 : -1 };
+      renderPowerRows();
+      return;
+    }
+    var tts = t.closest('[data-ttsort]');
+    if (tts) {
+      var tk = tts.getAttribute('data-ttsort');
+      if (PWR.tSort.key === tk) PWR.tSort.dir = -PWR.tSort.dir;
+      else PWR.tSort = { key: tk, dir: (tk === 'rank' || tk === 'name' || tk === 'loc' || tk === 'industry' || tk === 'corp' || tk === 'grade' || tk === 'contract') ? 1 : -1 };
+      renderTenants();
+      return;
+    }
+    var pdet = t.closest('[data-pdetail]');
+    if (pdet) { e.preventDefault(); var pdc = powerById(pdet.getAttribute('data-pdetail')); if (pdc) { PWR.sel = pdc.id; openPowerDetail(pdc); } return; }
+    var pwsub = t.closest('[data-pwsub]');
+    if (pwsub) {
+      e.preventDefault();
+      var pwsn = pwsub.getAttribute('data-pwsub');
+      var pwsr = findSubByName(pwsn);
+      if (pwsr) goMap(pwsr); else toast(pwsn + ' 위치를 변전소 목록에서 찾지 못했습니다.');
+      return;
+    }
+    var prow = t.closest('[data-pcid]');
+    if (prow) { e.preventDefault(); var pc = powerById(prow.getAttribute('data-pcid')); if (pc) goPowerMap(pc); return; }
     var th = t.closest('[data-dcsort]');
     if (th) {
       var k = th.getAttribute('data-dcsort');
@@ -543,9 +585,9 @@
     }
   }
 
-  /** 탭 전환(다른 화면에서 "스크리닝 상세 보기"로 들어올 때도 사용) */
+  /* 탭 전환(다른 화면에서 "스크리닝 상세 보기"로 들어올 때도 사용) */
   function switchTab(tab) {
-    S.tab = tab === 'subs' ? 'subs' : 'sites';
+    S.tab = tab === 'subs' ? 'subs' : (tab === 'power' ? 'power' : 'sites');
     $$('#dcView [data-dctab]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-dctab') === S.tab); });
     var sf = $('#dcSiteFilters'), sbf = $('#dcSubFilters');
     if (sf) sf.classList.toggle('hidden', S.tab !== 'sites');
@@ -671,7 +713,10 @@
   function renderTable() {
     var wrap = $('#dcTableWrap');
     if (!wrap) return;
+    var gn = $('#dcView .dcs-notes');
+    if (gn) gn.classList.toggle('hidden', S.tab === 'power');   /* 산단 탭은 자체 주의문을 표에 붙입니다 */
     if (S.tab === 'subs') return renderSubs(wrap);
+    if (S.tab === 'power') return renderPower(wrap);
     var rows = filteredSites();
     var dupExtra = rows.reduce(function (a, r) { return a + ((r._dup || 1) - 1); }, 0);
     if (!S.group) dupExtra = rows.length - collapseDups(rows).length;   /* 묶지 않아도 중복 건수는 알려 줍니다 */
@@ -751,6 +796,410 @@
     }).join('');
     wrap.innerHTML = '<table class="dcs-table subs" style="min-width:1100px">' + head + '<tbody>' + (body || '') + '</tbody></table>' +
       (rows.length ? '' : '<div class="dcs-empty">조건에 맞는 변전소가 없습니다.</div>');
+  }
+
+  /* ═══════════════════ ⚡ 산단·공장 여유전력 (2026-12-19) ═══════════════════
+     데이터: dc_power_data.js window.NAI_DC_POWER — 원본 xlsx 시트 02~05 그대로(새로 계산하지 않음).
+     · 02 산단별 여유전력 추정표 10곳 → 표 · 상세 · 지도 이동
+     · 03 변전소 매칭상세 → 상세 패널 표 · 지도 팝업
+     · 04 양산 북정동 입주업체 558곳 → 접이식 표(기본 닫힘, 검색·정렬)
+     · 05 양산시범 감축시나리오 → 1쪽 요약 카드
+     등급: ① 한전ON 154kV 2026 공시 · ② 추정(부하율 60%·계약/최대 80%·원단위 서광수 2014) · 상한 이론적 상한·공장주 동의·계통 제약 미반영 · 공란은 0이 아니라 미확인. */
+  var PWR_TIP = {
+    l1: '한전ON 154kV 2026 공시 — 산단 좌표 반경 10km 내 한전ON 전력공급 여유용량(EWM104D04) 154kV 2026년 공시값이 있는 최근접 변전소 최대 3곳의 합. 공란(-)은 0이 아니라 미확인으로 처리하며 합계에서 제외합니다. 실제 확정은 한전 기술검토·전기사용신청으로만 가능합니다.',
+    l2: '추정 — 분양 산업시설구역 면적 × 업종 가중 원단위(서광수 2014) → 평균부하(÷8,760h) → 최대수요(부하율 60% 가정) → 계약전력(최대수요÷0.8 가정) → 잉여(계약−최대). 공개 자료가 없어 확인되지 않은 가정이며 실제는 공장별 한전 고지서로 확정해야 합니다.',
+    cap: '회수 가능 개략 상한 = min(①,②). 모든 공장이 계약전력을 최대수요 수준까지 감축·환원한다는 이론적 상한이며 공장주 동의·협상 비용·계약 변경 가능성·조업 특성·계통 제약은 반영하지 않았습니다.',
+    sub: '한전ON 154kV 2026 공시 여유는 수십 MW 수준인 사례가 많아 100MW 이상 DC 인입은 345kV 연계 또는 변전소 신설·보강이 전제입니다. 이 표의 수치는 확정 수전용량이 아닙니다.'
+  };
+  function powerById(id) { for (var i = 0; i < POWER.length; i++) if (POWER[i].id === id) return POWER[i]; return null; }
+  function pwNum(v) {
+    if (typeof v === 'number') return v;
+    var s = String(v == null ? '' : v).replace(/,/g, '').trim();
+    if (!s || s === '미확인' || s === '미공시') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function pwShortName(c) {
+    var s = String(c.name || '').replace(/\s*\(.*$/, '').replace(/\s*국가산업단지.*$/, '').replace(/\s*일반산업단지.*$/, '').trim();
+    if (s.length > 12) s = s.replace(/\s*첨단시스템반도체.*$/, ' 첨단반도체');
+    return s;
+  }
+  function pwSortVal(c, k) {
+    if (k === 'cap') return c.cap == null ? -1 : c.cap;
+    if (k === 'l1') return c.l1 == null ? -1 : c.l1;
+    if (k === 'l2') return c.l2 == null ? -1 : c.l2;
+    if (k === 'rank') return c.rank;
+    if (k === 'name') return String(c.name || '');
+    return c.rank;
+  }
+  function pwL1Cell(c) {
+    var g = '<div class="dcs-pw-grade"><span class="dcs-badge soft" title="' + esc(PWR_TIP.l1) + '">한전ON 154kV 2026 공시</span></div>';
+    if (c.l1 == null) {
+      return '<span class="dcs-badge warn" title="' + esc('한전ON 154kV 2026년 154kV 공시값 없음(원본 표기: ' + c.l1_raw + '). 0이 아니라 미확인입니다.') + '">미확인</span>' + g;
+    }
+    return '<b>' + fmt(c.l1, 1) + '</b><span class="dcs-dim">MW</span>' + g;
+  }
+  function pwL2Cell(c) {
+    var g = '<div class="dcs-pw-grade"><span class="dcs-badge warn" title="' + esc(POW.grades && POW.grades.l2 ? POW.grades.l2 : PWR_TIP.l2) + '">추정</span></div>';
+    if (c.l2 == null) return '<span class="dcs-badge warn">미확인</span>' + g;
+    var sub = (c.l2 === 0) ? '<div class="dcs-pw-sub dcs-dim">입주 0(개발 전)</div>' : '';
+    return '<b>' + fmt(c.l2, 1) + '</b><span class="dcs-dim">MW</span>' + sub + g;
+  }
+  function pwCapCell(c) {
+    var g = '<div class="dcs-pw-grade"><span class="dcs-badge soft" title="' + esc(PWR_TIP.cap) + '">이론적 상한</span></div>';
+    if (c.cap == null) {
+      return '<span class="dcs-badge warn" title="' + esc('① 인입 여유가 미확인이라 상한을 숫자로 내지 않습니다.') + '">미확인</span>' + g;
+    }
+    var sub = (c.cap === 0) ? '<div class="dcs-pw-sub dcs-dim">입주 0(개발 전)</div>' : '';
+    return '<b class="dcs-pw-cap">' + (c.cap === 0 ? '0' : fmt(c.cap, 1)) + '</b><span class="dcs-dim">MW</span>' + sub + g;
+  }
+  function pwNearCell(c) {
+    var rows = (c.det || []).filter(function (d) { return /^최근접/.test(d.kind); }).slice(0, 3);
+    if (!rows.length) return '<span class="dcs-dim">-</span>';
+    return '<div class="dcs-pw-near">' + rows.map(function (d) {
+      var v = (d.y154 && d.y154[0]) ? String(d.y154[0]) : '';
+      var vt = (!v || v === '미공시' || v === '미확인') ? '<span class="dcs-badge gray">미확인</span>' : (esc(v) + 'MW');
+      var bay = (d.bay && d.bay !== '미공시') ? ('Bay ' + esc(d.bay)) : '<span class="dcs-dim">Bay 미확인</span>';
+      return '<div class="dcs-pw-nrow"><button type="button" class="dcs-linkbtn" data-pwsub="' + esc(d.name) + '" title="지도에서 이 변전소 위치 보기">' + esc(d.name) + '</button> ' +
+        '<span class="dcs-dim">' + esc(d.kv) + 'kV · ' + esc(d.km) + 'km</span> · ' + vt + ' · ' + bay + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderPower(wrap) {
+    if (!POWER.length) {
+      $('#dcCount').innerHTML = '산단 <b>0</b>곳';
+      wrap.innerHTML = '<div class="dcs-empty">산단·공장 여유전력 데이터가 없습니다.</div>';
+      return;
+    }
+    if (!document.getElementById('dcPowerRows')) {
+      var th = function (k, label, tip) {
+        return '<th data-tpsort="' + k + '"' + (PWR.sort.key === k ? ' class="is-sort"' : '') + '>' + label + (tip ? infoTip(tip) : '') +
+          '<span class="dcs-sort">' + (PWR.sort.key === k ? (PWR.sort.dir > 0 ? '▲' : '▼') : '↕') + '</span></th>';
+      };
+      wrap.innerHTML =
+        '<div class="dcs-pw">' +
+          '<div class="dcs-pw-warn">' +
+            '<div><b>' + esc(POW.header_warn || '') + '</b></div>' +
+            '<div class="dcs-pw-grades"><span class="dcs-badge soft">① 인입 여유 = 한전ON 154kV 2026 공시</span> <span class="dcs-badge warn">② 공장 잉여 = 추정</span> <span class="dcs-badge soft">상한 = 이론적 상한·공장주 동의·계통 제약 미반영</span> <span class="dcs-badge gray">공란은 0이 아니라 미확인</span></div>' +
+            '<div class="dcs-pw-law"><b>법적 제약</b> ' + esc(POW.law || '') + '</div>' +
+          '</div>' +
+          '<div class="dcs-pw-tablewrap">' +
+            '<table class="dcs-table pw" id="dcPowerTable">' +
+              '<thead><tr>' +
+                th('rank', '순위') +
+                th('name', '산단명 · 소재지') +
+                th('l1', '① 인입 여유(MW)', PWR_TIP.l1) +
+                th('l2', '② 공장 잉여 추정(MW)', PWR_TIP.l2) +
+                th('cap', '회수 가능 개략 상한(MW) = min(①,②)', PWR_TIP.cap) +
+                '<th>병목 층</th>' +
+                '<th>최근접 변전소 (전압 · 거리 · 154kV 2026 여유 · Bay)</th>' +
+              '</tr></thead>' +
+              '<tbody id="dcPowerRows"></tbody>' +
+            '</table>' +
+            '<div class="dcs-pw-footnote">' + esc(POW.coords_note || '') + ' 좌표 등급: 추정 · 기준일 ' + esc(POW.asof || '') + ' · 원본: 산단·공장 여유전력 추정표 시트 02~05</div>' +
+          '</div>' +
+          pilotCardHtml() +
+          tenantsHtml() +
+        '</div>';
+      bindPowerTenants();
+    }
+    renderPowerRows();
+  }
+
+  function updatePowerSortMarks() {
+    $$('#dcPowerTable th[data-tpsort]').forEach(function (el) {
+      var k = el.getAttribute('data-tpsort');
+      var sp = el.querySelector('.dcs-sort');
+      if (sp) sp.textContent = PWR.sort.key === k ? (PWR.sort.dir > 0 ? '▲' : '▼') : '↕';
+      el.classList.toggle('is-sort', PWR.sort.key === k);
+    });
+  }
+
+  function renderPowerRows() {
+    var tb = document.getElementById('dcPowerRows');
+    if (!tb) return;
+    var q = (S.q || '').toLowerCase();
+    var rows = POWER.filter(function (c) {
+      if (!q) return true;
+      var hay = [c.name, c.loc, c.industry, c.bottleneck, c.t345, c.basis, c.sg].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+    var s = PWR.sort, d = s.dir;
+    rows.sort(function (a, b) {
+      if (s.key === 'name') return String(a.name || '').localeCompare(String(b.name || '')) * d || (a.rank - b.rank);
+      var va = pwSortVal(a, s.key), vb = pwSortVal(b, s.key);
+      if (va === vb) return a.rank - b.rank;
+      return (va - vb) * d;
+    });
+    $('#dcCount').innerHTML = '산단 <b>' + rows.length + '</b> / ' + POWER.length + '곳 · 양산 입주업체 <b>' + (PTEN.total || 0) + '</b>곳';
+    tb.innerHTML = rows.map(function (c) {
+      return '<tr data-pcid="' + esc(c.id) + '" title="눌러서 지도에서 이 산단 위치로 이동 · 변전소 매칭 상세">' +
+        '<td class="num"><b>' + esc(c.rank) + '</b></td>' +
+        '<td class="dcs-c-name"><span class="dcs-nm">' + esc(c.name) + '</span>' +
+          '<span class="dcs-sub">' + esc(c.loc) + ' · ' + esc(c.industry) + '</span>' +
+          '<span class="dcs-sub" title="' + esc(c.coord_note) + '">좌표 등급: <b>' + esc(c.coord_grade) + '</b> (산단명 지오코딩 대표점)</span>' +
+          '<div><button type="button" class="dcs-minilink" data-pdetail="' + esc(c.id) + '" title="02·03시트 상세 보기(변전소 매칭 상세)">상세 · 변전소 매칭</button> <span class="dcs-dim" style="font-size:10.4px">행을 누르면 🗺️ 지도로 이동</span></div></td>' +
+        '<td class="num">' + pwL1Cell(c) + '</td>' +
+        '<td class="num">' + pwL2Cell(c) + '</td>' +
+        '<td class="num">' + pwCapCell(c) + '</td>' +
+        '<td>' + esc(c.bottleneck) + '</td>' +
+        '<td>' + pwNearCell(c) + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="7"><div class="dcs-empty">조건에 맞는 산단이 없습니다. 검색어를 지우거나 필터 초기화를 누르세요.</div></td></tr>';
+    updatePowerSortMarks();
+  }
+
+  function pilotCardHtml() {
+    var p = POW.pilot;
+    if (!p || !p.sections || !p.sections.length) return '';
+    var secs = p.sections.map(function (s) {
+      return '<div class="dcs-pw-psec"><h5>' + esc(s.h) + '</h5>' + s.items.map(function (it) {
+        var cls = /확정|법령|공시|절차/.test(it.grade || '') ? 'soft' : (/미확인/.test(it.grade || '') ? 'warn' : 'gray');
+        return '<div class="dcs-pw-pitem"><div class="dcs-pw-pk">' + esc(it.k) + (it.grade ? ' <span class="dcs-badge ' + cls + '">' + esc(it.grade) + '</span>' : '') + '</div>' +
+          '<div class="dcs-pw-pv">' + esc(it.v) + '</div>' +
+          (it.src ? '<div class="dcs-pw-psrc">출처: ' + esc(it.src) + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+    return '<section class="dcs-pw-pilot" id="dcPilotCard">' +
+      '<div class="dcs-pw-phead"><span class="dcs-badge t-private">시범 1쪽</span> <b>' + esc(p.title) + '</b>' +
+        '<div class="dcs-pw-psub">' + esc(p.sub) + '</div></div>' +
+      '<div class="dcs-pw-pgrid">' + secs + '</div>' +
+    '</section>';
+  }
+
+  /* ── 04 양산 북정동 입주업체 558곳 — 접이식 표(기본 닫힘, 검색·정렬) ── */
+  var TEN_COLS = [
+    { k: 'rank', i: 0, t: '순위' }, { k: 'loc', i: 1, t: '입지 구분' }, { k: 'name', i: 2, t: '회사명' },
+    { k: 'addr', i: 3, t: '공장주소(도로명)' }, { k: 'industry', i: 4, t: '업종명(대표업종)' },
+    { k: 'corp', i: 6, t: '구분' }, { k: 'aff', i: 7, t: '계열(확인된 경우만)' },
+    { k: 'emp', i: 8, t: '종업원수(2026.11)' }, { k: 'area', i: 9, t: '용지면적(㎡, 2021 확인)' },
+    { k: 'unit', i: 11, t: '원단위(kWh/㎡·연)' }, { k: 'mwh', i: 12, t: '연간 전력사용량 추정(MWh/연)' },
+    { k: 'surplus', i: 13, t: '개별 공장 잉여 추정(MW)' }, { k: 'grade', i: 14, t: '등급' },
+    { k: 'contract', i: 15, t: '개별 계약전력' }, { k: 'note', i: 16, t: '비고' }
+  ];
+  var TEN_NUM = { rank: 1, emp: 1, area: 1, unit: 1, mwh: 1, surplus: 1 };
+  function tenantsHtml() {
+    var t = POW.tenants;
+    if (!t || !t.rows || !t.rows.length) return '';
+    return '<details class="dcs-pw-tenants" id="dcPwTenants"' + (PWR.tOpen ? ' open' : '') + '>' +
+      '<summary><b>📋 양산 북정동 일대 입주업체 ' + t.total + '곳</b> <span class="dcs-dim">— 양산산막일반산업단지 227 · 북정동 200 · 산막동 131 · 개별 공장 잉여 추정 큰 순 · 개별 계약전력 전 행 미확인</span></summary>' +
+      '<div class="dcs-pw-tnote">' + esc(t.note) + '</div>' +
+      '<div class="dcs-pw-ttools">' +
+        '<span class="dcs-search"><span class="dcs-sico">⌕</span><input id="dcTenantSearch" type="search" autocomplete="off" placeholder="회사명 · 주소 · 업종 · 계열 검색" value="' + esc(PWR.tq) + '"></span>' +
+        '<span class="dcs-count" id="dcTenantCount"></span>' +
+      '</div>' +
+      '<div class="dcs-pw-twrap" id="dcTenantWrap"></div>' +
+    '</details>';
+  }
+  function bindPowerTenants() {
+    var det = document.getElementById('dcPwTenants');
+    if (!det) return;
+    det.addEventListener('toggle', function () {
+      PWR.tOpen = det.open;
+      if (det.open) renderTenants();
+    });
+    var inp = document.getElementById('dcTenantSearch');
+    if (inp) inp.addEventListener('input', function () { PWR.tq = inp.value.trim(); renderTenants(); });
+    if (PWR.tOpen) renderTenants();
+  }
+  function renderTenants() {
+    var wrap = document.getElementById('dcTenantWrap');
+    if (!wrap) return;
+    var t = POW.tenants, q = (PWR.tq || '').toLowerCase();
+    var rows = t.rows.filter(function (r) {
+      if (!q) return true;
+      return [r[1], r[2], r[3], r[4], r[6], r[7], r[16]].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    var s = PWR.tSort, col = null;
+    for (var ci = 0; ci < TEN_COLS.length; ci++) if (TEN_COLS[ci].k === s.key) col = TEN_COLS[ci];
+    var idx = col ? col.i : 0;
+    rows.sort(function (a, b) {
+      if (TEN_NUM[s.key]) {
+        var na = pwNum(a[idx]), nb = pwNum(b[idx]);
+        if (na == null && nb == null) return a[0] - b[0];
+        if (na == null) return 1;
+        if (nb == null) return -1;
+        return ((na - nb) * s.dir) || (a[0] - b[0]);
+      }
+      return String(a[idx] || '').localeCompare(String(b[idx] || '')) * s.dir || (a[0] - b[0]);
+    });
+    var cnt = document.getElementById('dcTenantCount');
+    if (cnt) cnt.innerHTML = '결과 <b>' + rows.length + '</b> / ' + t.total + '곳';
+    var head = '<thead><tr>' + TEN_COLS.map(function (c) {
+      return '<th data-ttsort="' + c.k + '"' + (PWR.tSort.key === c.k ? ' class="is-sort"' : '') + '>' + esc(c.t) +
+        '<span class="dcs-sort">' + (PWR.tSort.key === c.k ? (PWR.tSort.dir > 0 ? '▲' : '▼') : '↕') + '</span></th>';
+    }).join('') + '</tr></thead>';
+    var body = rows.map(function (r) {
+      var isUnk = function (v) { return v === '' || v == null || String(v) === '미확인'; };
+      return '<tr>' +
+        '<td class="num">' + esc(r[0]) + '</td>' +
+        '<td>' + esc(r[1]) + '</td>' +
+        '<td class="dcs-c-name"><span class="dcs-nm">' + esc(r[2]) + '</span></td>' +
+        '<td>' + esc(r[3]) + '</td>' +
+        '<td>' + esc(r[4]) + (r[5] ? ' <span class="dcs-dim">(' + esc(r[5]) + ')</span>' : '') + '</td>' +
+        '<td>' + (r[6] && r[6] !== '일반' ? '<span class="dcs-badge t-deal">' + esc(r[6]) + '</span>' : '<span class="dcs-dim">일반</span>') + '</td>' +
+        '<td>' + (r[7] ? esc(r[7]) : '<span class="dcs-dim">-</span>') + '</td>' +
+        '<td class="num">' + (r[8] !== '' ? esc(r[8]) : '<span class="dcs-dim">-</span>') + '</td>' +
+        '<td class="num" title="면적 출처: ' + esc(r[10]) + '">' + (isUnk(r[9]) ? '<span class="dcs-badge gray">미확인</span>' : esc(r[9])) + '</td>' +
+        '<td class="num">' + (isUnk(r[11]) ? '<span class="dcs-dim">미확인</span>' : esc(r[11])) + '</td>' +
+        '<td class="num">' + (isUnk(r[12]) ? '<span class="dcs-badge gray">미확인</span>' : esc(r[12])) + '</td>' +
+        '<td class="num">' + (isUnk(r[13]) ? '<span class="dcs-badge gray">미확인</span>' : '<b>' + esc(r[13]) + '</b>') + '</td>' +
+        '<td>' + (isUnk(r[14]) ? '<span class="dcs-badge gray">미확인</span>' : '<span class="dcs-badge warn">' + esc(r[14]) + '</span>') + '</td>' +
+        '<td>' + (isUnk(r[15]) ? '<span class="dcs-badge warn" title="개별 계약전력은 공개자료상 확인 불가(한전 전력데이터서비스 공장주 동의 필요)">미확인</span>' : esc(r[15])) + '</td>' +
+        '<td>' + (r[16] ? esc(r[16]) : '') + '</td>' +
+      '</tr>';
+    }).join('');
+    wrap.innerHTML = '<table class="dcs-table pw-ten" id="dcTenantTable">' + head + '<tbody>' + body + '</tbody></table>' +
+      (rows.length ? '' : '<div class="dcs-empty">조건에 맞는 입주업체가 없습니다.</div>');
+  }
+
+  /* ── 상세 패널 — 02 표 + 03 변전소 매칭 상세 ── */
+  function openPowerDetail(c) {
+    var el = $('#dcDetail');
+    if (!el) return;
+    var sec = [];
+    sec.push('<div class="dcs-kpis">' +
+      '<div class="dcs-kpi"><div class="k">① 산단 인입 여유</div><div class="v">' + (c.l1 == null ? '<span class="dcs-badge warn">미확인</span>' : fmt(c.l1, 1) + '<small>MW</small>') + '</div><div class="dcs-pw-grade"><span class="dcs-badge soft" title="' + esc(PWR_TIP.l1) + '">한전ON 154kV 2026 공시</span></div></div>' +
+      '<div class="dcs-kpi"><div class="k">② 공장 잉여 추정</div><div class="v">' + (c.l2 == null ? '<span class="dcs-badge warn">미확인</span>' : fmt(c.l2, 1) + '<small>MW</small>') + '</div><div class="dcs-pw-grade"><span class="dcs-badge warn" title="' + esc(PWR_TIP.l2) + '">추정</span></div></div>' +
+      '<div class="dcs-kpi"><div class="k">회수 가능 개략 상한</div><div class="v">' + (c.cap == null ? '<span class="dcs-badge warn">미확인</span>' : (c.cap === 0 ? '0' : fmt(c.cap, 1)) + '<small>MW</small>') + '</div><div class="dcs-pw-grade"><span class="dcs-badge soft" title="' + esc(PWR_TIP.cap) + '">이론적 상한</span></div></div>' +
+      '<div class="dcs-kpi"><div class="k">병목 층</div><div class="v" style="font-size:12.2px;line-height:1.4">' + esc(c.bottleneck) + '</div></div>' +
+    '</div>');
+
+    sec.push('<div class="dcs-sec"><h4>산단 개요 (02시트)</h4><dl class="dcs-kv">' +
+      kvRow('산단명', esc(c.name)) +
+      kvRow('소재지', esc(c.loc)) +
+      kvRow('주요 업종', esc(c.industry)) +
+      kvRow('입주 · 가동 업체', esc(String(c.firms)) + '곳 · ' + esc(String(c.run)) + '곳') +
+      kvRow('총 부지면적(지정)', esc(String(c.total_area)) + '천㎡') +
+      kvRow('산업시설구역 분양', esc(String(c.ind_area)) + '천㎡') +
+      kvRow('산단 전력사용량 추정', (c.mwh === '—' || c.mwh === '' ? '미확인' : esc(String(c.mwh)) + 'MWh/연') + ' <span class="dcs-badge ' + (c.mwh_grade === '추정' ? 'warn' : 'gray') + '">' + esc(c.mwh_grade || '-') + '</span>') +
+      kvRow('추정 근거', esc(c.basis)) +
+      kvRow('345kV 최근접(참고)', esc(c.t345)) +
+      kvRow('참고 실측', esc(c.sg)) +
+      kvRow('좌표', esc(c.lat + ', ' + c.lng) + ' <span class="dcs-badge warn">' + esc(c.coord_grade) + '</span> <span class="dcs-dim">' + esc(c.coord_note) + '</span>') +
+    '</dl></div>');
+
+    var det = c.det || [];
+    var detRows = det.map(function (d) {
+      var ys = (d.y154 || []).map(function (v) {
+        return '<td' + (v === '미공시' || v === '' ? ' class="na"' : ' class="has"') + '>' + (v === '미공시' || v === '' ? '-' : esc(String(v))) + '</td>';
+      }).join('');
+      return '<tr><td class="l">' + esc(d.kind) + '</td><td class="l"><b>' + esc(d.name) + '</b></td><td>' + esc(d.kv) + '</td><td>' + esc(d.km) + '</td>' + ys +
+        '<td' + (d.y22_2026 === '미공시' ? ' class="na"' : ' class="has"') + '>' + (d.y22_2026 === '미공시' ? '-' : esc(String(d.y22_2026))) + '</td>' +
+        '<td' + (d.slack === '미공시' ? ' class="na"' : ' class="has"') + '>' + (d.slack === '미공시' ? '-' : esc(String(d.slack))) + '</td>' +
+        '<td>' + (d.bay === '미공시' ? '-' : esc(String(d.bay))) + '</td>' +
+        '<td class="l">' + (d.note ? esc(d.note) : '') + '</td></tr>';
+    }).join('');
+    sec.push('<div class="dcs-sec"><h4>변전소 매칭 상세 (03시트) — 한전ON 2026-12-18 · slack_mw 2026-11-23</h4>' +
+      '<div class="dcs-pw-dwrap"><table class="dcs-pw-dtable">' +
+        '<thead><tr><th>구분</th><th>변전소</th><th>kV</th><th>km</th><th>154kV<br>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th><th>2031</th><th>2032</th><th>22.9kV<br>2026</th><th>slack<br>MW</th><th>Bay<br>free/total</th><th>비고</th></tr></thead>' +
+        '<tbody>' + (detRows || '<tr><td colspan="15">매칭 상세 없음</td></tr>') + '</tbody>' +
+      '</table></div>' +
+      '<p class="dcs-ynote">154kV 2026 = 한전ON 전력공급 여유용량 공시값(MW) · <b>-</b> = 공란(미공시, 0이 아님) · 한전ON 공시값은 산단 좌표 반경 10km 내 최근접 변전소 기준입니다.</p></div>');
+
+    sec.push('<div class="dcs-notes" style="margin-bottom:0"><b>주의</b> — 모든 수치는 후보 선별·우선순위용 <b>추정</b>이며 확정 수전용량이 아닙니다. ①은 한전ON 154kV 2026 공시, ②는 면적×업종 원단위(서광수 2014)에 부하율 60%·계약전력=최대수요/0.8 가정을 적용한 추정, 상한은 이론적 상한으로 공장주 동의·계통 제약 미반영입니다. ' + esc(POW.law || '') + '</div>');
+
+    el.innerHTML =
+      '<div class="dcs-dhead">' +
+        '<button type="button" class="dcs-dclose" data-dcclose aria-label="닫기">×</button>' +
+        '<div class="dcs-dtop"><span class="dcs-badge t-private">산단·공장 여유전력</span><span class="dcs-badge soft">' + esc(c.rank) + '순위</span><span class="dcs-badge warn">추정</span></div>' +
+        '<h3>' + esc(c.name) + '</h3>' +
+        '<div class="dcs-daddr">' + esc(c.loc) + '</div>' +
+      '</div>' +
+      '<div class="dcs-dbody">' + sec.join('') + '</div>' +
+      '<div class="dcs-dfoot">' +
+        '<button type="button" class="dcs-btn" data-pmap="' + esc(c.id) + '">🗺️ 지도에서 보기</button>' +
+        '<button type="button" class="dcs-btn" data-dcclose>닫기</button>' +
+      '</div>';
+    el.classList.remove('hidden');
+  }
+
+  /* ── 지도 이동 + 매칭 상세 팝업 ── */
+  function makePowerMark(c, map) {
+    var el = document.createElement('div');
+    el.className = 'dcs-pw-ov';
+    var mark = document.createElement('div');
+    mark.className = 'dcs-pw-mark';
+    mark.textContent = '🏭';
+    var lab = document.createElement('span');
+    lab.className = 'dcs-pw-label';
+    lab.textContent = pwShortName(c) + ' · 상한 ' + (c.cap == null ? '미확인' : (c.cap === 0 ? '0' : fmt(c.cap, 1) + 'MW'));
+    el.appendChild(mark); el.appendChild(lab);
+    el.title = c.name + ' · 회수 가능 개략 상한 ' + (c.cap == null ? '미확인' : c.cap + 'MW');
+    var pos = new kakao.maps.LatLng(c.lat, c.lng);
+    var ov = new kakao.maps.CustomOverlay({ position: pos, content: el, zIndex: 45, clickable: true, xAnchor: 0.5, yAnchor: 0.5 });
+    ov.setMap(map);
+    el.addEventListener('click', function (ev) { if (ev) ev.stopPropagation(); showPowerInfo(c, pos, map); });
+    return ov;
+  }
+  function showPowerInfo(c, pos, map) { M.powerInfoRec = c; renderPowerInfo(map); }
+  function renderPowerInfo(map) {
+    var c = M.powerInfoRec;
+    if (!c || !map) return;
+    if (M.powerInfo) { try { M.powerInfo.setMap(null); } catch (e) { /* noop */ } M.powerInfo = null; }
+    var el = document.createElement('div');
+    el.className = 'dcs-mapinfo dcs-pw-info';
+    var rows = [];
+    rows.push('<div class="dcs-mi-row">① 인입 여유 <b>' + (c.l1 == null ? '미확인' : fmt(c.l1, 1) + 'MW') + '</b> <span class="dcs-dim">(한전ON 154kV 2026 공시)</span></div>');
+    rows.push('<div class="dcs-mi-row">② 공장 잉여 추정 <b>' + (c.l2 == null ? '미확인' : fmt(c.l2, 1) + 'MW') + '</b> <span class="dcs-dim">(추정)</span></div>');
+    rows.push('<div class="dcs-mi-row">회수 가능 개략 상한 <b>' + (c.cap == null ? '미확인' : (c.cap === 0 ? '0' : fmt(c.cap, 1) + 'MW')) + '</b> <span class="dcs-dim">· 이론적 상한</span></div>');
+    rows.push('<div class="dcs-mi-row">병목: ' + esc(c.bottleneck) + '</div>');
+    rows.push('<div class="dcs-pw-imatch">');
+    (c.det || []).filter(function (d) { return /^최근접/.test(d.kind); }).slice(0, 3).forEach(function (d) {
+      var v = (d.y154 && d.y154[0]) ? String(d.y154[0]) : '';
+      var vt = (!v || v === '미공시' || v === '미확인') ? '미확인' : (esc(v) + 'MW');
+      rows.push('<div class="dcs-mi-row"><b>' + esc(d.name) + '</b> ' + esc(d.kv) + 'kV · ' + esc(d.km) + 'km · 154kV 2026 ' + vt + (d.bay && d.bay !== '미공시' ? ' · Bay ' + esc(d.bay) : '') + '</div>');
+    });
+    rows.push('</div>');
+    if (c.t345) rows.push('<div class="dcs-mi-row dcs-dim">345kV 최근접(참고): ' + esc(c.t345) + '</div>');
+    rows.push('<div class="dcs-mi-note">상한 = 이론적 상한·공장주 동의·계통 제약 미반영 · 좌표: 산단명 지오코딩 대표점(추정)</div>');
+    rows.push('<button type="button" class="dcs-mi-act" data-popen="' + esc(c.id) + '">⚡ 산단 상세 보기</button>');
+    el.innerHTML = '<b>🏭 ' + esc(c.name) + '</b>' + rows.join('');
+    var ov = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(c.lat, c.lng), content: el, zIndex: 65, clickable: true, yAnchor: 1.25, xAnchor: 0.5 });
+    ov.setMap(map);
+    M.powerInfo = ov;
+    var btn = el.querySelector('[data-popen]');
+    if (btn) btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (window.naiShowView) window.naiShowView('dc');
+      setTimeout(function () { buildView(); switchTab('power'); renderTable(); openPowerDetail(c); }, 120);
+    });
+  }
+  function goPowerMap(c) {
+    if (!c) return;
+    if (!allowed()) { toast('DC 스크리닝은 사용 제한 화면입니다.'); return; }
+    M.powerFocusId = c.id;
+    M.powerInfoRec = null;
+    M.focusSubId = '';
+    if (window.naiShowView) window.naiShowView('map');
+    var tries = 0;
+    (function focus() {
+      tries++;
+      var st = mapState();
+      if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) { if (tries < 30) setTimeout(focus, 250); return; }
+      var pos = new kakao.maps.LatLng(c.lat, c.lng);
+      var done = false;
+      if (window.naiMap && typeof window.naiMap.focusPoint === 'function') {
+        try { done = !!window.naiMap.focusPoint(c.lat, c.lng, 7); } catch (e) { done = false; }
+      }
+      if (!done) {
+        var el = document.getElementById('map');
+        var vis = !!(el && el.clientWidth > 0 && el.clientHeight > 0 && !el.classList.contains('hidden'));
+        if (vis) { try { st.map.setLevel(7); st.map.panTo(pos); done = true; } catch (e2) { /* noop */ } }
+      }
+      if (!done) { if (tries < 30) setTimeout(focus, 250); return; }
+      drawLayers(true);
+      showPowerInfo(c, pos, st.map);
+      setTimeout(function () {
+        var s2 = mapState(); if (!s2 || !s2.map) return;
+        try { s2.map.relayout(); } catch (e3) { /* noop */ }
+        drawLayers(true); renderPowerInfo(s2.map);
+      }, 420);
+      setTimeout(function () {
+        var s3 = mapState(); if (!s3 || !s3.map) return;
+        drawLayers(true); renderPowerInfo(s3.map);
+      }, 900);
+    })();
   }
 
   /* ───────────────────────── 상세 패널 ───────────────────────── */
@@ -924,7 +1373,38 @@
     toast('DC 사업수지 모듈을 불러오지 못했습니다.');
   }
 
+  function exportPowerCsv() {
+    var head = ['순위', '산단명', '소재지', '주요업종', '입주업체수', '가동업체수', '총부지면적(천㎡)', '산업시설구역분양(천㎡)',
+      '산단전력사용량추정(MWh/연)', '전력사용량등급', '①인입여유(MW)', '①등급', '②공장잉여추정(MW)', '②등급', '회수 가능 개략 상한(MW)', '상한등급',
+      '병목·비고', '추정근거', '최근접변전소1', '최근접변전소2', '최근접변전소3', '345kV최근접(참고)', '참고실측', '좌표등급', 'lat', 'lng'];
+    var lines = POWER.map(function (c) {
+      var near = (c.det || []).filter(function (d) { return /^최근접/.test(d.kind); }).slice(0, 3).map(function (d) {
+        return d.name + ' ' + d.kv + 'kV ' + d.km + 'km 154kV2026:' + (d.y154 && d.y154[0] ? d.y154[0] : '미확인') + ' Bay:' + d.bay;
+      });
+      while (near.length < 3) near.push('');
+      return [c.rank, c.name, c.loc, c.industry, c.firms, c.run, c.total_area, c.ind_area, c.mwh, c.mwh_grade,
+        c.l1 == null ? '미확인' : c.l1, '한전ON 154kV 2026 공시', c.l2 == null ? '미확인' : c.l2, '추정', c.cap == null ? '미확인' : c.cap, c.cap_grade || '추정',
+        c.bottleneck, c.basis, near[0], near[1], near[2], c.t345, c.sg, c.coord_grade, c.lat, c.lng];
+    });
+    var csv = '\ufeff' + head.join(',') + '\n' + lines.map(function (l) {
+      return l.map(function (v) {
+        var s = v == null ? '' : String(v);
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(',');
+    }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    var d = new Date();
+    var ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    a.download = '딜브릿지_산단여유전력_추정표_' + ymd + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast(POWER.length + '개 산단을 CSV로 내려받았습니다.');
+  }
+
   function exportCsv() {
+    if (S.tab === 'power') { exportPowerCsv(); return; }
     var rows = S.tab === 'subs' ? filteredSubs() : filteredSites();
     var head, lines;
     if (S.tab === 'subs') {
@@ -982,7 +1462,7 @@
   if (!L.types) L.types = [];
   if (L.subs === undefined) L.subs = false;
 
-  var M = { map: null, evMap: null, overlays: [], items: [], panel: null, info: null, infoKey: '', infoRec: null, infoPos: null, focusSubId: '' };
+  var M = { map: null, evMap: null, overlays: [], items: [], panel: null, info: null, infoKey: '', infoRec: null, infoPos: null, focusSubId: '', powerFocusId: '', powerInfo: null, powerInfoRec: null };
 
   /* ⚡ DC 스크리닝은 관리자·내부(CM팀) 전용 (2026-12-02) — 탭과 같은 규칙(app.js canSeeInternalOps).
      지도 레이어 패널·오버레이도 같은 규칙으로 막습니다. */
@@ -1097,7 +1577,8 @@
     M.overlays = [];
     M.items = [];
     if (M.info) { try { M.info.setMap(null); } catch (e2) { /* noop */ } M.info = null; M.infoKey = ''; }
-    if (!keepInfo) { M.infoRec = null; M.infoPos = null; }
+    if (M.powerInfo) { try { M.powerInfo.setMap(null); } catch (e3) { /* noop */ } M.powerInfo = null; }
+    if (!keepInfo) { M.infoRec = null; M.infoPos = null; M.powerInfoRec = null; }
   }
 
   /* ── 변전소 마커 (2026-12-18) ────────────────────────────────────────────
@@ -1364,6 +1845,11 @@
       }
     }
     if (M.infoRec) renderInfo(map);
+    if (M.powerFocusId) {
+      var pwc = powerById(M.powerFocusId);
+      if (pwc && isNum(pwc.lat) && isNum(pwc.lng)) M.overlays.push(makePowerMark(pwc, map));
+    }
+    if (M.powerInfoRec) renderPowerInfo(map);
   }
 
   /** 지도가 새로 만들어졌는지 확인하고(탭 진입·재생성) 레이어를 다시 그립니다. */
@@ -1378,6 +1864,9 @@
   function goMap(r) {
     if (!r) return;
     if (!allowed()) { toast('DC 스크리닝은 사용 제한 화면입니다.'); return; }
+    /* 산단 마커·팝업이 표시 중이면 지웁니다 — 변전소·후보지 보기로 전환 */
+    M.powerFocusId = ''; M.powerInfoRec = null;
+    if (M.powerInfo) { try { M.powerInfo.setMap(null); } catch (eP0) { /* noop */ } M.powerInfo = null; }
     var isSub = r.type === '변전소';
     var focusLevel = 4;
     if (isSub) {

@@ -307,6 +307,93 @@
 }
 .dcs-mapinfo .dcs-mi-act:hover { background: #eaf2fd; }
 
+/* ── ⚡ 산단·공장 여유전력 탭 (2026-12-19) ─────────────────────────────── */
+.dcs-pw-warn {
+  background: #fffdf5; border: 1px solid #f0e2b6; border-radius: var(--radius);
+  padding: 8px 12px; margin-bottom: 10px; font-size: 11.4px; line-height: 1.62; color: #6b5a1f;
+}
+.dcs-pw-warn b { color: #8a6d12; }
+.dcs-pw-grades { margin-top: 4px; display: flex; gap: 5px; flex-wrap: wrap; }
+.dcs-pw-law { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ecdca8; color: #7a3b12; }
+.dcs-pw-law b { color: #9a3b0f; margin-right: 4px; }
+.dcs-pw-tablewrap {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); overflow: auto; margin-bottom: 12px;
+}
+.dcs-table.pw { min-width: 1180px; }
+.dcs-table.pw tbody tr { cursor: pointer; }
+.dcs-table.pw td { vertical-align: top; }
+.dcs-table.pw .dcs-pw-grade { margin-top: 2px; }
+.dcs-table.pw .dcs-pw-sub { font-size: 10.4px; margin-top: 1px; }
+.dcs-table.pw .dcs-c-name .dcs-nm { cursor: pointer; }
+.dcs-pw-cap { font-size: 14px; color: #0b3f7a; }
+.dcs-pw-near { min-width: 340px; display: flex; flex-direction: column; gap: 2px; }
+.dcs-pw-nrow { font-size: 10.9px; white-space: nowrap; }
+.dcs-pw-nrow .dcs-linkbtn { font-size: 10.5px; padding: 0 4px; }
+.dcs-pw-footnote { padding: 7px 10px; font-size: 10.6px; color: var(--muted); border-top: 1px solid var(--line-2); background: #fbfcfe; }
+.dcs-kpi .dcs-pw-grade { margin-top: 2px; }
+
+/* 양산 시범 감축 시나리오 — 1쪽 요약 카드 */
+.dcs-pw-pilot {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 10px 12px; margin-bottom: 12px;
+}
+.dcs-pw-phead { font-size: 13px; color: var(--navy); line-height: 1.5; }
+.dcs-pw-phead b { font-size: 13.5px; }
+.dcs-pw-psub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.dcs-pw-pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 8px; }
+.dcs-pw-psec { border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 9px; background: #fbfdff; }
+.dcs-pw-psec h5 { margin: 0 0 4px; font-size: 11.4px; color: var(--navy-3); line-height: 1.45; }
+.dcs-pw-pitem { font-size: 11px; line-height: 1.55; margin: 4px 0; }
+.dcs-pw-pk { font-weight: 750; color: #374e6b; }
+.dcs-pw-pv { color: var(--text); word-break: break-word; }
+.dcs-pw-psrc { color: var(--muted); font-size: 10px; }
+
+/* 04 양산 북정동 입주업체 558곳 — 접이식 표 */
+.dcs-pw-tenants {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); margin-bottom: 12px;
+}
+.dcs-pw-tenants > summary {
+  cursor: pointer; padding: 9px 12px; font-size: 12.4px; color: var(--navy);
+  background: #f7fafd; border-radius: var(--radius); line-height: 1.5;
+}
+.dcs-pw-tenants > summary span { font-weight: 500; font-size: 11px; }
+.dcs-pw-tnote {
+  padding: 6px 12px; font-size: 10.8px; color: #6b5a1f; background: #fffdf5;
+  border-top: 1px solid #f0e2b6; border-bottom: 1px solid #f0e2b6; white-space: pre-line; line-height: 1.55;
+}
+.dcs-pw-ttools { display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
+.dcs-pw-ttools .dcs-search { max-width: 420px; }
+.dcs-pw-twrap { overflow: auto; max-height: 520px; border-top: 1px solid var(--line); }
+.dcs-table.pw-ten { min-width: 1680px; }
+.dcs-table.pw-ten tbody tr:hover { background: #f7fbff; }
+
+/* 03 변전소 매칭 상세 표 (상세 패널) */
+.dcs-pw-dwrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.dcs-pw-dtable { border-collapse: collapse; font-size: 10.6px; width: 100%; min-width: 760px; }
+.dcs-pw-dtable th, .dcs-pw-dtable td { border-bottom: 1px solid var(--line-2); padding: 3px 5px; white-space: nowrap; text-align: center; }
+.dcs-pw-dtable thead th { background: #f4f7fb; color: var(--navy-3); font-weight: 800; position: sticky; top: 0; z-index: 1; }
+.dcs-pw-dtable td.l { text-align: left; }
+.dcs-pw-dtable td.has { font-weight: 800; color: #0b3f7a; background: #eef6ff; }
+.dcs-pw-dtable td.na { color: #a9b7c8; }
+
+/* 지도 — 산단 마커·팝업 */
+.dcs-pw-ov { position: relative; cursor: pointer; }
+.dcs-pw-mark {
+  width: 34px; height: 34px; border-radius: 50%; background: #0d9488; color: #fff; border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(9, 27, 48, .55), 0 0 0 2px rgba(13, 148, 136, .85);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; box-sizing: border-box; user-select: none;
+}
+.dcs-pw-ov .dcs-pw-label {
+  position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 4px;
+  padding: 1px 6px; border-radius: 5px; background: #0b3f3a; color: #fff; border: 1.5px solid #0d9488;
+  font-size: 11.4px; font-weight: 800; white-space: nowrap; line-height: 1.6; box-shadow: 0 1px 4px rgba(9, 27, 48, .35);
+}
+.dcs-mapinfo.dcs-pw-info { max-width: 340px; min-width: 230px; }
+.dcs-pw-imatch { margin-top: 3px; padding-top: 3px; border-top: 1px dashed #d7e3f0; }
+.dcs-pw-info .dcs-mi-row .dcs-dim { color: #8a9bb0; font-size: 10.2px; }
+
 /* 모바일 */
 @media (max-width: 820px) {
   .dcs-shell { padding: 10px 10px 30px; }
@@ -314,4 +401,5 @@
   .dcs-tablewrap { max-height: none; }
   .dcs-layer { right: 8px; top: 8px; width: 208px; }
   .dcs-layer.dcs-collapsed { width: auto; }
+  .dcs-pw-pgrid { grid-template-columns: 1fr; }
 }

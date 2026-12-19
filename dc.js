@@ -327,7 +327,7 @@
     kv: 'ALL',
     sort: { key: 'type', dir: 1 },
     ssort: { key: 'slack', dir: -1 },
-    group: true,
+    group: false,   /* 2026-12-19 — 후보지 전체 178건을 그대로 보여 줍니다 (같은 명칭·좌표 중복 12건 포함, 기본은 묶지 않음) */
     sel: null,
     built: false
   };
@@ -364,6 +364,7 @@
         '<div class="dcs-notes">' +
           '<b>읽는 법</b>' +
           '<ul>' +
+            '<li>⚡ <b>DC·후보지 ' + nSites + '건</b>은 개발 전 후보 부지(투자 전)입니다. 섹터별 물건정보(assets) 물건 목록·집계에서는 후보지 중복 건을 분리해 <b>투자·운영·거래 대상</b> 데이터센터만 셉니다 — 두 목록은 서로 겹치지 않습니다.</li>' +
             '<li>변전소 여유는 <b>한전ON 전력공급 여유용량 공개 조회값(연도별 2026~2032, 조회일 ' + KEPCO_ASOF + ' 저장)</b>이 정본입니다. 표시 우선순위는 <b>154kV → 22.9kV → 미공시</b>이며, 화면에 단위 표기가 없어 <b>규모상 MW</b>로 읽습니다. 조회는 <b>' + KEPCO_LOGIN_TXT + '</b>입니다.</li>' +
             '<li>값이 없는 변전소는 <b>미공시</b>로 표시하고 사유(<b>전연도 공란</b> / <b>표 미수록</b>)를 power_slack_note 문구 그대로 적습니다. 차단기 여유 Bay만 공시된 곳은 <b>Bay 여유 N대</b>로 표시합니다. <b>옛 345kV 여유(2026-11-22)와 분산전원 연계 여유(2026-11-23)는 기본 표시에서 제외</b>하고 상세의 참고(구자료)에만 남깁니다. 모두 수전(부하) 확정 용량이 아니며 실제 확정은 한전ON 접속가능용량 조회·전기사용신청으로만 가능합니다.</li>' +
             '<li><b>수전 미확인</b> = 공개 자료에 수전 용량이 없는 건(null)이며, <b>0(여유 없음)</b>과 다릅니다. 여유 0MW는 변전소 공시값 기준입니다.</li>' +
@@ -673,8 +674,9 @@
     if (S.tab === 'subs') return renderSubs(wrap);
     var rows = filteredSites();
     var dupExtra = rows.reduce(function (a, r) { return a + ((r._dup || 1) - 1); }, 0);
+    if (!S.group) dupExtra = rows.length - collapseDups(rows).length;   /* 묶지 않아도 중복 건수는 알려 줍니다 */
     $('#dcCount').innerHTML = '결과 <b>' + rows.length + '</b> / ' + SITES.length + '건' +
-      (dupExtra ? ' <span class="dcs-dim">(중복 ' + dupExtra + '건 묶음)</span>' : '');
+      (dupExtra ? ' <span class="dcs-dim">(' + (S.group ? '중복 ' + dupExtra + '건 묶음' : '같은 명칭·좌표 중복 ' + dupExtra + '건 포함') + ')</span>' : '');
     var head =
       '<thead><tr>' +
         '<th data-dcsort="type"' + thCls('type') + '>유형' + sortMark('type') + '</th>' +

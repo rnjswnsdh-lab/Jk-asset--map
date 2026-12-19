@@ -32,7 +32,7 @@
 (function () {
   'use strict';
 
-  var VER = '20261218a';
+  var VER = '20261219a';
   var CFG = window.NAI_MAP_CONFIG || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
@@ -259,6 +259,20 @@
     if (!n.e) n.e = ent;
   }
 
+  /* '옛 '/'구 ' 접두어 — 물건명·본문 어느 한쪽에만 붙어 있어도 같은 물건으로 잇습니다 (2026-12-19).
+     예) 본문 '구로 옛 SK렌터카 차고지' ↔ DB 'SK렌터카 차고지', DB '이촌동 212-1 (옛 포르쉐센터 용산)'
+     접두어가 붙은 'SK' 같은 짧은 이름이 다른 단어 안에 걸리지 않도록 경계 검사는 그대로 둡니다. */
+  var PREFIX_HEAD = /^(?:옛\s+|구[\s\.\)]+)/;   /* '구로동…'처럼 구로 시작하는 지명은 건드리지 않게 구분자를 요구합니다 */
+  function stripOldPrefix(s) {
+    var t = String(s || '').trim();
+    var out = t.replace(PREFIX_HEAD, '').replace(/(^|\s)옛\s+/g, '$1').trim();
+    return out;
+  }
+  function prefixBoundary(text, i) {
+    var before = text.slice(Math.max(0, i - 5), i);
+    return /(?:^|[\s(\[\{·,])(?:옛\s?|구[\s\.\)])\s*$/.test(before);
+  }
+
   function build() {
     var sig = assetSig();
     if (IDX && IDX.sig === sig) return IDX;
@@ -281,6 +295,12 @@
       addAssetForm(keys, nm, a.id);
       var base = nm.replace(/\s*\([^)]*\)\s*$/, '').trim();
       if (base && base !== nm) addAssetForm(keys, base, a.id);
+      /* '옛 '/'구 ' 접두어가 붙은 이름은 뗀 형태로도 색인 (2026-12-19) */
+      [nm, base].forEach(function (f0) {
+        if (!f0) return;
+        var st = stripOldPrefix(f0);
+        if (st && st !== f0) addAssetForm(keys, st, a.id);
+      });
     }
 
     /* ② 자문사 — 이름·약칭 */
@@ -480,6 +500,8 @@
   function boundaryOk(text, i, end, key, ent) {
     var prev = i > 0 ? text.charAt(i - 1) : '';
     var next = text.charAt(end) || '';
+    /* 본문에 '옛 '/'구 ' 접두어가 바로 붙어 있어도 그 자체를 경계로 봅니다 */
+    if (i > 0 && /[가-힣]/.test(prev) && prefixBoundary(text, i)) prev = ' ';
     if (/[A-Za-z0-9]/.test(key.charAt(0)) && /[A-Za-z0-9]/.test(prev)) return false;
     if (/[A-Za-z0-9]$/.test(key) && /[A-Za-z0-9]/.test(next)) return false;
     if (key.length <= 3) {
@@ -750,23 +772,35 @@
       });
       h += '</div></div>';
     }
+    /* 📍 위치 확인 — 좌표가 있으면 지도 탭으로 전환해 그 위치로 포커스·확대, 없으면 비활성 + 사유 (2026-12-19) */
+    var hasLoc = hasCoord(a);
     h += '<div class="ent-actions">' +
-      '<button type="button" class="btn btn-solid" data-ent-map-asset="' + esc(a.id) + '">🗺️ 지도에서 위치 보기</button>' +
+      '<button type="button" class="btn btn-solid ent-locate" data-ent-map-asset="' + esc(a.id) + '"' +
+      (hasLoc ? ' title="지도 탭으로 이동해 이 물건의 위치를 확인합니다"' : ' disabled aria-disabled="true" title="좌표 없음 — 지도에서 위치를 확인할 수 없습니다"') + '>📍 위치 확인</button>' +
+      (hasLoc ? '' : '<span class="ent-why">좌표 없음</span>') +
       '</div>';
     openSheet('🏢 ' + (a.name || '물건'), h);
   }
 
   function openAssetPick(ids) {
     var h = '<p class="ent-hint">같은 이름으로 등록된 물건이 ' + ids.length + '건 있습니다. 볼 물건을 골라 주세요.</p><div class="ent-rows">';
+    var locIds = [];
     ids.forEach(function (id) {
       var a = assetOf(id);
       if (!a) return;
+      if (hasCoord(a)) locIds.push(a.id);
       h += '<button type="button" class="ent-row" data-ent-asset="' + esc(a.id) + '">' +
         '<span class="ent-row-main"><b>' + esc(a.name) + '</b>' +
         '<em>' + esc([sectorLabel(a.sector), a.region, a.address].filter(Boolean).join(' · ')) + '</em></span>' +
         '<span class="ent-row-go">→</span></button>';
     });
     h += '</div>';
+    /* 여러 건에 연결된 경우 — 좌표가 있는 건들을 모두 지도에 맞춥니다 */
+    if (ids.length > 1) {
+      h += '<div class="ent-actions"><button type="button" class="btn btn-solid ent-locate" data-ent-map-multi="' + esc(locIds.join(',')) + '"' +
+        (locIds.length ? ' title="이 건들의 위치를 지도에 모두 표시합니다"' : ' disabled aria-disabled="true" title="좌표 없음"') + '>📍 위치 확인' + (locIds.length > 1 ? ' (' + locIds.length + '건)' : '') + '</button>' +
+        (locIds.length ? '' : '<span class="ent-why">좌표 없음</span>') + '</div>';
+    }
     openSheet('🏢 물건 선택', h);
   }
 
@@ -801,6 +835,13 @@
     ]);
     h += '<div class="ent-actions">';
     if (d.asset_id && assetOf(d.asset_id)) h += '<button type="button" class="btn btn-solid" data-ent-asset="' + esc(d.asset_id) + '">🏢 물건 정보 보기</button>';
+    /* 자문사 딜 상세 — 연결된 물건이 있으면 📍 위치 확인, 없으면 버튼을 숨깁니다 */
+    if (d.asset_id && assetOf(d.asset_id)) {
+      var da = assetOf(d.asset_id), dLoc = hasCoord(da);
+      h += '<button type="button" class="btn btn-solid ent-locate" data-ent-map-asset="' + esc(d.asset_id) + '"' +
+        (dLoc ? ' title="지도 탭으로 이동해 연결된 물건의 위치를 확인합니다"' : ' disabled aria-disabled="true" title="좌표 없음 — 지도에서 위치를 확인할 수 없습니다"') + '>📍 위치 확인</button>' +
+        (dLoc ? '' : '<span class="ent-why">좌표 없음</span>');
+    }
     if (canView('advise')) {
       h += exp
         ? '<button type="button" class="btn" data-ent-exp="' + esc(d.id) + '">🧾 자문사 딜 현황에서 보기</button>'
@@ -955,23 +996,39 @@
   }
 
   /* ───────────── 이동 ───────────── */
+  function hasCoord(a) {
+    if (!a) return false;
+    var la = Number(a.lat), ln = Number(a.lng);
+    if (!isFinite(la) || !isFinite(ln)) return false;
+    if (la < -90 || la > 90 || ln < -180 || ln > 180) return false;
+    if (Math.abs(la) < 0.5 && Math.abs(ln) < 0.5) return false;
+    return true;
+  }
+  /** 상세의 [📍 위치 확인] — 지도 탭으로 전환한 뒤 focusAssets 로 포커스·확대 */
   function gotoTabAsset(id) {
     var a = assetOf(id);
     if (!a) { toast('물건 정보를 찾지 못했습니다.', true); return; }
+    if (!hasCoord(a)) { toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true); return; }
     leaveArticle();
+    if (window.naiMap && window.naiMap.focusAssets) {
+      var r = window.naiMap.focusAssets([id], { label: a.name });
+      if (r && r.ok === false) toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true);
+      return;
+    }
     try { if (window.naiShowView) window.naiShowView('map'); } catch (e) { /* noop */ }
-    setTimeout(function () {
-      try { if (window.naiMap && window.naiMap.select) window.naiMap.select(id); } catch (e2) { /* noop */ }
-      setTimeout(function () {
-        try {
-          var st = window.naiMap && window.naiMap.state;
-          if (!st || !st.map || !st.index[id]) return;
-          var c = st.map.getCenter(), la = Number(a.lat), ln = Number(a.lng);
-          if (!isFinite(la) || !isFinite(ln)) return;
-          if (Math.abs(c.getLat() - la) + Math.abs(c.getLng() - ln) > 0.02) window.naiMap.select(id);
-        } catch (e3) { /* noop */ }
-      }, 420);
-    }, 90);
+    setTimeout(function () { try { if (window.naiMap && window.naiMap.select) window.naiMap.select(id); } catch (e2) { /* noop */ } }, 90);
+  }
+  /** 여러 건에 연결된 물건 — 좌표가 있는 건 전부를 지도에 맞춤 */
+  function gotoTabAssets(ids) {
+    ids = (ids || []).filter(Boolean);
+    if (!ids.length) { toast('좌표가 있는 물건이 없습니다.', true); return; }
+    leaveArticle();
+    if (window.naiMap && window.naiMap.focusAssets) {
+      var r = window.naiMap.focusAssets(ids, { select: false });
+      if (r && r.ok === false) toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true);
+      return;
+    }
+    try { if (window.naiShowView) window.naiShowView('map'); } catch (e) { /* noop */ }
   }
 
   function showOwnerOnMap(base) {
@@ -1030,7 +1087,15 @@
     var mapA = e.target.closest('[data-ent-map-asset]');
     if (mapA) {
       e.preventDefault();
+      if (mapA.disabled || mapA.getAttribute('aria-disabled') === 'true') return;
       gotoTabAsset(mapA.getAttribute('data-ent-map-asset'));
+      return;
+    }
+    var mapM = e.target.closest('[data-ent-map-multi]');
+    if (mapM) {
+      e.preventDefault();
+      if (mapM.disabled || mapM.getAttribute('aria-disabled') === 'true') return;
+      gotoTabAssets(String(mapM.getAttribute('data-ent-map-multi') || '').split(',').filter(Boolean));
       return;
     }
     var mapO = e.target.closest('[data-ent-map-owner]');

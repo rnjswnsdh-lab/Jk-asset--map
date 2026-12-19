@@ -959,28 +959,8 @@
           무거운 우협·클로징 나열은 홈에서 뺐고, 기일 카드만 둡니다 (home-bid.js) */
     html += (window.HomeBid && window.HomeBid.sectionHTML) ? window.HomeBid.sectionHTML() : '';
 
-    /* ② 🏛️ 경·공매 · 입찰임박 — 입찰 다음, 매각 위 */
-    html += '<section class="home-card hc-auc" id="hcAuc">';
-    html += '<div class="hc-head"><h2>🏛️ 경·공매 · 입찰임박 <span class="hc-tag">법원경매 · 온비드 공매</span></h2>' +
-      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-auction">경·공매 전체</button></div></div>';
-    html += '<div id="aucStrip" class="deal-strip"></div>';
-    html += '</section>';
-
-    /* ③ 🏷️ 매각 진행 · 매각중 */
-    html += '<section class="home-card hc-deals" id="hcDeals">';
-    html += '<div class="hc-head"><h2>🏷️ 매각 진행 · 매각중 <span class="hc-tag">오피스 · 데이터센터 · 진행 중만</span></h2>' +
-      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-sale">매각중 전체</button></div></div>';
-    html += '<div id="dealStrip" class="deal-strip"></div>';
-    html += '</section>';
-
-    /* ③-2 🔑 임대 진행 · 임대중 */
-    html += '<section class="home-card hc-lease" id="hcLease">';
-    html += '<div class="hc-head"><h2>🔑 임대 진행 · 임대중</h2>' +
-      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-lease">임대중 전체</button></div></div>';
-    html += '<div id="leaseStrip" class="deal-strip"></div>';
-    html += '</section>';
-
-    /* ⑥ 업무 신청 — TR · LM · 매입 · 매각 + 대출·금융주선(자격증명) + 자문사 딜 참여 */
+    /* ⑥ 업무 신청 — TR · LM · 매입 · 매각 + 대출·금융주선(자격증명) + 자문사 딜 참여
+       (2026-12-19 지시: 경·공매 입찰임박 위로 — 업무 신청 → STO 거래현황 → 진행 중인 딜 참여 → 경·공매 입찰임박) */
     html += '<section class="home-card hc-apply" id="hcApply">';
     html += '<div class="hc-head"><h2>🧾 업무 신청 <span class="hc-tag">바로 접수</span></h2>' +
       '<span class="hc-hint">버튼을 누르면 해당 신청서가 바로 열립니다</span></div>';
@@ -1008,6 +988,27 @@
     html += tile('📝', '딜·참여 등록', '매각·매입·임대·TR·호텔·금융·자문 7종', 'hub');
     if (!isLogi()) html += tile('🏢', '자문사 VDR', 'RFP·렌트롤·LOI·AI 쇼트리스트', 'vdr'); /* 물류TF 는 VDR·FI·SI 접근 없음 */
     html += '</div></section>';
+
+    /* ② 🏛️ 경·공매 · 입찰임박 — 업무 신청·STO·진행 중인 딜 참여 다음, 매각 위 (2026-12-19 순서 변경) */
+    html += '<section class="home-card hc-auc" id="hcAuc">';
+    html += '<div class="hc-head"><h2>🏛️ 경·공매 · 입찰임박 <span class="hc-tag">법원경매 · 온비드 공매</span></h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-auction">경·공매 전체</button></div></div>';
+    html += '<div id="aucStrip" class="deal-strip"></div>';
+    html += '</section>';
+
+    /* ③ 🏷️ 매각 진행 · 매각중 */
+    html += '<section class="home-card hc-deals" id="hcDeals">';
+    html += '<div class="hc-head"><h2>🏷️ 매각 진행 · 매각중 <span class="hc-tag">오피스 · 데이터센터 · 진행 중만</span></h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-sale">매각중 전체</button></div></div>';
+    html += '<div id="dealStrip" class="deal-strip"></div>';
+    html += '</section>';
+
+    /* ③-2 🔑 임대 진행 · 임대중 */
+    html += '<section class="home-card hc-lease" id="hcLease">';
+    html += '<div class="hc-head"><h2>🔑 임대 진행 · 임대중</h2>' +
+      '<div class="hc-tools"><button type="button" class="mini-btn" data-home="more-lease">임대중 전체</button></div></div>';
+    html += '<div id="leaseStrip" class="deal-strip"></div>';
+    html += '</section>';
 
     html += '</div>'; /* home-grid */
     host.innerHTML = html;
@@ -1638,7 +1639,7 @@
     modalEl = document.createElement('div');
     modalEl.className = 'home-modal' + (opts.wide ? ' wide' : '') + (opts.deck ? ' deck' : '');
     modalEl.innerHTML = '<div class="hm-card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-      '<div class="hm-head"><strong>' + esc(title) + '</strong><button type="button" class="hm-close" aria-label="닫기">×</button></div>' +
+      '<div class="hm-head"><strong>' + esc(title) + '</strong><span class="hm-head-act">' + (opts.headRight || '') + '</span><button type="button" class="hm-close" aria-label="닫기">×</button></div>' +
       '<div class="hm-body">' + bodyHTML + '</div></div>';
     document.body.appendChild(modalEl);
     /* 창 확대 — 더블클릭 또는 우측 상단 ⤢ (공통 유틸, 2026-11-28) */
@@ -2275,6 +2276,48 @@
   }
 
   /* ─────────────────── 아티클/공지 읽기 ─────────────────── */
+  /* 본문에 연결된 물건 ID 모으기 — 데이터센티 링크(data-ent=asset)·자문사 딜 링크(asset_id) */
+  function articleLinkedAssetIds(html) {
+    var ids = [], seen = {};
+    function add(id) { id = String(id || ''); if (id && !seen[id]) { seen[id] = 1; ids.push(id); } }
+    try {
+      var box = document.createElement('div');
+      box.innerHTML = html || '';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ent="asset"]'), function (el) {
+        String(el.getAttribute('data-ent-k') || '').split(',').forEach(function (x) { add(x.trim()); });
+      });
+      var D = window.NAI_ADVISOR_DATA || {};
+      var byId = {};
+      (D.deals || []).forEach(function (d) { if (d && d.id) byId[d.id] = d; });
+      (D.expectedDeals || []).forEach(function (d) { if (d && d.id) byId[d.id] = d; });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-ent="deal"], [data-ent="exp"]'), function (el) {
+        var d = byId[el.getAttribute('data-ent-k')]; if (d && d.asset_id) add(d.asset_id);
+      });
+    } catch (e) { /* noop */ }
+    return ids;
+  }
+  function assetHasCoord(a) {
+    if (!a) return false;
+    var la = Number(a.lat), ln = Number(a.lng);
+    if (!isFinite(la) || !isFinite(ln)) return false;
+    if (la < -90 || la > 90 || ln < -180 || ln > 180) return false;
+    if (Math.abs(la) < 0.5 && Math.abs(ln) < 0.5) return false;
+    return true;
+  }
+  /* 상세(아티클·공지 본문) 헤더 옆 📍 위치 확인 버튼 — 연결된 물건이 없으면 숨김, 좌표가 없으면 비활성 + 사유 */
+  function locateBtnHTML(ids) {
+    if (!ids || !ids.length) return '';
+    var list = assets(), hasAny = false;
+    ids.forEach(function (id) {
+      var a = null;
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) { a = list[i]; break; }
+      if (assetHasCoord(a)) hasAny = true;
+    });
+    return '<button type="button" class="hm-locate" data-home="article-locate" data-ids="' + esc(ids.join(',')) + '"' +
+      (hasAny ? ' title="지도 탭으로 이동해 연결된 물건의 위치를 확인합니다"' : ' disabled aria-disabled="true" title="좌표 없음 — 지도에서 위치를 확인할 수 없습니다"') +
+      '>📍 위치 확인' + (ids.length > 1 ? ' (' + ids.length + '건)' : '') + '</button>' +
+      (hasAny ? '' : '<span class="locate-why">좌표 없음</span>');
+  }
   function openArticle(idx, fromList) {
     var a = BOOT.articles[idx];
     if (!a) return;
@@ -2296,7 +2339,7 @@
       })() +
       (isAdmin() ? '<div class="read-tools"><button type="button" class="mini-btn" data-home="art-edit" data-id="' + esc(a.id || '') + '">✏️ 수정</button>' +
         '<button type="button" class="mini-btn danger" data-home="art-del" data-id="' + esc(a.id || '') + '">🗑 삭제</button></div>' : '');
-    openModal('📰 ' + noNai(a.title || '아티클'), body, { wide: true });
+    openModal('📰 ' + noNai(a.title || '아티클'), body, { wide: true, headRight: locateBtnHTML(articleLinkedAssetIds(body)) });
     BOOT.openArtIdx = keepIdx;   /* openModal → closeModal 이 이 값을 지우므로 연 뒤에 설정 */
   }
   function articleBody(text) {
@@ -2339,7 +2382,7 @@
       '<div class="read-body">' + articleBody(n.body || '') + '</div>' +
       (isAdmin() ? '<div class="read-tools"><button type="button" class="mini-btn" data-home="noti-edit" data-id="' + esc(n.id || '') + '">✏️ 수정</button>' +
         '<button type="button" class="mini-btn danger" data-home="noti-del" data-id="' + esc(n.id || '') + '">🗑 삭제</button></div>' : '');
-    openModal('📢 ' + (n.title || '공지'), body, { wide: true });
+    openModal('📢 ' + (n.title || '공지'), body, { wide: true, headRight: locateBtnHTML(articleLinkedAssetIds(body)) });
   }
 
   function openArticleEditor(item) {
@@ -2519,6 +2562,20 @@
       var btn = e.target.closest('[data-home]');
       if (!btn) return;
       var act = btn.getAttribute('data-home');
+      if (act === 'article-locate') {
+        if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
+        var lids = String(btn.getAttribute('data-ids') || '').split(',').filter(Boolean);
+        if (!lids.length) return;
+        closeModal();
+        if (window.naiMap && window.naiMap.focusAssets) {
+          var fr = window.naiMap.focusAssets(lids, { select: lids.length === 1 });
+          if (fr && fr.ok === false) toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true);
+        } else if (window.naiShowView) {
+          try { window.naiShowView('map'); } catch (eL0) { /* noop */ }
+          setTimeout(function () { if (window.naiMap && window.naiMap.select) window.naiMap.select(lids[0]); }, 90);
+        }
+        return;
+      }
       if (act === 'open-asset') {
         var id = btn.getAttribute('data-id');
         /* 목록에서 누르면 그 자리에서 내용(인라인 상세)부터 — 지도는 상세 안 버튼으로만 (2026-12-09) */

@@ -958,7 +958,15 @@
       }
     }
     var addBtn = $('#btnAdd');
-    if (addBtn) { addBtn.classList.toggle('hidden', !admin); addBtn.disabled = !admin; }
+    if (addBtn) {
+      /* 편집 권한이 없으면 숨기지 않고 비활성 모양으로 두되, 누르면 사유 안내(toast)를 보여 줍니다 */
+      addBtn.classList.remove('hidden');
+      addBtn.disabled = false;
+      addBtn.setAttribute('aria-disabled', String(!admin));
+      addBtn.setAttribute('aria-pressed', 'false');
+      addBtn.classList.toggle('is-readonly', !admin);
+      addBtn.title = admin ? '신규 물건 추가 — 저장 시 비공개 시트에 반영됩니다' : '읽기 전용 — 로그인 후 이용 가능합니다';
+    }
     var badge = $('#roleBadge');
     if (badge) {
       badge.classList.remove('hidden');
@@ -1831,6 +1839,11 @@
     }
     html += '</div>';
     html += '<div class="detail-actions">';
+    /* 📍 위치 확인 — 지도에서 이 물건의 위치를 찾아 확대합니다 (2026-12-19). 좌표가 없으면 비활성 + 사유 표시 */
+    var hasLoc = !!coordOf(a);
+    html += '<button type="button" class="action-btn locate" data-act="locate"' + (hasLoc ? '' : ' disabled aria-disabled="true"') +
+      ' title="' + (hasLoc ? '지도 탭으로 이동해 이 물건의 위치를 확인합니다' : '좌표 없음 — 지도에서 위치를 확인할 수 없습니다') + '">📍 위치 확인</button>' +
+      (hasLoc ? '' : '<span class="locate-why">좌표 없음</span>');
     /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */
     html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 종류(금융·보험·전문가·호텔 운영사 등 8종류)를 골라 파트너 매칭을 요청합니다 (물건 정보·asset_id 자동 채움)">🏦 파트너 매칭</button>';
     html += '<button type="button" class="action-btn match" data-act="match-this" title="이 물건과 유사한 TR·LM·매입 수요를 AI 매칭으로 봐줍니다">🤖 AI 매칭</button>';
@@ -2255,7 +2268,7 @@
     html += '<div class="detail-top"><span class="sector-dot" style="background:' + sectorColor(prefill.sector || 'office') + '"></span>';
     html += '<h2 class="detail-title">신규 물건 추가</h2>';
     html += '<button type="button" class="detail-close" data-act="cancelAdd" aria-label="닫기">×</button></div>';
-    html += '<div class="detail-sub">주소 검색 또는 지도 클릭으로 위치를 지정하세요.</div>';
+    html += '<div class="detail-sub">새 물건을 등록하는 폼입니다 — 주소 검색 또는 지도 클릭으로 위치를 지정하고, 저장하면 비공개 Google 시트에 반영됩니다.</div>';
     html += '</div>';
     html += '<div class="detail-scroll"><form id="assetForm" data-mode="add"><section class="detail-section">';
     html += '<div class="field wide"><label>주소로 위치 찾기 (카카오)</label><div class="row-inline">' +
@@ -3442,6 +3455,7 @@
     var p = $('#detailPanel');
     if (p) p.classList.add('hidden');
     state.panelMode = 'view';
+    var ab = $('#btnAdd'); if (ab) ab.setAttribute('aria-pressed', 'false');
     if (id) updateMarkerStyle(id, false);
     state.selectedId = null;
     if (was || id) panelClosedAt = Date.now();
@@ -3462,6 +3476,15 @@
     var act = btn.getAttribute('data-act');
     var a = state.index[state.selectedId];
     if (act === 'close') { closeDetail('x'); return; }
+    /* 📍 위치 확인 — 이 물건으로 지도 포커스·확대 (좌표 없으면 사유 안내) */
+    if (act === 'locate') {
+      if (!a) return;
+      if (!coordOf(a)) { toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true); return; }
+      var fr = (window.naiMap && window.naiMap.focusAssets) ? window.naiMap.focusAssets([a.id], { label: a.name }) : null;
+      if (fr && fr.ok === false) toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true);
+      else if (fr && fr.ok) toast('지도에서 위치를 확인했습니다 — ' + (a.name || ''));
+      return;
+    }
     if (act === 'simulate' && a) {
       logAsset(a, '밸류에이션');
       if (window.NAI_VAL && window.NAI_VAL.openForAsset) window.NAI_VAL.openForAsset(a);
@@ -3492,7 +3515,7 @@
       state.panelMode = 'edit'; renderDetail(); return;
     }
     if (act === 'cancelEdit') { state.panelMode = 'view'; renderDetail(); return; }
-    if (act === 'cancelAdd') { setAddMode(false); $('#detailPanel').classList.add('hidden'); state.panelMode = 'view'; return; }
+    if (act === 'cancelAdd') { setAddMode(false); $('#detailPanel').classList.add('hidden'); state.panelMode = 'view'; var abC = $('#btnAdd'); if (abC) abC.setAttribute('aria-pressed', 'false'); return; }
     if (act === 'pickLocation') {
       if (!state.mapReady) { toast('카카오 지도가 없어 지도 클릭을 쓸 수 없습니다. 위도·경도를 직접 입력하세요.', true); return; }
       setAddMode(true);
@@ -3827,7 +3850,7 @@
       var t = e.target;
       if (!t || !t.closest) return;
       if (t.closest('#detailPanel')) return;
-      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, #map, .notice-card, .geo-card')) return;
+      if (t.closest('#sidebar, #gate, [role="dialog"], .modal, .map-tools, #legend, #addModeBar, .app-tabs, #dbNav, .app-header, #map, .notice-card, .geo-card')) return;
       var before = state.selectedId;
       setTimeout(function () {
         if (state.selectedId !== before) return;   /* 같은 클릭으로 다른 물건이 열렸으면 유지 */
@@ -3895,15 +3918,22 @@
     });
 
     $('#btnAdd').addEventListener('click', function () {
-      if (!canEdit()) { toast('읽기 전용 모드입니다. 물건을 추가할 수 없습니다.', true); return; }
+      if (!canEdit()) {
+        /* 읽기 전용 세션 — 깜짝하지 않고 사유를 남깁니다 */
+        toast('읽기 전용 — 로그인 후 이용 가능합니다.', true);
+        return;
+      }
       state.panelMode = 'add';
       state.selectedId = null;
       state._addPrefill = {};
       renderDetail();
       $('#detailPanel').classList.remove('hidden');
+      /* 바깥 클릭(문서 클릭 핸들러)이 방금 연 폼을 닫지 않도록 패널이 열린 상태를 표시합니다 */
+      this.setAttribute('aria-pressed', 'true');
+      toast('신규 물건 추가 폼을 열었습니다 — 저장 시 비공개 시트에 반영됩니다.');
       closeSidebarOnMobile();
     });
-    $('#btnAddCancel').addEventListener('click', function () { setAddMode(false); });
+    $('#btnAddCancel').addEventListener('click', function () { setAddMode(false); var ab2 = $('#btnAdd'); if (ab2) ab2.setAttribute('aria-pressed', 'false'); });
 
     // 내보내기 메뉴
     var menu = $('#exportMenu');
@@ -4435,6 +4465,73 @@
       state._pendingFit = true;
       setTimeout(function () { try { if (state.map) state.map.relayout(); } catch (e) { /* noop */ } }, 120);
       setTimeout(function () { if (state.filtered.length) fitBounds(); }, 280);
+    },
+    /* 📍 위치 확인 — 상세 패널(아티클 본문·물건 상세·자문사 딜 상세)의 [📍 위치 확인] 이 부릅니다 (2026-12-19).
+       · 지도 탭으로 전환한 뒤 대상 물건(들)만 남기고 그 위치(여러 건이면 전체)에 맞춥니다.
+       · 이미 지도가 보이면 전환 없이 바로 이동합니다.
+       · 좌표가 없는 물건은 이동하지 않고 사유를 돌려줍니다.
+       @returns {ok, reason, count, missing, ids} */
+    focusAssets: function (ids, opts) {
+      opts = opts || {};
+      ids = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+      var targets = [], missing = [];
+      ids.forEach(function (id) {
+        var a = state.index && state.index[id];
+        if (!a) return;
+        if (coordOf(a)) targets.push(a); else missing.push(a.id);
+      });
+      if (!targets.length) return { ok: false, reason: missing.length ? 'nocoord' : 'notfound', count: 0, missing: missing.length, ids: [] };
+      var f = state.filters;
+      /* 현재 필터에 가려질 수 있으므로 대상이 보이도록 막는 필터를 풉니다 */
+      var anyComm = targets.some(function (a) { return !isAuction(a); });
+      var wantMode = anyComm ? 'commercial' : 'auction';
+      if (f.mode !== wantMode) {
+        if (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() !== wantMode && window.NAI_SHELL.setMode) {
+          try { window.NAI_SHELL.setMode(wantMode); } catch (eM) { f.mode = wantMode; }
+        } else f.mode = wantMode;
+        f = state.filters;
+      }
+      if (window.NAI_TOP && window.NAI_TOP.setSector && window.NAI_TOP.sector) {
+        var sc = window.NAI_TOP.sector();
+        if (sc && sc !== 'ALL' && targets.some(function (a) { return a.sector !== sc; })) {
+          try { window.NAI_TOP.setSector('ALL'); } catch (eS) { /* noop */ }
+        }
+      }
+      f = state.filters;
+      if (f.sectors) Object.keys(f.sectors).forEach(function (k) { f.sectors[k] = true; });
+      f.statuses = {};
+      f.dealType = 'ALL';
+      f.trade = ''; f.region = 'ALL'; f.subType = 'ALL'; f.query = '';
+      f.ids = targets.map(function (a) { return a.id; });
+      f.idsLabel = opts.label ? String(opts.label) : '';
+      var sr = $('#searchInput'); if (sr) sr.value = '';
+      var cb = $('#btnClearSearch'); if (cb) cb.classList.add('hidden');
+      initFilters();
+      applyFilters();
+      state._pendingFocus = null;
+      state._pendingFit = true;
+      /* 지도가 안 보이면(다른 화면이면) 지도 탭으로 전환 — onShow 가 _pendingFit 을 반영합니다 */
+      if (!mapVisible() && window.naiShowView) { try { window.naiShowView('map'); } catch (e0) { /* noop */ } }
+      /* 고른 물건과 다른 상세가 열려 있으면 닫아 둡니다 */
+      if (state.selectedId && targets.every(function (a) { return a.id !== state.selectedId; })) {
+        try { closeDetail('focus'); } catch (eC) { /* noop */ }
+      }
+      var doFit = function () {
+        if (!mapVisible()) return false;
+        if (!state.mapReady || !state.map) { state._pendingFit = true; return false; }
+        state._pendingFit = false;
+        try { if (state.map.relayout) state.map.relayout(); } catch (eR) { /* noop */ }
+        try { fitBounds(); } catch (eF) { /* noop */ }
+        return true;
+      };
+      setTimeout(function () { if (!doFit()) state._pendingFit = true; }, 120);
+      setTimeout(function () { doFit(); }, 320);
+      setTimeout(function () { doFit(); }, 620);
+      /* 단일 물건이면 오른쪽 상세 패널에도 표시 (지도 이동은 fitBounds 가 맡습니다) */
+      if (opts.select !== false && targets.length === 1) {
+        setTimeout(function () { try { selectAsset(targets[0].id, { pan: false }); } catch (eSel) { /* noop */ } }, 80);
+      }
+      return { ok: true, count: targets.length, missing: missing.length, ids: targets.map(function (a) { return a.id; }) };
     },
     sync: { connect: connect, connectPublic: connectPublic, push: pushOp, flush: flushPending },
     reload: function () { rebuild(); },

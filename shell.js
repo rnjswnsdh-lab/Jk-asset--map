@@ -590,8 +590,43 @@
   function hasLease(a) { return tradeStates(a).indexOf('lease') >= 0; }
   /* 용어 통일 (2026-12-19) — 매각 / 임대 / 개발중(인허가 포함) / 운용중(준공자산)
      세부 진행상태(매각 예정·매각 진행중·매각 완료 등)는 인라인 상세와 연도별 딜현황·자문사 딜에서 봅니다. */
+  /* ⚡ DC 후보지(개발 전·후보 부지) ↔ assets 중복 판정 (2026-12-19 지시)
+     후보지는 아직 투자하지 않은 후보 부지라 섹터별 물건정보(assets) 목록·집계에서만 분리합니다(시트 원본 유지).
+     dc_data.js 후보지(변전소 제외)의 명칭(공백 무시) 또는 좌표(위·경도 합 <0.001°, 약 100m)로 맞춥니다. */
+  var DC_CAND_IX = null;
+  function dcNormName(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+  function dcCandidateIndex() {
+    if (DC_CAND_IX) return DC_CAND_IX;
+    var recs = (window.NAI_DC_RECORDS || []).filter(function (r) { return r && r.type !== '변전소'; });
+    var byName = {}, coord = [];
+    recs.forEach(function (r) {
+      var k = dcNormName(r.name);
+      if (k && !byName[k]) byName[k] = r;
+      if (isFinite(Number(r.lat)) && isFinite(Number(r.lng))) coord.push(r);
+    });
+    DC_CAND_IX = { list: recs, byName: byName, coord: coord };
+    return DC_CAND_IX;
+  }
+  function isDcCandidateAsset(a) {
+    if (!a || a.sector !== 'datacenter') return false;
+    var ix = dcCandidateIndex();
+    var nm = dcNormName(a.name);
+    if (nm && ix.byName[nm]) return true;
+    var la = Number(a.lat), ln = Number(a.lng);
+    if (!isFinite(la) || !isFinite(ln)) return false;
+    for (var i = 0; i < ix.coord.length; i++) {
+      var c = ix.coord[i];
+      if (Math.abs(la - Number(c.lat)) + Math.abs(ln - Number(c.lng)) < 0.001) return true;
+    }
+    return false;
+  }
+  function dcCandCount() {
+    return dcCandidateIndex().list.length;
+  }
   function sectorGroupSets(k) {
     var all = modeAssets().filter(function (a) { return !k || a.sector === k; });
+    /* ⚡ 데이터센터 물건목록 — 후보지 성격 건(개발 전 후보 부지)은 제외하고 후보지 화면에서만 보여 줍니다 */
+    if (k === 'datacenter') all = all.filter(function (a) { return !isDcCandidateAsset(a); });
     var sale = all.filter(hasSale);
     var lease = all.filter(hasLease);
     var dev = all.filter(function (a) { return catOf(a) === 'dev'; });
@@ -761,6 +796,15 @@
     return h;
   }
   var TFT_CONTACT_RE = /(담당|연락|전화|휴대|이메일|메일|문의|컨택|contact|phone|e-?mail|카톡|메신저|명함)/i;
+  /* 좌표 유무 — 상세의 📍 위치 확인 버튼 활성/사유 판정 (2026-12-19) */
+  function shHasCoord(a) {
+    if (!a) return false;
+    var la = Number(a.lat), ln = Number(a.lng);
+    if (!isFinite(la) || !isFinite(ln)) return false;
+    if (la < -90 || la > 90 || ln < -180 || ln > 180) return false;
+    if (Math.abs(la) < 0.5 && Math.abs(ln) < 0.5) return false;
+    return true;
+  }
   function inlineDetail(a) {
     var tft = isLogiTft_();
     var kv = [
@@ -798,8 +842,11 @@
     if (a.source && canSeeSrc()) html += '<p class="shd-src">출처 · ' + esc(a.source) + '</p>';
     /* 보유·운용 리스트에서 눌렀을 때 임대차 현황도 같이 (2026-12-09) */
     html += rentBlock(a);
+    var locOk = shHasCoord(a);
     html += '<div class="shd-acts">' +
-      '<button type="button" class="sh-btn primary" data-asset-map="' + esc(a.id) + '">🗺️ 지도에서 찾기</button>' +
+      '<button type="button" class="sh-btn primary" data-asset-map="' + esc(a.id) + '"' +
+      (locOk ? ' title="지도 탭으로 이동해 이 물건의 위치를 확인합니다"' : ' disabled aria-disabled="true" title="좌표 없음 — 지도에서 위치를 확인할 수 없습니다"') + '>📍 위치 확인</button>' +
+      (locOk ? '' : '<span class="locate-why">좌표 없음</span>') +
       (canRfp_() ? '<button type="button" class="sh-btn" data-owrfp="' + esc(a.id) + '">📑 RFP 발주</button>' : '') +
       '<button type="button" class="sh-btn" data-act="partner" data-id="' + esc(a.id) + '">🧩 파트너 매칭</button>' +
       '<button type="button" class="sh-btn" data-act="match-this" data-id="' + esc(a.id) + '">🤖 AI 매칭</button>' +
@@ -845,22 +892,22 @@
     var s = st();
     var a = s && s.index && s.index[id];
     var host = $('#shellView');
+    if (!a) { toast('물건 정보를 찾지 못했습니다.', true); return; }
+    if (!shHasCoord(a)) { toast('좌표가 없어 지도에서 위치를 확인할 수 없습니다.', true); return; }
     /* 다른 화면(홈·자문사 딜 등)에서 부르면 그 화면으로 돌아갈 수 있게 함께 기억합니다 */
     MAPCTX = { view: LAST_VIEW || 'sector', scroll: (backY != null ? backY : (host ? host.scrollTop : 0)), id: id,
                backView: o.backView || '', backLabel: o.backLabel || '' };
-    /* 그 물건의 맥락만 남깁니다 — 섹터와 권역 */
-    if (s && a) {
-      applySectorContext(a.sector);
-      if (a.region) s.filters.region = a.region;
-      s.filters.query = '';
-      s.filters.trade = '';
-    }
     go('map');
     setTimeout(function () {
-      if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (e) { /* noop */ } }
-      if (window.naiMap && window.naiMap.select) { try { window.naiMap.select(id); } catch (e2) { /* noop */ } }
+      /* 📍 위치 확인과 같은 동작 — focusAssets 로 지도 탭에서 그 물건만 남기고 위치·확대 (2026-12-19) */
+      if (window.naiMap && window.naiMap.focusAssets) {
+        try { window.naiMap.focusAssets([id], { label: a.name }); } catch (e4) { /* noop */ }
+      } else {
+        if (window.naiMap && window.naiMap.refreshFilters) { try { window.naiMap.refreshFilters(); } catch (e) { /* noop */ } }
+        if (window.naiMap && window.naiMap.select) { try { window.naiMap.select(id); } catch (e2) { /* noop */ } }
+      }
       if (s && s.map && s.map.relayout) { try { s.map.relayout(); } catch (e3) { /* noop */ } }
-    }, 140);
+    }, 90);
     paintMapBack();
   }
   /* '으로/로' — 자문사 딜로 / 홈으로 처럼 받침에 맞춥니다 */
@@ -1003,7 +1050,10 @@
 
   /* 8-1. 섹터별 물건정보 (DC 포함) — 용어 통일: 일반자산/경·공매 · 매각/임대 · 개발중(인허가 포함)/운용중(준공자산) */
   function viewSector() {
-    var all = modeAssets();
+    var allRaw = modeAssets();
+    /* ⚡ 데이터센터 후보지(개발 전 후보 부지)는 물건정보 집계에서 제외 — 후보지 화면에서만 봅니다 */
+    var dcCandN = allRaw.filter(isDcCandidateAsset).length;
+    var all = allRaw.filter(function (a) { return !isDcCandidateAsset(a); });
     var groups = {};
     all.forEach(function (a) {
       if (!groups[a.sector]) groups[a.sector] = { n: 0, sale: 0, lease: 0, dev: 0, oper: 0, items: [] };
@@ -1034,6 +1084,7 @@
     if (topScope()) body += '<div class="sh-tools-line"><span class="sh-sub2">상단 섹터 필터: <b>' + esc(sectorIcon(topScope()) + ' ' + sectorLabel(topScope())) + '</b> — 전체 섹터를 보려면 상단에서 [전체 섹터]를 고르세요.</span></div>';
 
     body += '<div class="sh-note">섹터 카드를 누르면 그 섹터의 <b>물건 목록</b>(🏷️ 매각 · 🔑 임대 · 🏗️ 개발중(인허가 포함) · 🏢 운용중(준공자산))이 나옵니다. 카드 안의 <b>숫자</b>를 누르면 그 그룹 목록으로 바로 열립니다. 세부 진행상태(매각 예정·매각 진행중·매각 완료 등)는 물건 <b>상세</b>와 <b>연도별 딜현황·예정·자문사 딜</b>에서 확인합니다. ⚡ 데이터센터는 일반 DC 자산이고, 후보지·변전소 스크리닝은 <b>물건검색 › ⚡ DC 후보지·변전소</b>(관리자·지정권한 전용)에서 봅니다.</div>';
+    body += '<div class="sh-note dc-pool-note">⚡ <b>물건정보 · 데이터센터 ' + cnt(groups.datacenter ? groups.datacenter.n : 0) + '건</b>(투자·운영·거래 대상) / <b>DC 후보지 ' + cnt(dcCandCount()) + '건</b>(개발 전 후보 부지 — 투자 전)·변전소 ' + cnt((window.NAI_DC_RECORDS || []).filter(function (r) { return r && r.type === '변전소'; }).length) + '건은 <b>물건검색 › ⚡ DC 후보지·변전소</b> 화면에서만 봅니다. 후보지는 아직 투자하지 않은 후보 부지라 물건정보 집계·목록에서 제외했습니다' + (dcCandN ? ' (이 화면 집계에서 뺀 후보지 중복 ' + cnt(dcCandN) + '건)' : '') + '.</div>';
 
     body += '<div class="sh-grid">';
     order.forEach(function (k) {
@@ -1200,6 +1251,9 @@
       ' · 개발중(인허가 포함) ' + cnt(sets.dev.length) + ' · 운용중(준공자산) ' + cnt(sets.oper.length),
       '<button type="button" class="sh-btn" data-go="sector">← 섹터 목록</button>' +
       '<button type="button" class="sh-btn primary" data-sector-go="' + esc(k) + '">🗺️ 지도에서 보기 →</button>');
+    if (k === 'datacenter') {
+      head += '<div class="sh-note dc-pool-note">⚡ <b>물건정보 · 데이터센터 ' + cnt(sets.all.length) + '건</b>(투자·운영·거래 대상) / <b>DC 후보지 ' + cnt(dcCandCount()) + '건</b>(개발 전 후보 부지 — 투자 전)은 <b>물건검색 › ⚡ DC 후보지·변전소</b> 화면에서만 봅니다. 후보지는 아직 투자하지 않은 후보 부지라 이 물건 목록·집계에서 제외했습니다.</div>';
+    }
     return head + body;
   }
 

@@ -5420,3 +5420,25 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 @media (max-width: 560px) {
   .sto-grid { grid-template-columns: 1fr; }
 }
+
+/* 📍 위치 확인 버튼 (상세 패널) — 2026-12-19 */
+.action-btn.locate { background: #eef4ff; border-color: #cfe0fa; color: #0b4a8f; font-weight: 700; }
+.action-btn.locate:hover { background: #e2ecff; }
+.action-btn.locate:disabled, .action-btn.locate[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.locate-why { align-self: center; font-size: 11px; color: #8a94a3; }
+/* ＋ 신규 물건 — 읽기 전용 세션에서는 비활성 모양으로 두고 누르면 사유 안내 */
+#btnAdd.is-readonly { opacity: .55; cursor: not-allowed; }
+
+/* 상세(아티클·공지 본문) 헤더 옆 📍 위치 확인 버튼 — 2026-12-19 */
+.hm-head .hm-head-act { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.hm-locate { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid #cfe0fa; border-radius: 999px; background: #eef4ff; color: #0b4a8f; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.hm-locate:hover { background: #e2ecff; }
+.hm-locate:disabled, .hm-locate[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+/* 엔터티(물건·자문사 딜) 시트의 📍 위치 확인 */
+.ent-locate:disabled, .ent-locate[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.ent-why { align-self: center; font-size: 11px; color: #8a94a3; }
+@media (max-width: 720px) {
+  .hm-head .hm-head-act { margin-left: auto; }
+  .hm-locate { font-size: 11px; padding: 4px 8px; }
+}
+.hm-head-act + .hm-close { margin-left: 0; }

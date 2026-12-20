@@ -1516,10 +1516,13 @@
   function buildLayerPanel() {
     if (!allowed()) { dropPanel(); return; }
     if (M.panel && document.body.contains(M.panel)) return;
-    var area = document.querySelector('.map-area');
-    if (!area) return;
+    /* 🗺️ 2026-12-20 — 지도 위 우측 플로팅 패널 대신 상단 탭 [🗺️ 레이어] 팝오버 안에 붙입니다 */
+    var pop = document.getElementById('dbLayerPopBody');
+    var host = document.getElementById('dbLayerPopAdmin') || pop || document.querySelector('.map-area');
+    var inPop = !!pop;
+    if (!host) return;
     var el = document.createElement('div');
-    el.className = 'dcs-layer' + (L.collapsed ? ' dcs-collapsed' : '');
+    el.className = 'dcs-layer' + (!inPop && L.collapsed ? ' dcs-collapsed' : '');
     el.id = 'dcLayerPanel';
     var typeRows = TYPE_ORDER.map(function (t) {
       var n = SITES.filter(function (r) { return r.type === t; }).length;
@@ -1529,7 +1532,7 @@
         '<span class="dcs-ln">' + n + '</span></label>';
     }).join('');
     el.innerHTML =
-      '<div class="dcs-layer-head" id="dcLayerHead" title="DC 스크리닝 레이어 접기/펼치기">⚡ DC·수전 레이어<span class="dcs-lh-r">' + (L.collapsed ? '▸' : '▾') + '</span></div>' +
+      '<div class="dcs-layer-head" id="dcLayerHead" title="DC 스크리닝 레이어 접기/펼치기">⚡ DC·수전 레이어<span class="dcs-lh-r">' + (inPop ? '▾' : (L.collapsed ? '▸' : '▾')) + '</span></div>' +
       '<div class="dcs-layer-body">' +
         typeRows +
         '<label class="dcs-lrow" style="margin-top:4px;border-top:1px dashed var(--line);padding-top:5px"><input type="checkbox" data-dclayer="subs"' + (L.subs ? ' checked' : '') + '>' +
@@ -1547,11 +1550,12 @@
         '</div>' +
         '<div class="dcs-lnote">라벨 = 이름 · 전압 · <b>한전ON 여유용량</b>(예: 산막 154kV · 19MW(2026)). 값이 없으면 미공시(전연도 공란 / 표 미수록), 차단기 Bay만 공시된 곳은 Bay 여유 N대. 옛 345kV 여유(2026-11-22)·분산전원 연계 여유는 기본 표시에서 제외합니다. 고배율에서는 확대해야 개별 핀과 라벨을 보여 주고, 라벨은 전압 높은 순으로 표시합니다. 점선·반투명 DC 마커 = 근사 좌표.</div>' +
       '</div>';
-    area.appendChild(el);
+    host.appendChild(el);
     M.panel = el;
 
     $('#dcLayerHead').addEventListener('click', function (e) {
       if (e.target && e.target.tagName === 'INPUT') return;
+      if (inPop) return;   /* 팝오버에서는 항상 펼침 */
       L.collapsed = !L.collapsed;
       el.classList.toggle('dcs-collapsed', L.collapsed);
       var r = el.querySelector('.dcs-lh-r'); if (r) r.textContent = L.collapsed ? '▸' : '▾';
@@ -1859,8 +1863,12 @@
     } catch (e) { /* noop */ }
   }
 
+  function inAuctionMode() {
+    return !!(document.body && document.body.getAttribute('data-mode') === 'auction');
+  }
+
   function drawLayers(force) {
-    if (!allowed()) { clearOverlays(); M.map = null; return; }
+    if (!allowed() || inAuctionMode()) { clearOverlays(); M.map = null; return; }
     var st = mapState();
     if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
     if (!force && M.map === st.map) return;

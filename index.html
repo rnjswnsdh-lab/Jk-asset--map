@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="stylesheet" href="insurance.css?v=20261206c">
 <link rel="stylesheet" href="cm.css?v=20261215m">
-<link rel="stylesheet" href="shell.css?v=20261220c">
+<link rel="stylesheet" href="shell.css?v=20261220d">
 <link rel="stylesheet" href="ownpo.css?v=20261209a">
 <link rel="stylesheet" href="home-bid.css?v=20261209b">
 <!-- 🧪 3D 시범 모드 — 메타버스·STO 실험 화면 (2026-12-13) -->
@@ -237,6 +237,31 @@
     <div class="dbn-subs-scroll" id="dbSubs" role="tablist" aria-label="하위 탭"></div>
     <!-- 섹터 · 매각/임대 · 진행 상태(개발중/운용중) — 지도 상단 고정 필터 (2026-12-19 개편 · shell.js 가 그립니다) -->
     <div class="dbn-tools" id="dbTopTools" role="group" aria-label="상단 필터 (섹터 · 매각/임대 · 진행 상태)"></div>
+    <!-- 🗺️ 상단 지도 도구 — 지도 위 플로팅 대신 상단 탭 영역에 둡니다 (2026-12-20).
+         🗺️ 레이어(상업용·모든 권한) + 상업용 지표 3종(경·공매 모드에서는 CSS 로 숨김) -->
+    <div class="dbn-extra" id="dbTopExtra" role="group" aria-label="지도 레이어·시장지표">
+      <button type="button" id="dbLayerBtn" class="map-btn dbn-layer-btn hidden" aria-haspopup="dialog" aria-expanded="false" aria-controls="dbLayerPop" title="지도 레이어 — DC·수전, 물류 임대·준공예정, 지적·용도지역, 3D">🗺️ 레이어 ▾</button>
+      <!-- 💰 공개 거래가 배지 · 📈 20년 Cap Rate 시장지수 · 📊 상장리츠 주가 — 상업용 부동산 전용 -->
+      <button id="btnPriceBadge" class="map-btn pc20y-btn on" type="button" aria-pressed="true" title="공개 확인 거래가가 있는 물건에 가격 배지 표시 (시범 — 확대 시 겹침 최소화)">💰 가격 배지</button>
+      <button id="btnPriceIndex" class="map-btn pc20y-idx-btn" type="button" title="서울 오피스 3대 권역 · 물류 · 호텔 20년 Cap Rate · 평당가 시장 지수 (시범)">📈 20년 시장지수</button>
+      <!-- 📊 상장리츠(K-REITS) 주가 현황 — reits_quotes.js (기준일 2026-12-18) -->
+      <button id="btnReitQuotes" class="map-btn pc20y-idx-btn" type="button" title="상장리츠(K-REITS) 주가 · 등락률 · 시가총액 · 배당수익률 · 딜브릿지 보유자산 비교 (2026-12-18 장마감)">📊 리츠 주가</button>
+    </div>
+  </div>
+  <!-- 🗺️ 지도 레이어 팝오버 — 지도 위 플로팅 패널(dc.js·demand.js)과 지도 오버레이 토글을 여기서 보여 줍니다 (2026-12-20) -->
+  <div id="dbLayerPop" class="db-layer-pop hidden" role="dialog" aria-label="지도 레이어">
+    <div class="db-layer-pop-head">
+      <b>🗺️ 지도 레이어</b>
+      <span class="db-layer-pop-sub">켜고 끄면 지도에 바로 반영됩니다</span>
+      <button type="button" id="dbLayerPopClose" class="db-layer-pop-x" aria-label="지도 레이어 닫기">×</button>
+    </div>
+    <div id="dbLayerPopBody" class="db-layer-pop-body">
+      <div id="dbLayerPopAdmin"></div>
+      <div class="db-layer-pop-sec">
+        <div class="db-layer-pop-h">지도 오버레이</div>
+        <div id="dbLayerPopMap" class="db-layer-pop-map"></div>
+      </div>
+    </div>
   </div>
 </nav>
 
@@ -343,11 +368,7 @@
       <button id="btnLocate" class="map-btn" type="button" title="서울 시청으로 이동">서울</button>
       <!-- 📍 내 위치(GPS) — 위치 좌표는 브라우저 메모리 안에서만 쓰며 서버·저장소에 남기지 않습니다 (2026-12-18) -->
       <button id="btnMyLoc" class="map-btn geo-btn" type="button" title="내 위치(GPS)로 이동 — 위치 정보는 이 브라우저 안에서만 사용하며 서버에 저장하지 않습니다">📍 내 위치</button>
-      <!-- 💰 공개 거래가 배지 (시범) · 📈 20년 Cap Rate 시장지수 — price_chart_20y.js -->
-      <button id="btnPriceBadge" class="map-btn pc20y-btn on" type="button" aria-pressed="true" title="공개 확인 거래가가 있는 물건에 가격 배지 표시 (시범 — 확대 시 겹침 최소화)">💰 가격 배지</button>
-      <button id="btnPriceIndex" class="map-btn pc20y-idx-btn" type="button" title="서울 오피스 3대 권역 · 물류 · 호텔 20년 Cap Rate · 평당가 시장 지수 (시범)">📈 20년 시장지수</button>
-      <!-- 📊 상장리츠(K-REITS) 주가 현황 — reits_quotes.js (기준일 2026-12-18) -->
-      <button id="btnReitQuotes" class="map-btn pc20y-idx-btn" type="button" title="상장리츠(K-REITS) 주가 · 등락률 · 시가총액 · 배당수익률 · 딜브릿지 보유자산 비교 (2026-12-18 장마감)">📊 리츠 주가</button>
+      <!-- 💰 가격 배지 · 📈 20년 시장지수 · 📊 리츠 주가 · 🗺️ 레이어 — 상단 탭 영역(#dbTopExtra)으로 이동 (2026-12-20) -->
     </div>
 
     <div id="legend" class="legend" aria-label="범례"></div>
@@ -774,16 +795,16 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="dc_power_data.js?v=20261219b"></script>
 <!-- 🏭 산단 입주기업 · SI 매수자 연동 (2026-12-19) — dc.js·app.js·match.js·investors.js 가 읽습니다 -->
 <script src="indtenants.js?v=20261219a"></script>
-<script src="dc.js?v=20261219f"></script>
+<script src="dc.js?v=20261220a"></script>
 <script src="demand_data.js?v=20261209a"></script>
-<script src="demand.js?v=20261209a"></script>
+<script src="demand.js?v=20261220a"></script>
 <script src="insurance.js?v=20261220a"></script>
 <script src="cm.js?v=20261218a"></script>
 <!-- 🧩 파트너 매칭 — 종류별 카테고리·호텔 운영사·요청 저장 (2026-12-08) -->
 <script src="partners-data.js?v=20261210b"></script>
 <script src="partners-ui.js?v=20261215a"></script>
 <script src="pipeline_sync.js?v=20261219a"></script>
-<script src="shell.js?v=20261220d"></script>
+<script src="shell.js?v=20261220e"></script>
 <script src="ownpo.js?v=20261220a"></script>
 <!-- 🗺️ 지적도 레이어 — 카카오 지적편집도(필지 경계·지번·용도지역) 토글 (2026-12-10) -->
 <script src="mapcad.js?v=20261210a"></script>

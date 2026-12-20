@@ -755,15 +755,18 @@
   function buildLayerPanel() {
     if (!allowed()) { dropPanel(); return; }
     if (M.panel && document.body.contains(M.panel)) return;
-    var area = document.querySelector('.map-area');
-    if (!area) return;
+    /* 🗺️ 2026-12-20 — 지도 위 우측 플로팅 패널 대신 상단 탭 [🗺️ 레이어] 팝오버 안에 붙입니다 */
+    var pop = document.getElementById('dbLayerPopBody');
+    var host = document.getElementById('dbLayerPopAdmin') || pop || document.querySelector('.map-area');
+    var inPop = !!pop;
+    if (!host) return;
     var el = document.createElement('div');
-    el.className = 'dmd-layer' + (L.collapsed ? ' dmd-collapsed' : '');
+    el.className = 'dmd-layer' + (!inPop && L.collapsed ? ' dmd-collapsed' : '');
     el.id = 'dmdLayerPanel';
     var statuses = ['임대 진행 중', '수탁 모집 중', '확인 필요'];
     var years = ['2026', '2027', '2028', '미정'];
     el.innerHTML =
-      '<div class="dmd-layer-head" id="dmdLayerHead" title="물류 임대·준공예정 레이어 접기/펼치기">📦 물류 임대·준공예정 레이어<span class="dmd-lh-r">' + (L.collapsed ? '▸' : '▾') + '</span></div>' +
+      '<div class="dmd-layer-head" id="dmdLayerHead" title="물류 임대·준공예정 레이어 접기/펼치기">📦 물류 임대·준공예정 레이어<span class="dmd-lh-r">' + (inPop ? '▾' : (L.collapsed ? '▸' : '▾')) + '</span></div>' +
       '<div class="dmd-layer-body">' +
         '<label class="dmd-lrow"><input type="checkbox" id="dmdLAll"' + (L.lease.length ? ' checked' : '') + '>' +
           '<span class="dmd-dotc" style="background:#0f766e"></span>임대 리스팅<span class="dmd-ln">' + LEASE.length + '</span></label>' +
@@ -783,11 +786,12 @@
         '<div class="dmd-lnote">임대 리스팅은 실좌표, <b>준공예정은 같은 동/읍·면 자산의 중앙값(동 중심 근사)</b>입니다' +
           (ST.pipe_coord_missing ? ' · 좌표 미확인 ' + ST.pipe_coord_missing + '건은 지도에서 제외' : '') + '. 25.4Q 파일 시점 값.</div>' +
       '</div>';
-    area.appendChild(el);
+    host.appendChild(el);
     M.panel = el;
 
     $('#dmdLayerHead').addEventListener('click', function (e) {
       if (e.target && e.target.tagName === 'INPUT') return;
+      if (inPop) return;   /* 팝오버에서는 항상 펼침 */
       L.collapsed = !L.collapsed;
       el.classList.toggle('dmd-collapsed', L.collapsed);
       var r = el.querySelector('.dmd-lh-r'); if (r) r.textContent = L.collapsed ? '▸' : '▾';
@@ -883,8 +887,12 @@
     });
   }
 
+  function inAuctionMode() {
+    return !!(document.body && document.body.getAttribute('data-mode') === 'auction');
+  }
+
   function draw(force) {
-    if (!allowed()) { clearOverlays(); M.map = null; return; }
+    if (!allowed() || inAuctionMode()) { clearOverlays(); M.map = null; return; }
     var st = mapState();
     if (!st || !st.map || typeof kakao === 'undefined' || !kakao.maps) return;
     if (!force && M.map === st.map) return;

@@ -353,6 +353,61 @@
 
   function tabsOf(mode) { return NAV[mode] || NAV.commercial; }
 
+  /* ───────────── 🗺️ 지도 레이어 — 상단 진입점·팝오버 (2026-12-20) ─────────────
+     지도 위 우측에 플로팅하던 DC·수전 레이어(dc.js) · 물류 임대·준공예정 레이어(demand.js) 패널과
+     지도 오버레이 토글(지적도·브이월드·3D·수요 핀)을 상단 탭 영역의 [🗺️ 레이어] 팝오버로 옮겼습니다.
+     · 상업용(commercial) 모드에서만 노출 — 경·공매(auction) 모드에서는 CSS·syncMapLayersMode 로 숨김
+     · 패널·토글의 켜짐 상태는 DOM 을 옮기지 않고 유지하므로 모드를 오가도 그대로 복원됩니다 */
+  var MAP_OVERLAY_BTNS = ['btnCadLayer', 'btnVwcad', 'btnVwzone', 'btnVwdist', 'btnPilot3d', 'btnTrLayer'];
+  function layerPopOpen() {
+    var p = $('#dbLayerPop');
+    return !!(p && !p.classList.contains('hidden'));
+  }
+  function closeLayerPop() {
+    var p = $('#dbLayerPop');
+    if (p) p.classList.add('hidden');
+    var b = $('#dbLayerBtn');
+    if (b) { b.setAttribute('aria-expanded', 'false'); }
+  }
+  function adoptMapLayerButtons() {
+    var host = $('#dbLayerPopMap');
+    if (!host) return;
+    /* 원하는 순서대로 다시 붙입니다 — 각 모듈이 만든 버튼을 그대로 옮기므로 이벤트·상태가 유지됩니다 */
+    MAP_OVERLAY_BTNS.forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) host.appendChild(b);
+    });
+  }
+  function toggleLayerPop() {
+    var p = $('#dbLayerPop');
+    if (!p) return;
+    if (curMode === 'auction') { closeLayerPop(); return; }
+    adoptMapLayerButtons();
+    var open = p.classList.contains('hidden');
+    p.classList.toggle('hidden', !open);
+    var b = $('#dbLayerBtn');
+    if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function syncLayerEntry() {
+    var b = $('#dbLayerBtn');
+    if (!b) return;
+    var show = curMode !== 'auction';
+    b.classList.toggle('hidden', !show);
+    b.disabled = !show;
+    if (!show) closeLayerPop();
+    adoptMapLayerButtons();
+  }
+  /** 모드 변경 시 — 상단 진입점·팝오버를 맞추고 지도 레이어 모듈에 다시 그리기를 알립니다 */
+  function syncMapLayersMode() {
+    syncLayerEntry();
+    if (curMode === 'auction') closeLayerPop();
+    if (window.NAI_DC && window.NAI_DC.attach) { try { window.NAI_DC.attach(); } catch (eDC) { /* noop */ } }
+    if (window.NAI_DMD && window.NAI_DMD.refreshLayer) { try { window.NAI_DMD.refreshLayer(); } catch (eDM) { /* noop */ } }
+    if (curMode === 'auction' && window.NAI_PILOT3D && window.NAI_PILOT3D.isOpen && window.NAI_PILOT3D.isOpen()) {
+      try { window.NAI_PILOT3D.close(); } catch (eP3) { /* noop */ }
+    }
+  }
+
   function tabForView(mode, view, preferTab) {
     var tabs = tabsOf(mode);
     var first = null;
@@ -420,6 +475,7 @@
     }
     renderTopTools();
     syncModeSeg();
+    syncLayerEntry();
     syncNavHeight();
   }
 
@@ -485,6 +541,7 @@
     }
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(m); } catch (e) { /* noop */ } }
     renderNav();
+    syncMapLayersMode();
     if (!opts.quiet) {
       var cur = currentView();
       if (!tabForView(m, cur)) {
@@ -3352,6 +3409,9 @@
   function bindNav() {
     var nav = $('#dbNav');
     if (nav) nav.addEventListener('click', function (e) {
+      var layerBtn = e.target.closest('#dbLayerBtn');
+      if (layerBtn) { e.preventDefault(); toggleLayerPop(); return; }
+      if (e.target.closest('#dbLayerPopClose')) { closeLayerPop(); return; }
       var modeBtn = e.target.closest('#dbModeOpen');
       if (modeBtn) { showPick(); return; }
       var tb = e.target.closest('[data-tab]');
@@ -3887,6 +3947,17 @@
     bindDetailExtras();
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(curMode); } catch (e) { /* noop */ } }
     renderNav();
+    syncMapLayersMode();
+    /* 🗺️ 레이어 팝오버 — 바깥 클릭·Esc 로 닫기 */
+    document.addEventListener('click', function (e) {
+      if (!layerPopOpen()) return;
+      var t = e.target;
+      if (t && t.closest && (t.closest('#dbLayerPop') || t.closest('#dbLayerBtn'))) return;
+      closeLayerPop();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeLayerPop();
+    });
     /* 저장된 상단 섹터 선택을 지도 필터·좌측 숫자에도 적용 (2026-12-19) */
     var savedTop = topKey();
     if (savedTop && savedTop !== 'ALL') { try { applyTopSector(savedTop); } catch (eTop0) { /* noop */ } }
@@ -3915,6 +3986,7 @@
     /* 데이터가 나중에 와도 화면(섹터·딜현황)을 다시 그립니다 */
     var lastCount = 0;
     setInterval(function () {
+      try { adoptMapLayerButtons(); } catch (eAd) { /* noop */ }
       var n2 = assets().length;
       if (n2 !== lastCount) {
         lastCount = n2;

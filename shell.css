@@ -27,8 +27,10 @@ body.db-shell .app-tabs { display: none; }
 .dbn-row { display: flex; align-items: center; gap: 3px; padding: 0 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .dbn-main { height: 42px; }
 .dbn-subs { height: 33px; border-top: 1px dashed var(--line-2, #eef2f7); background: #fbfcfe; }
-/* 상단 필터 줄 — 하위 탭 왼쪽 · 섹터/매각·임대 도구 오른쪽 고정 (2026-12-19) */
-.dbn-subsbar { min-height: 33px; border-top: 1px dashed var(--line-2, #eef2f7); background: #fbfcfe; padding: 0 8px 0 0; gap: 6px; flex-wrap: wrap; overflow: visible; }
+/* 상단 필터 줄 — 하위 탭 왼쪽 · 섹터/매각·임대 도구 오른쪽 고정 (2026-12-19)
+   · 2026-12-20 — 🗺️ 레이어·시장지표(#dbTopExtra)가 같은 줄에 들어가도록 한 줄 고정(하위 탭 영역은 가로 스크롤) */
+.dbn-subsbar { min-height: 33px; border-top: 1px dashed var(--line-2, #eef2f7); background: #fbfcfe; padding: 0 8px 0 0; gap: 6px; flex-wrap: nowrap; overflow: visible; }
+.dbn-subsbar > .dbn-subs-scroll { flex: 1 1 0; min-width: 0; }
 .dbn-subs-scroll { display: flex; align-items: center; gap: 3px; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-left: 8px; }
 .dbn-subs-scroll::-webkit-scrollbar { height: 4px; }
 .dbn-subs-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
@@ -45,11 +47,74 @@ body.db-shell .app-tabs { display: none; }
 .dbn-tbtn.on.t-sale { background: #dc2626; }
 .dbn-tbtn.on.t-lease { background: #0f766e; }
 .dbn-tinfo { font-size: 10.5px; color: #7c8fa5; white-space: nowrap; }
+/* ── 🗺️ 상단 지도 도구 — 레이어·시장지표 (2026-12-20 · 지도 위 플로팅 대신 상단 탭 영역) ── */
+.dbn-extra { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 3px 0 3px 4px; margin-left: 4px; border-left: 1px solid var(--line, #dde5ee); }
+.dbn-extra .map-btn { height: 25px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.2; box-shadow: none; white-space: nowrap; background: #fff; border: 1px solid var(--line, #dde5ee); color: #334155; }
+.dbn-extra .map-btn:hover { background: var(--panel-2, #f3f6fa); }
+.dbn-extra .map-btn.on { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.dbn-extra .map-btn.pc20y-idx-btn { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.dbn-extra .map-btn.pc20y-idx-btn:hover { background: #dbeafe; }
+.dbn-extra .map-btn.dbn-layer-btn { background: #f1f7ff; border-color: #bfd8f5; color: #0b3f7a; }
+.dbn-extra .map-btn.dbn-layer-btn:hover { background: #e2eefc; }
+.dbn-extra .map-btn.dbn-layer-btn[aria-expanded="true"] { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.dbn-extra .map-btn.hidden { display: none !important; }
+
+/* 🗺️ 지도 레이어 팝오버 — 상단 탭 아래로 펼쳐집니다 */
+.db-layer-pop {
+  position: absolute; top: 100%; right: 10px; z-index: 60;
+  width: 392px; max-width: calc(100vw - 16px); max-height: min(72vh, 640px); overflow-y: auto;
+  background: #fff; border: 1px solid var(--line, #dde5ee); border-radius: 12px;
+  box-shadow: 0 14px 38px rgba(9, 27, 48, .24); padding: 10px;
+}
+.db-layer-pop.hidden { display: none !important; }
+.db-layer-pop-head { display: flex; align-items: center; gap: 7px; padding: 2px 2px 8px; border-bottom: 1px solid var(--line-2, #eef2f7); margin-bottom: 9px; }
+.db-layer-pop-head b { font-size: 12.6px; color: var(--navy, #0b2a4a); }
+.db-layer-pop-sub { font-size: 10.4px; color: var(--muted, #64748b); }
+.db-layer-pop-x { margin-left: auto; border: 0; background: transparent; font-size: 18px; line-height: 1; color: #64748b; cursor: pointer; padding: 0 3px; }
+.db-layer-pop-x:hover { color: #0b2a4a; }
+.db-layer-pop-body { display: flex; flex-direction: column; gap: 9px; }
+#dbLayerPopAdmin { display: flex; flex-direction: column; gap: 8px; }
+#dbLayerPopAdmin:empty { display: none; }
+.db-layer-pop-sec { border-top: 1px dashed var(--line-2, #eef2f7); padding-top: 8px; }
+.db-layer-pop-h { font-size: 11px; font-weight: 800; color: var(--muted, #64748b); margin-bottom: 6px; }
+.db-layer-pop-map { display: flex; flex-wrap: wrap; gap: 5px; }
+.db-layer-pop-map .map-btn { border: 1px solid var(--line, #dde5ee); background: #fff; color: var(--text-2, #334155); border-radius: 8px; padding: 6px 9px; font-size: 11.4px; font-weight: 650; cursor: pointer; box-shadow: none; }
+.db-layer-pop-map .map-btn:hover { background: var(--panel-2, #f3f6fa); }
+.db-layer-pop-map .map-btn.cad-layer.on { background: var(--navy, #0b2a4a); color: #fff; border-color: var(--navy, #0b2a4a); }
+.db-layer-pop-map .map-btn.vw-layer.on { background: #0f766e; color: #fff; border-color: #115e59; }
+.db-layer-pop-map .map-btn.vw-layer.zoom-lock { opacity: .62; }
+.db-layer-pop-map .map-btn.p3-toggle { border-color: #d9c6a8; background: #fffaf1; color: #7a5218; }
+.db-layer-pop-map .map-btn.p3-toggle:hover { background: #fff4e0; }
+.db-layer-pop-map .map-btn.p3-toggle.on { background: #7a4a12; border-color: #5f390d; color: #fff; }
+.db-layer-pop-map .map-btn.tr-layer.on { background: #0ea5e9; color: #fff; border-color: #0284c7; }
+/* 지도 패널(dc.js·demand.js)을 팝오버 안에서는 플로팅 대신 일반 블록으로 — 지도 위 플로팅 패널 0건 */
+.db-layer-pop .dcs-layer, .db-layer-pop .dmd-layer {
+  position: static; right: auto; top: auto; bottom: auto; width: auto;
+  box-shadow: none; border-radius: 9px; margin: 0; overflow: hidden;
+}
+.db-layer-pop .dcs-layer-head, .db-layer-pop .dmd-layer-head { cursor: default; }
+.db-layer-pop .dcs-layer-head .dcs-lh-r, .db-layer-pop .dmd-layer-head .dmd-lh-r { display: none; }
+.db-layer-pop .dcs-layer.dcs-collapsed, .db-layer-pop .dmd-layer.dmd-collapsed { width: auto; }
+.db-layer-pop .dcs-layer.dcs-collapsed .dcs-layer-body, .db-layer-pop .dmd-layer.dmd-collapsed .dmd-layer-body { display: block; }
+
+/* 🔨 경·공매 모드 — 상업용 전용 지도 도구·레이어·지표를 숨깁니다 (2026-12-20) */
+body[data-mode="auction"] #dbTopExtra { display: none !important; }
+body[data-mode="auction"] #dbLayerPop { display: none !important; }
+body[data-mode="auction"] #pc20yBadgeLayer { display: none !important; }
+/* 경·공매 모드 지도 도구에는 지도 종류·전체 보기·서울·내 위치만 남깁니다 */
+body[data-mode="auction"] .map-tools > :not(#mapTypeSeg):not(#btnFit):not(#btnLocate):not(#btnMyLoc) { display: none !important; }
 @media (max-width: 720px) {
   .dbn-subsbar { padding-right: 4px; }
   .dbn-tsel span { display: none; }
   .dbn-tsel select { max-width: 128px; font-size: 11px; }
   .dbn-tinfo { display: none; }
+  /* 모바일 — 상단 필터 줄은 줄바꿈 유지(하위 탭·필터는 각각 한 줄), 🗺️ 레이어·시장지표는 자체 한 줄(가로 스크롤) */
+  .dbn-subsbar { flex-wrap: wrap; overflow: visible; }
+  .dbn-subsbar > .dbn-subs-scroll { flex: 1 1 100%; overflow-x: auto; overflow-y: hidden; padding-left: 8px; scrollbar-width: none; }
+  .dbn-subsbar > .dbn-subs-scroll::-webkit-scrollbar { display: none; }
+  .dbn-extra { order: 0; flex: 1 1 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 8px 5px; margin-left: 0; border-left: 0; border-top: 1px dashed var(--line-2, #eef2f7); }
+  .dbn-extra::-webkit-scrollbar { display: none; }
+  .db-layer-pop { left: 8px; right: 8px; width: auto; max-width: none; max-height: 68vh; }
 }
 .dbn-row::-webkit-scrollbar { height: 4px; }
 .dbn-row::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }

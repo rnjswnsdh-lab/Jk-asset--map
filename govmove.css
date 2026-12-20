@@ -128,3 +128,19 @@
   .govmove .gm-filters .sh-btn { padding: 3px 8px; font-size: 11px; }
   .govmove .gm-org { font-size: 13px; }
 }
+
+/* 📌 종전부동산 현황 요약 (2026-12-20 보강 — 1차 미매각·캠코·농어촌공사·2차 이전) */
+.govmove .gm-ov { margin: 8px 0 10px; }
+.govmove .gm-ov-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 13.5px; font-weight: 800; color: #0f172a; }
+.govmove .gm-ov-h span { font-size: 11px; font-weight: 600; color: #64748b; }
+.govmove .gm-ov-grid { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.govmove .gm-ov-card { background: #f8fafc; border: 1px solid #dbe4ee; border-radius: 11px; padding: 10px 11px; min-width: 0; }
+.govmove .gm-ov-top { display: flex; align-items: center; gap: 6px; }
+.govmove .gm-ov-ic { font-size: 14px; }
+.govmove .gm-ov-ttl { font-size: 12px; font-weight: 800; color: #0b2a4a; line-height: 1.35; }
+.govmove .gm-ov-big { font-size: 16px; font-weight: 900; color: #0b4f9c; margin: 4px 0 5px; letter-spacing: -.2px; }
+.govmove .gm-ov-card ul { margin: 0; padding-left: 14px; }
+.govmove .gm-ov-card li { font-size: 11.3px; line-height: 1.5; color: #334155; margin-bottom: 2px; }
+.govmove .gm-ov-src { margin-top: 5px; font-size: 10.4px; line-height: 1.45; color: #64748b; word-break: break-word; }
+.govmove .gm-ov-src a { color: #1d4ed8; text-decoration: none; }
+.govmove .gm-ov-src a:hover { text-decoration: underline; }

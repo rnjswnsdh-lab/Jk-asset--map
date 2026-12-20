@@ -596,9 +596,258 @@
     if (window.naiMap && window.naiMap.log) window.naiMap.log('ai_match', q.slice(0, 80) + ' · ' + res.results.length + '건');
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+     🔨 경·공매 모드 🤖 AI매칭 (2026-12-20 신설)
+     — 상업용 매칭(섹터·TR/LM·밸류에이션·딜 점검)을 그대로 쓰지 않고
+       경·공매 전용: 실투자금으로 입찰 가능한 물건을 역산하고, 규칙 점수로
+       추천 이유(수익률·입찰 여유·권리 안전성·기일)를 설명합니다.
+       같은 계산: auction_analyzer.js matchByEquity() 와 NAI_RIGHTS.compute() 를 공유합니다.
+     ══════════════════════════════════════════════════════════════════ */
+  var AM = { built: false, ranAt: 0, last: null, aiText: '', aiBusy: false };
+  function isAuctionMode() {
+    var st = window.naiMap && window.naiMap.state;
+    return !!(st && st.filters && st.filters.mode === 'auction');
+  }
+  function amEsc(s) { return esc(s); }
+  function amEok(won) {
+    if (won === null || won === undefined || !isFinite(won)) return '-';
+    var e = won / 1e8;
+    return (Math.round(e * 100) / 100).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '억원';
+  }
+  function amRegionList() {
+    var seen = {}, out = [];
+    assets().forEach(function (a) { if (isAuctionAsset(a) && a.region && !seen[a.region]) { seen[a.region] = 1; out.push(a.region); } });
+    out.sort(function (x, y) { return x.localeCompare(y, 'ko'); });
+    return out;
+  }
+  function amSectorList() {
+    var defs = (window.naiMap && window.naiMap.auctionSectorDefs) ? window.naiMap.auctionSectorDefs() : null;
+    if (!defs) return [];
+    return (window.naiMap.auctionSectorKeys ? window.naiMap.auctionSectorKeys() : Object.keys(defs)).map(function (k) {
+      return { k: k, label: (defs[k] && defs[k].label) || k, icon: (defs[k] && defs[k].icon) || '' };
+    });
+  }
+  function renderAuctionShell() {
+    var host = $('#matchView');
+    if (!host) return;
+    var aucN = assets().filter(function (a) { return isAuctionAsset(a); }).length;
+    var secs = amSectorList();
+    var regions = amRegionList();
+    var h = '';
+    h += '<div class="mt-wrap am-wrap">';
+    h += '<div class="mt-hero am-hero"><div class="mt-hero-top"><h1>🤖 경·공매 AI 매칭</h1>' +
+      '<span class="mt-db">경·공매 물건 <b>' + nfmt(aucN) + '</b>건 · 규칙 기반 점수(계산식 공개) + AI 문장 요약</span></div>';
+    h += '<p class="mt-sub">실투자금과 관심 조건을 넣으면 <b>그 돈으로 입찰 가능한 경·공매 물건</b>을 역산해 추천하고, 왜 골랐는지(수익률·입찰 여유·권리 안전성·기일)를 보여 줍니다.</p>';
+    h += '<form id="amForm" class="am-form" autocomplete="off"><div class="am-grid">' +
+      '<label class="am-f"><span>💰 실투자금(자기자본, 억원)</span><input id="amEq" type="number" min="0" step="0.5" value="3" inputmode="decimal"></label>' +
+      '<label class="am-f"><span>관심 지역</span><select id="amRegion"><option value="ALL">전체</option>' + regions.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="am-f"><span>관심 용도</span><select id="amSector"><option value="ALL">전체</option>' + secs.map(function (s) { return '<option value="' + esc(s.k) + '">' + esc(s.icon + ' ' + s.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="am-f"><span>투자 목적</span><select id="amGoal"><option value="rent">임대 수익</option><option value="sale" selected>단기 매매(낙찰 후 매도)</option><option value="hold">보유(시세차익)</option></select></label>' +
+      '<label class="am-f"><span>위험 성향</span><select id="amRisk"><option value="low">안정 — 권리 ‘안전’만</option><option value="mid" selected>중립 — 위험 제외</option><option value="high">공격 — 전체(위험 표시)</option></select></label>' +
+      '<label class="am-f"><span>경락잔금대출 LTV(%)</span><input id="amLtv" type="number" min="0" max="100" step="5" value="0"></label>' +
+      '<label class="am-f"><span>대출 금리(연 %)</span><input id="amRate" type="number" min="0" max="30" step="0.1" value="4.5"></label>' +
+      '<label class="am-f"><span>명도비(만원)</span><input id="amEvict" type="number" min="0" step="10" value="0"></label>' +
+      '</div><div class="am-acts"><button type="submit" class="btn btn-solid mt-go">🎯 매칭 실행</button>' +
+      '<span class="am-note">비회원도 금액을 넣어 바로 볼 수 있습니다 — 저장·알림·상세 리포트는 회원 기능입니다.</span></div></form>';
+    h += '</div>';
+    h += '<div id="amSummary" class="am-summary"></div>';
+    h += '<div id="amResult" class="am-result"><p class="mt-empty">실투자금을 넣고 <b>매칭 실행</b>을 눌러 주세요. 예: 실투자금 3억원 → 최저가 기준 입찰 가능한 물건을 역산합니다.</p></div>';
+    h += '<section class="am-formula"><h4>추천 점수 계산식 (규칙 기반 · 공개)</h4>' +
+      '<table><thead><tr><th>항목</th><th>점수</th><th>설명</th></tr></thead><tbody>' +
+      '<tr><th>수익률</th><td>0~45점</td><td>목적에 따라 매도 수익률(단기·보유) 또는 임대 수익률(임대) — 30% 기준 최대 45점(초과분은 상한)</td></tr>' +
+      '<tr><th>입찰 여유율</th><td>0~15점</td><td>(최대 입찰가 − 최저입찰가) ÷ 최저입찰가 — 100% 이상 최대 15점</td></tr>' +
+      '<tr><th>권리 안전성</th><td>+15~−30점</td><td>안전 +15 · 주의 0 · 판정 불가 −10(배지 표시) · 위험 −30(중립·안정 성향은 제외)</td></tr>' +
+      '<tr><th>기일</th><td>0~10점</td><td>D-7 이내 +10 · D-14 이내 +6 · D-30 이내 +3 · 이후 0 · 지난 기일은 제외</td></tr>' +
+      '<tr><th>유찰</th><td>0~5점</td><td>유찰 2회 이상 +5(낙찰가율 하락 참고) — 단순 참고점</td></tr>' +
+      '</tbody></table>' +
+      '<p class="am-note">점수는 계산식 그대로이며 문장 요약만 AI(선택)가 맡습니다. AI가 없어도 목록·점수·이유는 그대로 표시됩니다. 모든 금액은 <em>추정</em>이며 최종 판단은 권리분석기·등기부등본 원문 대조로 하세요.</p></section>';
+    h += '</div>';
+    host.innerHTML = h;
+    host.dataset.amcount = String(assets().length);
+    AM.built = true;
+    var form = $('#amForm');
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); amRun(); });
+    if (host.dataset.ambound === '1') return;
+    host.dataset.ambound = '1';
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-am-rights]') : null;
+      if (b) {
+        var id = b.getAttribute('data-am-rights');
+        var st = window.naiMap && window.naiMap.state;
+        if (st && st.filters && window.naiMap.setMode) {
+          if (window.naiShowView) window.naiShowView('map');
+        }
+        if (st && st.filters) st.filters.aucTab = 'rights';
+        if (window.naiMap && window.naiMap.select) window.naiMap.select(id, { pan: true });
+        setTimeout(function () { var tb = document.querySelector('.auc-tab[data-auc-tab="rights"]'); if (tb) tb.click(); }, 80);
+        return;
+      }
+      var ai = e.target.closest ? e.target.closest('#amAiBtn') : null;
+      if (ai) { amAskAi(); return; }
+      var cp = e.target.closest ? e.target.closest('#amAiCopy') : null;
+      if (cp) { amCopyPrompt(); return; }
+      var more = e.target.closest ? e.target.closest('#amMore') : null;
+      if (more && AM.last) { AM.last.shown = Math.min(AM.last.rows.length, (AM.last.shown || 6) + 6); amPaint(); return; }
+    });
+  }
+
+  /** 기일 스냅샷(2026-11-29 수집분)이 오래되어 지난 날짜로 보이는 물건은 '기일 미확인'으로 취급합니다 */
+  function amStale(x) { return x.ai && (x.ai.bidSrc === 'maturity' || x.ai.bidSrc === 'facts'); }
+  function amPast(x) {
+    var d = x.dday; if (d === null || d === undefined || d >= 0) return false;
+    return !amStale(x);
+  }
+  function amEffDday(x) { var d = x.dday; if (d === null || d === undefined || d < 0) return null; return d; }
+  function amScore(x, goal) {
+    var out = x.out || {};
+    var ret = goal === 'rent' ? x.rentYield : x.saleReturn;
+    if (ret === null || ret === undefined) ret = (x.saleReturn !== null && x.saleReturn !== undefined) ? x.saleReturn : (x.rentYield || 0);
+    var sRet = Math.max(0, Math.min(45, ret / 30 * 45));
+    var hr = (x.headroom === null || x.headroom === undefined) ? 0 : Math.max(0, Math.min(15, x.headroom / 100 * 15));
+    var sg = x.sf.gradeKey;
+    var sSg = sg === 'safe' ? 15 : (sg === 'warn' ? 0 : (sg === 'danger' ? -30 : -10));
+    var d = amEffDday(x);
+    var sD = (d === null) ? 0 : (d <= 7 ? 10 : (d <= 14 ? 6 : (d <= 30 ? 3 : 0)));
+    var sF = (x.fails !== null && x.fails >= 2) ? 5 : 0;
+    return { total: Math.round((sRet + hr + sSg + sD + sF) * 10) / 10, sRet: Math.round(sRet * 10) / 10, hr: Math.round(hr * 10) / 10, sSg: sSg, sD: sD, sF: sF, ret: ret };
+  }
+
+  function amRun() {
+    var AN = window.NAI_AUC_AN;
+    if (!AN || !AN.matchByEquity) { toast('권리분석 모듈을 불러오지 못했습니다. 새로고침해 주세요.', true); return; }
+    var opt = {
+      equityEok: Number(($('#amEq') || {}).value || 0), region: ($('#amRegion') || {}).value || 'ALL',
+      sector: ($('#amSector') || {}).value || 'ALL', risk: ($('#amRisk') || {}).value || 'mid',
+      ltv: Number(($('#amLtv') || {}).value || 0), rate: Number(($('#amRate') || {}).value || 4.5),
+      evictionMan: Number(($('#amEvict') || {}).value || 0), src: 'small'
+    };
+    var goal = ($('#amGoal') || {}).value || 'sale';
+    if (!(opt.equityEok > 0)) { toast('실투자금을 입력하세요. (예: 3억원)', true); return; }
+    var res = AN.matchByEquity(opt);
+    /* 집계용: 조건(지역·용도) 전체 풀 — 걸러진 이유 요약을 위해 */
+    var st = window.naiMap && window.naiMap.state;
+    var pool = 0, riskExcluded = 0, pastExcluded = 0;
+    if (st && st.assets) {
+      st.assets.forEach(function (a) {
+        if (!isAuctionAsset(a)) return;
+        if (window.naiMap.isSmallAuction && !window.naiMap.isSmallAuction(a)) return;
+        if (opt.region !== 'ALL' && a.region !== opt.region) return;
+        if (opt.sector !== 'ALL' && window.naiMap.auctionSector && window.naiMap.auctionSector(a) !== opt.sector) return;
+        pool++;
+      });
+    }
+    var rows = res.items.map(function (x) {
+      var sc = amScore(x, goal);
+      return { x: x, sc: sc };
+    });
+    var filtered = [];
+    rows.forEach(function (r) {
+      if (amPast(r.x)) { pastExcluded++; r.reason = '기일 경과'; filtered.push(r); return; }
+      filtered.push(r);
+    });
+    var eligible = rows.filter(function (r) { return !amPast(r.x); });
+    eligible.sort(function (p, q) { return q.sc.total - p.sc.total; });
+    AM.last = { opt: opt, goal: goal, rows: eligible, pool: pool, affordable: res.total, summary: res.summary, pastExcluded: pastExcluded };
+    AM.aiText = '';
+    amPaint();
+  }
+
+  function amPaint() {
+    var L = AM.last; if (!L) return;
+    var sum = $('#amSummary');
+    if (sum) {
+      var top = L.rows.slice(0, 3).map(function (r) { return r.x.a.name; }).join(' · ');
+      sum.innerHTML = '<div class="am-sum-main">' + esc(L.summary) + '</div>' +
+        '<div class="am-sum-sub">전체 조건 물건 ' + nfmt(L.pool) + '건 → 실투자금으로 입찰 가능 <b>' + nfmt(L.affordable) + '</b>건 → 추천 후보 <b>' + L.rows.length + '</b>건' +
+        (L.pastExcluded ? ' (기일 경과 ' + L.pastExcluded + '건 제외)' : '') +
+        ' · <em class="an-g g-est">추정</em> · 위험 성향: ' + ({ low: '안정', mid: '중립', high: '공격' }[L.opt.risk] || L.opt.risk) +
+        ' — 안정은 권리 ‘안전’만, 중립은 위험만 제외(판정 불가는 배지 표시), 공격은 전체 포함</div>';
+    }
+    var box = $('#amResult'); if (!box) return;
+    if (!L.rows.length) {
+      box.innerHTML = '<p class="mt-empty">조건에 맞는 추천 물건이 없습니다. — 실투자금·지역·용도·위험 성향을 조정해 보세요.<br>' +
+        '실투자금 초과로 걸러진 물건이 대부분일 수 있습니다(입찰 가능 ' + nfmt(L.affordable) + '건 중 기일 경과 등 제외).</p>';
+      return;
+    }
+    var shown = Math.min(L.rows.length, AM.last.shown || 10);
+    var h = '<div class="mt-rhead"><span><b>' + nfmt(L.rows.length) + '건</b> 점수 순 추천' + (L.goal === 'rent' ? ' · 임대 수익 목적' : (L.goal === 'hold' ? ' · 보유 목적' : ' · 단기 매매 목적')) + '</span>' +
+      '<span class="mt-rtime">점수 = 수익률 + 입찰 여유 + 권리 안전성 + 기일 + 유찰</span></div>';
+    if (!AM.aiText) {
+      h += '<div class="am-aibar"><button type="button" class="an-btn primary" id="amAiBtn">✨ AI 추천 사유 문장 요약</button>' +
+        '<button type="button" class="an-btn" id="amAiCopy">📋 프롬프트 복사</button>' +
+        '<span class="am-ainote">AI는 문장만 생성 — 목록·점수는 AI 없이도 그대로 표시됩니다. (회원 로그인 필요, 없으면 프롬프트 복사 폴백)</span></div>';
+    } else {
+      h += '<div class="am-aiout"><div class="am-aiout-h">✨ AI 요약 <button type="button" class="an-btn" id="amAiBtn">다시 요약</button> <button type="button" class="an-btn" id="amAiCopy">📋 프롬프트 복사</button></div><div class="am-aiout-b">' + L.aiHtml + '</div></div>';
+    }
+    h += '<div class="mt-list">';
+    for (var i = 0; i < shown; i++) {
+      var r = L.rows[i], x = r.x, a = x.a, ai = x.ai, sg = x.sf.gradeKey;
+      var sgLbl = { safe: '🟢 안전', warn: '🟡 주의', danger: '🔴 위험', na: '⚪ 판정 불가' }[sg] || sg;
+      var why = [];
+      why.push('⚖️ 권리: ' + ({ safe: '안전(수집 요약 기준)', warn: '주의 — 원문 대조 필요', danger: '위험 — 위험 성향으로도 주의', na: '판정 불가 — 권리 요약 미수집(공개 응답 미포함)' }[sg] || sg));
+      if (x.saleReturn !== null && x.saleReturn !== undefined) why.push('📈 매도 수익률 ' + (Math.round(x.saleReturn * 10) / 10) + '% (' + (x.estSaleSrc || '추정') + ' 매도가 기준 · 추정)');
+      if (x.rentYield !== null && x.rentYield !== undefined) why.push('🏠 임대 수익률 ' + (Math.round(x.rentYield * 10) / 10) + '% (전월세 실거래 기반 추정)');
+      if (x.mb.headroomPct !== null) why.push('💰 입찰 여유 ' + (Math.round(x.mb.headroomPct * 10) / 10) + '% (최대 입찰가 ' + amEok(x.mb.maxBid) + ')');
+      if (amEffDday(x) !== null) why.push('⏱ ' + (amEffDday(x) === 0 ? 'D-DAY' : 'D-' + amEffDday(x)) + ' · ' + (ai.bidDate || ''));
+      else if (x.dday !== null && x.dday !== undefined && x.dday < 0) why.push('⏱ 기일 미확인 — 수집 스냅샷 기일(' + (ai.bidDate || '') + ') 경과 · 원문 확인');
+      h += '<article class="mt-card am-card">';
+      h += '<div class="mt-rank">' + (i + 1) + '</div>';
+      h += '<div class="mt-score" style="--sc:' + Math.max(0, Math.min(100, r.sc.total)) + '"><span>' + Math.round(r.sc.total) + '</span><em>점</em></div>';
+      h += '<div class="mt-main"><div class="mt-name-row"><strong class="mt-name">' + esc(a.name) + '</strong>' +
+        '<span class="an-sg an-sg-' + sg + '">' + sgLbl + '</span></div>';
+      h += '<div class="mt-meta">' + esc([(window.naiMap.auctionSectorLabel ? window.naiMap.auctionSectorLabel(window.naiMap.auctionSector(a)) : ''), a.region, '감정 ' + (ai.appraisal !== null ? ai.appraisal + '억' : '미확인'), '최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '미확인') + (ai.ratio !== null ? '(' + ai.ratio + '%)' : ''), ai.fails].filter(Boolean).join(' · ')) + '</div>';
+      h += '<div class="am-kpis"><span>최대 입찰가 <b>' + amEok(x.mb.maxBid) + '</b></span><span>필요 자기자본 <b>' + amEok(x.out ? x.out.equity : null) + '</b></span><span>월 이자 <b>' + esc(x.out ? x.out.monthlyInt.toLocaleString('ko-KR') + '원' : '-') + '</b></span><span>최저가율 <b>' + (ai.ratio !== null ? ai.ratio + '%' : '-') + '</b></span></div>';
+      h += '<div class="mt-why">' + why.map(function (w) { return '<span class="mt-why-i">' + esc(w) + '</span>'; }).join('') + '</div>';
+      h += '<div class="am-scbreak">점수 내역: 수익률 ' + r.sc.sRet + ' + 여유 ' + r.sc.hr + ' + 권리 ' + r.sc.sSg + ' + 기일 ' + r.sc.sD + ' + 유찰 ' + r.sc.sF + ' = <b>' + r.sc.total + '</b></div>';
+      h += '<div class="mt-addr">' + esc(a.address || '') + '</div>';
+      h += '</div><div class="mt-acts">' +
+        '<button type="button" class="mini-btn" data-am-rights="' + esc(a.id) + '">⚖️ 권리분석기</button>' +
+        '<button type="button" class="mini-btn" data-mt-open="' + esc(a.id) + '">📄 내용 보기</button></div></article>';
+    }
+    h += '</div>';
+    if (L.rows.length > shown) h += '<div class="mt-more"><button type="button" class="btn btn-outline" id="amMore">더 보기 (+' + Math.min(6, L.rows.length - shown) + '건) — ' + shown + '/' + L.rows.length + '</button></div>';
+    box.innerHTML = h;
+  }
+
+  function amPrompt() {
+    var L = AM.last; if (!L) return '';
+    var lines = ['[경·공매 실투자금 매칭 — 규칙 점수 상위 후보]',
+      '- 실투자금: ' + L.opt.equityEok + '억원 · 지역: ' + L.opt.region + ' · 용도: ' + L.opt.sector + ' · 목적: ' + L.goal + ' · 위험 성향: ' + L.opt.risk,
+      '- 요약: ' + L.summary, ''];
+    L.rows.slice(0, 8).forEach(function (r, i) {
+      var x = r.x, ai = x.ai;
+      lines.push((i + 1) + ') ' + x.a.name + ' | ' + (ai.appraisal !== null ? '감정 ' + ai.appraisal + '억' : '') + ' / 최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '') + ' (' + (ai.ratio !== null ? ai.ratio + '%' : '-') + ') | 최대입찰가 ' + amEok(x.mb.maxBid) + ' | 필요자기자본 ' + amEok(x.out ? x.out.equity : null) + ' | 매도수익률 ' + (x.saleReturn !== null ? Math.round(x.saleReturn * 10) / 10 + '%' : '-') + ' | 임대수익률 ' + (x.rentYield !== null ? Math.round(x.rentYield * 10) / 10 + '%' : '-') + ' | 입찰여유 ' + (x.mb.headroomPct !== null ? Math.round(x.mb.headroomPct * 10) / 10 + '%' : '-') + ' | 권리 ' + ({ safe: '안전', warn: '주의', danger: '위험', na: '판정 불가' }[x.sf.gradeKey] || '') + ' | 기일 ' + (ai.dday !== null ? 'D-' + ai.dday : '미확인') + ' | 점수 ' + r.sc.total);
+    });
+    lines.push('', '[요청] 위 후보 3~5건을 골라 “왜 이 물건이 이 실투자금에 맞는지”를 수익률·입찰 여유·권리 안전성·기일 순서로 3줄 이내씩 설명하고, 걸러진 물건이 있다면 그 이유를 한 줄로 요약해 주세요. 데이터 등급(실거래/공표/추정/미확인)을 함께 표시하세요.');
+    return lines.join('\n');
+  }
+  function amCopyPrompt() {
+    var t = amPrompt();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast('매칭 프롬프트를 복사했습니다.'); }, function () { toast('복사 실패 — 직접 선택해 주세요.', true); });
+    else toast('복사 기능을 쓸 수 없습니다.', true);
+  }
+  function amAskAi() {
+    var L = AM.last; if (!L || AM.aiBusy) return;
+    var CFG2 = window.NAI_MAP_CONFIG || {};
+    var tok = ''; try { tok = localStorage.getItem((CFG2.STORAGE_PREFIX || 'nai-map') + ':token:v1') || ''; } catch (e) { /* noop */ }
+    if (!tok) { amCopyPrompt(); toast('회원 로그인 세션이 없어 AI 요약 대신 프롬프트를 복사했습니다.', true); return; }
+    AM.aiBusy = true;
+    var btn = $('#amAiBtn'); if (btn) btn.disabled = true;
+    fetch(CFG2.SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ai_analyze', token: tok, prompt: amPrompt(), provider: 'auto', mode: 'match', system: '당신은 경·공매 투자 검토 보조입니다. 제공된 후보와 규칙 점수만 근거로 설명하고, 없는 값을 만들지 마세요. 데이터 등급(실거래/공표/추정/미확인)을 표시하세요.', scope: 'match' }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        AM.aiBusy = false; if (btn) btn.disabled = false;
+        if (j && j.ok && j.text) { L.aiHtml = esc(j.text).replace(/\n/g, '<br>'); amPaint(); }
+        else { amCopyPrompt(); toast('AI 요약을 쓰지 못해 프롬프트를 복사했습니다.', true); }
+      }).catch(function () { AM.aiBusy = false; if (btn) btn.disabled = false; amCopyPrompt(); toast('AI 서버에 닿지 못해 프롬프트를 복사했습니다.', true); });
+  }
+
   function show() {
     var host = $('#matchView');
     if (!host) return;
+    if (isAuctionMode()) {
+      if (!AM.built || host.dataset.amcount !== String(assets().length)) renderAuctionShell();
+      return;
+    }
     if (!S.built || host.dataset.count !== String(assets().length)) {
       renderShell();
       if (S.q && S.results.length) { renderParsed(S.parsed); renderResults(); }
@@ -606,6 +855,7 @@
   }
 
   window.NAI_MATCH = { show: show, run: run, parse: parseQuery, score: scoreAsset, query: runQuery, areaOf: areaOf, priceOf: priceOf,
+    /* 🔨 경·공매 AI매칭 (2026-12-20) */ auctionRun: function () { amRun(); return AM.last; },
     /* 🎯 매수인 타깃(호텔→Hotel Op.Co · DC→DC Op.Co · 그 밖→임차사 투자자) (2026-12-19) */
     siTargetOf: siTargetOf,
     /* 🧭 판정 근거·단계 점검 (2026-12-16) — 다른 화면·AI 프롬프트가 같은 값을 읽습니다 */

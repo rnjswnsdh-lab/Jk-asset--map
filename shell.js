@@ -307,14 +307,11 @@
       { id: 'rights', label: '⚖️ 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       /* 2026-12-20 — 상단 '📰 아티클·지표' 탭 제거(준오님 지시). 아티클 전체 검색·분기 리포트·섹터 지표는 홈 안에서 엽니다. */
+      /* 2026-12-20 — 경·공매 모드 관리자 탭은 시스템·권한만. 상업용 관리 메뉴(NAI 매각·임대·행정·화주 수요·캐피탈마켓)는
+         경·공매 모드에 두지 않습니다 (상업용 전용 메뉴 제거 지시). */
       {
         id: 'admin', label: '🛰️ 관리자', view: 'admin', subs: [
-          { id: 'sys', label: '⚙️ 시스템·권한', view: 'admin' },
-          { id: 'nai', label: '🏷️ NAI 매각', view: 'nai' },
-          { id: 'lm', label: '🔑 NAI 임대', view: 'lm' },
-          { id: 'hq', label: '🗂️ 행정', view: 'adminhq' },
-          { id: 'demand', label: '📦 화주 수요', view: 'demand' },
-          { id: 'cm', label: '🏙️ 캐피탈마켓', view: 'cm' }
+          { id: 'sys', label: '⚙️ 시스템·권한', view: 'admin' }
         ]
       }
     ]
@@ -328,7 +325,14 @@
   }
   function legacyVisible(view) {
     var b = legacyBtn(view);
-    if (b) return !(b.classList.contains('hidden') || b.disabled);
+    if (b) {
+      if (!(b.classList.contains('hidden') || b.disabled)) return true;
+      /* 2026-12-20 — 경·공매 모드의 🤖 AI매칭은 비회원도 사용 (canView 에서 모드별로 판정) */
+      if (view === 'match' && curMode === 'auction') {
+        try { return !!(window.naiMap && window.naiMap.canView && window.naiMap.canView(view)); } catch (e) { return false; }
+      }
+      return false;
+    }
     /* 새 대분류 화면(shell.js)은 .vt-btn 이 없습니다 — 같은 판정(canView)으로 봅니다 */
     try { return !!(window.naiMap && window.naiMap.canView && window.naiMap.canView(view)); } catch (e) { return false; }
   }
@@ -2789,6 +2793,9 @@
       '<div id="shAucHomeStats" class="sh-stats"><div class="sh-empty">권역별 지표를 불러오는 중…</div></div></details></div>' +
       '</section>';
 
+    /* ④-b 🧮 DB 자체 지표 · 거래량 (auction_market_db.js, 2026-12-20) — 우리 DB로 계산한 값만 */
+    body += '<div id="shAucHomeDb" class="sh-auc-home-db"></div>';
+
     /* ⑤ 📰 경·공매 아티클 — 상업용 모드 홈처럼 최신 아티클을 바로 노출. 전체 목록·검색은 모달로 엽니다. */
     body += '<div class="auc-home-art"><div class="auc-home-art-h">' +
       '<h3 class="sh-h3">📰 경·공매 아티클 <span class="sh-h3s">데일리 브리핑 · 법원경매 · 온비드/캠코 공매 · 전세·HUG · 규제·세제</span></h3>' +
@@ -2853,30 +2860,12 @@
     return h + '</div>';
   }
 
-  /* 9-2. 경·공매 권리분석기 */
+  /* 9-2. 경·공매 권리분석기 — 2026-12-20 경·공매 전용으로 새로 구성 (auction_analyzer.js)
+     상업용 구성(밸류에이션·권리분석(commercial)·RFP·파트너 매칭)을 그대로 쓰지 않고
+     [입찰 안전성 판정 → 등기·말소기준·인수/소멸 → 임차인·대항력 → 예상 배당 → 비용·수익 계산 → 매도가·임대 → 자료실 → AI] 흐름으로 만든 전용 화면입니다. */
   function viewAucRights() {
-    var s = st();
-    var auc = ((s && s.base) || []).filter(isSmallAuc);
-    var body = '<div class="sh-note">물건을 고르면 <b>지도 상세 › ⚖️ 권리분석 탭</b>에서 인수 위험·특수조건 경고, 권리 요약, 실투자금 계산기와 AI 권리분석기가 한 화면에 열립니다. (말소기준권리·대항력·인수위험·HUG 우선매수권 점검, 임차인 실명은 자동 마스킹)</div>';
-    if (!auc.length) return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석', '') + body + emptyBox('소액·중소형 경·공매 물건이 없습니다.');
-    body += '<div class="sh-list">';
-    auc.slice(0, 40).forEach(function (a) {
-      var r = a.rights || {};
-      var bits = [];
-      if (r.tenant_cnt !== undefined && r.tenant_cnt !== '') bits.push('임차인 ' + r.tenant_cnt + '명');
-      else if (r.lessees) bits.push('임차인 ' + r.lessees);
-      if (r.deposit_sum) bits.push('보증금 ' + Math.round(Number(r.deposit_sum) / 1e8 * 10) / 10 + '억');
-      else if (r.deposit) bits.push('보증금 ' + r.deposit);
-      if (r.inherit_risk) bits.push('인수 위험');
-      var d = parseBidDate(a);
-      body += '<button type="button" class="sh-row" data-asset="' + esc(a.id) + '">' +
-        '<span class="shr-dot" style="background:' + esc(aucSecColor(a)) + '"></span>' +
-        '<span class="shr-main"><b>' + esc(a.name) + '</b><span class="shr-sub">' +
-        esc([aucSecLabel(a), a.region, a.status].filter(Boolean).join(' · ')) + '</span></span>' +
-        '<span class="shr-x">' + esc(bits.join(' · ') || (d ? '입찰 ' + (d.getMonth() + 1) + '/' + d.getDate() : '권리 요약 없음')) + '</span></button>';
-    });
-    body += '</div>';
-    return pageHead('⚖️ 경·공매 권리분석기', '실투자금 계산 · AI 권리분석 (물건 상세의 ⚖️ 권리분석 탭에서 실행)', '') + body;
+    return pageHead('⚖️ 경·공매 권리분석기', '입찰 안전성 판정 · 비용·수익 계산 · 실투자금 역산 매칭 · 경매 자료실 · AI 요약', '') +
+      '<div id="aucRightsTab" class="auc-rights-tab"><div class="sh-empty">권리분석기를 불러오는 중…</div></div>';
   }
 
   /* 9-3. 경·공매 아티클·지표 보드 */
@@ -3399,8 +3388,12 @@
       bindAucMktRoll();
       var sb = $('#shAucHomeStats', host);
       if (sb) loadStats(function (S) { paintStats(sb, S); });
+      if (window.NAI_AUC_MKT && window.NAI_AUC_MKT.paintHome) { try { window.NAI_AUC_MKT.paintHome($('#shAucHomeDb', host)); } catch (eDb) { /* noop */ } }
     } else {
       stopAucMktRoll();
+    }
+    if (view === 'auc-rights' && window.NAI_AUC_AN && window.NAI_AUC_AN.paintTab) {
+      try { window.NAI_AUC_AN.paintTab($('#aucRightsTab', host)); } catch (eAnT) { /* noop */ }
     }
     if (window.innerWidth <= 900) host.scrollTop = 0;
   }

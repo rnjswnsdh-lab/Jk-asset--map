@@ -815,6 +815,9 @@
     if (!panel || panel.classList.contains('hidden')) return;
     var a = selectedAsset();
     if (!a || !isAuction(a)) return;
+    /* 2026-12-20 — 경·공매 전용 권리분석기(auction_analyzer.js)가 상세 탭을 대체합니다.
+       새 호스트가 있으면 기존 계산기·AI 섹션은 붙이지 않습니다(계산식·마스킹·AI 프롬프트는 그대로 공유). */
+    if (panel.querySelector('#aucAnalyzerHost')) return;
     if ($('#arCalc') && $('#arCalc').getAttribute('data-asset') === a.id) return;
 
     /* 경·공매 핵심 지표 섹션 뒤에 계산기, 그 뒤에 AI 분석기를 넣습니다. */

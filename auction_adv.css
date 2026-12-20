@@ -393,3 +393,12 @@ body[data-mode="auction"] .aa-tb th { font-size: 11.5px; }
   body[data-mode="auction"] #sidebar .list-head .mini-btn { font-size: 11px; white-space: nowrap; padding: 2px 3px; }
   body[data-mode="auction"] .auc-tab { font-size: 12px; }
 }
+
+/* ── 💰 내 실투자금 검색 조건 (2026-12-20) ── */
+.aa-fgroup.aa-eq { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
+.aa-eq-f { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: #1d4ed8; }
+.aa-eq-f input {
+  width: 74px; border: 1px solid #bfd4ee; border-radius: 6px; padding: 4px 6px;
+  font-size: 12px; font-weight: 800; color: #1d4ed8; background: #f4f9ff; text-align: right;
+}
+.aa-eq-n { font-size: 10px; color: var(--muted); font-weight: 600; }

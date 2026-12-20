@@ -163,6 +163,11 @@
   function tabsOf(d) {
     var tabs = [{ key: 'summary', label: '요약' }];
     (d.sectors_detail || []).forEach(function (sp) { tabs.push({ key: sp.key, label: (sp.icon ? sp.icon + ' ' : '') + (sp.tab || sp.name) }); });
+    /* 2026-12-20 — DB 자체 계산 지표·거래량 · 가격 결정요인 탭 (auction_market_db.js) */
+    if (window.NAI_AUC_MKT) {
+      tabs.push({ key: 'db', label: '🧮 DB·거래량' });
+      tabs.push({ key: 'drivers', label: '🧭 가격 결정요인' });
+    }
     tabs.push({ key: 'outlook', label: '🔮 4Q·2027 전망' });
     tabs.push({ key: 'sources', label: '📚 출처·한계' });
     return tabs;
@@ -177,6 +182,10 @@
     (d.sectors_detail || []).forEach(function (sp) {
       panels += '<div class="rp-panel' + (BOOT.panel === sp.key ? ' on' : '') + '" data-rp-panel="' + esc(sp.key) + '">' + sectorPanelHTML(sp) + '</div>';
     });
+    if (window.NAI_AUC_MKT) {
+      panels += '<div class="rp-panel' + (BOOT.panel === 'db' ? ' on' : '') + '" data-rp-panel="db">' + (window.NAI_AUC_MKT.dbMetricsHTML ? window.NAI_AUC_MKT.dbMetricsHTML() : '') + (window.NAI_AUC_MKT.rtmsHTML ? window.NAI_AUC_MKT.rtmsHTML() : '') + '</div>';
+      panels += '<div class="rp-panel' + (BOOT.panel === 'drivers' ? ' on' : '') + '" data-rp-panel="drivers">' + (window.NAI_AUC_MKT.driversHTML ? window.NAI_AUC_MKT.driversHTML() : '') + '</div>';
+    }
     panels += '<div class="rp-panel' + (BOOT.panel === 'outlook' ? ' on' : '') + '" data-rp-panel="outlook">' + outlookHTML(d.outlook) + '</div>';
     panels += '<div class="rp-panel' + (BOOT.panel === 'sources' ? ' on' : '') + '" data-rp-panel="sources">' + sourcesHTML(d) + '</div>';
     var m = d.meta || {};

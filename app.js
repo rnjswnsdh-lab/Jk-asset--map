@@ -66,8 +66,8 @@
       region: 'ALL',
       subType: 'ALL',
       query: '',
-      /* 🔨 경·공매 전용 조건 — 유찰 횟수 · 최저가율 · 기일 상태 (2026-12-20 고도화) */
-      auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL' },
+      /* 🔨 경·공매 전용 조건 — 유찰 횟수 · 최저가율 · 기일 상태 · 💰 내 실투자금(억) (2026-12-20) */
+      auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' },
       /* 목록 정렬 — default | appr_desc | appr_asc | ratio_asc | ratio_desc | fail_desc | fail_asc | dday */
       sort: 'default'
     },
@@ -507,19 +507,25 @@
     if (failsN === null) failsN = aucFailsNum(a.status);
     if (failsN === null && a.notes) failsN = aucFailsNum(a.notes);
     var fails = failsRaw || (failsN !== null ? (failsN === 0 ? '신건(0회)' : failsN + '회') : '미확인');
-    /* 입찰일 — ① facts '입찰일' ② auction_bid_dates.js 인덱스(공개 응답에서도 읽힘) ③ maturity_schedule */
-    var bidDate = factValue(a, '입찰일') || '';
+    /* 입찰일 — ① auction_bid_dates.js 인덱스(2026-12-08 재조회 — 최신) ② facts '입찰일' ③ maturity_schedule
+       2026-12-20 — 회원 응답 facts 의 '입찰일'(2026-11-29 수집 스냅샷)이 오래되어 지난 기일로 보이는 문제가 있어
+       더 최신인 기일 인덱스를 먼저 씁니다. 인덱스에 없는 물건만 facts 를 씁니다. */
+    var bidDate = '';
     var bidSrc = '', court = '', caseNo = '', itemNo = '';
-    var bd = aucDateParts(bidDate);
-    if (bd) bidSrc = 'facts';
+    var bd = null;
     var bidIdx = (window.NAI_AUC_BID_DATES && window.NAI_AUC_BID_DATES.items) ? window.NAI_AUC_BID_DATES.items[a.id] : null;
-    if (!bd && bidIdx && bidIdx[0]) {
+    if (bidIdx && bidIdx[0]) {
       bd = aucDateParts(bidIdx[0]);
       if (bd) {
         bidDate = bidIdx[0] + (bidIdx[1] ? ' ' + bidIdx[1] : '');
         court = bidIdx[2] || ''; caseNo = bidIdx[3] || ''; itemNo = bidIdx[4] || '';
         bidSrc = 'index';
       }
+    }
+    if (!bd) {
+      bidDate = factValue(a, '입찰일') || '';
+      bd = aucDateParts(bidDate);
+      if (bd) bidSrc = 'facts';
     }
     if (!bd && a.maturity_schedule) {
       bd = aucDateParts(a.maturity_schedule);
@@ -1047,7 +1053,11 @@
       if (state.previewPublic) return false;
       return !!(window.NAI_HQ && window.NAI_HQ.canAccess && window.NAI_HQ.canAccess());
     }
-    if (curRole() === 'external') return PUBLIC_VIEWS.indexOf(view) >= 0;
+    if (curRole() === 'external') {
+      /* 🔨 경·공매 모드의 🤖 AI매칭은 비회원도 사용 — 상업용 AI매칭은 기존대로 회원 전용 (2026-12-20) */
+      if (view === 'match' && state.filters && state.filters.mode === 'auction') return true;
+      return PUBLIC_VIEWS.indexOf(view) >= 0;
+    }
     if (POOL_VIEWS.indexOf(view) >= 0) return canSeePool();
     if (OPS_VIEWS.indexOf(view) >= 0) return canSeeInternalOps();
     var k = VIEW_SCOPE[view];
@@ -1571,7 +1581,7 @@
   function aucAdvActive() {
     return state.filters.mode === 'auction' || (state.filters.mode === 'commercial' && state.filters.dealType === 'auction');
   }
-  function resetAucAdvFilters() { state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' }; state.filters.sort = 'default'; }
+  function resetAucAdvFilters() { state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }; state.filters.sort = 'default'; }
   function paintAucAdvFilters() {
     var on = aucAdvActive();
     var block = $('#aucAdvBlock'), host = $('#aucAdvFilters');
@@ -1633,7 +1643,25 @@
       '</div></div>' +
       '<div class="aa-fgroup"><span class="aa-fg-h">기일</span><div class="aa-frow">' +
         chip('due', 'soon', 'D-7 이내', c.d_soon) + chip('due', 'up', 'D-8 이후', c.d_up) + chip('due', 'past', '지난 기일', c.d_past) + chip('due', 'none', '미등록', c.d_none) +
+      '</div></div>' +
+      /* 💰 내 실투자금 — 검색 조건으로도 조회 (권리분석기 실투자금 매칭·AI매칭과 같은 계산) 2026-12-20 */
+      '<div class="aa-fgroup aa-eq"><span class="aa-fg-h">💰 내 실투자금</span><div class="aa-frow">' +
+        '<label class="aa-eq-f"><input type="number" id="aaEquity" min="0" step="0.5" inputmode="decimal" placeholder="예: 3" value="' + esc(af.equity === undefined || af.equity === null ? '' : af.equity) + '"> 억원</label>' +
+        '<span class="aa-eq-n" id="aaEquityN">' + (af.equity && Number(af.equity) > 0 ? ('적용 중 · 최저가 기준 필요 자기자본 ≤ ' + esc(String(af.equity)) + '억원') : '이 금액으로 입찰 가능한 물건만') + '</span>' +
       '</div></div>';
+    var eqInp = $('#aaEquity', host);
+    if (eqInp) {
+      var eqTimer = null;
+      var applyEq = function () {
+        if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' };
+        state.filters.auc.equity = eqInp.value;
+        applyFilters();
+        var nEl = $('#aaEquityN');
+        if (nEl) nEl.textContent = (eqInp.value && Number(eqInp.value) > 0) ? ('적용 중 · 결과 ' + state.filtered.length + '건') : '이 금액으로 입찰 가능한 물건만';
+      };
+      eqInp.addEventListener('input', function () { clearTimeout(eqTimer); eqTimer = setTimeout(applyEq, 220); });
+      eqInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(eqTimer); applyEq(); } });
+    }
   }
   /** 경·공매 목록 정렬 비교 — null(미확인)은 항상 뒤로 보냅니다. */
   function aucSortCmp(a, b, key) {
@@ -1740,6 +1768,11 @@
           else if (af.due === 'soon' && !(dd >= 0 && dd <= 7)) return false;
           else if (af.due === 'up' && !(dd >= 8)) return false;
           else if (af.due === 'past' && !(dd < 0)) return false;
+        }
+        /* 💰 내 실투자금 조건 — 최저입찰가로 입찰할 때 필요한 자기자본(실투자금 계산기와 같은 식)이 입력 금액 이하면 남깁니다 */
+        if (af.equity !== '' && af.equity !== undefined && af.equity !== null && Number(af.equity) > 0 && window.NAI_AUC_AN && window.NAI_AUC_AN.needEquityAtMin) {
+          var eqNeed = window.NAI_AUC_AN.needEquityAtMin(a, {});
+          if (eqNeed === null || eqNeed > Number(af.equity) * 1e8) return false;
         }
       }
       /* 📍 강남 18개 블록만 보기 — 목록에서 특정 물건만 남기는 필터 (2026-12-09). 필터 초기화·섹터 이동 시 풀립니다. */
@@ -2245,6 +2278,10 @@
         '</div>' +
         '<div class="auc-hero-alerts"><span class="auc-hero-al-title">핵심 권리 경고</span>' + hAlerts + '</div>' +
       '</div>';
+      /* ⚖️ 입찰 판단 3축 요약 카드 — 매도가 사례 · 임대 수익 · 권리 안전성 (2026-12-20) */
+      if (window.NAI_AUC_AN && window.NAI_AUC_AN.summaryCardsHTML) {
+        try { html += window.NAI_AUC_AN.summaryCardsHTML(a); } catch (eSC) { /* noop */ }
+      }
       var aucTabBadge = aucAlerts.length
         ? '<span class="auc-tab-badge" title="인수 위험·특수조건 경고 ' + aucAlerts.length + '건">⚠ ' + aucAlerts.length + '</span>'
         : '';
@@ -2260,26 +2297,35 @@
     html += '<button type="button" class="action-btn locate" data-act="locate"' + (hasLoc ? '' : ' disabled aria-disabled="true"') +
       ' title="' + (hasLoc ? '지도 탭으로 이동해 이 물건의 위치를 확인합니다' : '좌표 없음 — 지도에서 위치를 확인할 수 없습니다') + '">📍 위치 확인</button>' +
       (hasLoc ? '' : '<span class="locate-why">좌표 없음</span>');
-    /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */
-    html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 종류(금융·보험·전문가·호텔 운영사 등 8종류)를 골라 파트너 매칭을 요청합니다 (물건 정보·asset_id 자동 채움)">🏦 파트너 매칭</button>';
-    html += '<button type="button" class="action-btn match" data-act="match-this" title="이 물건과 유사한 TR·LM·매입 수요를 AI 매칭으로 봐줍니다">🤖 AI 매칭</button>';
-    html += '<button type="button" class="action-btn dealroom" data-act="dealroom" title="이 물건이 연결된 자문사 딜·VDR을 바로 엽니다">🧾 딜룸</button>';
-    html += '<button type="button" class="action-btn cycle" data-act="cycle" title="매도인·자문사·매수인 3주체 딜 사이클을 이어서 봅니다 (직거래 전환 포함)">🔗 딜 사이클</button>';
-    html += '<button type="button" class="action-btn ai-chat" data-act="qa-chat" title="이 물건에 대해 AI 비서와 대화합니다 (새 창 없이 모달)">🤖 AI 채팅</button>';
-    html += '<button type="button" class="action-btn ask" data-act="qa-ask" title="담당자에게 이 물건에 대한 문의·자료 요청을 남깁니다">💬 문의</button>';
-    /* TM·IM 은 '바로 제작'되지 않으므로(브리프 미리보기+제작 요청 단계) 상세 패널에서 키를 없앱니다 (2026-12-08 지시).
-       제작 흐름은 홈 · 자문사 포털의 TM/IM 메뉴를 그대로 사용합니다. */
-    if (canEdit()) {
-      html += '<button type="button" class="action-btn primary" data-act="edit">✏️ 수정</button>';
+    /* 🔨 경·공매 물건은 상업용 딜 메뉴(파트너 매칭 일반·AI 매칭(TR/LM)·딜룸·딜 사이클·밸류에이션·JK Value)를 넣지 않습니다.
+       경·공매 모드에서는 대출·금융(경락잔금대출)만 둡니다 (2026-12-20 지시). */
+    if (aucInfo) {
+      html += '<button type="button" class="action-btn loan" data-an-open-tab="loan" title="경락잔금대출 LTV·금리를 계산에 반영하고 대출·금융 파트너에게 문의합니다">🤝 대출·금융</button>';
+      html += '<button type="button" class="action-btn ai-chat" data-act="qa-chat" title="이 물건에 대해 AI 비서와 대화합니다">🤖 AI 채팅</button>';
+      html += '<button type="button" class="action-btn ask" data-act="qa-ask" title="담당자에게 이 물건에 대한 문의·자료 요청을 남깁니다">💬 문의</button>';
+      if (canEdit()) html += '<button type="button" class="action-btn primary" data-act="edit">✏️ 수정</button>';
+    } else {
+      /* 🏦 파트너 요청 · 🤖 AI 매칭 · 🧾 딜룸 · 🔗 딜 사이클 — 물건 정보가 자동으로 채워져 바로 연결됩니다 (2026-12-08) */
+      html += '<button type="button" class="action-btn partner" data-act="partner" title="이 물건으로 종류(금융·보험·전문가·호텔 운영사 등 8종류)를 골라 파트너 매칭을 요청합니다 (물건 정보·asset_id 자동 채움)">🏦 파트너 매칭</button>';
+      html += '<button type="button" class="action-btn match" data-act="match-this" title="이 물건과 유사한 TR·LM·매입 수요를 AI 매칭으로 봐줍니다">🤖 AI 매칭</button>';
+      html += '<button type="button" class="action-btn dealroom" data-act="dealroom" title="이 물건이 연결된 자문사 딜·VDR을 바로 엽니다">🧾 딜룸</button>';
+      html += '<button type="button" class="action-btn cycle" data-act="cycle" title="매도인·자문사·매수인 3주체 딜 사이클을 이어서 봅니다 (직거래 전환 포함)">🔗 딜 사이클</button>';
+      html += '<button type="button" class="action-btn ai-chat" data-act="qa-chat" title="이 물건에 대해 AI 비서와 대화합니다 (새 창 없이 모달)">🤖 AI 채팅</button>';
+      html += '<button type="button" class="action-btn ask" data-act="qa-ask" title="담당자에게 이 물건에 대한 문의·자료 요청을 남깁니다">💬 문의</button>';
+      /* TM·IM 은 '바로 제작'되지 않으므로(브리프 미리보기+제작 요청 단계) 상세 패널에서 키를 없앱니다 (2026-12-08 지시).
+         제작 흐름은 홈 · 자문사 포털의 TM/IM 메뉴를 그대로 사용합니다. */
+      if (canEdit()) {
+        html += '<button type="button" class="action-btn primary" data-act="edit">✏️ 수정</button>';
+      }
+      /* 📊 밸류에이션 — 자산·밸류애드 수익성 시뮬레이션을 '⋯ 더보기'에서 바깥으로 꺼내
+         🧱 개략 가설계(mass_study.js) · 📊 개발 수지(devcase.js)와 나란히 둡니다 (2026-12-15).
+         두 📊 버튼을 헷갈리지 않도록 — 자산 임대수익·밸류애드 = '밸류에이션', 신축·개발 사업수지 = '개발 수지'.
+         기존 기능·이벤트(data-act="simulate" → valuation.js openForAsset)는 그대로 둡니다. */
+      html += '<button type="button" class="action-btn sim" data-act="simulate" title="자산·밸류애드 수익성 시뮬레이션 — 렌트롤·OPEX·금리로 추정 NOC·IRR·민감도를 봅니다 (신축·개발 사업수지는 📊 개발 수지)">📊 밸류에이션</button>';
     }
-    /* 📊 밸류에이션 — 자산·밸류애드 수익성 시뮬레이션을 '⋯ 더보기'에서 바깥으로 꺼내
-       🧱 개략 가설계(mass_study.js) · 📊 개발 수지(devcase.js)와 나란히 둡니다 (2026-12-15).
-       두 📊 버튼을 헷갈리지 않도록 — 자산 임대수익·밸류애드 = '밸류에이션', 신축·개발 사업수지 = '개발 수지'.
-       기존 기능·이벤트(data-act="simulate" → valuation.js openForAsset)는 그대로 둡니다. */
-    html += '<button type="button" class="action-btn sim" data-act="simulate" title="자산·밸류애드 수익성 시뮬레이션 — 렌트롤·OPEX·금리로 추정 NOC·IRR·민감도를 봅니다 (신축·개발 사업수지는 📊 개발 수지)">📊 밸류에이션</button>';
     /* 나머지 부가 기능은 '⋯ 더보기'로 묶어 한 줄로 정리합니다. */
     var moreItems = '';
-    moreItems += '<button type="button" role="menuitem" data-act="jkv" title="JK Value 블라인드 자산소개서 · 전자 CA · VDR · LOI">🔐 JK Value CA·VDR</button>';
+    if (!aucInfo) moreItems += '<button type="button" role="menuitem" data-act="jkv" title="JK Value 블라인드 자산소개서 · 전자 CA · VDR · LOI">🔐 JK Value CA·VDR</button>';
     if (a.lat && a.lng && state.mapReady) moreItems += '<button type="button" role="menuitem" data-act="roadview">🛣 로드뷰</button>';
     moreItems += '<button type="button" role="menuitem" data-act="kakaomap">🗺 카카오맵에서 열기</button>';
     moreItems += '<button type="button" role="menuitem" data-act="copy">📋 주소 복사</button>';
@@ -2293,16 +2339,18 @@
       '<div class="da-menu hidden" role="menu">' + moreItems + '</div>' +
       '</div>';
     html += '</div>';
-    /* 🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (blitz3d.js, 2026-12-19) */
-    if (window.NAI_BLITZ && window.NAI_BLITZ.assetSection) {
-      try { html += window.NAI_BLITZ.assetSection(a); } catch (eBlz) { /* noop */ }
+    if (!aucInfo) {
+      /* 🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (blitz3d.js, 2026-12-19) */
+      if (window.NAI_BLITZ && window.NAI_BLITZ.assetSection) {
+        try { html += window.NAI_BLITZ.assetSection(a); } catch (eBlz) { /* noop */ }
+      }
+      /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — 3D에서 층별 블록 보기 (stacking3d.js, 2026-12-20) */
+      if (window.NAI_STACK && window.NAI_STACK.assetSection) {
+        try { html += window.NAI_STACK.assetSection(a); } catch (eStk) { /* noop */ }
+      }
+      /* ✨ AI 심층분석(Pickle) + Gemini·Claude 원클릭 연동 (2026-11-28) — ai.js */
+      if (window.NAI_AI && window.NAI_AI.detailCta) html += window.NAI_AI.detailCta(a);
     }
-    /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — 3D에서 층별 블록 보기 (stacking3d.js, 2026-12-20) */
-    if (window.NAI_STACK && window.NAI_STACK.assetSection) {
-      try { html += window.NAI_STACK.assetSection(a); } catch (eStk) { /* noop */ }
-    }
-    /* ✨ AI 심층분석(Pickle) + Gemini·Claude 원클릭 연동 (2026-11-28) — ai.js */
-    if (window.NAI_AI && window.NAI_AI.detailCta) html += window.NAI_AI.detailCta(a);
     /* IM·TM은 지도의 분류가 아니라 '상세 참고자료'로만 보여줍니다 (2026-11-27 사용자 지시).
        원문 링크는 기존 정책대로 관리자·내부만 열람, 외부는 요청 흐름입니다. */
     if (isHttp(a.im_url) && canOpenImDoc()) {
@@ -2423,16 +2471,16 @@
       }
     }
 
-    html += dartSection(a);
-
-    /* 📈 20년 거래·Cap Rate 차트 — price_chart_20y.js (시범, 공개 데이터만) */
-    if (window.NAI_PC20Y && window.NAI_PC20Y.section) {
-      try { html += window.NAI_PC20Y.section(a); } catch (ePC) { /* noop */ }
-    }
-
-    /* 🏭 인근 산단 입주기업 — 공장·물류·산단 부지 물건의 확장 매수·여유전력 협업 후보 (indtenants.js, 2026-12-19) */
-    if (window.NAI_IND_TENANTS && window.NAI_IND_TENANTS.assetSection) {
-      try { html += window.NAI_IND_TENANTS.assetSection(a); } catch (eInd) { /* noop */ }
+    if (!aucInfo) {
+      html += dartSection(a);
+      /* 📈 20년 거래·Cap Rate 차트 — price_chart_20y.js (시범, 공개 데이터만) */
+      if (window.NAI_PC20Y && window.NAI_PC20Y.section) {
+        try { html += window.NAI_PC20Y.section(a); } catch (ePC) { /* noop */ }
+      }
+      /* 🏭 인근 산단 입주기업 — 공장·물류·산단 부지 물건의 확장 매수·여유전력 협업 후보 (indtenants.js, 2026-12-19) */
+      if (window.NAI_IND_TENANTS && window.NAI_IND_TENANTS.assetSection) {
+        try { html += window.NAI_IND_TENANTS.assetSection(a); } catch (eInd) { /* noop */ }
+      }
     }
 
     if (siblings.length > 1) {
@@ -2483,16 +2531,15 @@
       html += '<section class="detail-section"><h4>출처</h4><div class="detail-source">' + esc(a.source) + '</div></section>';
     }
     /* 🧾 관련 자문사 딜 역링크 — advisordata.js 의 asset_id 기준(2026-11-29). 없으면 그리지 않습니다. */
-    if (window.NAI_ADVISE_LINKS && window.NAI_ADVISE_LINKS.section) {
+    if (!aucInfo && window.NAI_ADVISE_LINKS && window.NAI_ADVISE_LINKS.section) {
       try { html += window.NAI_ADVISE_LINKS.section(a); } catch (eAdv) { /* noop */ }
     }
     html += '<section class="detail-section"><div class="detail-source" style="font-size:10.5px">ID ' + esc(a.id) + '</div></section>';
     if (aucInfo) {
       html += '</div>';   /* close goods tab panel */
       html += '<div class="auc-tab-panel' + (aucTabNow === 'rights' ? '' : ' hidden') + '" data-auc-panel="rights" role="tabpanel">';
-      /* ⚖️ 권리분석 요약·경고 배너(auction_adv.js) + 실투자금 계산기·AI 권리분석기(auction_rights.js) */
-      html += '<div id="aucRightsHost" class="auc-rights-host" data-asset="' + esc(a.id) + '"></div>';
-      html += '<div id="aucCalcAiHost" class="auc-calc-ai-host" data-asset="' + esc(a.id) + '"></div>';
+      /* ⚖️ 경·공매 전용 권리분석기 (auction_analyzer.js) — 상업용 구성과 분리한 새 화면 */
+      html += '<div id="aucAnalyzerHost" class="auc-analyzer-host" data-asset="' + esc(a.id) + '"></div>';
       html += '</div>';
     }
     html += '</div>';
@@ -2501,6 +2548,7 @@
     root.classList.remove('hidden');
     $('.detail-scroll', root).scrollTop = 0;
     fillUfContact(root, a.id);
+    if (window.NAI_AUC_AN && window.NAI_AUC_AN.tryMount) { try { window.NAI_AUC_AN.tryMount(); } catch (eAn) { /* noop */ } }
   }
 
   /* ─────────── 🔒 담당자 연락처 (관리자 전용 메모) ───────────
@@ -4183,7 +4231,7 @@
       var parts = String(btn.getAttribute('data-aa-filter') || '').split(':');
       var g = parts[0], v = parts[1];
       if (!g || !v) return;
-      if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' };
+      if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' };
       state.filters.auc[g] = (state.filters.auc[g] === v) ? 'ALL' : v;
       initFilters();
       applyFilters();
@@ -4255,7 +4303,7 @@
       applyFilters();
     });
     $('#btnResetFilters').addEventListener('click', function () {
-      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', aucSector: 'ALL', aucTab: state.filters.aucTab || 'goods', trade: '', region: 'ALL', subType: 'ALL', query: '', auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL' }, sort: 'default' };
+      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', aucSector: 'ALL', aucTab: state.filters.aucTab || 'goods', trade: '', region: 'ALL', subType: 'ALL', query: '', auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }, sort: 'default' };
       saveStatuses();
       /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }

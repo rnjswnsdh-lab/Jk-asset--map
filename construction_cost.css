@@ -1,0 +1,145 @@
+/* =========================================================================
+   딜브릿지 — construction_cost.css  (🏗️ 홈 '섹터별 공사비 · LH 표준건축비', 2026-12-20)
+   .home-grid 안에서 12칸(전폭)을 쓰는 .hc-cost 전용 스타일. 색은 기존 홈 팔레트(--navy 등)를 따릅니다.
+   ========================================================================= */
+.hc-cost { grid-column: span 12; min-width: 0; }
+
+/* ── 탭 ── */
+.cs-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 10px; }
+.cs-tab {
+  border: 1px solid var(--line, #dfe6ef); background: #fff; border-radius: 999px;
+  padding: 5px 12px; font-size: 12px; font-weight: 800; color: var(--text-2, #3c4b5f);
+  cursor: pointer; line-height: 1.35; transition: background .12s, color .12s, border-color .12s;
+}
+.cs-tab:hover { border-color: var(--accent, #0b6bcb); color: var(--accent, #0b6bcb); }
+.cs-tab.on { background: var(--navy, #0b2a4a); border-color: var(--navy, #0b2a4a); color: #fff; }
+.cs-pane { display: none; }
+.cs-pane.on { display: block; }
+
+.cs-lead { margin: 0 0 8px; font-size: 11.5px; line-height: 1.55; color: var(--text-2, #3c4b5f); word-break: keep-all; }
+.cs-lead b { color: var(--navy, #0b2a4a); }
+
+/* ── 섹터 칩 ── */
+.cs-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.cs-chip {
+  border: 1px solid var(--line, #dfe6ef); background: var(--panel-2, #f8fafc); border-radius: 999px;
+  padding: 3px 10px; font-size: 11px; font-weight: 700; color: var(--text-2, #3c4b5f); cursor: pointer;
+}
+.cs-chip b { font-weight: 800; color: var(--muted, #6b7c91); margin-left: 2px; font-size: 10px; }
+.cs-chip.on { background: #e8f1fb; border-color: #9cc2e8; color: var(--navy, #0b2a4a); }
+.cs-chip.on b { color: var(--accent, #0b6bcb); }
+
+/* ── 범례·눈금 ── */
+.cs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10.5px; color: var(--text-2, #3c4b5f); margin: 2px 0 4px; align-items: center; }
+.cs-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cs-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.cs-legend .cs-lg-band { width: 16px; height: 4px; background: #9db8d2; border-radius: 2px; }
+.cs-legend.cs-lg2 { gap: 4px 16px; margin-bottom: 2px; }
+
+.cs-scale {
+  display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted, #6b7c91);
+  border-bottom: 1px solid var(--line, #dfe6ef); padding-bottom: 2px; margin-bottom: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 유형 목록 ── */
+.cs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 26px; }
+.cs-row { padding: 7px 2px 6px; border-bottom: 1px dashed var(--line-2, #eef2f7); cursor: pointer; outline: none; }
+.cs-row:hover .cs-nm, .cs-row:focus-visible .cs-nm { color: var(--accent, #0b6bcb); }
+.cs-row:focus-visible { box-shadow: inset 0 0 0 2px #9cc2e8; border-radius: 6px; }
+.cs-rh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cs-nm { font-size: 12.5px; font-weight: 800; color: var(--navy, #0b2a4a); letter-spacing: -.01em; line-height: 1.3; }
+.cs-nm em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--muted, #6b7c91); margin-right: 5px; white-space: nowrap; }
+.cs-vl { font-size: 12.5px; font-weight: 800; color: var(--text, #16202e); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-vl small { font-size: 9.5px; font-weight: 600; color: var(--muted, #6b7c91); }
+
+.cs-bar { position: relative; height: 9px; margin-top: 4px; border-radius: 3px; background: #eef2f7; overflow: hidden; }
+.cs-sg { position: absolute; top: 0; bottom: 0; }
+.cs-sg + .cs-sg { box-shadow: inset 1px 0 0 rgba(255,255,255,.55); }
+.cs-band { position: relative; height: 3px; margin-top: 2px; }
+.cs-band i { position: absolute; top: 0; height: 3px; border-radius: 2px; background: #9db8d2; }
+.cs-bl { display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; color: var(--muted, #6b7c91); margin-top: 2px; }
+
+/* ── 펼침 상세 ── */
+.cs-det { display: none; margin-top: 6px; background: var(--panel-2, #f8fafc); border: 1px solid var(--line, #dfe6ef); border-radius: 8px; padding: 6px 8px 5px; }
+.cs-row.on .cs-det { display: block; }
+.cs-dt { width: 100%; border-collapse: collapse; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.cs-dt th { text-align: right; font-weight: 700; color: var(--muted, #6b7c91); padding: 1px 4px; border-bottom: 1px solid var(--line, #dfe6ef); }
+.cs-dt th:first-child, .cs-dt td:first-child { text-align: left; }
+.cs-dt td { text-align: right; padding: 2px 4px; color: var(--text-2, #3c4b5f); }
+.cs-dt tr.cs-tot td { font-weight: 800; color: var(--navy, #0b2a4a); border-top: 1px solid var(--line, #dfe6ef); }
+.cs-pn { white-space: nowrap; }
+.cs-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.cs-dnote { margin: 5px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted, #6b7c91); word-break: keep-all; }
+.cs-dflag { margin: 4px 0 0; font-size: 10px; line-height: 1.45; color: #9a5b00; background: #fff6e5; border: 1px solid #f0d9a8; border-radius: 6px; padding: 3px 6px; }
+.cs-src-line { margin: 8px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted, #6b7c91); word-break: keep-all; }
+.cs-src-line a { color: var(--accent, #0b6bcb); text-decoration: none; }
+.cs-src-line a:hover { text-decoration: underline; }
+.cs-empty { margin: 8px 0; font-size: 11.5px; color: var(--muted, #6b7c91); }
+
+/* ── 히스토리 블록 ── */
+.cs-blk { margin: 4px 0 14px; }
+.cs-blk:last-of-type { margin-bottom: 4px; }
+.cs-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: var(--navy, #0b2a4a); }
+.cs-h b { font-size: 10.5px; font-weight: 700; color: var(--muted, #6b7c91); background: var(--panel-2, #f8fafc); border: 1px solid var(--line, #dfe6ef); border-radius: 999px; padding: 1px 8px; }
+.cs-tw { overflow-x: auto; border: 1px solid var(--line, #dfe6ef); border-radius: 8px; background: #fff; }
+.cs-tw-yr { max-height: 360px; overflow-y: auto; }
+.cs-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.cs-tbl th {
+  position: sticky; top: 0; z-index: 1; background: var(--panel-2, #f8fafc); color: var(--text-2, #3c4b5f);
+  font-weight: 800; text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--line, #dfe6ef); white-space: nowrap;
+}
+.cs-tbl th:first-child, .cs-tbl td:first-child { text-align: left; }
+.cs-tbl th small { font-weight: 600; color: var(--muted, #6b7c91); font-size: 9px; }
+.cs-tbl td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line-2, #eef2f7); color: var(--text-2, #3c4b5f); vertical-align: top; white-space: nowrap; }
+.cs-tbl tr:last-child td { border-bottom: 0; }
+.cs-tbl td.cs-tn { font-weight: 700; color: var(--navy, #0b2a4a); white-space: normal; min-width: 86px; }
+.cs-tbl td.cs-tnote { text-align: left; white-space: normal; font-size: 10px; color: var(--muted, #6b7c91); min-width: 120px; }
+.cs-tbl td em { font-style: normal; font-size: 9.5px; color: var(--muted, #6b7c91); margin-right: 2px; }
+.cs-cellsub { display: block; font-size: 9px; font-weight: 600; color: var(--muted, #6b7c91); }
+.cs-tbl tr.cs-now td { background: #f2f8ff; }
+.cs-dup { color: #c0392b !important; font-weight: 800; }
+.cs-ddn { color: #1f6fb2 !important; font-weight: 800; }
+.cs-dflat { color: var(--muted, #6b7c91) !important; }
+.cs-flag { display: inline-block; font-size: 8.5px; font-weight: 700; color: var(--muted, #6b7c91); border: 1px solid var(--line, #dfe6ef); border-radius: 4px; padding: 0 3px; margin-left: 2px; background: #fff; }
+.cs-flag.cs-up { color: #fff; background: #c0392b; border-color: #c0392b; }
+
+/* ── 접기/펼치기 ── */
+.cs-more { margin-top: 6px; border: 1px solid var(--line, #dfe6ef); border-radius: 8px; background: #fff; }
+.cs-more > summary { cursor: pointer; padding: 6px 10px; font-size: 11px; font-weight: 800; color: var(--navy, #0b2a4a); list-style: none; }
+.cs-more > summary::-webkit-details-marker { display: none; }
+.cs-more > summary::before { content: "▸ "; color: var(--accent, #0b6bcb); }
+.cs-more[open] > summary::before { content: "▾ "; }
+.cs-more > *:not(summary) { margin-left: 8px; margin-right: 8px; }
+.cs-more > .cs-tw { margin-bottom: 6px; }
+.cs-more > .cs-dnote, .cs-more > .cs-srcs { margin-bottom: 8px; }
+
+/* 기준·출처 표 — 본문 칸은 왼쪽 정렬 */
+.cs-basis td:nth-child(2), .cs-basis th:nth-child(2) { text-align: left; white-space: normal; min-width: 260px; line-height: 1.5; word-break: keep-all; }
+.cs-basis td:nth-child(3), .cs-basis th:nth-child(3) { text-align: left; white-space: normal; min-width: 120px; }
+
+/* ── 차트 ── */
+.cs-svg { width: 100%; height: auto; display: block; margin: 4px 0 2px; border: 1px solid var(--line-2, #eef2f7); border-radius: 8px; background: #fff; }
+
+/* ── 출처·면책 ── */
+.cs-srcs { list-style: none; padding: 0; margin: 4px 0 0; }
+.cs-srcs li { font-size: 10px; line-height: 1.55; color: var(--text-2, #3c4b5f); padding: 3px 0; border-bottom: 1px dashed var(--line-2, #eef2f7); word-break: break-all; }
+.cs-srcs li:last-child { border-bottom: 0; }
+.cs-srcs .cs-st { display: inline-block; font-weight: 800; font-size: 9.5px; color: var(--navy, #0b2a4a); background: var(--panel-2, #f8fafc); border: 1px solid var(--line, #dfe6ef); border-radius: 4px; padding: 0 4px; margin-right: 3px; }
+.cs-srcs a { color: var(--accent, #0b6bcb); text-decoration: none; }
+.cs-srcs a:hover { text-decoration: underline; }
+.cs-disc { margin-top: 8px; border: 1px solid #f0d9a8; background: #fffaf0; border-radius: 8px; padding: 7px 10px; }
+.cs-disc b { font-size: 11px; color: #8a5a00; }
+.cs-disc p { margin: 3px 0 0; font-size: 10.5px; line-height: 1.55; color: #5d4a22; word-break: keep-all; }
+
+/* ── 반응형 ── */
+@media (max-width: 900px) {
+  .cs-grid { grid-template-columns: 1fr; column-gap: 0; }
+  .cs-vl { font-size: 12px; }
+}
+@media (max-width: 560px) {
+  .cs-tab { padding: 4px 9px; font-size: 11px; }
+  .cs-h { font-size: 12px; }
+  .cs-tbl { font-size: 10px; }
+  .cs-tbl td, .cs-tbl th { padding: 4px 4px; }
+}

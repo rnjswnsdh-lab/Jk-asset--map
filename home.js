@@ -1009,12 +1009,16 @@
     html += '<div id="leaseStrip" class="deal-strip"></div>';
     html += '</section>';
 
+    /* ③-3 🏗️ 섹터별 공사비 · LH 표준건축비 — 공개 고시·업계 단가, 모든 역할 열람 (2026-12-20) */
+    html += (window.ConstructionCost && window.ConstructionCost.sectionHTML) ? window.ConstructionCost.sectionHTML() : '';
+
     html += '</div>'; /* home-grid */
     host.innerHTML = html;
     host.dataset.count = String(all.length);
     bindMktRot();   /* 섹터 지표 카드 자동 전환 */
     /* 입찰 기일 카드의 딜룸 상태(딜룸 참여 가능 / 미개설)를 채웁니다 (2026-12-09) */
     if (window.HomeBid && window.HomeBid.afterRender) { try { window.HomeBid.afterRender(); } catch (e) { /* noop */ } }
+    if (window.ConstructionCost && window.ConstructionCost.afterRender) { try { window.ConstructionCost.afterRender(); } catch (e) { /* noop */ } }
 
     /* 섹터·권역 옵션 채우기 */
     var secSel = $('#hsSector');

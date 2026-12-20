@@ -3389,6 +3389,7 @@
       var sb = $('#shAucHomeStats', host);
       if (sb) loadStats(function (S) { paintStats(sb, S); });
       if (window.NAI_AUC_MKT && window.NAI_AUC_MKT.paintHome) { try { window.NAI_AUC_MKT.paintHome($('#shAucHomeDb', host)); } catch (eDb) { /* noop */ } }
+      if (window.NAI_AUC_AN && window.NAI_AUC_AN.ensureIndex) { try { window.NAI_AUC_AN.ensureIndex(); } catch (eIdx2) { /* noop */ } }
     } else {
       stopAucMktRoll();
     }

@@ -692,7 +692,7 @@
   }
 
   /** 기일 스냅샷(2026-11-29 수집분)이 오래되어 지난 날짜로 보이는 물건은 '기일 미확인'으로 취급합니다 */
-  function amStale(x) { return x.ai && (x.ai.bidSrc === 'maturity' || x.ai.bidSrc === 'facts'); }
+  function amStale(x) { return x.ai && (x.ai.bidSrc === 'maturity' || x.ai.bidSrc === 'facts' || x.ai.bidSrc === 'detail'); }
   function amPast(x) {
     var d = x.dday; if (d === null || d === undefined || d >= 0) return false;
     return !amStale(x);

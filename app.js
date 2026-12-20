@@ -484,8 +484,11 @@
   function auctionInfo(a) {
     if (!isAuction(a)) return null;
     var sig = [a.id, a.updated_at, a.status, a.price_info, a.maturity_schedule,
-      (a.facts && a.facts.length) ? a.facts.length : 0].join('|');
+      (a.facts && a.facts.length) ? a.facts.length : 0,
+      (window.NAI_AUC_DETAIL && window.NAI_AUC_DETAIL.items && window.NAI_AUC_DETAIL.items[a.id]) ? 'd' : ''].join('|');
     if (AUC_INFO_MEMO[sig]) return AUC_INFO_MEMO[sig];
+    /* 🏛️ 상세 인덱스 레코드(기존 2026-11-29 수집분 재가공) — 공개 응답에 없는 사건·용도·면적·기일 보완 */
+    var idxRec = (window.NAI_AUC_DETAIL && window.NAI_AUC_DETAIL.items) ? window.NAI_AUC_DETAIL.items[a.id] : null; if (idxRec && !idxRec.length) idxRec = null;
     var appraisal = aucEokNum(factValue(a, '감정가') || factValue(a, '감정평가액'));
     var apprSrc = appraisal !== null ? '확정' : '미확인';
     if (appraisal === null) {
@@ -527,6 +530,13 @@
       bd = aucDateParts(bidDate);
       if (bd) bidSrc = 'facts';
     }
+    if (!bd && idxRec && idxRec[11]) {
+      bd = aucDateParts(idxRec[11]);
+      if (bd) {
+        bidDate = String(idxRec[11]) + (idxRec[12] ? ' ' + idxRec[12] : '');
+        bidSrc = 'detail';
+      }
+    }
     if (!bd && a.maturity_schedule) {
       bd = aucDateParts(a.maturity_schedule);
       if (bd) { bidDate = String(a.maturity_schedule); bidSrc = 'maturity'; }
@@ -536,6 +546,16 @@
       var cn = factValue(a, '사건번호');
       if (cn) { court = cn.split(/\s+/)[0] || ''; caseNo = cn.split(/\s+/)[1] || ''; }
       var ino = factValue(a, '물건번호'); if (ino) itemNo = ino;
+    }
+    /* 인덱스 레코드([0]법원 [1]계 [2]사건번호 [3]물건번호 [4]용도 [5]목적 [6]면적 [7]감정가 [8]최저가 [9]최저가율 [10]유찰 [11]기일 [12]시각) 보완 */
+    if (idxRec) {
+      if (!court && idxRec[0]) court = String(idxRec[0]);
+      if (!caseNo && idxRec[2]) caseNo = String(idxRec[2]);
+      if (!itemNo && idxRec[3]) itemNo = String(idxRec[3]);
+      if (appraisal === null && idxRec[7]) { appraisal = Number(idxRec[7]); apprSrc = '확정'; }
+      if (minBid === null && idxRec[8]) { minBid = Number(idxRec[8]); minSrc = '확정'; }
+      if (failsN === null && idxRec[10] !== undefined && idxRec[10] !== null) failsN = Number(idxRec[10]);
+      if (fails === '미확인' && failsN !== null) fails = (failsN === 0 ? '신건(0회)' : failsN + '회');
     }
     var dday = bd ? aucDdayOf(bd.d) : null;
     var url = '';
@@ -553,7 +573,9 @@
       /* 입찰보증금 참고값 — 민사집행규칙 제63조: 최저매각가격의 1/10 (법원이 달리 정할 수 있음) */
       deposit: minBid !== null ? Math.round(minBid * 0.1 * 1000) / 1000 : null,
       institution: factValue(a, '진행기관') || a.owner_amc || '',
-      usage: factValue(a, '물건용도'),
+      usage: factValue(a, '물건용도') || (idxRec ? [idxRec[4], idxRec[5]].filter(Boolean).join(' · ') : '') || '',
+      courtDept: idxRec ? String(idxRec[1] || '') : '',
+      area: idxRec ? String(idxRec[6] || '') : '',
       url: url
     };
     AUC_INFO_MEMO[sig] = out;
@@ -5157,6 +5179,13 @@
       initFilters();
       applyFilters();
       buildLegend();
+      /* 경·공매 상세 인덱스(auction_detail_index.js, 약 4MB)는 경·공매 모드에서만 필요할 때 지연 로드 (2026-12-20) */
+      if (m === 'auction' && window.NAI_AUC_AN && window.NAI_AUC_AN.ensureIndex) { try { window.NAI_AUC_AN.ensureIndex(); } catch (eIdx) { /* noop */ } }
+    },
+    clearAucMemo: function () {
+      Object.keys(AUC_INFO_MEMO).forEach(function (k) { delete AUC_INFO_MEMO[k]; });
+      try { renderList(); } catch (eL) { /* noop */ }
+      try { if (state.selectedId) renderDetail(); } catch (eD) { /* noop */ }
     },
     setDealType: function (k) {
       /* 'auction'|'auc' → 경·공매 모드(소액·중소형)로 전환, 'sale'|'lease' → 상업용 + 거래상태 (home.js 스트립)

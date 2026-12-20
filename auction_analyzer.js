@@ -1044,8 +1044,36 @@
     try { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
   }
 
+  /* ── 상세 인덱스 지연 로드 (약 4MB · auction_detail_index.js, 2026-12-20) ──
+     페이지 첫 로드를 막지 않도록 경·공매 모드에서 필요할 때만(권리분석·상세·권리분석기 탭·홈 지표) 불러옵니다. */
+  var IDX_STATE = 'none', IDX_CBS = [];
+  function ensureIndex(cb) {
+    if (cb) { try { cb(); } catch (e0) { /* noop */ } }
+    if (window.NAI_AUC_DETAIL) { IDX_STATE = 'ready'; return; }
+    if (IDX_STATE === 'loading') return;
+    if (typeof document === 'undefined' || !document.head) return;
+    IDX_STATE = 'loading';
+    var s = document.createElement('script');
+    s.src = 'auction_detail_index.js?v=20261220a'; s.async = true; s.id = 'aucDetailIdxScript';
+    s.onload = function () {
+      IDX_STATE = 'ready';
+      try { marketClear(); } catch (e1) { /* noop */ }
+      try { if (window.naiMap && window.naiMap.clearAucMemo) window.naiMap.clearAucMemo(); } catch (e2) { /* noop */ }
+      var host = document.querySelector('#detailPanel #aucAnalyzerHost');
+      if (host) { host.removeAttribute('data-filled'); try { tryMount(); } catch (e3) { /* noop */ } }
+      var tabHost = document.querySelector('#aucRightsTab');
+      if (tabHost && tabHost.querySelector('.an-tab-hero')) { try { paintTab(tabHost); } catch (e4) { /* noop */ } }
+      if (window.NAI_AUC_MKT && window.NAI_AUC_MKT.paintHome) { try { window.NAI_AUC_MKT.paintHome(document.querySelector('#shAucHomeDb')); } catch (e5) { /* noop */ } }
+      var cbs = IDX_CBS.slice(); IDX_CBS = [];
+      cbs.forEach(function (f) { try { f(); } catch (e6) { /* noop */ } });
+    };
+    s.onerror = function () { IDX_STATE = 'none'; IDX_CBS = []; };
+    document.head.appendChild(s);
+  }
+
   /* ── 마운트 & 이벤트 ── */
   function tryMount() {
+    ensureIndex();
     var panel = $('#detailPanel');
     if (!panel || panel.classList.contains('hidden')) return;
     var host = $('#aucAnalyzerHost', panel);
@@ -1183,6 +1211,7 @@
 
   function paintTab(host) {
     if (!host) return;
+    ensureIndex();
     host.innerHTML = tabHTML();
     var eqEl = $('#anTabEquity', host);
     function run() {
@@ -1319,7 +1348,7 @@
     needEquityAtMin: needEquityAtMin, maxBidFor: maxBidFor, matchByEquity: matchByEquity,
     summaryCardsHTML: summaryCardsHTML, tryMount: tryMount, paintTab: paintTab, tabHTML: tabHTML,
     openAssetRights: openAssetRights, buildPrompt: buildPrompt, REG: REG, RENT_CONV: RENT_CONV,
-    marketClear: marketClear
+    marketClear: marketClear, ensureIndex: ensureIndex
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

@@ -1142,7 +1142,7 @@
         var cz = bx.cz + (face === 'N' ? bx.d / 2 + off : face === 'S' ? -(bx.d / 2 + off) : 0);
         var dims = (face === 'E' || face === 'W') ? new C.Cartesian3(thick, fw, fhM) : new C.Cartesian3(fw, thick, fhM);
         var pos = realPosOf(g, cx, cz, (bx.y0 + bx.y1) / 2);
-        var mat = new C.ImageMaterialProperty({ image: cv, transparency: clampN(1 - g.opacity, 0, 0.85) });
+        var mat = new C.ImageMaterialProperty({ image: cv.toDataURL('image/png') });
         try {
           var ent = viewer.entities.add({
             name: '실사 매스 외장 panel',
@@ -1162,7 +1162,7 @@
           beacon: bx.style !== 'constr', equip: bx.podium ? 2 : 4,
           greenPatches: bx.podium ? [[0.05, 0.08, 0.34, 0.36], [0.42, 0.10, 0.26, 0.28], [0.70, 0.30, 0.26, 0.36], [0.10, 0.54, 0.30, 0.32], [0.44, 0.48, 0.40, 0.38]] : null };
         var rpos = realPosOf(g, bx.cx, bx.cz, bx.y1 + 0.16);
-        var rmat = new C.ImageMaterialProperty({ image: rcv, transparency: clampN(1 - g.opacity, 0, 0.85) });
+        var rmat = new C.ImageMaterialProperty({ image: rcv.toDataURL('image/png') });
         try {
           var rent = viewer.entities.add({
             name: '실사 매스 옥상',
@@ -1184,7 +1184,7 @@
       var xc = document.createElement('canvas'); xc.width = 128; xc.height = 32;
       var xp = { canvas: xc, ctx: xc.getContext('2d'), W: 128, H: 32, style: g.style, kind: 'extra', dayCol: xb.dayCol || null };
       var xpos = realPosOf(g, Number(xb.x) || 0, Number(xb.z) || 0, (xy0 + xy1) / 2);
-      var xmat = new C.ImageMaterialProperty({ image: xc, transparency: clampN(1 - g.opacity, 0, 0.85) });
+      var xmat = new C.ImageMaterialProperty({ image: xc.toDataURL('image/png') });
       try {
         var xent = viewer.entities.add({
           name: '실사 매스 부속',
@@ -1263,7 +1263,7 @@
           if (it.type === 'facade') drawFacade(it.p, env);
           else if (it.type === 'roof') drawRoof(it.p, env);
           else if (it.type === 'extra') drawExtra(it.p, env);
-          it.mat.image = it.canvas;
+          it.mat.image = it.canvas.toDataURL('image/png');
         } catch (e) { /* noop */ }
       }
       try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
@@ -1332,8 +1332,13 @@
   }
   function applyRealStyle() {
     if (!mass.realG) return;
-    var g = mass.realG, tr = clampN(1 - g.opacity, 0, 0.85);
-    for (var i = 0; i < g.panels.length; i++) { try { g.panels[i].mat.transparency = tr; } catch (e) {} }
+    var g = mass.realG, al = clampN(g.opacity, 0.15, 1);
+    for (var i = 0; i < g.panels.length; i++) {
+      try {
+        g.panels[i].mat.transparent = al < 0.999;
+        g.panels[i].mat.color = C.Color.fromAlpha(C.Color.WHITE, al);
+      } catch (e) {}
+    }
     for (var j = 0; j < g.entities.length; j++) { try { g.entities[j].show = g.visible; } catch (e2) {} }
     for (var k = 0; k < g.shadows.length; k++) { try { g.shadows[k].show = g.visible; } catch (e3) {} }
   }

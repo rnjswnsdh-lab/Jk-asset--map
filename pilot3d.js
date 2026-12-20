@@ -656,7 +656,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261220d#' + q;
+    fr.src = VW_PAGE + '?v=20261220e#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -898,12 +898,13 @@
       }
     }
   }
+  var massTimeTimer = 0, massTimeLast = 0;
   function massTimeLabel(hour, info) {
     var h = Math.max(0, Math.min(24, Number(hour) || 0));
     var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     if (mm === 60) { hh += 1; mm = 0; }
     var txt = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
-    if (info && info.icon) return info.icon + ' ' + txt + ' ' + (info.label || '');
+    if (info && info.icon && Math.abs(Number(info.hour) - h) < 0.01) return info.icon + ' ' + txt + ' ' + (info.label || '');
     /* 대략 구간(서울 12월 기준 일출 ~07:50 · 일몰 ~17:16) */
     if (h < 5.5 || h >= 19) return '🌙 ' + txt + ' 야간';
     if (h < 8) return '🌅 ' + txt + ' 일출';
@@ -911,15 +912,23 @@
     if (h < 18) return '🌇 ' + txt + ' 일몰';
     return '🌆 ' + txt + ' 박명';
   }
-  function setMassTime(h, user) {
-    S.massHour = clamp(Number(h) || 0, 5, 24);
+  function applyMassTimeToApi() {
     var api = v3api();
     var info = null;
     if (api && S.v3 && S.v3.ready) {
       try { info = api.setMassTime(S.massHour); } catch (e) { info = null; }
     }
     S.massTimeInfo = info;
-    paintMassCtl(info);
+    if (S.root) paintMassCtl(info);
+  }
+  function setMassTime(h, user) {
+    S.massHour = clamp(Number(h) || 0, 5, 24);
+    if (S.root) paintMassCtl();
+    var now = Date.now();
+    if (massTimeTimer) { clearTimeout(massTimeTimer); massTimeTimer = 0; }
+    /* 슬라이더를 빠르게 끌 때는 텍스처 재생성을 140ms 간격으로 묶습니다 */
+    if (now - massTimeLast > 140) { massTimeLast = now; applyMassTimeToApi(); }
+    else massTimeTimer = setTimeout(function () { massTimeTimer = 0; massTimeLast = Date.now(); applyMassTimeToApi(); }, 140);
   }
   function startMassPlay() {
     if (S.massPlay) return;

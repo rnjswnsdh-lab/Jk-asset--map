@@ -739,7 +739,7 @@
       applyRealStyle();
       if (mass.visible) { try { redrawReal(envAt(REAL.hour)); } catch (eR2) {} }
     }
-    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eR3) {}
+    kickRender();
   }
   function setMass(spec) {
     clearMass();
@@ -1254,6 +1254,13 @@
       } catch (e2) { /* noop */ }
     }
   }
+  /* 브이월드 3D 는 requestRenderMode(정지 렌더) — dataURL 텍스처 이미지 디코딩과 재질 갱신이
+     몇 프레임 뒤에 끝나므로, 갱신 직후 잠시 동안 여러 번 다시 그려 달라고 요청합니다 */
+  function kickRender() {
+    [0, 100, 300, 700, 1300, 2200, 3500].forEach(function (d) {
+      setTimeout(function () { try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (e) {} }, d);
+    });
+  }
   function redrawReal(env) {
     for (var gi = 0; gi < REAL.groups.length; gi++) {
       var g = REAL.groups[gi]; if (!g) continue;
@@ -1263,12 +1270,17 @@
           if (it.type === 'facade') drawFacade(it.p, env);
           else if (it.type === 'roof') drawRoof(it.p, env);
           else if (it.type === 'extra') drawExtra(it.p, env);
-          it.mat.image = it.canvas.toDataURL('image/png');
+          var url = it.canvas.toDataURL('image/png');
+          it.mat.image = url;
+          /* 이미지 디코딩이 끝나는 순간에도 한 번 더 그려 달라고 요청 */
+          var im = new Image();
+          im.onload = function () { try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eI) {} };
+          im.src = url;
         } catch (e) { /* noop */ }
       }
       try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
     }
-    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (e3) {}
+    kickRender();
   }
   function addRealLabels(g) {
     var spec = g.spec;
@@ -1329,6 +1341,7 @@
     REAL.groups.push(g);
     redrawReal(envAt(REAL.hour));
     applyRealStyle();
+    kickRender();
   }
   function applyRealStyle() {
     if (!mass.realG) return;

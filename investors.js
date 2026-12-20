@@ -2306,6 +2306,8 @@
     'auc-home', 'auc-rights', 'auc-board', 'contracts', 'dealcycle', 'dealroom-nai',
     /* 📍 강남 18개 블록 — 임시 등록 (2026-12-09) */
     'gangnam18',
+    /* 🏛️ 종전 부동산 — 지방이전 물건 목록 (2026-12-20) */
+    'govmove',
     /* 🏙️ 캐피탈마켓 · 사전 마케팅 (2026-12-12) */
     'cm'];
   var SHELL_VIEWS = {
@@ -2313,6 +2315,7 @@
     'analysis-rights': 1, 'analysis-tenant': 1, 'analysis-market': 1, 'analysis-design': 1,
     'auc-home': 1, 'auc-rights': 1, 'auc-board': 1, 'contracts': 1, 'dealcycle': 1, 'dealroom-nai': 1,
     'gangnam18': 1,
+    'govmove': 1,
     'cm': 1
   };
   function showView(view) {
@@ -2473,12 +2476,12 @@
         contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
         'auc-home': '경·공매 홈', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표',
-        'gangnam18': '물건검색 · 강남 18개 블록', cm: '캐피탈마켓 · 사전 마케팅' };
+        'gangnam18': '물건검색 · 강남 18개 블록', 'govmove': '물건검색 · 종전 부동산', cm: '캐피탈마켓 · 사전 마케팅' };
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
       var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', partner: '#partner', valuation: '#valuation',
-        sector: '#sector', sectorlist: '#sector-list', occupy: '#occupy', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
+        sector: '#sector', sectorlist: '#sector-list', occupy: '#occupy', govmove: '#govmove', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
         'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
         'auc-home': '#auction', 'auc-rights': '#auction-rights', 'auc-board': '#auction-board',
         contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai', cm: '#cm' };

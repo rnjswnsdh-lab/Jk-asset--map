@@ -240,6 +240,8 @@
           { id: 'occupy', label: '🏭 화주 입주현황', view: 'occupy' },
           /* 📍 개인 소유 강남 18개 블록 — 임시 등록 (2026-12-09). 카드·권역 클러스터는 ownpo.js */
           { id: 'gangnam18', label: '📍 강남 18개 블록', view: 'gangnam18' },
+          /* 🏛️ 종전 부동산 — 지방이전·청사 신축으로 비워질 수 있는 공공 청사·부지 (2026-12-20). 데이터·카드는 gov_move_data.js */
+          { id: 'govmove', label: '🏛️ 종전 부동산', view: 'govmove' },
           { id: 'pipeline', label: '📅 연도별 딜현황·예정', view: 'pipeline' },
           { id: 'dc', label: '⚡ DC 후보지·변전소', view: 'dc' }
         ]
@@ -477,6 +479,14 @@
             ' aria-selected="' + (on2 ? 'true' : 'false') + '">' + esc(s.label) + '</button>';
         });
         subHost.innerHTML = sh;
+        /* 🏛️ 서브탭이 넘칠 때(상업용 물건검색 7개 등) 활성 서브탭이 보이도록 가로 스크롤을 맞춥니다 (2026-12-20) */
+        var actSub = subHost.querySelector ? subHost.querySelector('.dbn-sub.is-active') : null;
+        if (actSub && actSub.getBoundingClientRect && subHost.getBoundingClientRect) {
+          try {
+            var ar = actSub.getBoundingClientRect(), hr = subHost.getBoundingClientRect();
+            if (ar.left < hr.left || ar.right > hr.right) subHost.scrollLeft += (ar.left - hr.left) - Math.max(0, (hr.width - ar.width) / 2);
+          } catch (eSubS) { /* noop */ }
+        }
       } else {
         subHost.innerHTML = '';
       }
@@ -1426,6 +1436,30 @@
     }
     return emptyBox('블록 화면(ownpo.js)을 불러오지 못했습니다. 새로고침해 주세요.');
   }
+  /* 8-1d. 🏛️ 종전 부동산 — 목록·카드·지도 핀은 gov_move_data.js(NAI_GOVMOVE)가 그립니다 (2026-12-20).
+     강남 18개 블록(viewGangnam18 · focusGangnam)과 같은 방식으로 화면만 붙이고 지도로 넘깁니다. */
+  function viewGovMove() {
+    if (window.NAI_GOVMOVE && window.NAI_GOVMOVE.render) {
+      try { return window.NAI_GOVMOVE.render(); } catch (e) { return emptyBox('종전 부동산 화면을 그리지 못했습니다. 새로고침해 주세요.'); }
+    }
+    return emptyBox('종전 부동산 자료(gov_move_data.js)를 불러오지 못했습니다. 새로고침해 주세요.');
+  }
+  function focusGovMove(id) {
+    var list = (window.NAI_GOVMOVE && window.NAI_GOVMOVE.list) ? window.NAI_GOVMOVE.list() : [];
+    if (!list.length) { toast('종전 부동산 자료를 불러오지 못했습니다.', true); return; }
+    var s = st();
+    var host = $('#shellView');
+    MAPCTX = { view: 'govmove', scroll: (host ? host.scrollTop : 0), id: '', backView: 'govmove', backLabel: '종전 부동산' };
+    go('map');
+    setTimeout(function () {
+      /* 이 목록은 assets(물건 DB)와 섞지 않습니다 — 일반 물건 핀을 숨기고(없는 id 로 필터) 지도 모듈에 핀을 얹습니다 */
+      if (window.naiMap && window.naiMap.focusIds) { try { window.naiMap.focusIds(['__govmove_none__'], '종전 부동산'); } catch (e) { /* noop */ } }
+      if (window.NAI_GOVMOVE && window.NAI_GOVMOVE.mapShow) { try { window.NAI_GOVMOVE.mapShow(id || ''); } catch (eG) { /* noop */ } }
+      if (s && s.map && s.map.relayout) { try { s.map.relayout(); } catch (e2) { /* noop */ } }
+    }, 140);
+    paintMapBack();
+  }
+
   /* 18블록만 지도에 남기기 — 다른 화면에서 부른 지도처럼 [← 블록 목록] 을 함께 붙입니다 */
   function focusGangnam() {
     var ids = (window.NAI_OWNPO && window.NAI_OWNPO.ids) ? window.NAI_OWNPO.ids() : [];
@@ -3339,6 +3373,7 @@
     'sectorlist': viewSectorList,
     'occupy': viewOccupy,
     'gangnam18': viewGangnam18,
+    'govmove': viewGovMove,
     'pipeline': viewPipeline,
     'owner-holdings': viewOwnerHoldings,
     'owner-lease': viewOwnerLease,
@@ -3927,6 +3962,8 @@
         navState.lastView = v;
         renderNav();
       } catch (e) { /* noop */ }
+      /* 지도를 떠나면 종전 부동산 핀을 내립니다 (2026-12-20) */
+      if (v !== 'map' && window.NAI_GOVMOVE && window.NAI_GOVMOVE.mapClear) { try { window.NAI_GOVMOVE.mapClear(); } catch (eGm) { /* noop */ } }
       return r;
     };
     wrapped.__dbShell = true;
@@ -4069,6 +4106,8 @@
     partnerCategory: function (key) { if (key === undefined) return PH.sel; PH.sel = key || ''; return PH.sel; },
     /* 📍 강남 18개 블록 — 카드에서 [지도에서 18블록 보기] */
     gangnamMap: focusGangnam,
+    /* 🏛️ 종전 부동산 — 카드에서 [📍 지도에서 보기] */
+    govmoveMap: focusGovMove,
     partnerReqs: partnerReqs
   };
   /* 다른 파일(home·advisor·nai …)에서 window.NAI_DETAIL.open(...) 으로 같은 상세를 씁니다 */

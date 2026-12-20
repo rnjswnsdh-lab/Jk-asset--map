@@ -1071,7 +1071,9 @@
      홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
      밸류에이션·딜 매칭·RFP·자문사 딜 현황·VDR·문서작성·SI/화주/FI/투자자 풀·사용 제한 자료(팀장 회의록 등)·관리자는
      사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
-  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board'];
+  var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board',
+    /* 2026-12-20 경매마당 벤치마킹 경·공매 검색 탭 — 비회원도 조회 (경매검색·공매검색·신건·예정·매각·공매일정·관심물건) */
+    'auc-court', 'auc-onbid', 'auc-new', 'auc-cal', 'auc-fav'];
   /* 📍 강남 18개 블록(gangnam18)은 공개 범위에 넣지 않습니다 — 일반 접속자에게는 지도 핀(가린 값)만 보이고,
      블록 목록·개발 가정 매각가는 권한 게이트 안에서만 봅니다 (2026-12-09) */
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
@@ -1763,9 +1765,10 @@
     state.filtered = state.assets.filter(function (a) {
       if (isNaiRef(a)) return false;   /* 📎 참고자료는 물건 지도에서 제외 (2026-11-27) */
       /* 🏢/🔨 2모드 — 2026-12-20 개편: 상업용 = 일반자산 + 대형 경·공매(감정가 30억↑),
-         경·공매 모드 = 감정가 30억 미만 소액·중소형 경·공매만 남깁니다. */
+         경·공매 모드 = 감정가 30억 미만 소액·중소형 경·공매만 남깁니다.
+         단, 경·공매 모드에서 ids 필터로 명시 선택된 대형 경·공매는 표시합니다 (경·공매 검색 탭의 [📍 지도에서 보기], 2026-12-20). */
       if (f.mode === 'commercial' && isSmallAuction(a)) return false;
-      if (f.mode === 'auction' && !isSmallAuction(a)) return false;
+      if (f.mode === 'auction' && !isSmallAuction(a) && !(isAuction(a) && f.ids && f.ids.length && f.ids.indexOf(a.id) >= 0)) return false;
       if (f.trade && !hasTradeState(a, f.trade)) return false;
       if (f.dealType && f.dealType !== 'ALL') {
         var au = isAuction(a);
@@ -1931,6 +1934,10 @@
         '<span class="row-right">' +
         '<span class="pill" style="background:' + displayStatusColor(a) + '">' + esc(auc ? (a.status || a.status_group) : displayStatus(a)) + '</span>' +
         rowMetaHTML +
+        (auc ? (function () {
+          var fOn = !!(window.NAI_SHELL && window.NAI_SHELL.aucFavHas && window.NAI_SHELL.aucFavHas(a.id));
+          return '<span class="auc-fav-star row-fav' + (fOn ? ' on' : '') + '" data-auc-fav="' + esc(a.id) + '" role="button" tabindex="0" aria-pressed="' + (fOn ? 'true' : 'false') + '" aria-label="관심물건 저장·해제" title="관심물건에 저장/해제 (⭐ 관심물건 탭)">' + (fOn ? '★' : '☆') + '</span>';
+        })() : '') +
         '</span></button>'
       );
     }
@@ -2559,6 +2566,8 @@
     /* 🔨 경·공매 물건은 상업용 딜 메뉴(파트너 매칭 일반·AI 매칭(TR/LM)·딜룸·딜 사이클·밸류에이션·JK Value)를 넣지 않습니다.
        경·공매 모드에서는 대출·금융(경락잔금대출)만 둡니다 (2026-12-20 지시). */
     if (aucInfo) {
+      var favDOn = !!(window.NAI_SHELL && window.NAI_SHELL.aucFavHas && window.NAI_SHELL.aucFavHas(a.id));
+      html += '<button type="button" class="action-btn aucfav' + (favDOn ? ' on' : '') + '" data-act="aucfav" data-auc-fav="' + esc(a.id) + '" data-auc-fav-label="1" aria-pressed="' + (favDOn ? 'true' : 'false') + '" title="관심물건에 저장/해제 (⭐ 관심물건 탭)">' + (favDOn ? '★ 관심' : '☆ 관심') + '</button>';
       html += '<button type="button" class="action-btn loan" data-an-open-tab="loan" title="경락잔금대출 LTV·금리를 계산에 반영하고 대출·금융 파트너에게 문의합니다">🤝 대출·금융</button>';
       html += '<button type="button" class="action-btn ai-chat" data-act="qa-chat" title="이 물건에 대해 AI 비서와 대화합니다">🤖 AI 채팅</button>';
       html += '<button type="button" class="action-btn ask" data-act="qa-ask" title="담당자에게 이 물건에 대한 문의·자료 요청을 남깁니다">💬 문의</button>';
@@ -4272,6 +4281,14 @@
       else toast('시뮬레이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.', true);
       return;
     }
+    /* 🔨 경·공매 관심물건 ☆ 토글 (localStorage — shell.js 와 공유, 2026-12-20) */
+    if (act === 'aucfav' && a) {
+      if (window.NAI_SHELL && window.NAI_SHELL.aucFavToggle) {
+        var favOn = window.NAI_SHELL.aucFavToggle(a.id);
+        toast(favOn ? '⭐ 관심물건에 저장했습니다.' : '관심물건에서 뺐습니다.');
+      } else toast('관심물건 기능을 불러오지 못했습니다. 페이지를 새로고침해 주세요.', true);
+      return;
+    }
     if (act === 'registry' && a) { openRegistry(a); return; }
     if (act === 'assetlogs' && a) {
       if (window.NAI_LOGS) window.NAI_LOGS.show(a.id);
@@ -4631,6 +4648,15 @@
 
     // 목록
     $('#assetList').addEventListener('click', function (e) {
+      /* 🔨 경·공매 관심물건 ☆ 토글 — 행 클릭(선택)보다 먼저 처리 (2026-12-20) */
+      var fav = e.target.closest('[data-auc-fav]');
+      if (fav) {
+        e.preventDefault(); e.stopPropagation();
+        var fid = fav.getAttribute('data-auc-fav');
+        var fon = (window.NAI_SHELL && window.NAI_SHELL.aucFavToggle) ? window.NAI_SHELL.aucFavToggle(fid) : false;
+        toast(fon ? '⭐ 관심물건에 저장했습니다.' : '관심물건에서 뺐습니다.');
+        return;
+      }
       var row = e.target.closest('.asset-row');
       if (!row) return;
       selectAsset(row.getAttribute('data-id'), { pan: true });
@@ -5350,7 +5376,10 @@
       if (!targets.length) return { ok: false, reason: missing.length ? 'nocoord' : 'notfound', count: 0, missing: missing.length, ids: [] };
       var f = state.filters;
       /* 현재 필터에 가려질 수 있으므로 대상이 보이도록 막는 필터를 풉니다 */
-      var anyComm = targets.some(function (a) { return !isAuction(a) || isLargeAuction(a); });
+      /* 🔨 경·공매 검색 탭의 [📍 지도에서 보기] — opts.mode='auction' 이면 대형 경·공매도 경·공매 모드를 유지한 채
+         ids 필터로 그 물건만 보여 줍니다 (모드를 상업용으로 바꾸지 않음, 2026-12-20). */
+      var keepAuc = (opts.mode === 'auction');
+      var anyComm = targets.some(function (a) { return !isAuction(a) || (isLargeAuction(a) && !keepAuc); });
       var wantMode = anyComm ? 'commercial' : 'auction';
       if (f.mode !== wantMode) {
         if (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() !== wantMode && window.NAI_SHELL.setMode) {
@@ -5366,6 +5395,7 @@
       }
       f = state.filters;
       f.aucSector = 'ALL';
+      if (wantMode === 'auction') { f.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }; f.sort = 'default'; }
       if (f.sectors) Object.keys(f.sectors).forEach(function (k) { f.sectors[k] = true; });
       f.statuses = {};
       saveStatuses();

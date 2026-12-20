@@ -1110,3 +1110,83 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
 .pw-form-sec { margin-top: 10px; font-weight: 800; font-size: 11.6px; color: #0b2a4a; border-top: 1px solid #e2e8f0; padding-top: 8px; }
 .pw-form-warn { font-weight: 600; color: #b45309; font-size: 10.6px; }
 @media (max-width: 900px) { .pw-player { grid-template-columns: 1fr; } }
+
+/* ══ 🔨 경·공매 검색 탭 — 경매마당(madangs.com) 벤치마킹 (2026-12-20) ══
+   경매검색 · 공매검색 · 신건·예정 · 매각·공매일정 · 관심물건 */
+.aucs-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 6px; }
+.aucs-q { flex: 1 1 220px; min-width: 150px; height: 32px; padding: 0 10px; border: 1px solid #dbe3ec; border-radius: 8px; font: inherit; font-size: 12.4px; background: #fff; }
+.aucs-bar select { height: 32px; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0 6px; font: inherit; font-size: 12px; background: #fff; color: #334155; max-width: 200px; }
+.aucs-chips { display: flex; flex-direction: column; gap: 5px; background: #fff; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px 11px; margin: 4px 0 8px; }
+.aucs-frow { display: flex; align-items: flex-start; gap: 8px; }
+.aucs-fh { flex: none; width: 92px; font-size: 11px; font-weight: 800; color: #64748b; padding-top: 4px; }
+.aucs-fchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.aucs-fchips .aa-chip { display: inline-flex; align-items: center; gap: 3px; background: #f8fafc; border: 1px solid #dbe3ec; border-radius: 999px; padding: 2px 9px; font-size: 11.4px; font-weight: 650; color: #475569; cursor: pointer; }
+.aucs-fchips .aa-chip b { font-size: 10.4px; color: #64748b; }
+.aucs-fchips .aa-chip:hover { border-color: #b45309; color: #7c3f00; }
+.aucs-fchips .aa-chip.is-on { background: #b45309; border-color: #b45309; color: #fff; }
+.aucs-fchips .aa-chip.is-on b { color: rgba(255, 255, 255, .9); }
+.aucs-sum { font-size: 12px; color: #475569; margin: 6px 2px 8px; }
+.aucs-sum b { color: #0b2a4a; }
+.aucs-nfrow { background: #fff; border: 1px solid #eef2f7; border-radius: 10px; padding: 7px 11px; margin: 4px 0 6px; }
+.aucs-list { margin-bottom: 6px; }
+.auc-srow { cursor: pointer; }
+.auc-srow .shr-main b { white-space: normal; }
+.auc-srow-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; white-space: normal; }
+.auc-srow-r { flex-direction: column; align-items: flex-end; gap: 4px; }
+.aucs-price { font-size: 11px; font-weight: 700; color: #334155; white-space: nowrap; }
+.auc-fav-star { border: 1px solid #e2e8f0; background: #fff; color: #94a3b8; border-radius: 8px; width: 26px; height: 26px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0; flex: none; }
+.auc-fav-star:hover { border-color: #f59e0b; color: #b45309; }
+.auc-fav-star.on { color: #d97706; border-color: #fbbf24; background: #fffbeb; }
+.auc-fav-toggle.on { background: #fff7e0; border-color: #f59e0b; color: #92400e; }
+.row-fav { width: 22px; height: 22px; font-size: 13px; margin-left: 2px; }
+.aucs-more { display: flex; align-items: center; gap: 8px; justify-content: center; padding: 8px 0 4px; }
+.aucs-tag { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+.aucs-tag.local { background: #e0f2fe; color: #075985; }
+.aucs-tag.metro { background: #f1f5f9; color: #475569; }
+.auc-srow .ar-chip.sole { background: #e6f7f4; color: #0f766e; border-color: #99f6e4; }
+.auc-srow .ar-chip.none { background: #f8fafc; color: #94a3b8; }
+
+/* 경·공매 물건 상세 모달 */
+.aucs-modal-card { max-width: 720px; }
+.aucs-m-head { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.aucs-m-title { margin: 8px 0 2px; font-size: 16px; font-weight: 800; color: #0b2a4a; line-height: 1.4; }
+.aucs-m-addr { font-size: 12px; color: #64748b; margin-bottom: 8px; }
+.aucs-mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 8px 0; }
+.aucs-mcell { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 9px; padding: 6px 9px; }
+.aucs-mcell span { display: block; font-size: 10.6px; font-weight: 700; color: #64748b; }
+.aucs-mcell b { display: block; font-size: 13px; color: #0f172a; margin-top: 2px; }
+.aucs-mcell.ac b { color: #b45309; }
+.aucs-notes { font-size: 11.4px; color: #475569; background: #fbfcfe; border: 1px solid #eef2f7; border-radius: 9px; padding: 7px 9px; margin: 6px 0 8px; line-height: 1.55; white-space: pre-wrap; }
+.aucs-macts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.aucs-mfoot { line-height: 1.55; }
+
+/* 매각·공매일정 달력 */
+.aucs-cal { background: #fff; border: 1px solid #eef2f7; border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; }
+.aucs-cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.aucs-cal-head b { font-size: 14px; color: #0b2a4a; }
+.aucs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.aucs-cal-dow { text-align: center; font-size: 10.6px; font-weight: 800; color: #94a3b8; padding: 3px 0; }
+.aucs-cal-dow.sun { color: #dc2626; }
+.aucs-cal-dow.sat { color: #2563eb; }
+.aucs-cal-cell { position: relative; min-height: 46px; border: 1px solid #eef2f7; border-radius: 7px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font: inherit; padding: 2px; }
+.aucs-cal-cell.empty { border: 0; background: transparent; cursor: default; }
+.aucs-cal-cell .d { font-size: 11.5px; font-weight: 700; color: #475569; }
+.aucs-cal-cell .n { font-size: 10.4px; font-weight: 800; color: #b45309; background: #fff4e5; border-radius: 999px; padding: 0 5px; }
+.aucs-cal-cell.has { border-color: #fde3c2; background: #fffdf8; }
+.aucs-cal-cell.has:hover { border-color: #f59e0b; }
+.aucs-cal-cell.soond { border-color: #fdba74; background: #fff7ed; }
+.aucs-cal-cell.todayd { border-color: #f87171; background: #fff5f5; }
+.aucs-cal-cell.pastd { opacity: .55; }
+.aucs-cal-cell.istoday .d { color: #dc2626; font-weight: 900; }
+.aucs-cal-cell.sel { outline: 2px solid #b45309; outline-offset: 1px; background: #fff7e0; }
+.aucs-cal-cell:disabled { cursor: default; opacity: .5; }
+.aucs-calday { margin-bottom: 12px; }
+.aucs-calday-h { display: flex; align-items: center; gap: 6px; margin: 8px 0 5px; font-size: 12.6px; color: #0b2a4a; flex-wrap: wrap; }
+.aucs-calday-h b { font-size: 13px; }
+@media (max-width: 720px) {
+  .aucs-frow { flex-direction: column; gap: 3px; }
+  .aucs-fh { width: auto; padding-top: 0; }
+  .aucs-cal-cell { min-height: 40px; }
+  .aucs-cal-head b { font-size: 13px; }
+  .aucs-price { display: none; }
+}

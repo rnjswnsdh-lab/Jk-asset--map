@@ -29,3 +29,8 @@ data/*
 !tools/rtms_selftest.py
 !tools/rtms_lawd_cd.json
 !tools/pull_auction_articles.py
+# 2026-12-21 GitHub Actions 일일 수집 이전 — 병렬 수집 합치기·시트 스냅샷 읽기·경·공매 아티클 수집 진입점
+# (스크립트만 예외. 키·시트 내용·수집 원본은 올리지 않습니다.)
+!tools/rtms_merge.py
+!tools/rtms_assets_fetch.py
+!tools/auction_articles_daily.py

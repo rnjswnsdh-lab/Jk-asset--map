@@ -614,6 +614,7 @@
       mass.realG = null;
     }
     mass.entities = []; mass.polys = [];
+    if (!REAL.groups.length) applyTimeGrade({ elev: 30 });
   }
   function buildMass() {
     var spec = mass.spec;
@@ -1280,6 +1281,7 @@
       }
       try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
     }
+    applyTimeGrade(env);
     kickRender();
   }
   function addRealLabels(g) {
@@ -1565,10 +1567,36 @@
   var brightStage = null;
   function addBrightStage(scene) {
     if (brightStage || !scene || !C || !C.PostProcessStage || !scene.postProcessStages) return;
+    /* 장면 전체(브이월드 주변 건물·지면·하늘 포함) 색 보정 + 시간대 톤(낮·노을·야간)을 한 번에 겁니다.
+       브이월드 3D 주변 건물·지면은 scene.light 를 따르지 않아(2026-12-19 실측) 개별 조명 대신
+       화면 전체 후처리로 주변까지 함께 어두워지고/물들도록 합니다. */
     brightStage = new C.PostProcessStage({
-      fragmentShader: 'uniform sampler2D colorTexture;\nvarying vec2 v_textureCoordinates;\nvoid main(){\n  vec4 c = texture2D(colorTexture, v_textureCoordinates);\n  vec3 rgb = pow(c.rgb, vec3(0.85));\n  rgb = rgb * 1.10;\n  gl_FragColor = vec4(rgb, c.a);\n}'
+      fragmentShader:
+        'uniform sampler2D colorTexture;\n' +
+        'uniform float uDay;\n' +
+        'uniform float uWarm;\n' +
+        'varying vec2 v_textureCoordinates;\n' +
+        'void main(){\n' +
+        '  vec4 c = texture2D(colorTexture, v_textureCoordinates);\n' +
+        '  vec3 rgb = pow(c.rgb, vec3(0.85));\n' +
+        '  rgb = rgb * 1.10;\n' +
+        '  float night = 1.0 - clamp(uDay, 0.0, 1.0);\n' +
+        '  vec3 warmCol = rgb * vec3(1.10, 0.82, 0.62);\n' +
+        '  vec3 outC = mix(rgb, warmCol, clamp(uWarm, 0.0, 1.0));\n' +
+        '  vec3 nightCol = rgb * vec3(0.26, 0.32, 0.48) + vec3(0.008, 0.012, 0.028);\n' +
+        '  outC = mix(outC, nightCol, night);\n' +
+        '  gl_FragColor = vec4(outC, c.a);\n' +
+        '}'
     });
+    try { brightStage.uniforms.uDay = 1.0; brightStage.uniforms.uWarm = 0.0; } catch (eB) {}
     scene.postProcessStages.add(brightStage);
+  }
+  function applyTimeGrade(env) {
+    if (!brightStage) return;
+    var el = env && isFinite(env.elev) ? env.elev : 30;
+    var d = clampN((el + 4) / 14, 0, 1);
+    var warm = clampN((14 - el) / 14, 0, 1) * clampN((el + 4) / 5, 0, 1) * 0.85;
+    try { brightStage.uniforms.uDay = Math.round(d * 1000) / 1000; brightStage.uniforms.uWarm = Math.round(warm * 1000) / 1000; } catch (eG) {}
   }
 
   /* ── 초기화 ─────────────────────────────────────────────────────────── */

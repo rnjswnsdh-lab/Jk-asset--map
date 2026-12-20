@@ -423,6 +423,12 @@ button { font-family: inherit; }
 .legend-more-btn { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line, #dde5ee); background: #f8fafc; color: #475569; border-radius: 999px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
 .legend-more-btn:hover { background: #eef3f9; }
 .legend-more { display: contents; }
+/* 범례 칩 — 기본은 작은 '범례' 버튼 하나만 지도에 둡니다 (2026-12-20) */
+.legend { padding: 4px 6px; }
+.legend .legend-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border: 1px solid var(--line, #dde5ee); background: #fff; color: #334155; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.legend .legend-pill::after { content: '▾'; margin-left: 5px; font-size: 9px; color: #94a3b8; }
+.legend.is-open .legend-pill::after { content: '▴'; }
+.legend.is-open { padding: 8px 11px; }
 .legend-more[hidden] { display: none !important; }
 
 .add-mode-bar {

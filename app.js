@@ -3375,17 +3375,18 @@
         '<span class="legend-item"><span class="dot ring" style="border-color:#7c3aed"></span><b>보라 테두리</b> = 매각중·임대중 병행</span>' +
         '<span class="legend-item"><b>숫자</b> = 같은 위치 중첩</span>';
     }
-    $('#legend').innerHTML = body +
-      '<button type="button" class="legend-more-btn" id="legendMoreBtn" aria-expanded="false">＋ 표시 설명</button>' +
-      '<span class="legend-more" id="legendMore" hidden>' + extras + '</span>';
-    var mb = $('#legendMoreBtn');
-    if (mb) mb.addEventListener('click', function () {
-      var box = $('#legendMore');
+    /* 범례는 기본 접힘 — 지도 위에는 '범례' 칩 하나만, 누르면 펼칩니다 (2026-12-20) */
+    $('#legend').innerHTML = '<button type="button" class="legend-pill" id="legendPill" aria-expanded="false">범례</button>' +
+      '<span class="legend-more" id="legendBody" hidden>' + body +
+      '<span class="legend-sep"></span>' + extras + '</span>';
+    var lp = $('#legendPill');
+    if (lp) lp.addEventListener('click', function () {
+      var box = $('#legendBody');
       if (!box) return;
       var open = box.hasAttribute('hidden');
       if (open) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
-      mb.setAttribute('aria-expanded', open ? 'true' : 'false');
-      mb.textContent = open ? '－ 표시 설명' : '＋ 표시 설명';
+      lp.setAttribute('aria-expanded', open ? 'true' : 'false');
+      $('#' + 'legend').classList.toggle('is-open', open);
     });
   }
 

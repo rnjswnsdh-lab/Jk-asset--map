@@ -304,3 +304,87 @@ body[data-mode="auction"] .sidebar .deal-block { display: none !important; }
   .auc-tabs { padding: 7px 12px; }
   .auc-tab { min-height: 34px; font-size: 11.5px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-20 — 경·공매 모드 글자 크기 개선 (준오님 지적)
+   · 대상: 좌측 경·공매 조건 필터 · 목록 조건 메타 · 상세 상단 요약·조건 블록
+   · 글자 크기·줄간격·패딩만 조정하고 구조·배치·문구·색은 유지합니다.
+   · 경·공매 모드(body[data-mode="auction"])에만 적용해 상업용 모드에는 영향을 주지 않습니다.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 좌측: 경·공매 조건·필터 영역 ── */
+body[data-mode="auction"] #sidebar .filter-title { font-size: 12px; line-height: 1.35; letter-spacing: .03em; }
+body[data-mode="auction"] #sidebar .filter-title .mini-btn { font-size: 11.5px; line-height: 1.35; padding: 2px 4px; }
+body[data-mode="auction"] .auc-adv-block .filter-title { margin-bottom: 8px; }
+body[data-mode="auction"] .auc-adv-block .auc-adv-filters { gap: 8px; }
+body[data-mode="auction"] .auc-adv-block .aa-fgroup { gap: 8px; }
+body[data-mode="auction"] .auc-adv-block .aa-fg-h { width: 56px; padding-top: 2px; font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .auc-adv-block .aa-frow { gap: 4px; }
+body[data-mode="auction"] .auc-adv-block .aa-chip { font-size: 12px; line-height: 1.4; padding: 3px 8px; max-width: 100%; white-space: nowrap; }
+body[data-mode="auction"] .auc-adv-block .aa-chip b { font-size: 13px; line-height: 1.25; }
+body[data-mode="auction"] #sidebar .filter-row label { font-size: 11.5px; line-height: 1.35; }
+body[data-mode="auction"] #sidebar .filter-stack select { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] #sidebar .list-head { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] #resultCount { font-size: 12px; font-weight: 800; }
+body[data-mode="auction"] #sidebar .list-sort-sel { font-size: 11.5px; line-height: 1.35; padding: 2px 6px; max-width: 134px; }
+body[data-mode="auction"] #sidebar .list-head .mini-btn { font-size: 11.5px; line-height: 1.35; padding: 2px 4px; }
+body[data-mode="auction"] #sidebar .list-more { font-size: 12px; line-height: 1.55; }
+body[data-mode="auction"] #sidebar .list-more .mini-btn { font-size: 11.5px; }
+
+/* ── 목록 행: 경·공매 태그·용도 칩·조건 칩 ── */
+body[data-mode="auction"] #sidebar .asset-row .row-sub { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] #sidebar .asset-row .row-meta { font-size: 11.5px; line-height: 1.4; }
+body[data-mode="auction"] #sidebar .asset-row.is-auction .row-meta.ar-m1 { white-space: normal; overflow: visible; text-overflow: clip; text-align: right; line-height: 1.35; word-break: keep-all; }
+body[data-mode="auction"] .auc-tag { font-size: 11.5px; line-height: 1.35; padding: 2px 5px; }
+body[data-mode="auction"] .auc-sec-chip { font-size: 11.5px; line-height: 1.35; padding: 2px 6px; }
+body[data-mode="auction"] .ar-chip { font-size: 11.5px; line-height: 1.4; padding: 2px 6px; }
+body[data-mode="auction"] #sidebar .asset-row .pill { font-size: 11.5px; line-height: 1.35; padding: 2px 7px; }
+
+/* ── 상세: 상단 요약·탭·값 등급·조건 카드 ── */
+body[data-mode="auction"] .auc-hero-cell > span { font-size: 11.5px; line-height: 1.35; }
+body[data-mode="auction"] .auc-hero-dd { font-size: 12px; line-height: 1.35; padding: 2px 6px; }
+body[data-mode="auction"] .auc-hero-al-title { font-size: 11.5px; line-height: 1.4; }
+body[data-mode="auction"] .auc-warn-chip { font-size: 11.5px; line-height: 1.4; padding: 2px 7px; }
+body[data-mode="auction"] .auc-tab-badge { font-size: 11.5px; line-height: 1.35; padding: 2px 6px; }
+body[data-mode="auction"] .auc-alert-banner { font-size: 12px; line-height: 1.6; }
+body[data-mode="auction"] .auc-alert-note { font-size: 11.5px; line-height: 1.55; }
+body[data-mode="auction"] .auc-cell .auc-k { font-size: 12px; line-height: 1.35; }
+body[data-mode="auction"] .auc-cell .auc-v { font-size: 13px; }
+body[data-mode="auction"] .auc-note { font-size: 12px; line-height: 1.6; }
+body[data-mode="auction"] .aa-g { font-size: 11.5px; line-height: 1.35; padding: 2px 5px; }
+body[data-mode="auction"] .aa-fsrc { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-sub { font-size: 12px; line-height: 1.45; }
+body[data-mode="auction"] .aa-block .aa-k { font-size: 12px; line-height: 1.35; }
+body[data-mode="auction"] .aa-block .aa-v { font-size: 13px; line-height: 1.5; }
+body[data-mode="auction"] .aa-note { font-size: 12px; line-height: 1.6; }
+body[data-mode="auction"] .aa-empty { font-size: 12px; line-height: 1.6; }
+body[data-mode="auction"] .aa-bar-row { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .aa-bk { width: 68px; font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .aa-bv { font-size: 13px; line-height: 1.4; }
+body[data-mode="auction"] .aa-dd { font-size: 11.5px; line-height: 1.35; padding: 2px 6px; }
+body[data-mode="auction"] .aa-ratio span { font-size: 12px; line-height: 1.35; }
+body[data-mode="auction"] .aa-ratio i { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-deals li { font-size: 12px; line-height: 1.55; }
+body[data-mode="auction"] .aa-more-line { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-apx-h { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .aa-apx-h small { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-dong-h { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .aa-dong-b { font-size: 12px; line-height: 1.55; }
+body[data-mode="auction"] .aa-dong-b i { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-tlist-h { font-size: 12px; line-height: 1.4; }
+body[data-mode="auction"] .aa-tlist-h span { font-size: 11.5px; line-height: 1.45; }
+body[data-mode="auction"] .aa-tenants li { font-size: 12px; line-height: 1.55; }
+body[data-mode="auction"] .aa-tb { font-size: 12px; }
+body[data-mode="auction"] .aa-tb th { font-size: 11.5px; }
+
+@media (max-width: 600px) {
+  body[data-mode="auction"] .auc-adv-block .aa-fg-h { width: 52px; }
+  body[data-mode="auction"] .aa-bk { width: 64px; }
+  /* 모바일 목록 머리 — 결과 건수·정렬·초기화가 한 줄에 들어가도록 11px(모바일 최소 기준) 유지, 줄바꿈 금지 */
+  body[data-mode="auction"] #sidebar .list-head { font-size: 11px; gap: 4px; padding-left: 10px; padding-right: 10px; }
+  body[data-mode="auction"] #resultCount { font-size: 11px; white-space: nowrap; }
+  body[data-mode="auction"] #sidebar .list-head-right { gap: 4px; }
+  body[data-mode="auction"] #sidebar .list-sort-sel { font-size: 11px; max-width: 112px; white-space: nowrap; }
+  body[data-mode="auction"] #sidebar .list-head .mini-btn { font-size: 11px; white-space: nowrap; padding: 2px 3px; }
+  body[data-mode="auction"] .auc-tab { font-size: 12px; }
+}

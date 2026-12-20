@@ -985,6 +985,34 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
 .auc-stats-fold[open] > summary { margin-bottom: 8px; }
 .auc-stats-fold .sh-stats { margin-top: 8px; }
 
+/* ── 2026-12-20 경·공매 홈 조건 카드 글자 크기 개선 (준오님 지적) ──
+   KPI·법원/용도 섹터 칩·최저가율 분포 칩·각주·시장지표 보조 텍스트를 읽기 쉬운 크기로 올립니다.
+   경·공매 홈(.auc-home/.auc-kpis/.auc-cnt-grid/.auc-mkt-sec) 전용 선택자에만 적용합니다. */
+.auc-kpis .auc-kpi-btn .k { font-size: 12px; line-height: 1.4; }
+.auc-kpis .auc-kpi-btn .s { font-size: 11.5px; line-height: 1.5; }
+.auc-cnt-h span { font-size: 11.5px; line-height: 1.45; }
+.auc-count-chip { font-size: 12px; line-height: 1.4; padding: 5px 9px; }
+.auc-count-chip b { font-size: 13px; line-height: 1.3; }
+.auc-count-rest { font-size: 11.5px; line-height: 1.45; }
+.auc-cnt-note { font-size: 11.5px; line-height: 1.6; }
+.auc-sec-count { font-size: 12px; line-height: 1.35; padding: 6px 8px 9px; align-items: flex-start; }
+.auc-sec-count .isc { font-size: 13px; }
+.auc-sec-count .lb { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.3; word-break: keep-all; }
+.auc-sec-count b { font-size: 13px; line-height: 1.3; }
+.auc-qh { font-size: 12px; line-height: 1.4; }
+.auc-qchip { font-size: 12px; line-height: 1.4; padding: 4px 10px; }
+.auc-qchip b { font-size: 13px; line-height: 1.3; }
+.auc-mkt-hint { font-size: 11.5px; line-height: 1.45; }
+.auc-mkt-chip { font-size: 12px; line-height: 1.4; padding: 5px 11px; }
+.auc-mkt-chip b { font-size: 13px; line-height: 1.3; }
+.auc-home .sh-h3s { font-size: 11.5px; line-height: 1.45; }
+.auc-home .sh-sub2 { font-size: 11.5px; line-height: 1.55; }
+.auc-home .mkt-top .mkt-n { font-size: 11.5px; }
+.auc-home .mkt-mlabel { font-size: 11.5px; line-height: 1.35; }
+.auc-home .mkt-body b small { font-size: 11.5px; }
+.auc-home .mkt-tile .mkt-d { font-size: 11.5px; line-height: 1.45; }
+.auc-home .mkt-src { font-size: 11px; line-height: 1.4; }
+
 @media (max-width: 1200px) {
   .auc-mkt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

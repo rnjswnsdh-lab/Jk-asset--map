@@ -225,6 +225,7 @@ python3 work_tm_im/generate_tm_im.py --json <물건 JSON> --kind TM --preview
 | `hotel` | 호텔 | 빨강 |
 | `logistics` | 물류센터 | 파랑 |
 | `office` | 오피스 | 초록 |
+| `kic` | 지식산업센터(공장(지식산업센터)·지원시설 집합건물) | 틸(진청록) |
 | `datacenter` | 데이터센터 | 보라 |
 | `shipper` | 화주·임차수요 | 주황 |
 | `retail` | 리테일(백화점·아울렛·쇼핑몰·대형마트·상가) | 로즈 |

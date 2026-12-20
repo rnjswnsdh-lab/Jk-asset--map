@@ -1225,7 +1225,8 @@
   function stackRange(spec) {
     var h = Math.max(Number(spec && spec.aboveFloors) || 0, 1) * (Number(spec && spec.floorH) || 4);
     var w = Number(spec && spec.footSide) || 24;
-    return clamp(Math.max(h * 3.4 + 100, w * 3.4, 240), 260, 1700);
+    /* 시점 목표가 해발 0m 기준이라 지면 고도(예: 강남 50m)만큼 타워가 화면 위쪽으로 올라옴 → 여유를 더 둠 (2026-12-20 실측) */
+    return clamp(Math.max(h * 4.0 + 130, w * 3.6, 280), 280, 1700);
   }
   function paintStackCtl() {
     if (!S.root) return;

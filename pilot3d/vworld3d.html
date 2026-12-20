@@ -1365,6 +1365,46 @@
   function massTimeInfo(hour) { return timeInfo(hour == null ? REAL.hour : hour); }
 
   /* ══════════════════════════════════════════════════════════════════════
+     🏙️ 서울 개발사업지 레이어 (공개 자료 기반 · 딜브릿지 개략 재현) — 2026-12-20
+     · districts3d.js 가 넘긴 매스 스펙 배열을 실사 매스 렌더러로 한 레이어에 세웁니다.
+     · 매스 클릭 → notify('district', {id}) → 부모(pilot3d.js)가 사업 개요 패널을 엽니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  var DIST = { groups: [], on: '' };
+  function clearDistricts() {
+    for (var i = 0; i < DIST.groups.length; i++) {
+      var g = DIST.groups[i];
+      for (var j = 0; j < g.entities.length; j++) { try { viewer.entities.remove(g.entities[j]); } catch (e) {} }
+      for (var k = 0; k < g.shadows.length; k++) { try { viewer.entities.remove(g.shadows[k]); } catch (e2) {} }
+      var gi = REAL.groups.indexOf(g); if (gi >= 0) REAL.groups.splice(gi, 1);
+    }
+    DIST.groups = []; DIST.on = '';
+    redrawReal(envAt(REAL.hour));
+  }
+  function setDistricts(opts) {
+    opts = opts || {};
+    clearDistricts();
+    var specs = Array.isArray(opts.masses) ? opts.masses : [];
+    for (var i = 0; i < specs.length; i++) {
+      var sp = specs[i]; if (!sp) continue;
+      var g = newRealGroup(sp, { style: sp.exterior, clickId: sp.districtId || sp.id, seed: 3 + i * 1.37, labels: true });
+      g.opacity = 1;
+      buildRealGroup(g);
+      addRealLabels(g);
+      g.visible = true;
+      REAL.groups.push(g);
+      DIST.groups.push(g);
+    }
+    DIST.on = opts.groupId || '';
+    redrawReal(envAt(REAL.hour));
+    var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
+    return { groupId: DIST.on, count: DIST.groups.length, panels: np };
+  }
+  function districtsInfo() {
+    var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
+    return { on: DIST.on, groups: DIST.groups.length, panels: np };
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
      🏢 오피스 층별 투시 (스태킹플랜) 시범 — 2026-12-20
      ----------------------------------------------------------------------
      부모(pilot3d.js ← stacking3d.js)가 만든 층별 계획(spec)을 받아 Cesium
@@ -1753,6 +1793,9 @@
     setMassStyle: setMassStyle,
     setMassTime: setMassTime,
     massTimeInfo: massTimeInfo,
+    setDistricts: setDistricts,
+    clearDistricts: clearDistricts,
+    districtsInfo: districtsInfo,
     massInfo: massInfo,
     /* 🏢 오피스 층별 투시 (스태킹플랜) 시범 — 지상 층별 반투명 블록 (2026-12-20) */
     setStack: setStack,
@@ -1785,6 +1828,7 @@
         hour: REAL.hour,
         sun: timeInfo(REAL.hour),
         realGroups: REAL.groups.length,
+        districts: districtsInfo(),
         stack: stackInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''
       };

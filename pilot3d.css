@@ -300,3 +300,39 @@
 .p3-mass-sun-lbl { min-width: 74px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .p3-btn.p3-mass-play { border-color: #fcd34d; background: #fffbeb; color: #92400e; padding: 4px 8px; }
 .p3-btn.p3-mass-play.on { background: #b45309; color: #fff; border-color: #b45309; }
+
+/* ── 🏙️ 서울 개발사업지 레이어 · 개요 패널 (2026-12-20) ─────────────────── */
+.p3-dist-ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.p3-dist-ctl.hidden { display: none; }
+.p3-btn.p3-dist-btn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.p3-btn.p3-dist-btn.on { background: #b45309; color: #fff; border-color: #b45309; }
+.p3-dist-panel {
+  position: absolute; left: 16px; bottom: 16px; z-index: 30; width: min(430px, calc(100% - 32px));
+  max-height: min(64vh, 560px); overflow: auto; background: rgba(255,255,255,.97); color: #1f2937;
+  border-radius: 12px; box-shadow: 0 12px 34px rgba(15, 35, 60, .28); padding: 12px 14px 10px;
+  font-size: 12px; line-height: 1.45;
+}
+.p3-dist-panel.hidden { display: none; }
+.p3-dist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.p3-dist-head h3 { margin: 4px 0 2px; font-size: 14px; line-height: 1.3; color: #0b2a4a; }
+.p3-dist-x { border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: #64748b; padding: 0 4px; }
+.p3-dist-stage { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #075985; }
+.p3-dist-stage.construction { background: #fef3c7; color: #92400e; }
+.p3-dist-stage.approved { background: #ede9fe; color: #5b21b6; }
+.p3-dist-stage.review { background: #e2e8f0; color: #334155; }
+.p3-dist-addr { margin: 0 0 6px; color: #64748b; font-size: 11px; }
+.p3-dist-intro { margin: 6px 0; color: #334155; font-size: 12px; }
+.p3-dist-facts { width: 100%; border-collapse: collapse; margin: 4px 0 8px; }
+.p3-dist-facts th { text-align: left; vertical-align: top; width: 92px; padding: 3px 6px 3px 0; color: #64748b; font-weight: 600; }
+.p3-dist-facts td { padding: 3px 0; border-bottom: 1px solid #eef2f7; color: #0f172a; }
+.p3-dist-date, .p3-dist-basis { margin: 4px 0; font-size: 11px; color: #334155; }
+.p3-dist-basis { color: #64748b; }
+.p3-dist-src ul { margin: 2px 0 6px; padding-left: 16px; }
+.p3-dist-src li { font-size: 11px; margin: 1px 0; word-break: break-all; }
+.p3-dist-src a { color: #1d4ed8; }
+.p3-dist-note { margin: 6px 0 0; font-size: 10.5px; color: #64748b; border-top: 1px solid #eef2f7; padding-top: 6px; }
+@media (max-width: 760px) {
+  .p3-dist-ctl { flex: 1 0 100%; justify-content: flex-end; }
+  .p3-btn.p3-dist-btn { min-height: 32px; padding: 5px 8px; font-size: 11px; }
+  .p3-dist-panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; font-size: 11.5px; }
+}

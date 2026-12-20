@@ -73,7 +73,8 @@
     pendingMass: null, nextStart: null, massSpec: null, massVisible: true, massOpacity: 0.4,
     massHour: 14, massPlay: 0, massTimeInfo: null,
     /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — stacking3d.js 가 만든 plan (2026-12-20) */
-    stackSpec: null, stackOn: false, pendingStack: null, lastOfficeSel: ''
+    stackSpec: null, stackOn: false, pendingStack: null, lastOfficeSel: '',
+    distOn: '', distItem: null
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -194,6 +195,14 @@
             '<label class="p3-mass-op" title="매스 불투명도 — 낮추면 반투명"><span>불투명</span><input type="range" id="p3MassOpacity" min="15" max="100" step="5" value="100" aria-label="매스 불투명도"></label>' +
             '<button type="button" class="p3-btn p3-mass-edit" data-act="mass-edit" title="가설계 입력으로 돌아가 층수·건폐율·용적률을 바꾼 뒤 다시 [🏗️ 3D 매스 보기]">🧱 가설계 수정</button>' +
           '</span>' +
+          /* 🏙️ 서울 개발사업지 레이어 — 국제업무지구·이촌1구역·서울역 북부·잠실·GBC (2026-12-20) */
+          '<span class="p3-dist-ctl hidden" role="group" aria-label="서울 개발사업지 3D 매스">' +
+            '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="yibd" title="용산 국제업무지구(정비창) 계획 매스 — 공개 자료 기반 개략 재현">🏙️ 국제업무지구</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="ichon1" title="이촌1구역 재건축 — 정비구역 지정(2026-10-22)">🏘️ 이촌1구역</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="seoulstn" title="서울역 북부역세권 복합개발 — 공사 중">🚉 서울역 북부</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="jamsil" title="잠실 스포츠·MICE 복합공간 — 실시협약 단계">🏟️ 잠실 MICE</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="gbc" title="삼성동 GBC 부지 — 계획변경 협상 중">🏢 GBC</button>' +
+          '</span>' +
           /* 🏢 층별 투시(스태킹플랜) 컨트롤 — 오피스 물건 카드가 열려 있을 때만 표시 (2026-12-20) */
           '<span class="p3-stk-ctl hidden" role="group" aria-label="층별 투시">' +
             '<button type="button" class="p3-btn p3-stk-hud-btn" data-act="stack-toggle" aria-pressed="false" title="선택한 오피스의 층별 임차·공실 현황을 3D 블록으로 표시/숨김 (시범)">🏢 층별 투시</button>' +
@@ -213,6 +222,7 @@
       '</div>' +
       '<div class="p3-status hidden"></div>' +
       '<div class="p3-card hidden" role="dialog" aria-label="3D 물건 카드"></div>' +
+      '<div class="p3-dist-panel hidden" role="dialog" aria-label="개발사업지 개요"></div>' +
       /* 📱 모바일 첫 3D 진입 확인 — 데이터 사용 경고 (기본 OFF 유지) */
       '<div class="p3-confirm hidden" role="dialog" aria-modal="true" aria-label="모바일 3D 불러오기 확인">' +
         '<div class="p3-confirm-card">' +
@@ -247,6 +257,8 @@
       if (S.v3) {
         if (act === 'mass-edit') { openMassEditor(); return; }
         if (act === 'mass-time-play') { toggleMassPlay(); return; }
+        if (act === 'dist-toggle') { toggleDistrict(b.getAttribute('data-dist')); return; }
+        if (act === 'dist-close') { closeDistPanel(); return; }
         var api = v3api();
         if (!api || !S.v3.ready) return;
         if (act === 'mass-toggle') { setMassVisible(!S.massVisible); return; }
@@ -627,6 +639,94 @@
     var el = S.root && $('.p3-confirm', S.root);
     if (el) el.classList.add('hidden');
   }
+  /* ══════════════════════════════════════════════════════════════════════
+     🏙️ 서울 개발사업지 레이어 (districts3d.js · 2026-12-20)
+     · HUD 버튼으로 레이어를 켜고 끄며, 매스 클릭 시 사업 개요 패널을 엽니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  function districtData() { try { return window.NAI_DISTRICTS || null; } catch (e) { return null; } }
+  function paintDistCtl() {
+    if (!S.root) return;
+    var ctl = $('.p3-dist-ctl', S.root);
+    if (!ctl) return;
+    ctl.classList.toggle('hidden', !(S.v3 && S.v3.ready && districtData()));
+    var bs = ctl.querySelectorAll('.p3-dist-btn');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-dist') === S.distOn;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-pressed', String(on));
+    }
+  }
+  function closeDistPanel() {
+    var p = S.root && $('.p3-dist-panel', S.root);
+    if (p) p.classList.add('hidden');
+    S.distItem = null;
+  }
+  function openDistPanel(found) {
+    var p = S.root && $('.p3-dist-panel', S.root);
+    if (!p || !found || !found.mass) return;
+    var m = found.mass, det = m.detail || {};
+    var stageKey = det.stage || 'planning';
+    var rows = (det.items || []).map(function (r) {
+      return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>';
+    }).join('');
+    var srcs = (det.sources || []).map(function (s) {
+      return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>';
+    }).join('');
+    p.innerHTML = '' +
+      '<div class="p3-dist-head">' +
+        '<div><span class="p3-dist-stage ' + esc(stageKey) + '">' + esc(det.stageLabel || '단계 미확인') + '</span>' +
+        '<h3>' + esc(m.name) + '</h3><p class="p3-dist-addr">' + esc(det.address || '') + '</p></div>' +
+        '<button type="button" class="p3-dist-x" data-act="dist-close" aria-label="닫기">×</button>' +
+      '</div>' +
+      '<table class="p3-dist-facts">' + rows + '</table>' +
+      '<p class="p3-dist-date"><b>계획 공개·기준</b> ' + esc(det.date || '미확인') + '</p>' +
+      '<p class="p3-dist-basis">' + esc(det.basis || '') + '</p>' +
+      '<div class="p3-dist-src"><b>출처</b><ul>' + srcs + '</ul></div>' +
+      '<p class="p3-dist-note">딜브릿지 개략 재현 — 공개 자료의 수치만 사용했으며 화면의 외장·높이·배치는 실제 설계와 다를 수 있습니다.</p>';
+    p.classList.remove('hidden');
+    S.distItem = m.id;
+  }
+  function toggleDistrict(gid) {
+    var D = districtData();
+    var api = v3api();
+    if (!D || !api) return;
+    if (!gid || !D.groups[gid]) return;
+    if (S.distOn === gid) {
+      try { api.clearDistricts(); } catch (e) { /* noop */ }
+      S.distOn = ''; closeDistPanel(); paintDistCtl();
+      toast('🏙️ 개발사업지 레이어를 껐습니다');
+      return;
+    }
+    var grp = D.groups[gid];
+    try {
+      var res = api.setDistricts({ groupId: gid, masses: grp.masses });
+      S.distOn = gid;
+      api.flyTo({ lat: grp.center.lat, lng: grp.center.lng, range: grp.range || 1200, heading: BEARING, pitch: PITCH }, 900);
+      var p = S.root && $('.p3-dist-panel', S.root);
+      if (p) {
+        p.innerHTML = '<div class="p3-dist-head"><div><h3>' + esc(grp.label) + '</h3></div>' +
+          '<button type="button" class="p3-dist-x" data-act="dist-close" aria-label="닫기">×</button></div>' +
+          '<p class="p3-dist-intro">' + esc(grp.intro || '') + '</p>' +
+          '<p class="p3-dist-note">매스를 누르면 사업 개요가 열립니다 · 공개 자료 기반 딜브릿지 개략 재현</p>';
+        p.classList.remove('hidden');
+      }
+      toast(grp.label + ' — 매스 ' + res.count + '개 표시 (공개 자료 기반 개략 재현)');
+    } catch (e2) {
+      toast('개발사업지 레이어를 표시하지 못했습니다: ' + String((e2 && e2.message) || e2), true);
+    }
+    paintDistCtl();
+  }
+  function onDistrictPick(id) {
+    var D = districtData();
+    if (!D || !id) return;
+    var f = D.find(id);
+    if (!f) return;
+    openDistPanel(f);
+    var api = v3api();
+    if (api) {
+      try { api.flyTo({ lat: f.mass.lat, lng: f.mass.lng, range: Math.min(f.group.range || 700, 700), heading: BEARING, pitch: PITCH }, 650); } catch (e) { /* noop */ }
+    }
+  }
   function teardownVWorld() {
     if (!S.v3) return;
     stopMassPlay();
@@ -635,6 +735,7 @@
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
     S.pendingMass = null; S.massSpec = null; S.nextStart = null; S.lastBlitzSel = '';
+    S.distOn = ''; closeDistPanel();
     S.stackSpec = null; S.stackOn = false; S.pendingStack = null; S.lastOfficeSel = '';
     hideMobileConfirm();
     paintMassCtl();
@@ -656,7 +757,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261220f#' + q;
+    fr.src = VW_PAGE + '?v=20261220g#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -733,6 +834,7 @@
     status('');
     S.v3.sig = '';
     paintVWorldMode('bird');
+    paintDistCtl();
     paintPins(true);
     applyPriceBadgeLayer();
     if (S.geo) applyGeoV3(S.geo, !!S.geoPending);
@@ -1847,6 +1949,7 @@
       else if (type === 'error') failVWorld(data && data.code, data && data.message);
       else if (type === 'pick') onVWorldPick(data && data.key);
       else if (type === 'mode') onVWorldMode(data && data.mode);
+      else if (type === 'district') onDistrictPick(data && data.id);
     },
     v3: function () {
       if (!S.v3) return null;

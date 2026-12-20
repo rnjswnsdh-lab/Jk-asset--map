@@ -270,6 +270,10 @@
   .p3-btn.p3-mass-btn, .p3-btn.p3-mass-edit { min-height: 32px; padding: 6px 9px; font-size: 11.5px; }
   .p3-mass-op { min-height: 32px; padding: 4px 8px; font-size: 11px; }
   .p3-mass-op input[type=range] { width: 84px; }
+  /* ⏰ 시간대 슬라이더 — 모바일 터치 조작 */
+  .p3-mass-sun { min-height: 32px; padding: 4px 8px; font-size: 11px; }
+  .p3-mass-sun input[type=range] { width: 118px; height: 22px; }
+  .p3-btn.p3-mass-play { min-height: 32px; padding: 4px 9px; font-size: 12px; }
 }
 
 /* ── 🏗️ 개략 가설계 3D 매스 컨트롤 (2026-12-19) ────────────────────────── */
@@ -284,3 +288,15 @@
   padding: 3px 7px; box-shadow: 0 4px 12px rgba(15, 35, 60, .16);
 }
 .p3-mass-op input[type=range] { width: 62px; accent-color: #0e7490; }
+
+/* ── ⏰ 시간대(태양·그림자·야간 조명) 슬라이더 (2026-12-20) ─────────────── */
+.p3-mass-sun {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #0b3c53;
+  background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .55); border-radius: 8px;
+  padding: 3px 7px; box-shadow: 0 4px 12px rgba(15, 35, 60, .16); white-space: nowrap;
+}
+.p3-mass-sun.hidden, .p3-btn.p3-mass-play.hidden { display: none; }
+.p3-mass-sun input[type=range] { width: 110px; accent-color: #b45309; }
+.p3-mass-sun-lbl { min-width: 74px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.p3-btn.p3-mass-play { border-color: #fcd34d; background: #fffbeb; color: #92400e; padding: 4px 8px; }
+.p3-btn.p3-mass-play.on { background: #b45309; color: #fff; border-color: #b45309; }

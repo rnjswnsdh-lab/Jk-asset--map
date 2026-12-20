@@ -71,6 +71,7 @@
     v3: null,
     /* 🏗️ 개략 가설계 3D 매스 — mass_study.js 가 넘긴 spec (2026-12-19) */
     pendingMass: null, nextStart: null, massSpec: null, massVisible: true, massOpacity: 0.4,
+    massHour: 14, massPlay: 0, massTimeInfo: null,
     /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — stacking3d.js 가 만든 plan (2026-12-20) */
     stackSpec: null, stackOn: false, pendingStack: null, lastOfficeSel: ''
   };
@@ -188,7 +189,9 @@
           /* 🏗️ 개략 가설계 3D 매스 컨트롤 — 매스가 있을 때만 표시 (2026-12-19) */
           '<span class="p3-mass-ctl hidden" role="group" aria-label="가설계 매스 표시">' +
             '<button type="button" class="p3-btn p3-mass-btn" data-act="mass-toggle" aria-pressed="true" title="가설계 매스 숨기기 / 다시 보기">🏗️ 매스 숨기기</button>' +
-            '<label class="p3-mass-op" title="가설계 매스 투명도"><span>투명도</span><input type="range" id="p3MassOpacity" min="15" max="85" step="5" value="40" aria-label="가설계 매스 투명도"></label>' +
+            '<label class="p3-mass-sun" title="시간대 — 태양 위치·그림자·야간 조명 (05:00~24:00)"><span class="p3-mass-sun-lbl" id="p3MassTimeLbl">☀️ 14:00 낮</span><input type="range" id="p3MassTime" min="5" max="24" step="0.5" value="14" aria-label="시간대 (시)"></label>' +
+            '<button type="button" class="p3-btn p3-mass-play" data-act="mass-time-play" aria-pressed="false" title="시간대 자동 재생 (낮 → 일몰 → 야간)" aria-label="시간대 자동 재생">▶</button>' +
+            '<label class="p3-mass-op" title="매스 불투명도 — 낮추면 반투명"><span>불투명</span><input type="range" id="p3MassOpacity" min="15" max="100" step="5" value="100" aria-label="매스 불투명도"></label>' +
             '<button type="button" class="p3-btn p3-mass-edit" data-act="mass-edit" title="가설계 입력으로 돌아가 층수·건폐율·용적률을 바꾼 뒤 다시 [🏗️ 3D 매스 보기]">🧱 가설계 수정</button>' +
           '</span>' +
           /* 🏢 층별 투시(스태킹플랜) 컨트롤 — 오피스 물건 카드가 열려 있을 때만 표시 (2026-12-20) */
@@ -243,6 +246,7 @@
       /* 🗺️ 브이월드 3D 엔진 */
       if (S.v3) {
         if (act === 'mass-edit') { openMassEditor(); return; }
+        if (act === 'mass-time-play') { toggleMassPlay(); return; }
         var api = v3api();
         if (!api || !S.v3.ready) return;
         if (act === 'mass-toggle') { setMassVisible(!S.massVisible); return; }
@@ -275,6 +279,7 @@
     root.addEventListener('input', function (e) {
       var t = e.target;
       if (t && t.id === 'p3MassOpacity') setMassOpacity(Number(t.value) / 100);
+      else if (t && t.id === 'p3MassTime') { stopMassPlay(); setMassTime(Number(t.value), true); }
     });
     return root;
   }
@@ -624,6 +629,8 @@
   }
   function teardownVWorld() {
     if (!S.v3) return;
+    stopMassPlay();
+    S.massTimeInfo = null;
     try { clearTimeout(S.v3.timer); } catch (e) { /* noop */ }
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
@@ -649,7 +656,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261220a#' + q;
+    fr.src = VW_PAGE + '?v=20261220b#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -838,10 +845,19 @@
   function applyMass(spec, fly) {
     var api = v3api();
     if (!api || !S.v3 || !S.v3.ready) return;
+    stopMassPlay();
+    var changed = !S.massSpec || S.massSpec.id !== spec.id;
     S.massSpec = spec;
     S.massVisible = true;
+    /* 실사형 매스는 기본 불투명(1.0), 기존 반투명 가설계 매스는 0.4 */
+    if (changed) S.massOpacity = spec.real ? 1 : 0.4;
     try { api.setMass(spec); } catch (e) { /* noop */ }
     try { api.setMassStyle({ visible: true, opacity: S.massOpacity }); } catch (e) { /* noop */ }
+    if (spec.real) {
+      try { S.massTimeInfo = api.setMassTime(S.massHour); } catch (eT) { S.massTimeInfo = null; }
+      if (changed) S.massHour = 14;
+      try { S.massTimeInfo = api.setMassTime(S.massHour); } catch (eT2) { /* noop */ }
+    }
     paintMassCtl();
     if (fly !== false) {
       try {
@@ -851,7 +867,7 @@
     status('');
     toast('🏗️ 3D 매스 — 지상 ' + spec.aboveFloors + '층 · ' + Math.round(Number(spec.heightM) || 0) + 'm · 용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR') + '㎡');
   }
-  function paintMassCtl() {
+  function paintMassCtl(info) {
     if (!S.root) return;
     var ctl = $('.p3-mass-ctl', S.root);
     if (!ctl) return;
@@ -864,7 +880,61 @@
     }
     var rg = $('#p3MassOpacity', ctl);
     if (rg) rg.value = String(Math.round(S.massOpacity * 100));
+    /* ⏰ 시간대 슬라이더 — 실사형 매스에만 표시 */
+    var realMass = !!(S.massSpec && S.massSpec.real);
+    var sunL = $('.p3-mass-sun', ctl);
+    var pb = $('.p3-mass-play', ctl);
+    if (sunL) sunL.classList.toggle('hidden', !realMass);
+    if (pb) pb.classList.toggle('hidden', !realMass);
+    if (realMass) {
+      var st = $('#p3MassTime', ctl);
+      if (st) st.value = String(S.massHour);
+      var lbl = $('#p3MassTimeLbl', ctl);
+      if (lbl) lbl.textContent = massTimeLabel(S.massHour, info || S.massTimeInfo);
+      if (pb) {
+        pb.textContent = S.massPlay ? '⏸' : '▶';
+        pb.setAttribute('aria-pressed', String(!!S.massPlay));
+        pb.classList.toggle('on', !!S.massPlay);
+      }
+    }
   }
+  function massTimeLabel(hour, info) {
+    var h = Math.max(0, Math.min(24, Number(hour) || 0));
+    var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    if (mm === 60) { hh += 1; mm = 0; }
+    var txt = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    if (info && info.icon) return info.icon + ' ' + txt + ' ' + (info.label || '');
+    /* 대략 구간(서울 12월 기준 일출 ~07:50 · 일몰 ~17:16) */
+    if (h < 5.5 || h >= 19) return '🌙 ' + txt + ' 야간';
+    if (h < 8) return '🌅 ' + txt + ' 일출';
+    if (h < 16.8) return '☀️ ' + txt + ' 낮';
+    if (h < 18) return '🌇 ' + txt + ' 일몰';
+    return '🌆 ' + txt + ' 박명';
+  }
+  function setMassTime(h, user) {
+    S.massHour = clamp(Number(h) || 0, 5, 24);
+    var api = v3api();
+    var info = null;
+    if (api && S.v3 && S.v3.ready) {
+      try { info = api.setMassTime(S.massHour); } catch (e) { info = null; }
+    }
+    S.massTimeInfo = info;
+    paintMassCtl(info);
+  }
+  function startMassPlay() {
+    if (S.massPlay) return;
+    S.massPlay = setInterval(function () {
+      var h = S.massHour + 0.5;
+      if (h > 24) h = 5;
+      setMassTime(h, true);
+    }, 520);
+    paintMassCtl();
+  }
+  function stopMassPlay() {
+    if (S.massPlay) { clearInterval(S.massPlay); S.massPlay = 0; }
+    if (S.root) paintMassCtl();
+  }
+  function toggleMassPlay() { if (S.massPlay) stopMassPlay(); else startMassPlay(); }
   function setMassVisible(on) {
     S.massVisible = !!on;
     var api = v3api();
@@ -1750,6 +1820,9 @@
     toggleStack: toggleStackForCard,
     stack: function () { return S.stackSpec; },
     mass: function () { return S.massSpec; },
+    /* ⏰ 시간대(태양·그림자·야간 조명) — 점검·외부 제어용 */
+    setMassTime: function (h) { setMassTime(h, true); return S.massTimeInfo; },
+    massHour: function () { return S.massHour; },
     close: function () { close3d(); },
     isOpen: function () { return !!S.open; },
     refresh: function () { paintPins(true); },
@@ -1785,7 +1858,7 @@
         stats: st,
         mass: S.massSpec ? { name: S.massSpec.name, heightM: S.massSpec.heightM, far: S.massSpec.far,
           gfaM2: S.massSpec.gfaM2, aboveFloors: S.massSpec.aboveFloors, bands: (S.massSpec.bands || []).length,
-          visible: !!S.massVisible, opacity: S.massOpacity, info: mi } : null,
+          visible: !!S.massVisible, opacity: S.massOpacity, info: mi, hour: S.massHour, timeInfo: S.massTimeInfo } : null,
         stack: S.stackSpec ? { assetId: S.stackSpec.assetId, name: S.stackSpec.name,
           aboveFloors: S.stackSpec.aboveFloors, floors: (S.stackSpec.floors || []).length,
           on: !!S.stackOn, summary: S.stackSpec.summary, caption: S.stackSpec.caption, info: si } : null

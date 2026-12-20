@@ -75,7 +75,11 @@
         aboveFloors: 20, far: 940.82, bcr: 52.57,
         gfaM2: 29334, aboveGfa: 29334, siteM2: 2018.1,
         fh: 4.6, useName: '오피스', useKey: 'office',
+        real: true, exterior: 'tukgye7',
         footW: 32.6, footD: 32.6, towerW: 31.7, towerD: 31.7,
+        extras: [
+          { x: 0, z: -18.1, w: 16.5, d: 4.6, y0: 5.5, y1: 6.7, dayCol: [70, 86, 104] }
+        ],
         bands: [
           /* 1F 층고는 IM 미기재 — 2F 로비와 같은 6.0m 가정 */
           { poly: rectPoly(0, 0, 32.6, 32.6), y0: 0, y1: 6.0, floorH: 6.0, use: 'retail', color: '#38bdf8', podium: true, note: '1F (6.0m 가정)' },
@@ -84,7 +88,7 @@
           /* 기준층 4~15F (12개 층 × 4.6m) */
           { poly: rectPoly(0, 0, 31.7, 31.7), y0: 19.4, y1: 74.6, floorH: 4.6, use: 'office', color: '#22d3ee', podium: false, note: '기준층 4~15F 4.6m' },
           /* Super Floor 16~20F (5개 층 × 5.5m) */
-          { poly: rectPoly(0, 0, 31.7, 31.7), y0: 74.6, y1: 102.1, floorH: 5.5, use: 'office', color: '#22d3ee', podium: false, note: 'Super Floor 16~20F 5.5m' }
+          { poly: rectPoly(0, 0, 31.7, 31.7), y0: 74.6, y1: 102.1, floorH: 5.5, use: 'office', color: '#22d3ee', podium: false, cap: true, bays: 16, note: 'Super Floor 16~20F 5.5m' }
         ],
         labels: [
           { x: 0, z: 0, y: 77.5, text: 'Super Floor 16~20층 · 층고 5.5m', small: true, near: 0, far: 900 }
@@ -119,14 +123,19 @@
         aboveFloors: 26, far: 958.65, bcr: 47.97,
         gfaM2: 155393, aboveGfa: 98459, siteM2: 10142,
         fh: 4.5, useName: '오피스', useKey: 'office',
+        real: true, exterior: 'tukgye8',
         footW: 114, footD: 42.7, towerW: 54, towerD: 36.8,
+        extras: [
+          { x: -31, z: -23.4, w: 34, d: 4.8, y0: 7.8, y1: 9.4, dayCol: [210, 204, 190] },
+          { x: 31, z: -23.4, w: 34, d: 4.8, y0: 7.8, y1: 9.4, dayCol: [210, 204, 190] }
+        ],
         bands: [
           /* 저층부(지상 1~3층) 로비 9.0m — 건폐율 47.97% 풋프린트 약 4,866㎡ (114m × 42.7m) */
-          { poly: rectPoly(0, 0, 114, 42.7), y0: 0, y1: 27.0, floorH: 9.0, use: 'lobby', color: '#7dd3fc', podium: true, note: '저층부 1~3F 로비·상업 (층고 9.0m)' },
+          { poly: rectPoly(0, 0, 114, 42.7), y0: 0, y1: 27.0, floorH: 9.0, use: 'lobby', color: '#7dd3fc', podium: true, cap: true, bays: 27, note: '저층부 1~3F 로비·상업 (층고 9.0m)' },
           /* 타워1 — 기준층 556평 = 1,838㎡ (50m × 36.8m) */
-          { poly: rectPoly(-31, 0, 50, 36.8), y0: 27.0, y1: 133.5, floorH: 4.5, use: 'office', color: '#22d3ee', podium: false, note: '타워1 · 업무 20,609평' },
+          { poly: rectPoly(-31, 0, 50, 36.8), y0: 27.0, y1: 133.5, floorH: 4.5, use: 'office', color: '#22d3ee', podium: false, cap: true, bays: 19, note: '타워1 · 업무 20,609평' },
           /* 타워2 — 기준층 593평 = 1,961㎡ (54m × 36.3m) */
-          { poly: rectPoly(31, 0, 54, 36.3), y0: 27.0, y1: 133.5, floorH: 4.5, use: 'office', color: '#22d3ee', podium: false, note: '타워2 · 업무 20,131평' }
+          { poly: rectPoly(31, 0, 54, 36.3), y0: 27.0, y1: 133.5, floorH: 4.5, use: 'office', color: '#22d3ee', podium: false, cap: true, bays: 24, note: '타워2 · 업무 20,131평' }
         ],
         labels: [
           { x: -31, z: 0, y: 104, text: '타워1 · 업무 20,609평', small: true, near: 0, far: 1400 },
@@ -156,7 +165,7 @@
         '<h4>🏗️ 계획 3D 매스</h4>' +
         '<ul class="p3-blitz-specs">' + specRows(it, 5) + '</ul>' +
         '<div class="p3-blitz-btns">' + btns + '</div>' +
-        '<p class="p3-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님).</p>' +
+        '<p class="p3-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님). 외관·시간대 태양·야간 조명은 참고 투시도를 바탕으로 한 딜브릿지 개략 재현입니다.</p>' +
       '</section>';
   }
 
@@ -172,7 +181,7 @@
           it.specs.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
         '</table>' +
         '<div class="blz-btns">' + btns + '</div>' +
-        '<p class="blz-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님).</p>' +
+        '<p class="blz-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님). 외관·시간대 태양·야간 조명은 참고 투시도를 바탕으로 한 딜브릿지 개략 재현입니다.</p>' +
       '</section>';
   }
 

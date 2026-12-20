@@ -556,7 +556,7 @@
      · 브이월드 3D 기본 건물은 지울 수 없으므로 시안·블루 반투명 + 외곽선으로 겹쳐 보입니다.
      · 매스 숨기기/보기 · 투명도 조절은 setMassStyle 로 즉시 반영합니다.
      ══════════════════════════════════════════════════════════════════════ */
-  var mass = { spec: null, entities: [], polys: [], visible: true, opacity: 0.4, baseH: 0 };
+  var mass = { spec: null, entities: [], polys: [], visible: true, opacity: 0.4, baseH: 0, realG: null };
   var MASS_LINE_COL = '#0b4f6c';
 
   function massLL(x, z) {
@@ -607,11 +607,18 @@
         try { viewer.entities.remove(mass.entities[i]); } catch (e) {}
       }
     }
+    if (mass.realG) {
+      var rgi = REAL.groups.indexOf(mass.realG);
+      if (rgi >= 0) REAL.groups.splice(rgi, 1);
+      for (var rsi = 0; rsi < mass.realG.shadows.length; rsi++) { try { viewer.entities.remove(mass.realG.shadows[rsi]); } catch (eR) {} }
+      mass.realG = null;
+    }
     mass.entities = []; mass.polys = [];
   }
   function buildMass() {
     var spec = mass.spec;
     if (!spec || !viewer || !C) return;
+    if (spec.real) { buildRealMain(); return; }
     mass.baseH = groundHeight(Number(spec.lat), Number(spec.lng)) || 0;
     var bands = Array.isArray(spec.bands) ? spec.bands : [];
     var alpha = Math.max(0.15, Math.min(0.85, mass.opacity));
@@ -717,8 +724,9 @@
     if (opt.visible != null) mass.visible = !!opt.visible;
     if (opt.opacity != null) {
       var op = Number(opt.opacity);
-      if (isFinite(op)) mass.opacity = Math.max(0.15, Math.min(0.85, op));
+      if (isFinite(op)) mass.opacity = Math.max(0.15, Math.min(1, op));
     }
+    if (mass.realG) { mass.realG.visible = mass.visible; mass.realG.opacity = mass.opacity; }
     var alpha = mass.opacity;
     for (var i = 0; i < mass.polys.length; i++) {
       var it = mass.polys[i];
@@ -727,12 +735,18 @@
     for (var j = 0; j < mass.entities.length; j++) {
       try { mass.entities[j].show = mass.visible; } catch (e) {}
     }
+    if (mass.realG) {
+      applyRealStyle();
+      if (mass.visible) { try { redrawReal(envAt(REAL.hour)); } catch (eR2) {} }
+    }
+    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eR3) {}
   }
   function setMass(spec) {
     clearMass();
     mass.spec = spec || null;
     if (!mass.spec) return;
     mass.visible = true;
+    if (mass.spec.real) mass.opacity = 1;
     buildMass();
     scheduleMassBaseRefresh();
   }
@@ -749,9 +763,586 @@
       heightM: mass.spec.heightM, topY: mass.spec.topY,
       far: mass.spec.far, gfaM2: mass.spec.gfaM2,
       aboveFloors: mass.spec.aboveFloors,
-      outlineUsed: !!mass.spec.outlineUsed
+      outlineUsed: !!mass.spec.outlineUsed,
+      real: !!mass.realG,
+      panels: mass.realG ? mass.realG.panels.length : 0,
+      shadows: mass.realG ? mass.realG.shadows.length : 0,
+      hour: REAL.hour,
+      sun: timeInfo(REAL.hour)
     };
   }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🏙️ 실사형 외장 3D 매스 + 시간대 태양·그림자·야간 조명 (2026-12-20)
+     ----------------------------------------------------------------------
+     · 특계7·8 등 "우리가 그린 개략 재현" 매스를 반투명 박스 대신 외장(커튼월
+       유리·층 띠·저층 포디움·옥상 파라펫)을 캔버스로 직접 그린 텍스처로 입힌
+       얇은 패널 박스(벽면별 4장)로 세웁니다. IM 원본 이미지를 자르지 않습니다.
+     · 태양 위치는 서울(37.53N, 126.96E)·2026-12-20 기준 NOAA 간이식(KST).
+       시간대(05:00~24:00)를 바꾸면
+         - 낮: 햇빛 받는 면은 밝고 반대 면은 그늘 (외장 텍스처에 반영)
+         - 그림자: 건물 바닥에 태양 반대 방향으로 드리운 그림자 폴리곤
+         - 야간: 유리창 일부 점등(층·칸별 결정적 패턴 · 실제 오피스처럼 부분 점등),
+                 수직 핀·파라펫·엔트런스 캐노피 경관 조명
+     · 한계: 브이월드 3D 엔진이 그리는 주변 실제 건물·지형은 우리 조명을 따르지
+       않아(엔진 고정 · 2026-12-19 실측) 항상 낮 화면 그대로입니다. 우리 매스와
+       매스가 드리우는 바닥 그림자만 시간대에 따라 변합니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  var REAL = { hour: 14, groups: [] };
+  var RAD = Math.PI / 180;
+
+  function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function mixRGB(a, b, t) { t = clampN(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function rgbS(c, al) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (al == null ? 1 : Math.round(al * 1000) / 1000) + ')'; }
+  function h01(a, b, c) { var x = Math.sin(a * 127.1 + b * 311.7 + (c || 0) * 74.7) * 43758.5453; return x - Math.floor(x); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ☀️ 서울 · 2026-12-20 태양 고도·방위 (NOAA 간이식 · 시각은 KST) */
+  function solarAt(hour) {
+    var lat = 37.533, lng = 126.964, doy = 354, tz = 9;
+    var g = 2 * Math.PI / 365 * (doy - 1 + (hour - 12) / 24);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var tst = hour * 60 + eq + 4 * lng - 60 * tz;
+    var ha = (tst / 4 - 180) * RAD;
+    var latR = lat * RAD;
+    var cosZ = clampN(Math.sin(latR) * Math.sin(decl) + Math.cos(latR) * Math.cos(decl) * Math.cos(ha), -1, 1);
+    var zen = Math.acos(cosZ);
+    var elev = 90 - zen / RAD;
+    var az = 180, sinZ = Math.sin(zen);
+    if (sinZ > 1e-5) {
+      var ca = clampN((Math.sin(decl) - Math.sin(latR) * cosZ) / (Math.cos(latR) * sinZ), -1, 1);
+      az = Math.acos(ca) / RAD;
+      if (ha > 0) az = 360 - az;
+    }
+    return { hour: hour, elev: elev, az: az };
+  }
+  function timeInfo(hour) {
+    var h = clampN(Number(hour), 0, 24); if (!isFinite(h)) h = 14;
+    var s = solarAt(h), phase;
+    if (s.elev > 6) phase = { key: 'day', icon: '☀️', label: '낮' };
+    else if (s.elev > -0.5) phase = (h < 12) ? { key: 'gold', icon: '🌅', label: '일출' } : { key: 'gold', icon: '🌇', label: '일몰' };
+    else if (s.elev > -6) phase = { key: 'dusk', icon: '🌆', label: '박명' };
+    else phase = { key: 'night', icon: '🌙', label: '야간' };
+    var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    if (mm === 60) { hh += 1; mm = 0; }
+    return { hour: h, elev: Math.round(s.elev * 10) / 10, az: Math.round(s.az), phase: phase.key, icon: phase.icon, label: phase.label,
+      text: pad2(hh) + ':' + pad2(mm), night: s.elev < 4 };
+  }
+  function envAt(hour) {
+    var s = solarAt(hour), elev = s.elev, elPos = Math.max(0, elev);
+    return { hour: hour, elev: elev, az: s.az,
+      day: clampN((elev + 3) / 9, 0, 1), nf: clampN((4 - elev) / 8, 0, 1), warm: clampN((12 - elev) / 12, 0, 1),
+      e: Math.sin(s.az * RAD) * Math.cos(elPos * RAD), n: Math.cos(s.az * RAD) * Math.cos(elPos * RAD),
+      shadowLen: elev > 1 ? 1 / Math.tan(elev * RAD) : 999 };
+  }
+
+  /* 외장 팔레트 — t7(특계7 짙은 청회 유리+수직 핀) · t8(특계8 밝은 크림 그리드)
+     · glass(일반 커튼월) · resid(주거) · constr(공사 중 골조) */
+  var STY = {
+    t7:    { glass: [56, 82, 116],  frame: [198, 214, 232], span: [30, 46, 68],   amb: 0.44, famb: 0.46,
+             nGlass: [9, 14, 22],   nFrame: [96, 122, 160], nSpan: [13, 19, 28],  fin: true,  finGlow: [168, 198, 238],
+             spanF: 0.15, mull: 1.5, litRate: 0.36, litWarm: [255, 205, 138], litCool: [214, 230, 255], roof: [96, 102, 110], green: 0.30 },
+    t8:    { glass: [146, 176, 198], frame: [230, 223, 206], span: [210, 202, 186], amb: 0.60, famb: 0.68,
+             nGlass: [22, 25, 32],  nFrame: [44, 44, 52],   nSpan: [33, 33, 39],  fin: false, finGlow: [255, 214, 150],
+             spanF: 0.30, mull: 2.2, litRate: 0.34, litWarm: [255, 214, 150], litCool: [226, 236, 255], roof: [168, 164, 154], green: 0.18 },
+    glass: { glass: [102, 134, 162], frame: [176, 190, 204], span: [66, 88, 112],  amb: 0.50, famb: 0.56,
+             nGlass: [12, 18, 28],  nFrame: [66, 82, 104],  nSpan: [22, 30, 42],  fin: true,  finGlow: [150, 186, 232],
+             spanF: 0.20, mull: 1.6, litRate: 0.38, litWarm: [255, 210, 145], litCool: [220, 234, 255], roof: [126, 132, 136], green: 0.22 },
+    resid: { glass: [126, 148, 166], frame: [224, 214, 198], span: [204, 194, 180], amb: 0.60, famb: 0.66,
+             nGlass: [20, 24, 30],  nFrame: [70, 66, 62],   nSpan: [44, 42, 40],  fin: false, finGlow: [255, 220, 160],
+             spanF: 0.36, mull: 2.4, litRate: 0.30, litWarm: [255, 206, 150], litCool: [226, 232, 245], roof: [160, 156, 148], green: 0.30 },
+    constr:{ glass: [70, 80, 92],   frame: [150, 146, 138], span: [128, 124, 118], amb: 0.58, famb: 0.62,
+             nGlass: [20, 22, 26],  nFrame: [38, 38, 42],   nSpan: [30, 30, 34],  fin: false, finGlow: [255, 214, 130],
+             spanF: 0.26, mull: 2.0, litRate: 0.05, litWarm: [255, 224, 160], litCool: [230, 240, 255], roof: [128, 124, 118], green: 0.0, raw: true }
+  };
+  var STYLE_ALIAS = { tukgye7: 't7', teukgye7: 't7', tukgye8: 't8', teukgye8: 't8' };
+  function styKey(exterior) { var k = STYLE_ALIAS[exterior] || exterior || 't8'; return STY[k] ? k : 't8'; }
+
+  function shadeFace(base, lit, amb, warm) {
+    var k = amb + (1 - amb) * lit;
+    var c = [base[0] * k, base[1] * k, base[2] * k];
+    if (warm > 0) c = mixRGB(c, [255, 158, 96], 0.34 * warm * lit);
+    return c;
+  }
+  function bc(dayCol, nightCol, day) { return mixRGB(nightCol, dayCol, day); }
+
+  function floorList(hM, fh) {
+    var n = Math.max(1, Math.round(hM / Math.max(1.5, fh || 4)));
+    var f = hM / n, out = [];
+    for (var i = 0; i < n; i++) out.push({ h: f });
+    return out;
+  }
+  function faceBays(fw, style, podium, preset) {
+    if (preset) return preset;
+    if (podium) return clampN(Math.round(fw / 4.2), 4, 30);
+    var mod = style === 't7' ? 2.0 : style === 't8' ? 2.7 : style === 'resid' ? 3.4 : 2.6;
+    return clampN(Math.round(fw / mod), 4, 48);
+  }
+
+  /* ── 벽면(파사드) 캔버스 그리기 ───────────────────────────────────────── */
+  function drawFacade(p, env) {
+    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.t8;
+    var lit = Math.max(0, p.nx * env.e + p.nz * env.n);
+    var d = env.day, nf = env.nf, warm = env.warm * lit;
+    var glassDay = shadeFace(st.glass, lit, st.amb, warm);
+    var frameDay = shadeFace(st.frame, lit, st.famb, warm * 0.55);
+    var spanDay = shadeFace(st.span, lit, st.amb, warm * 0.7);
+    if (p.kind === 'podium' && p.style !== 'constr') glassDay = mixRGB(glassDay, [255, 214, 170], 0.08 + 0.10 * d);
+    var glassC = bc(glassDay, st.nGlass, d), frameC = bc(frameDay, st.nFrame, d), spanC = bc(spanDay, st.nSpan, d);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgbS([glassC[0] * 1.10, glassC[1] * 1.10, glassC[2] * 1.10]));
+    g.addColorStop(0.5, rgbS(glassC));
+    g.addColorStop(1, rgbS([glassC[0] * 0.86, glassC[1] * 0.86, glassC[2] * 0.86]));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    var floors = p.floors || floorList(p.hM, 4);
+    var totalH = 0; for (var t = 0; t < floors.length; t++) totalH += floors[t].h;
+    var px = H / Math.max(0.01, totalH);
+    var bays = p.bays || 10;
+    var bw = W / bays;
+    var mull = st.mull;
+    var y = 0;
+    var nightEdge = (p.isTop && nf > 0.05);
+
+    if (p.kind === 'podium' && p.style !== 'constr') {
+      /* 저층부 — 큰 유리면(로비·리테일) · 두꺼운 기둥 · 야간 내부 조명 */
+      for (var pf = 0; pf < floors.length; pf++) {
+        var ph = floors[pf].h * px, f0 = y, f1 = y + ph;
+        ctx.fillStyle = rgbS(spanC, 0.96); ctx.fillRect(0, f0, W, Math.max(2, ph * 0.08));
+        var wy0 = f0 + Math.max(2, ph * 0.08) + 1, wy1 = f1 - Math.max(2, ph * 0.06), wh = Math.max(2, wy1 - wy0);
+        for (var b = 0; b < bays; b++) {
+          var x0 = b * bw + Math.max(1.5, mull), ww = bw - Math.max(3, mull * 2) + 0.4;
+          if (d > 0.03) {
+            var v = h01(pf + 1, b + 1, p.seed);
+            ctx.fillStyle = v > 0.5 ? rgbS([255, 255, 255], 0.05 + (v - 0.5) * 0.14 * d) : rgbS([0, 0, 0], 0.05 + (0.5 - v) * 0.14 * d);
+            ctx.fillRect(x0, wy0, ww, wh);
+            /* 상단 반사 띠 */
+            var rg = ctx.createLinearGradient(0, wy0, 0, wy0 + wh * 0.5);
+            rg.addColorStop(0, rgbS([255, 255, 255], 0.12 * d)); rg.addColorStop(1, rgbS([255, 255, 255], 0));
+            ctx.fillStyle = rg; ctx.fillRect(x0, wy0, ww, wh * 0.5);
+          }
+          /* 야간 점등 — 로비·리테일은 대부분 켜짐, 층별 편차 */
+          var pfloor = (pf === 0) ? 0.92 : (h01(pf + 3.3, 1.7, p.seed) < 0.5 ? 0.85 : 0.45);
+          if (nf > 0.04 && h01(pf * 5.1 + 1, b * 3.3 + 2, p.seed + 13) < pfloor * (0.3 + nf * 0.8)) {
+            var br = 0.62 + 0.38 * h01(pf + 8, b + 3, p.seed + 2);
+            var lcol = [255 * br, (206 + 16 * h01(b, 2, p.seed)) * br, (150 + 20 * h01(b, 5, p.seed)) * br];
+            ctx.save(); ctx.shadowColor = rgbS([255, 200, 130], 0.8 * nf); ctx.shadowBlur = Math.max(4, ww * 0.55);
+            var lg = ctx.createLinearGradient(0, wy0, 0, wy1);
+            lg.addColorStop(0, rgbS([lcol[0] * 0.92, lcol[1] * 0.9, lcol[2] * 0.88], (0.35 + 0.55 * nf) * br));
+            lg.addColorStop(0.55, rgbS(lcol, (0.45 + 0.52 * nf) * br));
+            lg.addColorStop(1, rgbS([lcol[0] * 0.85, lcol[1] * 0.82, lcol[2] * 0.78], (0.3 + 0.5 * nf) * br));
+            ctx.fillStyle = lg; ctx.fillRect(x0, wy0, ww, wh);
+            ctx.restore();
+            /* 내부 수평 슬래브 실루엣 */
+            ctx.fillStyle = rgbS([60, 40, 24], 0.22 * nf); ctx.fillRect(x0, wy0 + wh * 0.58, ww, Math.max(1, wh * 0.05));
+          }
+        }
+        /* 트랜섬 */
+        ctx.fillStyle = rgbS(frameC, 0.85); ctx.fillRect(0, y + ph * 0.56, W, Math.max(1, ph * 0.03));
+        /* 기둥 */
+        for (var pb = 0; pb <= bays; pb++) {
+          var pxx = Math.round(pb * bw) - Math.max(1, mull * 0.75);
+          ctx.fillStyle = rgbS(frameC, 0.92); ctx.fillRect(pxx, f0, Math.max(2, mull * 1.6), ph);
+        }
+        y = f1;
+      }
+      if (nf > 0.05) {
+        /* 저층부 상단 캐노피·외곽 경관 조명 라인 */
+        ctx.fillStyle = rgbS([255, 214, 152], 0.30 + 0.5 * nf); ctx.fillRect(0, 0, W, Math.max(1.5, H * 0.018));
+      }
+      ctx.fillStyle = rgbS([0, 0, 0], 0.22 + 0.1 * (1 - d)); ctx.fillRect(0, H - 1.5, W, 1.5);
+      return;
+    }
+
+    /* 기준층 커튼월 */
+    for (var fi = 0; fi < floors.length; fi++) {
+      var fhPx = floors[fi].h * px, fTop = y, fBot = y + fhPx;
+      var spanPx = Math.max(1.5, fhPx * st.spanF);
+      ctx.fillStyle = rgbS(spanC, 0.96); ctx.fillRect(0, fTop, W, spanPx);
+      ctx.fillStyle = rgbS([255, 255, 255], 0.05 * d); ctx.fillRect(0, fTop, W, 1);
+      var wy0o = fTop + spanPx + 0.6, wy1o = fBot - 0.8, who = Math.max(1, wy1o - wy0o);
+      for (var b2 = 0; b2 < bays; b2++) {
+        var cx0 = b2 * bw + mull / 2, cw = bw - mull;
+        if (st.raw) {
+          /* 공사 중 골조 — 개구부(어두운 창) + 일부 안전망 */
+          ctx.fillStyle = rgbS([22, 26, 30], 0.72 * d + 0.2); ctx.fillRect(cx0, wy0o, cw, who);
+          if (h01(fi + 2.1, b2 + 1.3, p.seed + 21) < 0.14) {
+            ctx.fillStyle = rgbS([42, 128, 86], 0.5 * d + 0.1); ctx.fillRect(cx0, wy0o, cw, who * 0.75);
+          }
+        } else if (d > 0.03) {
+          var vv = h01(fi + 1, b2 + 1, p.seed);
+          ctx.fillStyle = vv > 0.5 ? rgbS([255, 255, 255], 0.05 + (vv - 0.5) * 0.16 * d) : rgbS([0, 0, 0], 0.04 + (0.5 - vv) * 0.14 * d);
+          ctx.fillRect(cx0, wy0o, cw, who);
+        }
+        /* 야간 점등 — 층별 점유율(바쁜 층·보통·한산) + 칸별 확률 */
+        if (nf > 0.04) {
+          var flv = h01(fi * 3.1 + 1, 0.5, p.seed);
+          var prob = flv < 0.24 ? 0.62 : flv < 0.62 ? 0.30 : 0.12;
+          var cv = h01(fi * 7.7 + 2, b2 * 5.3 + 3, p.seed + 11);
+          if (cv < prob * (0.22 + nf * 0.95) + 0.015) {
+            var bri = 0.55 + 0.45 * h01(fi + 9, b2 + 4, p.seed + 3);
+            var lc = h01(fi + 5, b2 + 8, p.seed + 5) < 0.22 ? st.litCool : st.litWarm;
+            lc = [lc[0] * bri, lc[1] * bri, lc[2] * bri];
+            ctx.save();
+            ctx.shadowColor = rgbS(st.litWarm, 0.75 * nf); ctx.shadowBlur = Math.max(2, cw * 0.4);
+            ctx.fillStyle = rgbS(lc, (0.34 + 0.6 * nf) * bri);
+            var bl = h01(fi * 2.3 + 7, b2 + 1, p.seed + 9);
+            if (bl < 0.25) ctx.fillRect(cx0, wy0o + who * 0.42, cw, who * 0.58);
+            else if (bl > 0.86) ctx.fillRect(cx0, wy0o, cw, who * 0.55);
+            else ctx.fillRect(cx0, wy0o, cw, who);
+            ctx.restore();
+          }
+        }
+      }
+      /* 층 경계선 */
+      ctx.fillStyle = rgbS([0, 0, 0], 0.20 + 0.10 * (1 - d)); ctx.fillRect(0, fBot - 1, W, 1);
+      ctx.fillStyle = rgbS([255, 255, 255], 0.06 * d); ctx.fillRect(0, fBot, W, 1);
+      y = fBot;
+    }
+
+    /* 수직 기둥/핀 — t7·glass 는 수직 핀 + 야간 LED 라인 */
+    for (var pb2 = 0; pb2 <= bays; pb2++) {
+      var fx = Math.round(pb2 * bw) - mull * 0.5;
+      ctx.fillStyle = rgbS(frameC, st.fin ? 0.78 : 0.92);
+      ctx.fillRect(fx, 0, st.fin ? Math.max(1.2, mull) : Math.max(1.6, mull), H);
+      if (st.fin && nf > 0.05) {
+        var gfl = 0.26 + 0.5 * nf;
+        ctx.fillStyle = rgbS(st.finGlow, gfl * (0.65 + 0.35 * h01(pb2, p.seed, 1)));
+        ctx.fillRect(fx + 0.2, 0, Math.max(1, mull * 0.55), H);
+      }
+    }
+    /* 옥상 파라펫 띠 + 야간 외곽 경관 조명 */
+    if (p.isTop) {
+      var parH = Math.max(2, H * 0.022);
+      ctx.fillStyle = rgbS(bc(shadeFace(st.frame, lit, st.famb, warm * 0.5), st.nSpan, d), 0.96);
+      ctx.fillRect(0, 0, W, parH);
+      if (nightEdge) {
+        ctx.save();
+        ctx.shadowColor = rgbS(st.finGlow, 0.8 * nf); ctx.shadowBlur = 5;
+        ctx.fillStyle = rgbS(st.finGlow, 0.34 + 0.52 * nf);
+        ctx.fillRect(0, 0, W, Math.max(1.6, parH * 0.55));
+        ctx.restore();
+      }
+    }
+    if (p.style === 't7' && p.isTop && nightEdge) {
+      /* 루버 상단(기계실 띠) */
+      ctx.fillStyle = rgbS([18, 24, 34], 0.55 * d + 0.25); ctx.fillRect(0, 0, W, Math.max(3, H * 0.03));
+    }
+  }
+
+  /* ── 옥상 캔버스 ──────────────────────────────────────────────────────── */
+  function drawRoof(p, env) {
+    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.t8, d = env.day;
+    var base = shadeFace(st.roof, 0.72, 0.62, 0);
+    var c = bc(base, [14, 16, 20], d);
+    ctx.fillStyle = rgbS(c); ctx.fillRect(0, 0, W, H);
+    var rimC = bc(shadeFace(st.frame, 0.7, st.famb, 0), st.nFrame, d);
+    var rim = Math.max(5, Math.round(Math.min(W, H) * 0.035));
+    ctx.fillStyle = rgbS(rimC); ctx.fillRect(0, 0, W, rim); ctx.fillRect(0, H - rim, W, rim); ctx.fillRect(0, 0, rim, H); ctx.fillRect(W - rim, 0, rim, H);
+    var ix = rim + 4, iy = rim + 4, iw = W - ix * 2, ih = H - iy * 2;
+    /* 녹지대(옥상정원) */
+    if (st.green > 0) {
+      var gc = bc(shadeFace([86, 118, 84], 0.75, 0.66, 0), [12, 18, 14], d);
+      var patches = p.greenPatches || [[0.06, 0.08, 0.40, 0.34], [0.54, 0.10, 0.38, 0.24], [0.10, 0.56, 0.30, 0.30], [0.50, 0.52, 0.42, 0.36]];
+      for (var gi = 0; gi < patches.length; gi++) {
+        if (gi >= Math.max(1, Math.round(st.green * 10))) break;
+        var q = patches[gi];
+        ctx.fillStyle = rgbS([gc[0] * (0.9 + 0.2 * h01(gi, 1, p.seed)), gc[1] * (0.9 + 0.2 * h01(gi, 2, p.seed)), gc[2] * (0.9 + 0.2 * h01(gi, 3, p.seed))], 0.95);
+        ctx.fillRect(ix + iw * q[0], iy + ih * q[1], iw * q[2], ih * q[3]);
+      }
+    }
+    /* 기계실·장비 박스 */
+    var eq = bc(shadeFace([150, 152, 156], 0.72, 0.6, 0), [34, 36, 42], d);
+    var nEq = p.equip || 4;
+    for (var e = 0; e < nEq; e++) {
+      var ex = ix + iw * (0.12 + 0.68 * h01(e + 2.3, 5.1, p.seed)), ey = iy + ih * (0.12 + 0.62 * h01(e + 6.2, 1.4, p.seed + 3));
+      var ew = iw * (0.08 + 0.10 * h01(e + 1, 8, p.seed + 5)), eh = ih * (0.08 + 0.10 * h01(e + 4, 2, p.seed + 7));
+      ctx.fillStyle = rgbS([0, 0, 0], 0.25 * d); ctx.fillRect(ex + ew * 0.15, ey + eh * 0.2, ew, eh);
+      ctx.fillStyle = rgbS([eq[0] * (0.85 + 0.3 * h01(e, 9, p.seed)), eq[1] * (0.85 + 0.3 * h01(e, 9, p.seed)), eq[2] * (0.85 + 0.3 * h01(e, 9, p.seed))], 0.98);
+      ctx.fillRect(ex, ey, ew, eh);
+    }
+    /* 야간 어둡게 */
+    if (d < 0.98) { ctx.fillStyle = rgbS([4, 7, 12], (1 - d) * 0.58); ctx.fillRect(0, 0, W, H); }
+    if (env.nf > 0.3 && p.beacon) {
+      ctx.save(); ctx.shadowColor = 'rgba(255,60,50,0.9)'; ctx.shadowBlur = 8;
+      ctx.fillStyle = rgbS([255, 70, 56], 0.9 * env.nf); ctx.beginPath(); ctx.arc(W * 0.5, H * 0.16, 2.6, 0, 6.3); ctx.fill(); ctx.restore();
+    }
+  }
+
+  /* ── 캐노피 등 부속 박스 캔버스 ───────────────────────────────────────── */
+  function drawExtra(p, env) {
+    var ctx = p.ctx, W = p.W, H = p.H, d = env.day, nf = env.nf;
+    var dayC = p.dayCol || [74, 88, 104], nightC = [30, 36, 46];
+    var c = bc(dayC, nightC, d);
+    ctx.fillStyle = rgbS(c); ctx.fillRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgbS([255, 255, 255], 0.14 * d)); g.addColorStop(1, rgbS([0, 0, 0], 0.22));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    /* 유리 띠 */
+    ctx.fillStyle = rgbS(bc([110, 140, 164].map(function (v) { return v * (0.55 + 0.45 * d); }), [26, 34, 48], d), 0.9);
+    ctx.fillRect(0, H * 0.3, W, H * 0.42);
+    if (nf > 0.05) {
+      ctx.save(); ctx.shadowColor = rgbS([255, 205, 140], 0.85 * nf); ctx.shadowBlur = 5;
+      ctx.fillStyle = rgbS([255, 212, 150], 0.35 + 0.58 * nf); ctx.fillRect(0, H * 0.84, W, Math.max(1.5, H * 0.11));
+      ctx.restore();
+    }
+  }
+
+  /* ── 실사 매스 그룹(한 매스 = 그룹) ───────────────────────────────────── */
+  function rectOfBand(b) {
+    var xs = b.poly.map(function (q) { return q[0]; }), zs = b.poly.map(function (q) { return q[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+    return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
+  }
+  function realPosOf(g, x, z, y) {
+    var lat0 = Number(g.spec.lat), lng0 = Number(g.spec.lng);
+    return C.Cartesian3.fromDegrees(lng0 + x / (111320 * Math.max(0.2, Math.cos(lat0 * RAD))), lat0 + z / 111320, g.baseH + y);
+  }
+  function newRealGroup(spec, opts) {
+    opts = opts || {};
+    return { spec: spec, entities: [], panels: [], shadows: [], boxes: [], baseH: 0, visible: true, opacity: 1,
+      style: styKey(opts.style || spec.exterior), clickId: opts.clickId || '', seed: opts.seed || 1, labels: opts.labels !== false };
+  }
+  function bandStyle(gStyle, b, isTopBand) {
+    if (gStyle === 'constr') return 'constr';
+    if (b && b.style && STY[b.style]) return b.style;
+    return gStyle;
+  }
+  function buildRealGroup(g) {
+    var spec = g.spec;
+    g.baseH = groundHeight(Number(spec.lat), Number(spec.lng)) || 0;
+    var bands = Array.isArray(spec.bands) ? spec.bands : [];
+    var maxY = 0;
+    for (var mi = 0; mi < bands.length; mi++) { if (bands[mi] && Number(bands[mi].y1) > maxY) maxY = Number(bands[mi].y1); }
+    var boxes = [];
+    for (var i = 0; i < bands.length; i++) {
+      var b = bands[i]; if (!b || !Array.isArray(b.poly) || b.poly.length < 3) continue;
+      var r = rectOfBand(b), y0 = Number(b.y0) || 0, y1 = Number(b.y1) || 0;
+      if (!(y1 > y0)) continue;
+      boxes.push({ cx: r.cx, cz: r.cz, w: r.w, d: r.d, y0: y0, y1: y1, podium: !!b.podium,
+        floorH: Number(b.floorH) || 4, cap: b.cap !== false, isTop: (y1 >= maxY - 0.01),
+        style: bandStyle(g.style, b), bays: Number(b.bays) || 0, seed: (i + 1) * 3.7 + g.seed * 11 });
+    }
+    g.boxes = boxes;
+    for (var bi = 0; bi < boxes.length; bi++) {
+      var bx = boxes[bi], fhM = bx.y1 - bx.y0;
+      var faces = ['E', 'W', 'N', 'S'];
+      for (var fi = 0; fi < faces.length; fi++) {
+        var face = faces[fi];
+        var fw = (face === 'E' || face === 'W') ? bx.d : bx.w;
+        var W = 320, H = clampN(Math.round(W * fhM / Math.max(fw, 4)), 96, 1024);
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var p = { canvas: cv, ctx: cv.getContext('2d'), W: W, H: H, style: bx.style, kind: bx.podium ? 'podium' : (bx.style === 'constr' ? 'office' : 'office'),
+          face: face, nx: face === 'E' ? 1 : face === 'W' ? -1 : 0, nz: face === 'N' ? 1 : face === 'S' ? -1 : 0,
+          hM: fhM, wM: fw, seed: bx.seed + fi * 1.9, isTop: bx.isTop,
+          floors: floorList(fhM, bx.floorH), bays: faceBays(fw, bx.style, bx.podium, bx.bays) };
+        var thick = 0.45, off = 0.22;
+        var cx = bx.cx + (face === 'E' ? bx.w / 2 + off : face === 'W' ? -(bx.w / 2 + off) : 0);
+        var cz = bx.cz + (face === 'N' ? bx.d / 2 + off : face === 'S' ? -(bx.d / 2 + off) : 0);
+        var dims = (face === 'E' || face === 'W') ? new C.Cartesian3(thick, fw, fhM) : new C.Cartesian3(fw, thick, fhM);
+        var pos = realPosOf(g, cx, cz, (bx.y0 + bx.y1) / 2);
+        var mat = new C.ImageMaterialProperty({ image: cv, transparency: clampN(1 - g.opacity, 0, 0.85) });
+        try {
+          var ent = viewer.entities.add({
+            name: '실사 매스 외장 panel',
+            position: pos,
+            orientation: C.Transforms.headingPitchRollQuaternion(pos, new C.HeadingPitchRoll(0, 0, 0)),
+            box: { dimensions: dims, material: mat, outline: false },
+            id: g.clickId ? { p3dist: g.clickId } : undefined
+          });
+          g.entities.push(ent);
+          g.panels.push({ ent: ent, mat: mat, p: p, type: 'facade', canvas: cv });
+        } catch (e) { /* noop */ }
+      }
+      if (bx.isTop && bx.cap) {
+        var rw = 320, rh = clampN(Math.round(320 * bx.d / Math.max(bx.w, 4)), 120, 320);
+        var rcv = document.createElement('canvas'); rcv.width = rw; rcv.height = rh;
+        var rp = { canvas: rcv, ctx: rcv.getContext('2d'), W: rw, H: rh, style: bx.style, seed: bx.seed + 5.5,
+          beacon: bx.style !== 'constr', equip: bx.podium ? 2 : 4,
+          greenPatches: bx.podium ? [[0.05, 0.08, 0.34, 0.36], [0.42, 0.10, 0.26, 0.28], [0.70, 0.30, 0.26, 0.36], [0.10, 0.54, 0.30, 0.32], [0.44, 0.48, 0.40, 0.38]] : null };
+        var rpos = realPosOf(g, bx.cx, bx.cz, bx.y1 + 0.16);
+        var rmat = new C.ImageMaterialProperty({ image: rcv, transparency: clampN(1 - g.opacity, 0, 0.85) });
+        try {
+          var rent = viewer.entities.add({
+            name: '실사 매스 옥상',
+            position: rpos,
+            orientation: C.Transforms.headingPitchRollQuaternion(rpos, new C.HeadingPitchRoll(0, 0, 0)),
+            box: { dimensions: new C.Cartesian3(Math.max(1, bx.w - 0.5), Math.max(1, bx.d - 0.5), 0.32), material: rmat, outline: false },
+            id: g.clickId ? { p3dist: g.clickId } : undefined
+          });
+          g.entities.push(rent);
+          g.panels.push({ ent: rent, mat: rmat, p: rp, type: 'roof', canvas: rcv });
+        } catch (e2) { /* noop */ }
+      }
+    }
+    /* 부속 박스(캐노피 등) */
+    var extras = Array.isArray(spec.extras) ? spec.extras : [];
+    for (var ex = 0; ex < extras.length; ex++) {
+      var xb = extras[ex]; if (!xb) continue;
+      var xw = Number(xb.w) || 6, xd = Number(xb.d) || 3, xy0 = Number(xb.y0) || 0, xy1 = Number(xb.y1) || xy0 + 1;
+      var xc = document.createElement('canvas'); xc.width = 128; xc.height = 32;
+      var xp = { canvas: xc, ctx: xc.getContext('2d'), W: 128, H: 32, style: g.style, kind: 'extra', dayCol: xb.dayCol || null };
+      var xpos = realPosOf(g, Number(xb.x) || 0, Number(xb.z) || 0, (xy0 + xy1) / 2);
+      var xmat = new C.ImageMaterialProperty({ image: xc, transparency: clampN(1 - g.opacity, 0, 0.85) });
+      try {
+        var xent = viewer.entities.add({
+          name: '실사 매스 부속',
+          position: xpos,
+          orientation: C.Transforms.headingPitchRollQuaternion(xpos, new C.HeadingPitchRoll(0, 0, 0)),
+          box: { dimensions: new C.Cartesian3(xw, xd, Math.max(0.4, xy1 - xy0)), material: xmat, outline: false },
+          id: g.clickId ? { p3dist: g.clickId } : undefined
+        });
+        g.entities.push(xent);
+        g.panels.push({ ent: xent, mat: xmat, p: xp, type: 'extra', canvas: xc });
+      } catch (e3) { /* noop */ }
+    }
+  }
+
+  function hull2(pts) {
+    pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var lo = [], up = [];
+    for (var i = 0; i < pts.length; i++) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0) lo.pop(); lo.push(pts[i]); }
+    for (var j = pts.length - 1; j >= 0; j--) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], pts[j]) <= 0) up.pop(); up.push(pts[j]); }
+    lo.pop(); up.pop();
+    return lo.concat(up);
+  }
+  function updateRealShadows(g, env) {
+    for (var i = 0; i < g.shadows.length; i++) { try { viewer.entities.remove(g.shadows[i]); } catch (e) {} }
+    g.shadows = [];
+    if (!(env.elev > 1.0) || !g.visible) return;
+    var sdx = -Math.sin(env.az * RAD), sdz = -Math.cos(env.az * RAD);
+    var alpha0 = clampN(0.30 + env.elev / 45 * 0.14, 0.24, 0.44) * g.opacity;
+    /* 그림자 중복 방지 — 같은 풋프린트 박스는 가장 높은 것만, 더 큰 박스에 거의 덮이는
+       작은 박스(예: 타워 바로 아래 포디움)는 생략 */
+    var sorted = g.boxes.slice().sort(function (a, b) { return b.y1 - a.y1 || b.w * b.d - a.w * a.d; });
+    var cast = [];
+    for (var b = 0; b < sorted.length; b++) {
+      var bx = sorted[b], skip = false;
+      for (var c = 0; c < cast.length; c++) {
+        var cb = cast[c];
+        var ix = Math.max(0, Math.min(bx.cx + bx.w / 2, cb.cx + cb.w / 2) - Math.max(bx.cx - bx.w / 2, cb.cx - cb.w / 2));
+        var iz = Math.max(0, Math.min(bx.cz + bx.d / 2, cb.cz + cb.d / 2) - Math.max(bx.cz - bx.d / 2, cb.cz - cb.d / 2));
+        var cover = (ix * iz) / Math.max(1, bx.w * bx.d);
+        if (cover > 0.72) { skip = true; break; }
+      }
+      if (!skip) cast.push(bx);
+    }
+    for (var k = 0; k < cast.length; k++) {
+      var b2 = cast[k];
+      var L = Math.min(520, b2.y1 * env.shadowLen);
+      if (b2.podium && k > 0) { /* 포디움 그림자 약하게 */ }
+      var hw = b2.w / 2, hd = b2.d / 2, pts = [];
+      var corners = [[b2.cx - hw, b2.cz - hd], [b2.cx + hw, b2.cz - hd], [b2.cx + hw, b2.cz + hd], [b2.cx - hw, b2.cz + hd]];
+      for (var q = 0; q < 4; q++) {
+        pts.push(corners[q]);
+        pts.push([corners[q][0] + sdx * L, corners[q][1] + sdz * L]);
+      }
+      /* 그림자 끝을 살짝 넓힌 반음부(부드러운 가장자리) */
+      var hull = hull2(pts);
+      var pos = hull.map(function (pt) { return realPosOf(g, pt[0], pt[1], 0.55); });
+      var al = b2.podium ? alpha0 * 0.72 : alpha0;
+      try {
+        var se = viewer.entities.add({
+          name: '매스 그림자',
+          polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + 0.55,
+            material: C.Color.fromBytes(8, 14, 26, Math.round(255 * al)), outline: false },
+          id: g.clickId ? { p3dist: g.clickId } : undefined
+        });
+        g.shadows.push(se);
+      } catch (e2) { /* noop */ }
+    }
+  }
+  function redrawReal(env) {
+    for (var gi = 0; gi < REAL.groups.length; gi++) {
+      var g = REAL.groups[gi]; if (!g) continue;
+      for (var i = 0; i < g.panels.length; i++) {
+        var it = g.panels[i];
+        try {
+          if (it.type === 'facade') drawFacade(it.p, env);
+          else if (it.type === 'roof') drawRoof(it.p, env);
+          else if (it.type === 'extra') drawExtra(it.p, env);
+          it.mat.image = it.canvas;
+        } catch (e) { /* noop */ }
+      }
+      try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
+    }
+    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (e3) {}
+  }
+  function addRealLabels(g) {
+    var spec = g.spec;
+    function posFn(x, z, y) { return realPosOf(g, Number(x) || 0, Number(z) || 0, y); }
+    function addLbl(entList, text, y, dNear, dFar, pxOff, small, lx, lz) {
+      var o = {
+        position: posFn(lx, lz, y),
+        label: {
+          text: text,
+          font: small ? '700 12px system-ui, -apple-system, "Malgun Gothic", sans-serif' : '700 13px system-ui, -apple-system, "Malgun Gothic", sans-serif',
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          fillColor: C.Color.WHITE,
+          outlineColor: C.Color.fromCssColorString('#0b2a4a'),
+          outlineWidth: 3,
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          pixelOffset: new C.Cartesian2(0, pxOff),
+          disableDepthTestDistance: Number.MAX_VALUE,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(dNear, dFar)
+        }
+      };
+      try {
+        o.label.showBackground = true;
+        o.label.backgroundColor = C.Color.fromCssColorString('#0b2a4a').withAlpha(0.86);
+        entList.push(viewer.entities.add(o));
+      } catch (e2) {
+        try { delete o.label.showBackground; delete o.label.backgroundColor; entList.push(viewer.entities.add(o)); } catch (e3) {}
+      }
+    }
+    var topY = Number(spec.topY != null ? spec.topY : spec.heightM) || 0;
+    var gfa = Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR');
+    var stageTag = spec.stageTag ? '· ' + spec.stageTag + ' ' : '';
+    if (spec.name) {
+      var lab = '🏗️ ' + String(spec.name) + '\n' + stageTag +
+        '지상 ' + (spec.aboveFloors || 0) + '층 · 높이 ' + Math.round(Number(spec.heightM) || 0) + 'm\n' +
+        '용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡ · 개략 재현';
+      var labShort = '🏗️ ' + String(spec.shortName || spec.name) + ' ' + stageTag + '· 개략 재현';
+      addLbl(g.entities, lab, topY + 3, 0, 5000, -10, false, 0, 0);
+      addLbl(g.entities, labShort, 2.2, 0, 420, 0, true, 0, 0);
+    }
+    if (Array.isArray(spec.labels)) {
+      for (var lb = 0; lb < spec.labels.length; lb++) {
+        var lx = spec.labels[lb]; if (!lx || !lx.text) continue;
+        addLbl(g.entities, String(lx.text), Number(lx.y != null ? lx.y : topY + 3),
+          Number(lx.near) || 0, Number(lx.far) || 5000, Number(lx.px) || 0, !!lx.small, Number(lx.x) || 0, Number(lx.z) || 0);
+      }
+    }
+  }
+  function buildRealMain() {
+    var spec = mass.spec;
+    if (REAL.groups.indexOf(mass.realG) >= 0) REAL.groups.splice(REAL.groups.indexOf(mass.realG), 1);
+    var g = newRealGroup(spec, { style: spec.exterior, clickId: '', seed: 1, labels: spec.name !== '' });
+    g.opacity = mass.opacity;
+    buildRealGroup(g);
+    addRealLabels(g);
+    mass.realG = g;
+    mass.entities = g.entities;
+    REAL.groups.push(g);
+    redrawReal(envAt(REAL.hour));
+    applyRealStyle();
+  }
+  function applyRealStyle() {
+    if (!mass.realG) return;
+    var g = mass.realG, tr = clampN(1 - g.opacity, 0, 0.85);
+    for (var i = 0; i < g.panels.length; i++) { try { g.panels[i].mat.transparency = tr; } catch (e) {} }
+    for (var j = 0; j < g.entities.length; j++) { try { g.entities[j].show = g.visible; } catch (e2) {} }
+    for (var k = 0; k < g.shadows.length; k++) { try { g.shadows[k].show = g.visible; } catch (e3) {} }
+  }
+  function setMassTime(hour) {
+    REAL.hour = clampN(Number(hour), 0, 24); if (!isFinite(REAL.hour)) REAL.hour = 14;
+    redrawReal(envAt(REAL.hour));
+    return timeInfo(REAL.hour);
+  }
+  function massTimeInfo(hour) { return timeInfo(hour == null ? REAL.hour : hour); }
 
   /* ══════════════════════════════════════════════════════════════════════
      🏢 오피스 층별 투시 (스태킹플랜) 시범 — 2026-12-20
@@ -1021,8 +1612,11 @@
           if (C.defined(picked) && picked && picked.id) {
             if (picked.id.p3key) key = String(picked.id.p3key);
             else if (picked.id.p3sel) return;
+            /* 🏙️ 개발사업지·실사 매스 클릭 → 부모가 사업 개요 패널을 엽니다 */
+            else if (picked.id.p3dist) { notify('district', { id: String(picked.id.p3dist) }); return; }
             /* 🏢 층별 투시 블록 클릭은 핀 선택 해제로 처리하지 않습니다 */
             else if (stack.entities && stack.entities.indexOf(picked.id) >= 0) return;
+            else if (mass.realG && mass.realG.entities.indexOf(picked.id) >= 0) return;
           }
           notify('pick', { key: key });
         }, C.ScreenSpaceEventType.LEFT_CLICK);
@@ -1111,6 +1705,8 @@
     /* 🏗️ 개략 가설계 3D 매스 — 반투명 매스 · 층선 · 라벨 (2026-12-19) */
     setMass: setMass,
     setMassStyle: setMassStyle,
+    setMassTime: setMassTime,
+    massTimeInfo: massTimeInfo,
     massInfo: massInfo,
     /* 🏢 오피스 층별 투시 (스태킹플랜) 시범 — 지상 층별 반투명 블록 (2026-12-20) */
     setStack: setStack,
@@ -1140,6 +1736,9 @@
         mode: mode,
         av: { lat: AV.lat, lng: AV.lng, heading: AV.heading, pitch: AV.pitch, eye: AV.eye, target: AV.target },
         mass: massInfo(),
+        hour: REAL.hour,
+        sun: timeInfo(REAL.hour),
+        realGroups: REAL.groups.length,
         stack: stackInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''
       };

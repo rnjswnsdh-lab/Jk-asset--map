@@ -362,7 +362,10 @@
      지도 오버레이 토글(지적도·브이월드·3D·수요 핀)을 상단 탭 영역의 [🗺️ 레이어] 팝오버로 옮겼습니다.
      · 상업용(commercial) 모드에서만 노출 — 경·공매(auction) 모드에서는 CSS·syncMapLayersMode 로 숨김
      · 패널·토글의 켜짐 상태는 DOM 을 옮기지 않고 유지하므로 모드를 오가도 그대로 복원됩니다 */
-  var MAP_OVERLAY_BTNS = ['btnCadLayer', 'btnVwcad', 'btnVwzone', 'btnVwdist', 'btnPilot3d', 'btnTrLayer'];
+  /* 2026-12-20 2차 — 지적도·브이월드(용도지역)·3D·수요 핀 토글은 지도 위에 그대로 둡니다.
+     🗺️ 레이어 팝오버에는 DC·수전 레이어와 물류 임대·준공예정 레이어 패널만 둡니다. */
+  var MAP_OVERLAY_BTNS_PLACEHOLDER = 0;
+  var MAP_OVERLAY_BTNS = [];
   function layerPopOpen() {
     var p = $('#dbLayerPop');
     return !!(p && !p.classList.contains('hidden'));
@@ -376,11 +379,12 @@
   function adoptMapLayerButtons() {
     var host = $('#dbLayerPopMap');
     if (!host) return;
-    /* 원하는 순서대로 다시 붙입니다 — 각 모듈이 만든 버튼을 그대로 옮기므로 이벤트·상태가 유지됩니다 */
-    MAP_OVERLAY_BTNS.forEach(function (id) {
-      var b = document.getElementById(id);
-      if (b) host.appendChild(b);
-    });
+    /* 지도 오버레이 토글(지적도·브이월드·3D·수요 핀)은 지도 위에 그대로 둡니다.
+       팝오버의 '지도 오버레이' 칸이 비면 그 칸을 접어 둡니다. */
+    var sec = host.parentNode;
+    if (sec && sec.classList && sec.classList.contains('db-layer-pop-sec')) {
+      sec.classList.toggle('hidden', !host.children.length);
+    }
   }
   function toggleLayerPop() {
     var p = $('#dbLayerPop');

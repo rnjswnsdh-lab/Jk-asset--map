@@ -2238,7 +2238,9 @@
     /* 회의록 자동 유입(mtg-) 물건은 'NAI 매각'이 아니라 근거 회의로 표시합니다 (2026-12-20) */
     var mtgDate = meetingRefOf(a);
     if (mtgDate) {
-      badges.push('<span class="badge mtg" title="회의록에서 자동 유입된 물건 — 매각 주체 아님">🗓️ ' + esc(mtgDate) + ' 월요회의</span>');
+      /* 회의 종류는 물건 sub_type 의 '(월요회의)' / '(팀장회의)' 표기를 따릅니다 (2026-12-20) */
+      var mtgName = /팀장회의/.test(String(a.sub_type || '')) ? '팀장회의' : '월요회의';
+      badges.push('<span class="badge mtg" title="회의록에서 자동 유입된 물건 — 매각 주체 아님">🗓️ ' + esc(mtgDate) + ' ' + mtgName + '</span>');
     }
     if (!mtgDate && isNaiDeal(a)) {
       var nk = naiKindOf(a);

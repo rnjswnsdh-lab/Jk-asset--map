@@ -54,9 +54,13 @@ def parse_raw(docid):
     m = re.search(r'최저매각가격\s*\n?\s*\(매수신청보증금\)\s*\n?\t?\s*([0-9,]+)\s*원\s*\n?\s*\(([0-9,]+)\s*원\)', t)
     if m:
         out['deposit'] = eok(m.group(2).replace(',', ''))
-    m = re.search(r'입찰방법\s*\n?\t?\s*([^\n\t]+)', t)
-    if m and m.group(1).strip():
-        out['bidMethod'] = m.group(1).strip()[:20]
+    # 입찰방법 — 줄 머리의 '입찰방법' 값만 봅니다. 표 머리줄(…,입찰방법,매각기일,… 을(를) 나타낸 표)에
+    # 걸려 ',매각기일,물건비고,담당 을(를) 나' 같은 머리글 조각이 값으로 들어가던 문제 수정 (2026-12-20)
+    m = re.search(r'\n입찰방법\s*\n?[ \t]*([^\n\t,]+)', t)
+    if m:
+        v = m.group(1).strip()
+        if v and v not in ('매각기일', '물건비고', '담당') and '나타낸 표' not in v:
+            out['bidMethod'] = v[:20]
     m = re.search(r'물건비고\s*\n?\t?\s*\n?\s*([\s\S]{1,160}?)\n\s*\n', t)
     return out or None
 
@@ -78,7 +82,15 @@ def main():
                                              'malso_date', 'myeongse_available', 'rights_source')
                       if r.get(k) not in (None, '')}
             if r.get('tenants'):
-                rights['tenants'] = r['tenants'][:20]
+                # 확정일자에 표 절 번호 같은 조각('2. 기타')이 섞여 들어온 수집분은 '미상'으로 정리 (2026-12-20)
+                ts = []
+                for t in r['tenants'][:20]:
+                    t = dict(t)
+                    fd = str(t.get('fixed_date') or '').strip()
+                    if fd and not re.match(r'^\d{4}\.\s?\d{1,2}\.\s?\d{1,2}\.?$', fd):
+                        t['fixed_date'] = '미상'
+                    ts.append(t)
+                rights['tenants'] = ts
         hist = None
         if x.get('next_prices'):
             hist = [[p.get('date'), p.get('time'), p.get('kind'), eok(p.get('price')) if p.get('price') else 0,

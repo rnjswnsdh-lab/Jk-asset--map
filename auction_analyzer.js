@@ -320,7 +320,8 @@
     });
     allSale.sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
     var exactSale = allSale.filter(function (x) { return x.match === '용도 일치' && x.price; });
-    var poolSale = exactSale.length ? exactSale : allSale.filter(function (x) { return x.price; });
+    /* 매도가 추정은 같은 용도 실거래만 사용 — 다른 용도(토지·아파트·상업 등) 거래 평당가가 섞여 수익률이 터무니없이 커지던 문제 수정 (2026-12-20) */
+    var poolSale = exactSale;
     var saleStat = poolSale.length ? {
       n: poolSale.length,
       medPrice: med(poolSale.map(function (x) { return x.price; })),
@@ -376,7 +377,7 @@
     var salePrice = estSaleEok ? Math.round(estSaleEok * 1e8) : appr;
     var rentMonthly = 0;
     if (m.rent) {
-      if (m.rent.wolseMed) rentMonthly = Math.round((m.rent.wolseMed + (m.rent.wolseDepMed || 0) * 1e8 * RENT_CONV / 12) / 1); /* 월세 + 보증금 전환 */
+      if (m.rent.wolseMed) rentMonthly = Math.round(m.rent.wolseMed * 1e4 + (m.rent.wolseDepMed || 0) * 1e8 * RENT_CONV / 12); /* 월세(만원→원) + 보증금(억→원) 전환 — 2026-12-20 단위 혼합 수정 */
       else if (m.rent.jeonseMed) rentMonthly = Math.round(m.rent.jeonseMed * 1e8 * RENT_CONV / 12);
     }
     var r = rightsData(a);
@@ -542,7 +543,7 @@
       var out = runCalc(a, c);
       var capRent = null;
       if (m && m.rent) {
-        if (m.rent.wolseMed) capRent = Math.round((m.rent.wolseMed + (m.rent.wolseDepMed || 0) * 1e8 * RENT_CONV / 12) / 1e4);
+        if (m.rent.wolseMed) capRent = Math.round((m.rent.wolseMed * 1e4 + (m.rent.wolseDepMed || 0) * 1e8 * RENT_CONV / 12) / 1e4); /* 월세 단위 혼합 수정 (2026-12-20) */
         else if (m.rent.jeonseMed) capRent = Math.round(m.rent.jeonseMed * 1e8 * RENT_CONV / 12 / 1e4);
       }
       if (capRent) { c.rentMan = capRent; out = runCalc(a, c); }
@@ -691,7 +692,17 @@
         h += '</tbody></table></div>';
         h += '<p class="an-note">동일 법정동(' + esc(m.dk || '-') + ') 기준 참고 사례입니다. 지번·층·면적·용도가 다른 거래가 섞일 수 있어 <b>평당가 참고 지표</b>로 해석하세요. 인근 사례가 없으면 ' + G.na + '입니다.</p>';
       } else {
-        h += '<div class="an-empty">동일 법정동 실거래(매매) 사례가 수집분에 없습니다 — ' + G.na + ' <i class="an-why">사유: 수집 RTMS 신고분에 해당 지역·유형 매칭 없음 · 공개 API 조회 필요</i></div>';
+        h += '<div class="an-empty">동일 법정동·같은 용도(' + esc(m.myType || '-') + ') 실거래(매매) 사례가 수집분에 없어 매도가를 추정하지 않습니다 — ' + G.na + ' <i class="an-why">사유: 수집 RTMS 신고분에 같은 용도 매칭 없음 · 다른 용도 거래는 수익률 계산에 쓰지 않습니다</i></div>';
+        /* 같은 법정동의 다른 용도 거래는 참고 표로만 보여 줍니다 */
+        if (m.sales && m.sales.length) {
+          h += '<div class="an-tb-wrap"><table class="an-tb an-tb-deals"><thead><tr><th>계약일</th><th>구분</th><th>유형</th><th>거래가</th><th>평당가</th><th>용도 일치도</th><th>등급</th></tr></thead><tbody>';
+          m.sales.forEach(function (x) {
+            h += '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.scope || '') + '</td><td>' + esc(x.type || '-') + '</td>' +
+              '<td>' + (x.price ? eokTxt(x.price * 1e8) : '-') + '</td><td>' + (x.ppp ? Math.round(x.ppp).toLocaleString('ko-KR') + '만원/평' : '-') + '</td>' +
+              '<td>' + esc(x.match || '-') + '</td><td>' + G.real + '</td></tr>';
+          });
+          h += '</tbody></table></div><p class="an-note">위 표는 같은 법정동의 다른 용도 거래(참고)입니다 — 매도가·수익률 계산에는 쓰지 않습니다.</p>';
+        }
       }
     }
     h += '</section>';
@@ -747,7 +758,7 @@
     if (rec.place) row('매각장소', esc(rec.place) + ' ' + G.pub);
     if (rec.note) row('물건 비고(발췌)', esc(rec.note) + ' ' + G.pub + (String(rec.note).length >= 90 ? ' <i>(원문 확인)</i>' : ''));
     if (rec.multi || rec.share) row('매각 방식', (rec.multi ? '일괄매각 ' : '') + (rec.share ? '지분매각' : '') + ' ' + G.pub);
-    row('진행기관 · 공매 원문', (ai.institution ? esc(ai.institution) + ' ' + G.pub : '') + (ai.url ? ' <a href="' + esc(ai.url) + '" target="_blank" rel="noopener noreferrer">온비드 공고 ↗</a>' : ''));
+    if (ai.institution || ai.url) row('진행기관 · 공매 원문', (ai.institution ? esc(ai.institution) + ' ' + G.pub : '') + (ai.url ? ' <a href="' + esc(ai.url) + '" target="_blank" rel="noopener noreferrer">온비드 공고 ↗</a>' : ''));
     h += '</tbody></table></div>';
     h += '<p class="an-note">출처: ' + (rec.raw ? '대법원 법원경매정보 물건상세검색 수집분(2026-11-29) · ' : '') + '기일 인덱스(2026-12-08) · 온비드 공고 수집분. 기일 변경·유찰이 있을 수 있어 입찰 전 원문을 확인하세요.</p>';
     h += '</section>';
@@ -1054,7 +1065,7 @@
     if (typeof document === 'undefined' || !document.head) return;
     IDX_STATE = 'loading';
     var s = document.createElement('script');
-    s.src = 'auction_detail_index.js?v=20261220a'; s.async = true; s.id = 'aucDetailIdxScript';
+    s.src = 'auction_detail_index.js?v=20261220b'; s.async = true; s.id = 'aucDetailIdxScript';
     s.onload = function () {
       IDX_STATE = 'ready';
       try { marketClear(); } catch (e1) { /* noop */ }

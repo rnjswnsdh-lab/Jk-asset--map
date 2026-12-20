@@ -25,22 +25,23 @@
   var STORE_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':mass:v1';
   var DISCLAIM = '초기 사업성·HBU 검토용 개략 가설계이며 인허가·실시설계 CAD 도면이 아닙니다.';
 
-  /* ─────────────────────────── 1. 법정 상한 프리셋 ───────────────────────────
-     근거: 국토의 계획 및 이용에 관한 법률 시행령 §84(건폐율)·§85(용적률) [별표]
-     값은 "법정 상한"이며, 실제 한도는 시·군 도시계획조례·지구단위계획이 더 낮게 정합니다. */
+  /* ─────────────────────────── 1. 용도지역 프리셋 — 서울시 도시계획조례 기본 + 국토법 시행령 법정 상한 ───────────────────────────
+     · bcr · far    : 서울시 도시계획조례 기준 기본값(서울 사업지의 일반적인 인허가 기준)
+     · maxBcr·maxFar: 국토의 계획 및 이용에 관한 법률 시행령 §84(건폐율)·§85(용적률) [별표] 법정 최대 상한
+     (2026-12-20 — 이전에는 법정 상한을 기본값으로 넣어 '일반상업' 이면 용적률 1,300% 가 무조건 들어갔습니다.) */
   var ZONES = [
-    { k: 'gen_com', n: '일반상업지역', bcr: 80, far: 1300 },
-    { k: 'ctr_com', n: '중심상업지역', bcr: 90, far: 1500 },
-    { k: 'neu_com', n: '근린상업지역', bcr: 70, far: 900 },
-    { k: 'dist_com', n: '유통상업지역', bcr: 80, far: 1100 },
-    { k: 'quasi_res', n: '준주거지역', bcr: 70, far: 500 },
-    { k: 'jun_ind', n: '준공업지역', bcr: 70, far: 400 },
-    { k: 'gen_ind', n: '일반공업지역', bcr: 70, far: 300 },
-    { k: 'r2', n: '제2종일반주거지역', bcr: 60, far: 250 },
-    { k: 'r3', n: '제3종일반주거지역', bcr: 50, far: 300 },
-    { k: 'r1', n: '제1종일반주거지역', bcr: 60, far: 200 },
-    { k: 'nat_green', n: '자연녹지지역', bcr: 20, far: 100 },
-    { k: 'custom', n: '직접 입력', bcr: 0, far: 0 }
+    { k: 'gen_com', n: '일반상업지역', bcr: 60, far: 800, maxBcr: 80, maxFar: 1300 },
+    { k: 'ctr_com', n: '중심상업지역', bcr: 60, far: 1000, maxBcr: 90, maxFar: 1500 },
+    { k: 'neu_com', n: '근린상업지역', bcr: 60, far: 600, maxBcr: 70, maxFar: 900 },
+    { k: 'dist_com', n: '유통상업지역', bcr: 60, far: 800, maxBcr: 80, maxFar: 1100 },
+    { k: 'quasi_res', n: '준주거지역', bcr: 60, far: 400, maxBcr: 70, maxFar: 500 },
+    { k: 'jun_ind', n: '준공업지역', bcr: 60, far: 400, maxBcr: 70, maxFar: 400 },
+    { k: 'gen_ind', n: '일반공업지역', bcr: 60, far: 200, maxBcr: 70, maxFar: 300 },
+    { k: 'r2', n: '제2종일반주거지역', bcr: 60, far: 200, maxBcr: 60, maxFar: 250 },
+    { k: 'r3', n: '제3종일반주거지역', bcr: 50, far: 250, maxBcr: 50, maxFar: 300 },
+    { k: 'r1', n: '제1종일반주거지역', bcr: 60, far: 150, maxBcr: 60, maxFar: 200 },
+    { k: 'nat_green', n: '자연녹지지역', bcr: 20, far: 100, maxBcr: 20, maxFar: 100 },
+    { k: 'custom', n: '직접 입력', bcr: 0, far: 0, maxBcr: 0, maxFar: 0 }
   ];
 
   /* ─────────────────────────── 2. 용도 프로그램 ───────────────────────────
@@ -135,7 +136,9 @@
   };
 
   var DEFAULTS = {
-    siteM2: 5000, unit: 'py', zone: 'gen_com', bcr: 60, far: 600, use: 'office',
+    siteM2: 5000, unit: 'py', zone: 'gen_com', bcr: null, farBase: null, far: null, farManual: false, use: 'office',
+    /* 조건부 용적률 인센티브(%p) — 호텔 관광숙박 완화 · 공공기여(기부채납 연동) · 친환경(ZEB·G-SEED) · 지구단위/역세권 (2026-12-20) */
+    inhHotel: false, inhHotelPct: 20, inhDonation: true, inhDonationFactor: 1, inhEco: false, inhEcoPct: 6, inhDistrict: false, inhDistrictPct: 0,
     basement: 3, eff: 65, fh: 4.0, tr: 0.62, donation: 0, parkRegime: 'seoul',
     avgUnitM2: 84, aspect: 1.0, view: 'iso',
     siteW: 0, siteD: 0,                       /* 대지 가로·세로(m). 0이면 면적·비율로 계산 */
@@ -192,6 +195,59 @@
   }
   function zoneOf(k) { for (var i = 0; i < ZONES.length; i++) if (ZONES[i].k === k) return ZONES[i]; return ZONES[0]; }
   function useOf(k) { return USES[k] || USES.office; }
+  /* ── 조건부 용적률 인센티브 (2026-12-20) ──
+     합산 적용 용적률 = 기본 용적률(서울시 조례 또는 물건 실제값) + 조건부 인센티브 합계.
+     · 호텔(관광숙박시설): 용도를 hotel 로 고르면 자동 켜지고 기본 +20%p 제안(사용자 수정 가능)
+     · 공공기여(기부채납): 기부채납률(%) × 배수만큼 완화(기본 배수 1.0)
+     · 친환경·제로에너지(ZEB·G-SEED): 기본 +6%p 제안(사용자 수정 가능)
+     · 지구단위계획·역세권·특별계획 등 조건부 완화: 직접 입력(%p)
+     · 법정 상한(maxFar) 초과 시 상한으로 캡(안내 표시), '적용 용적률 직접 수정' 을 켜면 입력값을 그대로 사용. */
+  var INH_HOTEL_PCT = 20;
+  var INH_ECO_PCT = 6;
+  function farIncentives(i) {
+    var out = { hotel: 0, donation: 0, eco: 0, district: 0, total: 0 };
+    if (i.inhHotel) out.hotel = Math.max(0, num(i.inhHotelPct, INH_HOTEL_PCT));
+    if (i.inhDonation) out.donation = Math.max(0, num(i.donation, 0)) * Math.max(0, num(i.inhDonationFactor, 1));
+    if (i.inhEco) out.eco = Math.max(0, num(i.inhEcoPct, INH_ECO_PCT));
+    if (i.inhDistrict) out.district = Math.max(0, num(i.inhDistrictPct, 0));
+    out.hotel = Math.round(out.hotel * 100) / 100;
+    out.donation = Math.round(out.donation * 100) / 100;
+    out.eco = Math.round(out.eco * 100) / 100;
+    out.district = Math.round(out.district * 100) / 100;
+    out.total = Math.round((out.hotel + out.donation + out.eco + out.district) * 100) / 100;
+    return out;
+  }
+  function farResult(i, z) {
+    z = z || zoneOf(i.zone);
+    var seedBase = (i.farBase != null && i.farBase !== '') ? i.farBase : ((i.far != null && i.far !== '') ? i.far : z.far);
+    var base = clamp(num(seedBase, z.far || DEFAULTS.farBase), 1, 2500);
+    var inc = farIncentives(i);
+    var maxFar = num(z.maxFar, 0);
+    var raw = Math.round((base + inc.total) * 100) / 100;
+    var capped = false, far;
+    if (i.farManual) {
+      far = clamp(num(i.far, base), 1, 2500);
+    } else {
+      far = raw;
+      if (maxFar > 0 && far > maxFar) { far = maxFar; capped = true; }
+      far = clamp(far, 1, 2500);
+    }
+    return { base: base, inc: inc, raw: raw, far: far, maxFar: maxFar, capped: capped, over: maxFar > 0 && far > maxFar + 0.001 };
+  }
+  /* 물건 데이터(asset.facts · notes · scale_info 등)에 실제 용적률·건폐율 수치가 있으면 최우선 적용 (2026-12-20) */
+  function assetFarBcr(a) {
+    var out = { far: 0, bcr: 0 };
+    if (!a) return out;
+    var texts = [];
+    (a.facts || []).forEach(function (f) { if (f) texts.push(String(f.label || '') + ' ' + String(f.value || '')); });
+    texts.push(String(a.notes || ''), String(a.scale_info || ''), String(a.sub_type || ''), String(a.name || ''));
+    var s = texts.join(' ');
+    var mf = s.match(/용적률[^0-9]{0,8}([\d,\.]+)\s*%/);
+    if (mf) out.far = num(String(mf[1]).replace(/,/g, ''), 0);
+    var mb = s.match(/건폐율[^0-9]{0,8}([\d,\.]+)\s*%/);
+    if (mb) out.bcr = num(String(mb[1]).replace(/,/g, ''), 0);
+    return out;
+  }
   function today() {
     var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
@@ -262,8 +318,11 @@
       siteW = Math.sqrt(siteM2 / asp0); siteD = asp0 * siteW;
     }
     var aspect = clamp(siteD / Math.max(0.01, siteW), 0.2, 5);
-    var bcr = clamp(num(i.bcr, z.bcr || DEFAULTS.bcr), 1, 100);
-    var far = clamp(num(i.far, z.far || DEFAULTS.far), 1, 2500);
+    var bcr = clamp(num((i.bcr != null && i.bcr !== '') ? i.bcr : z.bcr, z.bcr || 60), 1, 100);
+    /* 용적률 = 기본 용적률 + 조건부 인센티브 합계(법정 상한 캡) — 2026-12-20 */
+    var fr = farResult(i, z);
+    var far = fr.far, farBase = fr.base, farInc = fr.inc, farRaw = fr.raw, farCapped = fr.capped;
+    var farMax = num(z.maxFar, 0) || num(z.far, 0) || 0;
     var basement = clamp(Math.round(num(i.basement, 3)), 0, 8);
     var eff = clamp(num(i.eff, u.eff), 20, 100);
     var fh = clamp(num(i.fh, u.fh), 2.4, 15);
@@ -463,7 +522,7 @@
     return {
       inp: i, zone: z, use: u,
       siteM2: siteM2, sitePy: sitePy, netSiteM2: netSiteM2, donation: donation,
-      bcr: bcr, far: far, tr: tr, buildM2: buildM2, aboveGfa: aboveGfa, basementM2: basementM2,
+      bcr: bcr, far: far, farBase: farBase, farInc: farInc, farRaw: farRaw, farMax: farMax, farCapped: farCapped, tr: tr, buildM2: buildM2, aboveGfa: aboveGfa, basementM2: basementM2,
       totalGfa: totalGfa, eff: eff, effArea: effArea, towerEff: towerEff, podEff: podEff,
       podiumFloors: podiumFloors, podiumArea: podiumArea, towerFootprint: towerFootprint,
       towerArea: towerArea, towerFloorsExact: towerFloorsExact, aboveFloorsExact: aboveFloorsExact,
@@ -476,8 +535,9 @@
       levels: levels, bookEok: (S.asset && assetPriceEok(S.asset)) || 0,
       geo: { siteW: siteW, siteD: siteD, bW: bW, bD: bD, tW: tW, tD: tD, aspect: aspect },
       flags: {
-        farOver: far > (z.far || 99999) + 0.001,
-        bcrOver: bcr > (z.bcr || 101) + 0.001,
+        farOver: far > ((z.maxFar || z.far || 99999) + 0.001),
+        farCapped: !!farCapped,
+        bcrOver: bcr > ((z.maxBcr || z.bcr || 101) + 0.001),
         lowEff: eff < 55,
         parkShort: !parkFit
       }
@@ -583,7 +643,7 @@
       if (!item) { S.bldgMsg = '대장에서 해당 번지 건축물을 찾지 못했습니다 — 입력값으로 계속 진행합니다.'; render(); return; }
       var tot = num(item.totArea, 0), plat = num(item.platArea, 0), grnd = num(item.grndFlrCnt, 0), ugr = num(item.ugrndFlrCnt, 0);
       if (plat > 0) S.inp.siteM2 = Math.round(plat);
-      if (tot > 0 && plat > 0) S.inp.far = Math.max(50, Math.round(tot / plat * 100));
+      if (tot > 0 && plat > 0) { var ledFar = Math.max(50, Math.round(tot / plat * 100)); S.inp.farBase = ledFar; S.inp.farManual = true; S.inp.far = ledFar; }
       if (ugr > 0) S.inp.basement = Math.min(8, Math.round(ugr));
       S.bldgMsg = '건축물대장 반영 — ' + (item.mainPurpsCdNm || '용도 미상') + ' · 지상 ' + grnd + '층/지하 ' + ugr +
         '층 · 연면적 ' + n0(tot) + '㎡ · 대지 ' + n0(plat) + '㎡ (무료 공개정보 — 실제 도면과 차이 있을 수 있음)';
@@ -592,6 +652,31 @@
       S.bldgMsg = '건축물대장 조회에 실패했습니다(네트워크·키·CORS) — 입력값으로 계속 진행합니다.';
       render();
     });
+  }
+
+  function farSummaryHTML(fr) {
+    return '<b>적용 용적률 ' + n1(fr.far) + '%</b>' +
+      '<span>기본 ' + n1(fr.base) + '% + 인센티브 ' + n1(fr.inc.total) + '%p' +
+      (fr.inc.total > 0 ? ' (호텔 ' + n1(fr.inc.hotel) + ' · 기부채납 ' + n1(fr.inc.donation) + ' · 친환경 ' + n1(fr.inc.eco) + ' · 지구단위 ' + n1(fr.inc.district) + ')' : '') +
+      (fr.capped ? ' → <em>법정 상한 ' + n0(fr.maxFar) + '% 캡 (계산값 ' + n1(fr.raw) + '%)</em>' : '') + '</span>';
+  }
+  function farCapWarnHTML(fr) {
+    return '⚠️ 기본 용적률 + 인센티브 합계(' + n1(fr.raw) + '%)가 법정 상한 ' + n0(fr.maxFar) + '% 를 넘어 상한으로 캡했습니다. 직접 수정을 켜면 입력값을 그대로 씁니다.';
+  }
+  /* 입력 중에도 값이 바뀌는 계산 표시(적용 용적률·요약·캡 안내·직접 수정)만 가볍게 갱신 — 타이핑 포커스를 잃지 않게 */
+  function syncFarUI() {
+    if (!S.open || !S.inp) return;
+    var i = S.inp, z = zoneOf(i.zone), fr = farResult(i, z);
+    var sum = $('#msFarSum'); if (sum) sum.innerHTML = farSummaryHTML(fr);
+    var farEl = $('#msFar');
+    if (farEl) {
+      farEl.readOnly = !i.farManual;
+      if (document.activeElement !== farEl) farEl.value = String(Math.round(fr.far * 10) / 10);
+    }
+    var man = $('#msFarManual'); if (man) man.checked = !!i.farManual;
+    var warn = $('#msFarCapWarn'); if (warn) { warn.style.display = fr.capped ? '' : 'none'; warn.innerHTML = farCapWarnHTML(fr); }
+    var dp = $('#msDonPctTxt'); if (dp) dp.textContent = n1(i.donation) + '%';
+    var dout = $('#msInhDonOut'); if (dout) dout.textContent = '+' + n1(fr.inc.donation) + '%p';
   }
 
   function inputsHTML() {
@@ -686,16 +771,37 @@
     }
     h += '</section>';
 
-    h += '<section class="ms-grp"><h4>용도지역 <span class="ms-grp-s">법정 상한</span></h4>';
+    var fr0 = farResult(i, z);
+    h += '<section class="ms-grp"><h4>용도지역 <span class="ms-grp-s">서울시 조례 기본 · 법정 상한</span></h4>';
     h += '<div class="ms-field"><select id="msZone" data-k="zone">' + ZONES.map(function (zz) {
       return '<option value="' + zz.k + '"' + (zz.k === i.zone ? ' selected' : '') + '>' + esc(zz.n) +
-        (zz.k === 'custom' ? '' : ' (' + zz.bcr + '% / ' + n0(zz.far) + '%)') + '</option>';
+        (zz.k === 'custom' ? '' : ' (조례 ' + zz.bcr + '% / ' + n0(zz.far) + '% · 상한 ' + n0(zz.maxFar) + '%)') + '</option>';
     }).join('') + '</select></div>';
     h += '<div class="ms-grid2">';
-    h += '<div class="ms-field"><label for="msBcr">건폐율(%)</label><input id="msBcr" data-k="bcr" type="number" step="1" value="' + esc(i.bcr) + '"></div>';
-    h += '<div class="ms-field"><label for="msFar">용적률(%)</label><input id="msFar" data-k="far" type="number" step="10" value="' + esc(i.far) + '"></div>';
+    var bcrShown = (i.bcr != null && i.bcr !== '') ? i.bcr : z.bcr;
+    h += '<div class="ms-field"><label for="msBcr">건폐율(%)</label><input id="msBcr" data-k="bcr" type="number" step="1" value="' + esc(bcrShown) + '"></div>';
+    h += '<div class="ms-field"><label for="msFarBase">기본 용적률(%)</label><input id="msFarBase" data-k="farBase" type="number" step="10" value="' + esc(fr0.base) + '"></div>';
     h += '</div>';
-    h += '<p class="ms-hint">법정 상한 건폐율 ' + z.bcr + '% · 용적률 ' + n0(z.far) + '% (시행령 §84·§85) — 조례·지구단위계획으로 더 낮을 수 있음</p>';
+    h += '<p class="ms-hint">' + (z.k === 'custom' ? '직접 입력' : '서울시 도시계획조례 기본 건폐율 ' + z.bcr + '% · 용적률 ' + n0(z.far) + '%') +
+      ' · 법정 상한 건폐율 ' + (z.maxBcr || '-') + '% · 용적률 ' + n0(z.maxFar) + '% (국토계획법 시행령 §84·§85) — 조례·지구단위계획으로 더 낮을 수 있음</p>';
+
+    /* ── 조건부 용적률 인센티브 (2026-12-20) ── */
+    h += '<div class="ms-sub-h">조건부 용적률 인센티브 <span>기본 용적률에 가산 → 연면적·층수·3D 매스·RLV 연동</span></div>';
+    h += '<div class="ms-inh-row"><label class="ms-inh"><input type="checkbox" id="msInhHotel" data-k="inhHotel"' + (i.inhHotel ? ' checked' : '') + '> 🏨 호텔(관광숙박) 완화</label>' +
+      '<span class="ms-inh-num">+<input type="number" id="msInhHotelPct" data-k="inhHotelPct" min="0" max="300" step="1" value="' + esc(num(i.inhHotelPct, INH_HOTEL_PCT)) + '">%p</span></div>';
+    h += '<p class="ms-hint">용도를 호텔로 고르면 자동으로 켜지고 +' + INH_HOTEL_PCT + '%p 를 제안합니다(다른 용도에서도 켜고 끌 수 있음).</p>';
+    h += '<div class="ms-inh-row"><label class="ms-inh"><input type="checkbox" id="msInhDon" data-k="inhDonation"' + (i.inhDonation ? ' checked' : '') + '> 🎁 공공기여(기부채납) 완화</label>' +
+      '<span class="ms-inh-num">기부채납 <b id="msDonPctTxt">' + n1(i.donation) + '%</b> × <input type="number" id="msInhDonFactor" data-k="inhDonationFactor" min="0" max="5" step="0.1" value="' + esc(num(i.inhDonationFactor, 1)) + '">배 = <b id="msInhDonOut">+' + n1(fr0.inc.donation) + '%p</b></span></div>';
+    h += '<div class="ms-inh-row"><label class="ms-inh"><input type="checkbox" id="msInhEco" data-k="inhEco"' + (i.inhEco ? ' checked' : '') + '> 🌱 친환경·제로에너지(ZEB·G-SEED)</label>' +
+      '<span class="ms-inh-num">+<input type="number" id="msInhEcoPct" data-k="inhEcoPct" min="0" max="50" step="1" value="' + esc(num(i.inhEcoPct, INH_ECO_PCT)) + '">%p</span></div>';
+    h += '<div class="ms-inh-row"><label class="ms-inh"><input type="checkbox" id="msInhDist" data-k="inhDistrict"' + (i.inhDistrict ? ' checked' : '') + '> 📐 지구단위계획·역세권·특별계획 등</label>' +
+      '<span class="ms-inh-num">+<input type="number" id="msInhDistPct" data-k="inhDistrictPct" min="0" max="500" step="5" value="' + esc(num(i.inhDistrictPct, 0)) + '">%p</span></div>';
+    h += '<div class="ms-far-sum" id="msFarSum">' + farSummaryHTML(fr0) + '</div>';
+    h += '<div class="ms-grid2">';
+    h += '<div class="ms-field"><label for="msFar">적용 용적률(%)</label><input id="msFar" data-k="far" type="number" step="10" value="' + esc(Math.round(fr0.far * 10) / 10) + '"' + (i.farManual ? '' : ' readonly') + '></div>';
+    h += '<div class="ms-field ms-field-chk"><label class="ms-inh"><input type="checkbox" id="msFarManual" data-k="farManual"' + (i.farManual ? ' checked' : '') + '> 적용 용적률 직접 수정</label></div>';
+    h += '</div>';
+    h += '<p class="ms-warnline" id="msFarCapWarn" style="' + (fr0.capped ? '' : 'display:none') + '">' + farCapWarnHTML(fr0) + '</p>';
     h += '</section>';
 
     h += '<section class="ms-grp"><h4>목표 용도</h4><div class="ms-chips">';
@@ -812,7 +918,7 @@
     /* KPI */
     h += '<div class="ms-kpis">';
     h += kpi('건축면적', n0(d.buildM2) + '㎡', n0(d.buildM2 / PY) + '평 · 건폐율 ' + n1(d.bcr) + '% · ' + n1(d.geo.bW) + '×' + n1(d.geo.bD) + 'm', d.flags.bcrOver ? 'bad' : '');
-    h += kpi('지상 연면적', n0(d.aboveGfa) + '㎡', n0(d.aboveGfa / PY) + '평 · 용적률 ' + n0(d.far) + '%', d.flags.farOver ? 'bad' : '');
+    h += kpi('지상 연면적', n0(d.aboveGfa) + '㎡', n0(d.aboveGfa / PY) + '평 · 용적률 ' + n0(d.far) + '%' + ((d.farInc && d.farInc.total > 0) ? ' (기본 ' + n0(d.farBase) + '% + 인센 ' + n1(d.farInc.total) + '%p)' : ''), d.flags.farOver ? 'bad' : '');
     h += kpi('지하 연면적', n0(d.basementM2) + '㎡', 'B' + d.basement + ' · 지하층당 ' + n0(d.buildM2 * 0.92) + '㎡', '');
     h += kpi('총 연면적', n0(d.totalGfa) + '㎡', n0(d.totalGfa / PY) + '평 (지상+지하)', 'strong');
     h += kpi('추정 전용면적', n0(d.effArea) + '㎡', n0(d.effArea / PY) + '평 · 전용률 ' + n1(d.eff) + '%', '');
@@ -1218,8 +1324,8 @@
 
     /* 체크리스트 */
     h += '<ul class="ms-checks">';
-    h += '<li class="' + (d.flags.farOver ? 'warn' : 'ok') + '">' + (d.flags.farOver ? '⚠️' : '✅') + ' 용적률 ' + n0(d.far) + '% — 법정 상한 ' + n0(d.zone.far) + '% ' + (d.flags.farOver ? '초과' : '이내') + '</li>';
-    h += '<li class="' + (d.flags.bcrOver ? 'warn' : 'ok') + '">' + (d.flags.bcrOver ? '⚠️' : '✅') + ' 건폐율 ' + n1(d.bcr) + '% — 법정 상한 ' + d.zone.bcr + '% ' + (d.flags.bcrOver ? '초과' : '이내') + '</li>';
+    h += '<li class="' + (d.flags.farOver ? 'warn' : 'ok') + '">' + (d.flags.farOver ? '⚠️' : '✅') + ' 용적률 ' + n0(d.far) + '% — 법정 상한 ' + n0(d.zone.maxFar || d.zone.far) + '% ' + (d.flags.farOver ? '초과' : '이내') + (d.flags.farCapped ? ' (상한 캡)' : '') + ' · 기본 ' + n0(d.farBase) + '% + 인센티브 ' + n1((d.farInc || {}).total || 0) + '%p</li>';
+    h += '<li class="' + (d.flags.bcrOver ? 'warn' : 'ok') + '">' + (d.flags.bcrOver ? '⚠️' : '✅') + ' 건폐율 ' + n1(d.bcr) + '% — 법정 상한 ' + (d.zone.maxBcr || d.zone.bcr) + '% ' + (d.flags.bcrOver ? '초과' : '이내') + '</li>';
     h += '<li class="' + (d.parkFit ? 'ok' : 'warn') + '">' + (d.parkFit ? '✅' : '⚠️') + ' 법정 주차 ' + n1(d.parkSlots) + '대 vs 지하 수용력</li>';
     h += '<li class="' + (d.flags.lowEff ? 'warn' : 'ok') + '">' + (d.flags.lowEff ? '⚠️' : '✅') + ' 기준층 전용률 ' + n1(d.eff) + '% — ' + (d.flags.lowEff ? '코어·설비 비중이 큽니다(재검토)' : '통상 범위(55~80%)') + '</li>';
     h += '<li class="warn">⚠️ 조례 완화·지구단위계획·경관심의·교통영향평가 미반영 — 인허가 검토는 별도</li>';
@@ -1591,7 +1697,16 @@
   }
 
   var STR_KEYS = { zone: 1, parkRegime: 1, corePos: 1, plateMode: 1, hotelGrade: 1, roof: 1 };
-  function readInputs() {
+  /* 용도 변경 시 — 프로그램 기본값(전용률·층고·타워 비율) + 호텔이면 관광숙박 완화 자동 온, 호텔에서 빠지면 자동 오프 */
+  function applyUseChangeIfNeeded(i) {
+    if (i._usePrev === i.use) return;
+    var u = useOf(i.use);
+    i.eff = u.eff; i.fh = u.fh; i.tr = u.tr;
+    if (i.use === 'hotel') { i.inhHotel = true; if (!(num(i.inhHotelPct, 0) > 0)) i.inhHotelPct = INH_HOTEL_PCT; }
+    else if (i._usePrev === 'hotel') { i.inhHotel = false; }
+    i._usePrev = i.use;
+  }
+  function readInputs(srcEl) {
     var i = S.inp;
     $$('#msInputs [data-k]').forEach(function (el) {
       var k = el.getAttribute('data-k');
@@ -1608,24 +1723,27 @@
         i.siteM2 = newArea;
       } else if (k === 'tr') {
         i.tr = clamp(num(el.value, 62), 20, 100) / 100;
+      } else if (el.type === 'checkbox') {
+        i[k] = !!el.checked;
       } else if (STR_KEYS[k] || el.tagName === 'SELECT') {
         i[k] = el.value;
       } else if (el.type === 'number') {
         i[k] = num(el.value, i[k]);
       }
     });
-    /* 용도지역 바뀌면 법정 상한으로 리셋 */
+    /* 용도지역 바뀌면 서울시 조례 기본값으로 리셋 */
     var z = zoneOf(i.zone);
     if (i.zone !== 'custom' && (i._zonePrev !== i.zone)) {
-      i.bcr = z.bcr; i.far = z.far;
+      i.bcr = z.bcr; i.farBase = z.far; i.farManual = false;
     }
     i._zonePrev = i.zone;
-    /* 용도 바뀌면 프로그램 기본값 */
-    if (i._usePrev !== i.use) {
-      var u = useOf(i.use);
-      i.eff = u.eff; i.fh = u.fh; i.tr = u.tr;
-      i._usePrev = i.use;
-    }
+    /* 용도 바뀌면 프로그램 기본값 + 호텔 완화 자동 온/오프 (2026-12-20) */
+    applyUseChangeIfNeeded(i);
+    /* 적용 용적률 = 기본 용적률 + 조건부 인센티브 — '적용 용적률' 칸을 직접 고치면 직접 수정 모드로 */
+    var srcK = (srcEl && srcEl.getAttribute) ? srcEl.getAttribute('data-k') : '';
+    if (srcK === 'far' && !i.farManual) i.farManual = true;
+    if (i.farManual) i.far = clamp(num(i.far, farResult(i, z).base), 1, 2500);
+    else i.far = farResult(i, z).far;
     /* 기준층 치수를 고치면 면적을 곱으로 맞춤 */
     if (i.plateW > 0 && i.plateD > 0) i.plateM2 = Math.round(i.plateW * i.plateD * 10) / 10;
   }
@@ -1653,7 +1771,7 @@
     $$('[data-k]', host).forEach(function (el) {
       var ev = (el.tagName === 'SELECT') ? 'change' : 'input';
       el.addEventListener(ev, function () {
-        if (el.getAttribute('data-k') !== 'site') readInputs();
+        if (el.getAttribute('data-k') !== 'site') readInputs(el);
         else { var v = num(el.value, 0); S.inp.siteM2 = (S.inp.unit === 'py') ? v * PY : v; }
         debounceRender();
       });
@@ -1662,7 +1780,12 @@
       b.addEventListener('click', function () { S.inp.unit = b.getAttribute('data-unit'); render(); });
     });
     $$('[data-use]', host).forEach(function (b) {
-      b.addEventListener('click', function () { S.inp.use = b.getAttribute('data-use'); render(); });
+      b.addEventListener('click', function () {
+        S.inp.use = b.getAttribute('data-use');
+        applyUseChangeIfNeeded(S.inp);
+        if (!S.inp.farManual) S.inp.far = farResult(S.inp, zoneOf(S.inp.zone)).far;
+        render();
+      });
     });
 
     /* ── 대지 형상: 가로·세로 직접 입력 · 프리셋 ── */
@@ -1706,6 +1829,7 @@
         var p = PRESETS[b.getAttribute('data-preset')];
         if (!p) return;
         S.inp = mergeInp(p);
+        S.inp.farBase = p.farBase || p.far || 800; S.inp.farManual = false;
         S.inp._zonePrev = p.zone; S.inp._usePrev = p.use; S.inp.hotelGrade = '4';
         S.assetAreaM2 = 0; S.outline = null; S.outlinePts = [];
         render();
@@ -1839,8 +1963,9 @@
     if (zs) zs.addEventListener('change', function () {
       var z = zoneOf(zs.value);
       S.inp.zone = zs.value;
-      if (z.k !== 'custom') { S.inp.bcr = z.bcr; S.inp.far = z.far; }
+      if (z.k !== 'custom') { S.inp.bcr = z.bcr; S.inp.farBase = z.far; S.inp.farManual = false; }
       S.inp._zonePrev = zs.value;
+      if (!S.inp.farManual) S.inp.far = farResult(S.inp, z).far;
       render();
     });
   }
@@ -1850,6 +1975,8 @@
     clearTimeout(rdTimer);
     rdTimer = setTimeout(function () {
       S.calc = calc();
+      if (S.inp) { if (!S.inp.farManual) S.inp.far = S.calc.far; }
+      try { syncFarUI(); } catch (eS) { /* noop */ }
       var out = $('#msOut');
       if (out) { out.innerHTML = outputHTML(S.calc); bindOutput(); bindCanvas(); setTimeout(function () { draw(false); }, 20); }
       save();
@@ -2206,8 +2333,8 @@
     if (a.address) L.push('- 주소: ' + txt(a.address));
     if (a.region) L.push('- 권역: ' + txt(a.region));
     L.push('- 대지면적: ' + n0(d.siteM2) + '㎡ (' + n0(d.siteM2 / PY) + '평)' + (d.donation ? ' · 기부채납 ' + n1(d.donation) + '%' : ''));
-    L.push('- 용도지역: ' + d.zone.n + ' (법정 상한 건폐율 ' + d.zone.bcr + '% · 용적률 ' + n0(d.zone.far) + '%)');
-    L.push('- 적용 규모: 건폐율 ' + n1(d.bcr) + '% · 용적률 ' + n0(d.far) + '%');
+    L.push('- 용도지역: ' + d.zone.n + ' (서울시 조례 기본 건폐율 ' + d.zone.bcr + '% · 용적률 ' + n0(d.zone.far) + '% / 법정 상한 건폐율 ' + d.zone.maxBcr + '% · 용적률 ' + n0(d.zone.maxFar) + '%)');
+    L.push('- 적용 규모: 건폐율 ' + n1(d.bcr) + '% · 용적률 ' + n0(d.far) + '% (기본 ' + n0(d.farBase) + '% + 조건부 인센티브 ' + n1((d.farInc || {}).total || 0) + '%p)');
     L.push('- 목표 용도: ' + d.use.n);
     L.push('- 건축면적 ' + n0(d.buildM2) + '㎡ · 지상 연면적 ' + n0(d.aboveGfa) + '㎡ · 지하 연면적 ' + n0(d.basementM2) +
       '㎡ · 총 연면적 ' + n0(d.totalGfa) + '㎡');
@@ -2573,6 +2700,10 @@
     var ar = asset ? assetAreaPy(asset) : 0;
     if (saved) {
       S.inp = mergeInp(saved);
+      /* 예전 저장값 호환 — 기본 용적률 칸이 없으면 저장된 용적률을 기본값으로 */
+      if ((saved.farBase == null || saved.farBase === '') && saved.far != null) S.inp.farBase = num(saved.far, zoneOf(S.inp.zone).far);
+      if (S.inp._usePrev === undefined) S.inp._usePrev = S.inp.use;
+      if (S.inp._zonePrev === undefined) S.inp._zonePrev = S.inp.zone;
       /* ② 시트 면적이 정본 — 물건에서 자동으로 넣은 값(_autoArea)은 열 때마다 다시 맞춥니다 */
       if (asset && saved._autoArea && ar > 50) {
         S.inp.siteM2 = ar * PY;
@@ -2592,10 +2723,19 @@
         base._areaUnknown = true;
       }
       var z = guessZone(asset);
-      if (z) { base.zone = z; base.bcr = zoneOf(z).bcr; base.far = zoneOf(z).far; }
+      if (z) base.zone = z;
+      var zz0 = zoneOf(base.zone);
+      base.bcr = zz0.bcr; base.farBase = zz0.far;
+      /* 물건 데이터(asset.facts 등)에 실제 용적률·건폐율 수치가 있으면 최우선 적용 (2026-12-20) */
+      var ab = assetFarBcr(asset);
+      if (ab.bcr > 0) base.bcr = ab.bcr;
+      if (ab.far > 0) base.farBase = ab.far;
       base._zonePrev = base.zone;
       var u = guessUse(asset);
       if (u) { base.use = u; }
+      if (base.use === 'hotel') { base.inhHotel = true; base.inhHotelPct = INH_HOTEL_PCT; }
+      base._usePrev = base.use;
+      base.far = farResult(base, zoneOf(base.zone)).far;
       S.inp = base;
     } else if (!S.inp) {
       S.inp = mergeInp({});

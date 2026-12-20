@@ -578,12 +578,60 @@
   function refreshMassBase() {
     /* 지면 고도(globe.getHeight)는 타일이 로드된 뒤에야 정확해집니다 — 바뀌면 매스를 지면에 다시 앉힙니다 */
     if (!mass.spec || !viewer || !C) return;
+    /* 실사형(REAL) 매스·개발사업지 15곳(REAL.groups)은 그룹별 baseH 를 따로 갱신합니다 (2026-12-20) */
+    if (REAL.groups.length) { try { refreshRealBases(); } catch (eR) {} }
+    if (mass.spec.real) return;   /* 실사형은 buildMass 가 아니라 refreshRealBases 가 재빌드합니다(mass.baseH 미사용) */
     var h = groundHeight(Number(mass.spec.lat), Number(mass.spec.lng));
     if (!isFinite(h) || Math.abs(h - mass.baseH) < 0.5) return;
     var vis = mass.visible, op = mass.opacity;
     clearMass();
     mass.visible = vis; mass.opacity = op;
     buildMass();
+  }
+  /* ── 🏙️ 실사형 REAL.groups 지면 고도 재정렬 (2026-12-20) — 타일 로드 후 groundHeight 가 0.5m 이상 달라지면
+     그룹의 엔티티·그림자를 지우고 최신 baseH 로 다시 세웁니다(특계7·8 · 개발사업지 15곳 공통). ── */
+  var realBaseTimers = [];
+  function scheduleRealBaseRefresh() {
+    for (var ti = 0; ti < realBaseTimers.length; ti++) { try { clearTimeout(realBaseTimers[ti]); } catch (e) {} }
+    realBaseTimers = [600, 1500, 3000, 6000, 9000].map(function (d) { return setTimeout(refreshRealBases, d); });
+    if (viewer && viewer.scene && viewer.scene.globe) {
+      if (!viewer.__realBaseHooked) {
+        viewer.__realBaseHooked = true;
+        try {
+          viewer.scene.globe.tileLoadProgressEvent.addEventListener(function (q) {
+            if (q === 0) { try { refreshRealBases(); } catch (eT) {} }
+          });
+        } catch (e) {}
+      }
+    }
+  }
+  function rebuildRealGroupBase(g, h) {
+    if (!viewer || !C || !g || !g.spec) return false;
+    var i;
+    for (i = 0; i < g.entities.length; i++) { try { viewer.entities.remove(g.entities[i]); } catch (e) {} }
+    for (i = 0; i < g.shadows.length; i++) { try { viewer.entities.remove(g.shadows[i]); } catch (e2) {} }
+    g.entities = []; g.panels = []; g.boxes = []; g.shadows = [];
+    g.baseH = (h != null && isFinite(h)) ? h : (groundHeight(Number(g.spec.lat), Number(g.spec.lng)) || 0);
+    buildRealGroup(g);
+    if (g.labels !== false) addRealLabels(g);
+    for (i = 0; i < g.entities.length; i++) { try { g.entities[i].show = g.visible; } catch (e3) {} }
+    if (mass.realG === g) { mass.entities = g.entities; try { applyRealStyle(); } catch (e4) {} }
+    return true;
+  }
+  function refreshRealBases() {
+    if (!viewer || !C || !REAL.groups.length) return 0;
+    var changed = 0;
+    for (var gi = 0; gi < REAL.groups.length; gi++) {
+      var g = REAL.groups[gi]; if (!g || !g.spec) continue;
+      var h = groundHeight(Number(g.spec.lat), Number(g.spec.lng));
+      if (!isFinite(h)) continue;
+      if (Math.abs(h - g.baseH) >= 0.5) { rebuildRealGroupBase(g, h); changed++; }
+    }
+    if (changed) {
+      try { redrawReal(envAt(REAL.hour)); } catch (eR) {}
+      kickRender();
+    }
+    return changed;
   }
   function scheduleMassBaseRefresh() {
     for (var ti = 0; ti < massBaseTimers.length; ti++) { try { clearTimeout(massBaseTimers[ti]); } catch (e) {} }
@@ -760,7 +808,7 @@
       polys: mass.polys.length,
       visible: mass.visible,
       opacity: Math.round(mass.opacity * 100) / 100,
-      baseH: Math.round(mass.baseH * 10) / 10,
+      baseH: Math.round((mass.realG ? mass.realG.baseH : mass.baseH) * 10) / 10,
       heightM: mass.spec.heightM, topY: mass.spec.topY,
       far: mass.spec.far, gfaM2: mass.spec.gfaM2,
       aboveFloors: mass.spec.aboveFloors,
@@ -1146,7 +1194,10 @@
     for (var bi = 0; bi < boxes.length; bi++) {
       var bx = boxes[bi], fhM = bx.y1 - bx.y0;
       /* 🧭 회전 사각형 — w 축 방위 bx.az(도). u = w 축, v = d 축 (u 에서 시계 90°).
-         Cesium heading: 0 = 동(+x) → heading(rad) = az − 90° 이면 박스 로컬 x 가 u 를 향합니다. */
+         Cesium HeadingPitchRoll 실측(Cesium 1.99, 2026-12-20 하네스): heading=0 일 때 박스 로컬 X 축이
+         동(+E, az=90°)을 향하고, heading 을 +h(local X 방위 az = 90° + h) 로 돌립니다.
+         → 로컬 X 축이 u = (sin az, cos az) 를 향하려면 heading = az − 90°. (검증: 로컬 X·u 내적 = 1.000)
+         ※ 한때 '90 − az' 로 바꿀 때가 있었으나 실측에서 로컬 X 방위가 180°−az 로 가 필지와 틀어졌습니다. */
       var azR = bx.az * RAD;
       var uE = Math.sin(azR), uN = Math.cos(azR);
       var vE = -Math.cos(azR), vN = Math.sin(azR);
@@ -1208,7 +1259,8 @@
         } catch (e2) { /* noop */ }
       }
     }
-    /* 부속 박스(캐노피 등) */
+    /* 부속 박스(캐노피 등) — 위치·방향 모두 rotPoly 와 같은 시계방향 회전(rot) 기준.
+       로컬 X 축 방위 = 90° + rot → heading = (90° + rot) − 90° = +rot. (실측 검증 2026-12-20) */
     var extras = Array.isArray(spec.extras) ? spec.extras : [];
     var rDel = (Number(spec.rot) || 0) * RAD;
     var rUe = Math.cos(rDel), rUn = -Math.sin(rDel), rVe = Math.sin(rDel), rVn = Math.cos(rDel);
@@ -1272,6 +1324,7 @@
     var W = Math.max(6, Number(st.width) || 16), lanes = Math.max(2, Number(st.lanes) || 4);
     var az = (box.az != null ? box.az : 90) * RAD;
     var uE = Math.sin(az), uN = Math.cos(az), vE = -Math.cos(az), vN = Math.sin(az);
+    /* 도로 방향 u 와 차량 길이축(local X) 정렬 — heading = az − 90° (실측 검증 2026-12-20) */
     var hdg = C.Math.toRadians((box.az != null ? box.az : 90) - 90);
     function P(u, v) { return [box.cx + u * uE + v * vE, box.cz + u * uN + v * vN]; }
     function q(u1, v1, u2, v2, wd, col, al, y) {
@@ -1358,18 +1411,38 @@
   function addParcelOutline(g) {
     var spec = g.spec, pl = spec && spec.parcel;
     if (!Array.isArray(pl) || pl.length < 3) return;
-    var pos = pl.map(function (q2) { return realPosOf(g, Number(q2[0]) || 0, Number(q2[1]) || 0, 0.45); });
+    /* 2026-12-20 — 필지 경계도 바닥 지면에 밀착: 꼭짓점마다 groundHeight 를 읽어
+       경계선(폴리라인)은 지면 고도 +0.40m 로 드레이프하고, 경계면은 평균 지면 +0.45m 에 앉힙니다. */
+    var lat0 = Number(spec.lat), lng0 = Number(spec.lng);
+    var kx = 111320 * Math.max(0.2, Math.cos(lat0 * RAD));
+    var hs = [], sum = 0, n = 0;
+    for (var pi = 0; pi < pl.length; pi++) {
+      var px = Number(pl[pi][0]) || 0, pz = Number(pl[pi][1]) || 0;
+      var hh = groundHeight(lat0 + pz / 111320, lng0 + px / kx);
+      if (!isFinite(hh)) hh = g.baseH;
+      hs.push(hh); sum += hh; n++;
+    }
+    var avgH = n ? sum / n : g.baseH;
+    var planeH = Math.max(g.baseH, avgH) + 0.45 + 0.02;
+    var pos = pl.map(function (q2) { return realPosOf(g, Number(q2[0]) || 0, Number(q2[1]) || 0, planeH - g.baseH); });
     try {
       g.entities.push(viewer.entities.add({
         name: '연속지적도 필지 경계면',
-        polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + 0.45,
+        polygon: { hierarchy: new C.PolygonHierarchy(pos), height: planeH,
           material: C.Color.fromCssColorString('#f59e0b').withAlpha(0.13), outline: false }
       }));
     } catch (eP1) { /* noop */ }
     try {
+      var linePos = [];
+      for (var li = 0; li <= pl.length; li++) {
+        var qi = pl[li % pl.length];
+        var lx = Number(qi[0]) || 0, lz = Number(qi[1]) || 0;
+        var lh = hs[li % pl.length]; if (!isFinite(lh)) lh = avgH;
+        linePos.push(C.Cartesian3.fromDegrees(lng0 + lx / kx, lat0 + lz / 111320, lh + 0.40));
+      }
       g.entities.push(viewer.entities.add({
         name: '연속지적도 필지 경계선',
-        polyline: { positions: pos.concat([pos[0]]), width: 2.6,
+        polyline: { positions: linePos, width: 2.6,
           material: C.Color.fromCssColorString('#fbbf24').withAlpha(0.95), clampToGround: false }
       }));
     } catch (eP2) { /* noop */ }
@@ -1526,6 +1599,7 @@
     mass.realG = g;
     mass.entities = g.entities;
     REAL.groups.push(g);
+    scheduleRealBaseRefresh();
     redrawReal(envAt(REAL.hour));
     applyRealStyle();
     kickRender();
@@ -1580,6 +1654,7 @@
       DIST.groups.push(g);
     }
     DIST.on = opts.groupId || '';
+    scheduleRealBaseRefresh();
     redrawReal(envAt(REAL.hour));
     var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
     return { groupId: DIST.on, count: DIST.groups.length, panels: np };
@@ -1991,6 +2066,8 @@
     setDistricts: setDistricts,
     clearDistricts: clearDistricts,
     districtsInfo: districtsInfo,
+    realGroupsInfo: function () { return REAL.groups.map(function (g) { return { name: (g.spec && g.spec.name) || '', baseH: Math.round(g.baseH * 10) / 10, entities: g.entities.length, panels: g.panels.length, boxes: g.boxes.length }; }); },
+    refreshRealBases: refreshRealBases,
     massInfo: massInfo,
     /* 🏢 오피스 층별 투시 (스태킹플랜) 시범 — 지상 층별 반투명 블록 (2026-12-20) */
     setStack: setStack,

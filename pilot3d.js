@@ -656,7 +656,7 @@
     status('브이월드 3D를 불러오는 중…', false, true);
     S.v3.timer = setTimeout(function () {
       if (S.v3 && !S.v3.ready) failVWorld('timeout', '브이월드 3D 응답이 제한 시간 안에 오지 않았습니다');
-    }, 60000);
+    }, 90000);
   }
   function enterVWorldFlow() {
     /* 1) WebGL 지원 점검 — 컨텍스트를 못 만들면 2D 유지 + 안내 */

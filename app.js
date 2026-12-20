@@ -1948,7 +1948,7 @@
         if (aSi) {
           m2.push(aSi.score !== null
             ? '<span class="ar-chip an-sg an-sg-' + aSi.gradeKey + '" title="수집된 권리 요약 기준 안전 점수 ' + aSi.score + '/100">' + esc(aSi.gradeLabel + ' ' + aSi.score + '점') + '</span>'
-            : '<span class="ar-chip an-sg an-sg-na" title="등기·명세서 미수집 — 임의 점수를 주지 않습니다">권리 미확인</span>');
+            : '<span class="ar-chip an-sg an-sg-na" title="등기·명세서 미수집 — 임의 점수를 주지 않습니다">권리 미수집</span>');
         }
         var aPl = planOfA(a);
         if (aPl && aPl.min) {
@@ -2583,7 +2583,7 @@
       } else if (a.rights) {
         hAlerts = '<span class="auc-warn-chip ok">✓ 수집 권리 요약 기준 경고 없음</span>';
       } else {
-        hAlerts = '<span class="auc-warn-chip neutral">권리 요약 미확인 — 원문 확인</span>';
+        hAlerts = '<span class="auc-warn-chip neutral">권리 요약 미수집 — 원문 확인</span>';
       }
       html += '<div class="auc-hero" aria-label="경·공매 핵심 요약">' +
         '<div class="auc-hero-grid">' +

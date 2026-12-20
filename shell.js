@@ -2997,7 +2997,7 @@
     if (si) {
       scoreChip = si.score !== null
         ? '<span class="ar-chip an-sg an-sg-' + si.gradeKey + '" title="수집된 권리 요약 기준 안전 점수 ' + si.score + '/100">' + esc(si.gradeLabel + ' ' + si.score + '점') + '</span>'
-        : '<span class="ar-chip an-sg an-sg-na" title="등기·명세서 미수집 — 임의 점수를 주지 않습니다">권리 미확인</span>';
+        : '<span class="ar-chip an-sg an-sg-na" title="등기·명세서 미수집 — 임의 점수를 주지 않습니다">권리 미수집</span>';
     }
     var pl = aucPlanOf(a);
     var planChip = '';

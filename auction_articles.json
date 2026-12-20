@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-20T07:27:52+09:00",
+ "updated_at": "2026-12-21T07:19:59+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,12 +22,13 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 40,
-  "news": 39,
-  "briefings": 1,
+  "total": 48,
+  "news": 46,
+  "briefings": 2,
   "by_date": {
-   "2026-12-20": 4,
-   "2026-12-19": 5,
+   "2026-12-21": 4,
+   "2026-12-20": 6,
+   "2026-12-19": 6,
    "2026-12-18": 6,
    "2026-12-17": 6,
    "2026-12-16": 6,
@@ -36,6 +37,152 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20261221",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-21",
+   "published": "2026-12-21T07:19:59+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 21일(월) 경·공매 데일리 — 오늘 4건 · 최근 7일 40건",
+   "summary": "오늘(12/21)까지 새로 올라온 공개 보도 4건과 최근 7일(12/15~12/21) 수집분 40건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다 (조선일보, 12/21)",
+    "주담대 금리 2%서 5%대로 급등…노도강 영끌 매물 속출 (Dosya Haber, 12/21)",
+    "[김종화의 경매톡]전입신고·확정일자 있어도 ‘이 날짜’ 놓치면 배당 제외 (월간도시, 12/21)",
+    "4억 쓰려다 41억?…'0' 하나 더 쓴 경매 대참사, 수천만 원 날릴 지경 (뉴스1, 12/21)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/21) 새 소식\n\n- **공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다** — 조선일보 00:36 · [원문](https://v.daum.net/v/20261221003724275)\n- **주담대 금리 2%서 5%대로 급등…노도강 영끌 매물 속출** — Dosya Haber 00:06 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE40d3pNZGdMbFdmeUNySE1XdEtrbmZPTjNSdy1wZkg2ZnB5QmozVlN5dTN0SXZvdWR4ZW8wa3VzdHQtZFFBSko0YWhjcklxcGhZbVlrMkxLN1hRbGhtX3pxVXhsQTk?oc=5)\n- **[김종화의 경매톡]전입신고·확정일자 있어도 ‘이 날짜’ 놓치면 배당 제외** — 월간도시 00:06 · [원문](https://news.google.com/rss/articles/CBMibEFVX3lxTFA5Ull2MVBraTBzYmJtQzZCUWNkZ0NkOEh4TVo4WGpnaC1PcllFZkhsYlpwdEdmVzRHanFiMUp2d2UteXBPNVYxdS1xZmlHZlAydlR4cjlrS3d3Q2pDR2ZEMFVEeHd6c0Q2X1RtVg?oc=5)\n- **4억 쓰려다 41억?…'0' 하나 더 쓴 경매 대참사, 수천만 원 날릴 지경** — 뉴스1 05:20 · [원문](https://v.daum.net/v/20261221052109825)\n\n## 2. 최근 7일(12/15~12/21) 꼭 볼 헤드라인\n\n- **공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다** — 조선일보 · 12/21 · [원문](https://v.daum.net/v/20261221003724275)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매** — 이뉴스투데이 · 12/18 · [원문](https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5)\n- **전세사기 걱정 없는 임대차 모델…HUG 안심신탁 첫발** — 더팩트 · 12/17 · [원문](https://v.daum.net/v/20261217153522495)\n- **[12월 3주] 수도권 아파트 경매 올해 최다... 낙찰률은 최저** — 충남일보 · 12/16 · [원문](http://www.chungnamilbo.co.kr/news/articleView.html?idxno=927765)\n- **HUG, 안심신탁 매물 37건 '저조' 지적에 \"신청 주택 중 일부만 게시\"** — 뉴스1 · 12/15 · [원문](https://v.daum.net/v/20261215110106270)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 4억 쓰려다 41억?…'0' 하나 더 쓴 경매 대참사, 수천만 원 날릴 지경 (뉴스1) |\n| 주거경매 | 6 | ‘0’ 하나 더 썼나…감정가 6억 김포 아파트 41억에 낙찰 (동아일보) |\n| 상업경매 | 1 | [엄정숙 칼럼] 경매 낙찰받은 상가..명도소송 대신 인도명령 가능할까? (데일리카) |\n| 공매·온비드 | 6 | 캠코, 압류자산 공매 ‘1136억원’ (메트로신문) |\n| 시장·지표 | 4 | 수도권 아파트 경매 진행건수 496건 '연중 최다'…서울 낙찰률 4.5% 급락 (뉴스핌) |\n| 전세·HUG | 6 | 주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지 (뉴스핌) |\n| 규제·세제 | 9 | 공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다 (조선일보) |\n| PF·금융 | 1 | 공사비 못 줬는데…경매 나온 5000억대 자산 물적분할 추진 (한국경제) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다",
+     "source": "조선일보 2026-12-21",
+     "url": "https://v.daum.net/v/20261221003724275"
+    },
+    {
+     "label": "주담대 금리 2%서 5%대로 급등…노도강 영끌 매물 속출",
+     "source": "Dosya Haber 2026-12-21",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40d3pNZGdMbFdmeUNySE1XdEtrbmZPTjNSdy1wZkg2ZnB5QmozVlN5dTN0SXZvdWR4ZW8wa3VzdHQtZFFBSko0YWhjcklxcGhZbVlrMkxLN1hRbGhtX3pxVXhsQTk?oc=5"
+    },
+    {
+     "label": "[김종화의 경매톡]전입신고·확정일자 있어도 ‘이 날짜’ 놓치면 배당 제외",
+     "source": "월간도시 2026-12-21",
+     "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5Ull2MVBraTBzYmJtQzZCUWNkZ0NkOEh4TVo4WGpnaC1PcllFZkhsYlpwdEdmVzRHanFiMUp2d2UteXBPNVYxdS1xZmlHZlAydlR4cjlrS3d3Q2pDR2ZEMFVEeHd6c0Q2X1RtVg?oc=5"
+    },
+    {
+     "label": "4억 쓰려다 41억?…'0' 하나 더 쓴 경매 대참사, 수천만 원 날릴 지경",
+     "source": "뉴스1 2026-12-21",
+     "url": "https://v.daum.net/v/20261221052109825"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 7,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261221-8da2b17dcf",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-21",
+   "published": "2026-12-21T05:20:00+09:00",
+   "publisher": "뉴스1",
+   "title": "4억 쓰려다 41억?…'0' 하나 더 쓴 경매 대참사, 수천만 원 날릴 지경",
+   "summary": "한 아파트가 법원 경매에서 41억 원이 넘는 금액에 낙찰됐다. 입찰자가 금액을 기재하는 과정에서 착각해 '0' 하나를 더 기재한 단순 실수로 추정되고 있다. 낙찰자는 대금을 납부하지 못하게 될 경우 입찰보증금 3390여만 원을 고스란히 잃을 처지다. 20일 부동산...",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261221052109825",
+   "google_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9oaEF3WDlsUFNlOENFb29tSDRMdFZtcHBqUHhNbkE2elVJSHlzSElqYTA1UWtwRlNJTnBHWmJodzJ0cE9BMFo0WGFVNFp4MzB4N0hRamN3YWF0MjQ?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "법원경매",
+   "score": 2.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261221-a909e2805b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-21",
+   "published": "2026-12-21T00:36:00+09:00",
+   "publisher": "조선일보",
+   "title": "공시가 30억 비거주 1주택, 2028년 종부세 3배로 뛴다",
+   "summary": "“비거주·초고가 1주택자와 다주택자는 내년부터 세액을 미리 따져 대응해야 합니다.” 세무 전문가인 아티웰스 양정훈 세무사는 지난 9일과 16일 방송된 조선일보 경제부 유튜브 조선일보 머니 ‘은퇴스쿨’에 출연해 내년도 종합부동산세와 양도소득세 개편에 대해 이같이 조언했다. 개편안에 따라 실거주 중저가 1주택자는 세 부담이 줄지만, 비거주·초고가 1주택자와 다",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "종부세"
+   ],
+   "url": "https://v.daum.net/v/20261221003724275",
+   "google_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQTk9kclhTYnppZVJkMGU2MTNTMF9vcElyYzVkbm4yM3hITmtGSXN1ckwtcUhFR1Nsb05pTEVjd2tXbDBaQ0d6OXNBNVZmOUZFQWItRFM0MnIxekdiNUFkbUd6Ymprc2FKZHZiamVXazdsekZoM3Fma294a3VmOW12cQ?oc=5",
+   "source_url": "https://www.chosun.com",
+   "source_query": "종부세 양도세",
+   "score": 4.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261221-0ae942bb8b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-21",
+   "published": "2026-12-21T00:06:23+09:00",
+   "publisher": "월간도시",
+   "title": "[김종화의 경매톡]전입신고·확정일자 있어도 ‘이 날짜’ 놓치면 배당 제외",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5Ull2MVBraTBzYmJtQzZCUWNkZ0NkOEh4TVo4WGpnaC1PcllFZkhsYlpwdEdmVzRHanFiMUp2d2UteXBPNVYxdS1xZmlHZlAydlR4cjlrS3d3Q2pDR2ZEMFVEeHd6c0Q2X1RtVg?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA5Ull2MVBraTBzYmJtQzZCUWNkZ0NkOEh4TVo4WGpnaC1PcllFZkhsYlpwdEdmVzRHanFiMUp2d2UteXBPNVYxdS1xZmlHZlAydlR4cjlrS3d3Q2pDR2ZEMFVEeHd6c0Q2X1RtVg?oc=5",
+   "source_url": "https://www.monthly-city.com",
+   "source_query": "법원경매",
+   "score": 2.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261221-fe57b14cf5",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-21",
+   "published": "2026-12-21T00:06:00+09:00",
+   "publisher": "Dosya Haber",
+   "title": "주담대 금리 2%서 5%대로 급등…노도강 영끌 매물 속출",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대",
+    "금리"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40d3pNZGdMbFdmeUNySE1XdEtrbmZPTjNSdy1wZkg2ZnB5QmozVlN5dTN0SXZvdWR4ZW8wa3VzdHQtZFFBSko0YWhjcklxcGhZbVlrMkxLN1hRbGhtX3pxVXhsQTk?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40d3pNZGdMbFdmeUNySE1XdEtrbmZPTjNSdy1wZkg2ZnB5QmozVlN5dTN0SXZvdWR4ZW8wa3VzdHQtZFFBSko0YWhjcklxcGhZbVlrMkxLN1hRbGhtX3pxVXhsQTk?oc=5",
+   "source_url": "https://dosyahaber.com",
+   "source_query": "부동산 경매",
+   "score": 4.0,
+   "summary_basis": "none"
+  },
   {
    "id": "auc-daily-20261220",
    "kind": "briefing",
@@ -96,6 +243,50 @@
    "url": "",
    "reading_minutes": 6,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261220-d13f8e365c",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T15:53:00+09:00",
+   "publisher": "동아일보",
+   "title": "‘0’ 하나 더 썼나…감정가 6억 김포 아파트 41억에 낙찰",
+   "summary": "17일 경기 김포시 걸포동의 한 아파트가 감정가의 약 6배에 달하는 41억여원에 낙찰됐다는 내용의 게시물이 사회관계망서비스(SNS)에 올라왔다. 2026.12.18 SNS 캡처경기 김포시의 한 아파트가 법원 경매에서 감정가의 6배에 달하는 41억 원에 낙찰됐다. 차순위 응찰가와 36억 원 넘게 차이가 난다. 낙찰자가 입찰가격에 ‘0’을 하나 더 잘못 적은",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "감정가",
+    "아파트"
+   ],
+   "url": "https://v.daum.net/v/20261220155522667",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE0xaXhRdUxvanRDdmoyYkp5Rjg2MVRqVUlpbTdhbWxfbHg2QkZxZUFZcHZiYzlNNF8zdk1DZzl2b09OeWtxbVhVcF90d2h0YkZ4WDE0UWpFU0VZNXdFa0RFanRWbllRX180T0hiQm5xWW00ZHdjVEHSAWZBVV95cUxON2l1aUU5ZFJ3MkZMdEF1M1dhZmw2R2ZzMkM2OU5FajRGd2RFQS03OFVaNUFyUFRnOEpJbjhHUF9UTllKV0RZR0RWVUJPYV8wY2lZT1BBOWFkOXVWTGVUZWdNUmlBVHc?oc=5",
+   "source_url": "https://www.donga.com",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261220-30d2066940",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-20",
+   "published": "2026-12-20T08:52:19+09:00",
+   "publisher": "메트로신문",
+   "title": "캠코, 압류자산 공매 ‘1136억원’",
+   "summary": "캠코(한국자산관리공사)는 오는 21일부터 23일까지 3일간 온비드를 통해 1136억원 규모의 압류재산 922건을 공매한다고 20일 밝혔다. 이번 공매 대상은 부동산 878건, 동산 44건이다. 임야 등 토지가 546건으로 가장 많은 비중을 차지한다. 또한 아파트, 주택 등 주거용 건물도 서울, 경기 등 수도권 소재 물건 96건을 포함해 총 181건이 공",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "캠코"
+   ],
+   "url": "https://v.daum.net/v/20261220092225927",
+   "google_url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1xQXFRQ0NBRjNEX215cHlZVHViUzhlY2F0N1FPTW8zMTczUTZ5U19FY0hXMlRyWEQ4c0tZWVBZYUU4OXBKMzhZYUFINDVTbUxGVmd2cXk3akRPUWxLc2gzZQ?oc=5",
+   "source_url": "https://www.metroseoul.co.kr",
+   "source_query": "온비드 공매",
+   "score": 6.0,
+   "summary_basis": "publisher_meta_description"
   },
   {
    "id": "auc-20261220-f82c61e581",
@@ -271,6 +462,29 @@
    "source_url": "https://www.donga.com",
    "source_query": "법원경매",
    "score": 2.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261219-ff3aa0eed8",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-19",
+   "published": "2026-12-19T06:00:00+09:00",
+   "publisher": "세계일보",
+   "title": "전세금은 HUG가 맡고 집주인은 매달 약 143만원…‘전월세 안심신탁’ 1000명 육박",
+   "summary": "게티이미지뱅크 세입자가 집주인 대신 주택도시보증공사(HUG)에 전세보증금을 맡기고, 집주인은 HUG로부터 매달 월세를 받는 ‘전월세 안심신탁’의 첫 임대차계약이 체결됐다. 첫 세입자는 3억9500만원을 HUG에 맡기고 내년 1월 서울 성북구의 아파트에 입주한다. 집주인은 이 돈을 기준으로 매달 약 143만원을 받는다. 앞선 18일 HUG와 국토교통부",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세",
+    "HUG",
+    "안심신탁"
+   ],
+   "url": "https://v.daum.net/v/20261219060334208",
+   "google_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE90SGFpX0JDbTdzdk1vOXpKNUxMZUFwaW5FS01od0dkTGllY2hhVDBaVHRXOHJQS2R5SElZSGxXdkZCeWlsTk9CRklzQ2lWWEpNendXdFVTeno?oc=5",
+   "source_url": "https://www.segye.com",
+   "source_query": "전세사기 HUG",
+   "score": 6.0,
    "summary_basis": "publisher_meta_description"
   },
   {

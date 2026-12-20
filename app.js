@@ -148,6 +148,18 @@
   function isNaiDeal(a) {
     return !!(a && (a.nai === true || String(a.source || '').indexOf(NAI_TAG) === 0));
   }
+  /* 회의록 유입 물건(mtg-YYMMDD… 또는 mtg-MMDD…)의 근거 회의일 표기 */
+  function meetingRefOf(a) {
+    var id = String((a && a.id) || '');
+    var m = id.match(/^mtg-(\d{4}|\d{3})/);
+    if (!m) return '';
+    var d = m[1];
+    var mm, dd;
+    if (d.length === 4) { mm = d.slice(0, 2); dd = d.slice(2); }
+    else { mm = d.slice(0, 1); dd = d.slice(1); }
+    if (+mm < 1 || +mm > 12 || +dd < 1 || +dd > 31) return '';
+    return '2026-' + mm + '-' + dd;
+  }
   /** NAI 구분(사실값) — 매각 / LM / 매각·LM / 개발 / 참고. (2026-11-24 매각·임대 분리) */
   function naiKindOf(a) {
     if (!isNaiDeal(a)) return '';
@@ -1482,7 +1494,7 @@
         return;
       }
       if (isLeaseTrack(a)) { dealCount.naiLm++; }
-      else if (isNaiDeal(a)) {
+      else if (isNaiDeal(a) && !meetingRefOf(a)) {   /* 회의록 유입 건은 NAI 매각 집계에서 제외 (2026-12-20) */
         dealCount.nai++;
         if (isNaiSale(a)) dealCount.naiSale++;
       } else if (isAuction(a)) {
@@ -2223,7 +2235,12 @@
     if (a.sub_type && a.sub_type !== a.status_group) badges.push('<span class="badge type">' + esc(a.sub_type) + '</span>');
     var disc = discGroups(a);
     if (disc.length) badges.push('<span class="badge disc">📋 공시 ' + disc.length + '</span>');
-    if (isNaiDeal(a)) {
+    /* 회의록 자동 유입(mtg-) 물건은 'NAI 매각'이 아니라 근거 회의로 표시합니다 (2026-12-20) */
+    var mtgDate = meetingRefOf(a);
+    if (mtgDate) {
+      badges.push('<span class="badge mtg" title="회의록에서 자동 유입된 물건 — 매각 주체 아님">🗓️ ' + esc(mtgDate) + ' 월요회의</span>');
+    }
+    if (!mtgDate && isNaiDeal(a)) {
       var nk = naiKindOf(a);
       if (nk === '매각·LM') badges.push('<span class="badge nai">🏷️ NAI 매각</span> <span class="badge nai">🔑 NAI 임대(LM)</span>');
       else badges.push('<span class="badge nai">' + (isNaiLm(a) ? '🔑 NAI 임대(LM)' : '🏷️ NAI 매각') + '</span>');

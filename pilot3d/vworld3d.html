@@ -1605,6 +1605,11 @@
   /* ☀️ 노출·감마 보정 후처리 — scene.postProcessStages 에 한 번만 추가합니다.
      브이월드 건물 모델은 scene.light 를 따르지 않아(실측) 화면 전체 톤을 올리는 방식으로 밝게 합니다. */
   var brightStage = null;
+  /* 시간대 톤 값 — PostProcessStage 의 uniforms 값은 숫자가 아니라 '값을 돌려주는 함수'여야 합니다.
+     (uniforms 맵 항목이 함수가 아니면 Cesium ShaderProgram._setUniforms 가 uniformMap[name]() 호출에서
+      TypeError: e[c.name] is not a function → 'Rendering has stopped' 로 렌더가 멈춥니다 — 2026-12-20 실측)
+     그래서 이 객체의 값을 바꾸고, 유니폼에는 이 값을 읽는 함수를 넘깁니다. */
+  var gradeU = { uDay: 1.0, uWarm: 0.0 };
   function addBrightStage(scene) {
     if (brightStage || !scene || !C || !C.PostProcessStage || !scene.postProcessStages) return;
     /* 장면 전체(브이월드 주변 건물·지면·하늘 포함) 색 보정 + 시간대 톤(낮·노을·야간)을 한 번에 겁니다.
@@ -1626,9 +1631,12 @@
         '  vec3 nightCol = rgb * vec3(0.26, 0.32, 0.48) + vec3(0.008, 0.012, 0.028);\n' +
         '  outC = mix(outC, nightCol, night);\n' +
         '  gl_FragColor = vec4(outC, c.a);\n' +
-        '}'
+        '}',
+      uniforms: {
+        uDay: function () { return gradeU.uDay; },
+        uWarm: function () { return gradeU.uWarm; }
+      }
     });
-    try { brightStage.uniforms.uDay = 1.0; brightStage.uniforms.uWarm = 0.0; } catch (eB) {}
     scene.postProcessStages.add(brightStage);
   }
   function applyTimeGrade(env) {
@@ -1636,7 +1644,9 @@
     var el = env && isFinite(env.elev) ? env.elev : 30;
     var d = clampN((el + 4) / 14, 0, 1);
     var warm = clampN((14 - el) / 14, 0, 1) * clampN((el + 4) / 5, 0, 1) * 0.85;
-    try { brightStage.uniforms.uDay = Math.round(d * 1000) / 1000; brightStage.uniforms.uWarm = Math.round(warm * 1000) / 1000; } catch (eG) {}
+    gradeU.uDay = Math.round(d * 1000) / 1000;
+    gradeU.uWarm = Math.round(warm * 1000) / 1000;
+    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eG) {}
   }
 
   /* ── 초기화 ─────────────────────────────────────────────────────────── */

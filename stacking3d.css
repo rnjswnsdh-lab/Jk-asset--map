@@ -1,0 +1,84 @@
+/* =============================================================================
+   🏢 오피스 층별 투시(스태킹플랜) 시범 — 2026-12-20
+   · 3D 카드(.p3-stk) · 2D 상세 패널(.stk-sec) · HUD 컨트롤(.p3-stk-ctl) · 범례
+   · 색은 pilot3d/vworld3d.html 의 STACK_COL(3D 블록)과 같은 값을 씁니다.
+   ========================================================================== */
+
+/* ── HUD 층별 투시 버튼 ────────────────────────────────────────────────── */
+.p3-stk-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.p3-stk-ctl.hidden { display: none; }
+.p3-btn.p3-stk-hud-btn { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+.p3-btn.p3-stk-hud-btn.on { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+/* ── HUD 범례 (스태킹이 켜졌을 때만) ───────────────────────────────────── */
+.p3-stk-hud-legend {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; z-index: 6;
+  display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center;
+  max-width: 72vw; padding: 5px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .94); border: 1px solid #d7e0ea;
+  box-shadow: 0 4px 12px rgba(15, 35, 60, .16); font-size: 10.5px; color: #23415f;
+  pointer-events: none;
+}
+.p3-stk-hud-legend.hidden { display: none; }
+.p3-stk-hud-legend span { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+.p3-stk-hud-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
+
+/* ── 3D 카드 섹션 ─────────────────────────────────────────────────────── */
+.p3-stk .p3-stk-sub { margin: 3px 0 6px; font-size: 11px; color: #33506e; line-height: 1.5; }
+.p3-stk-legend { display: flex; flex-wrap: wrap; gap: 3px 5px; margin: 0 0 7px; }
+.p3-stk-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px;
+  border-radius: 999px; background: #f1f5f9; color: #33455b; font-size: 9.8px; font-weight: 700;
+}
+.p3-stk-chip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.p3-stk-toggle {
+  width: 100%; border: 0; border-radius: 9px; padding: 9px 10px; background: #1d4ed8; color: #fff;
+  font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.p3-stk-toggle:hover { background: #1e40af; }
+.p3-stk-toggle.on { background: #0b2a4a; }
+.p3-stk-list {
+  margin: 8px 0 4px; max-height: 190px; overflow: auto; border: 1px solid #e6edf5;
+  border-radius: 9px; background: #f8fbff; padding: 3px 5px;
+}
+.p3-stk-row {
+  display: flex; align-items: flex-start; gap: 5px; padding: 3px 3px;
+  font-size: 10.5px; line-height: 1.45; border-bottom: 1px dashed #e6edf5;
+}
+.p3-stk-row:last-child { border-bottom: 0; }
+.p3-stk-fl { flex: 0 0 36px; font-weight: 800; color: #16324f; text-align: right; }
+.p3-stk-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 2px; margin-top: 4px; }
+.p3-stk-tx { flex: 1; min-width: 0; color: #33455b; word-break: break-word; }
+.p3-stk-tx b { display: block; font-weight: 700; color: #10263d; }
+.p3-stk-tx span { display: block; color: #6b7c91; font-size: 10px; }
+.p3-stk-row[data-state="unknown"] .p3-stk-tx b { color: #7c8fa5; font-weight: 600; }
+
+/* ── 2D 상세 패널 섹션 ─────────────────────────────────────────────────── */
+.stk-sec .stk-tag {
+  display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px;
+  background: #e0e7ff; color: #3730a3; font-size: 9.5px; font-weight: 800; vertical-align: 1px;
+}
+.stk-sec .stk-cap { margin: 4px 0 6px; font-size: 11.5px; color: #33506e; line-height: 1.5; }
+.stk-sec .stk-leg { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; }
+.stk-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px;
+  border-radius: 999px; background: #f1f5f9; color: #33455b; font-size: 10px; font-weight: 700;
+}
+.stk-chip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.stk-sec .stk-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.stk-btn {
+  border: 1px solid var(--line, #dfe6ef); background: #fff; color: #16324f;
+  border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; line-height: 1.25; font-family: inherit;
+}
+.stk-btn.primary { background: #0b2a4a; border-color: #0b2a4a; color: #fff; }
+.stk-btn.primary:hover { background: #123a63; }
+.stk-sec .stk-note { margin: 0; font-size: 10px; color: #7a8ca2; line-height: 1.5; }
+
+/* ── 모바일 ──────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .p3-stk-ctl { flex: 1 0 100%; justify-content: flex-end; }
+  .p3-btn.p3-stk-hud-btn { min-height: 32px; padding: 6px 9px; font-size: 11.5px; }
+  .p3-stk-hud-legend { bottom: 8px; max-width: 92vw; font-size: 9.5px; }
+  .p3-stk-list { max-height: 150px; }
+}

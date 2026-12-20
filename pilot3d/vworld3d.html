@@ -753,6 +753,204 @@
     };
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+     🏢 오피스 층별 투시 (스태킹플랜) 시범 — 2026-12-20
+     ----------------------------------------------------------------------
+     부모(pilot3d.js ← stacking3d.js)가 만든 층별 계획(spec)을 받아 Cesium
+     entity 로 그립니다.
+       spec = { assetId, name, lat, lng, aboveFloors, floorH, footSide,
+                floors:[{ f, state, label, areaM2 }], summary, topLabel, subLabel }
+       state 색: tenant #2563eb · leaving #7c3aed · vacant #ef4444 ·
+                 partial #f59e0b · leased #12a06b · unknown #94a3b8
+     · 지상 층만 그립니다(지면 고도 groundHeight 위에 적층).
+     · 층별 바닥면적(areaM2)이 있으면 그 면적의 정사각형, 없으면 spec.footSide.
+     · 3D 기본 건물은 지울 수 없으므로 반투명 블록으로 겹쳐 보입니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  var STACK_COL = {
+    tenant: '#2563eb', leaving: '#7c3aed', vacant: '#ef4444',
+    partial: '#f59e0b', leased: '#12a06b', unknown: '#94a3b8'
+  };
+  var stack = { spec: null, entities: [], baseH: 0, timers: [], polys: [] };
+
+  function stackPos(x, z, y) {
+    var s = stack.spec;
+    var lat0 = Number(s.lat), lng0 = Number(s.lng);
+    return C.Cartesian3.fromDegrees(
+      lng0 + x / (111320 * Math.max(0.2, Math.cos(lat0 * Math.PI / 180))),
+      lat0 + z / 111320,
+      stack.baseH + y
+    );
+  }
+  function stackColor(hex, alpha) {
+    try { return C.Color.fromCssColorString(hex || '#94a3b8').withAlpha(alpha); }
+    catch (e) { return C.Color.fromCssColorString('#94a3b8').withAlpha(alpha); }
+  }
+  function clearStackTimers() {
+    for (var i = 0; i < stack.timers.length; i++) { try { clearTimeout(stack.timers[i]); } catch (e) {} }
+    stack.timers = [];
+  }
+  function clearStack() {
+    clearStackTimers();
+    if (viewer) {
+      for (var i = 0; i < stack.entities.length; i++) {
+        try { viewer.entities.remove(stack.entities[i]); } catch (e) {}
+      }
+    }
+    stack.entities = []; stack.polys = [];
+  }
+  function refreshStackBase() {
+    /* 지면 고도(globe.getHeight)는 타일이 로드된 뒤에야 정확해집니다 — 바뀌면 블록을 지면에 다시 앉힙니다 */
+    if (!stack.spec || !viewer || !C) return;
+    var h = groundHeight(Number(stack.spec.lat), Number(stack.spec.lng));
+    if (!isFinite(h) || Math.abs(h - stack.baseH) < 0.5) return;
+    var sp = stack.spec;
+    clearStack();
+    stack.spec = sp;
+    buildStack();
+  }
+  function scheduleStackBaseRefresh() {
+    clearStackTimers();
+    stack.timers = [700, 1600, 3200, 6000].map(function (d) { return setTimeout(refreshStackBase, d); });
+    if (viewer && viewer.scene && viewer.scene.globe && !viewer.__stackBaseHooked) {
+      viewer.__stackBaseHooked = true;
+      try {
+        viewer.scene.globe.tileLoadProgressEvent.addEventListener(function (q) { if (q === 0) refreshStackBase(); });
+      } catch (e) {}
+    }
+  }
+  function buildStack() {
+    var spec = stack.spec;
+    if (!spec || !viewer || !C || !Array.isArray(spec.floors)) return;
+    stack.baseH = groundHeight(Number(spec.lat), Number(spec.lng)) || 0;
+    var fh = Number(spec.floorH) > 1 ? Number(spec.floorH) : 4.0;
+    var gap = Math.max(0.08, fh * 0.045);
+    var floors = spec.floors;
+    for (var i = 0; i < floors.length; i++) {
+      var fl = floors[i];
+      if (!fl || !(fl.f >= 1)) continue;
+      var st = String(fl.state || 'unknown');
+      var col = STACK_COL[st] || STACK_COL.unknown;
+      var alpha = st === 'unknown' ? 0.20 : (st === 'leased' ? 0.42 : 0.58);
+      var side = 0;
+      if (isFinite(fl.areaM2) && fl.areaM2 > 0) side = Math.sqrt(Number(fl.areaM2));
+      if (!(side > 4)) side = Number(spec.footSide) || 24;
+      var hw = side / 2;
+      var y0 = (fl.f - 1) * fh + gap;
+      var y1 = fl.f * fh - gap;
+      var poly = [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]];
+      var hier = poly.map(function (p) { return stackPos(p[0], p[1], y0); });
+      try {
+        var pe = viewer.entities.add({
+          name: '층별 투시 ' + fl.f + 'F',
+          polygon: {
+            hierarchy: new C.PolygonHierarchy(hier),
+            height: stack.baseH + y0,
+            extrudedHeight: stack.baseH + y1,
+            material: stackColor(col, alpha),
+            outline: true,
+            outlineColor: stackColor(col, 0.95),
+            outlineWidth: 1
+          }
+        });
+        stack.entities.push(pe);
+        stack.polys.push({ ent: pe, color: col, alpha: alpha });
+      } catch (e) {}
+      /* 층 경계선 */
+      var ring = [];
+      for (var k = 0; k < poly.length; k++) ring.push(stackPos(poly[k][0], poly[k][1], y1));
+      ring.push(ring[0]);
+      try {
+        var le = viewer.entities.add({
+          name: '층별 투시 층선',
+          polyline: {
+            positions: ring,
+            width: st === 'unknown' ? 1 : 1.6,
+            material: stackColor(st === 'unknown' ? '#64748b' : col, st === 'unknown' ? 0.45 : 0.95)
+          }
+        });
+        stack.entities.push(le);
+      } catch (e2) {}
+      /* 층 라벨 — 확인된 층(임차·퇴거·공실·일부)만. 임차 라벨은 더 가까이서만 */
+      if (fl.label && st !== 'unknown' && st !== 'leased') {
+        var dFar = (st === 'tenant') ? 950 : 2600;
+        try {
+          var lbl = viewer.entities.add({
+            name: '층별 라벨 ' + fl.f + 'F',
+            position: stackPos(0, 0, (y0 + y1) / 2),
+            label: {
+              text: String(fl.label),
+              font: '700 11px system-ui, -apple-system, "Malgun Gothic", sans-serif',
+              style: C.LabelStyle.FILL_AND_OUTLINE,
+              fillColor: C.Color.WHITE,
+              outlineColor: C.Color.fromCssColorString('#0b2a4a'),
+              outlineWidth: 3,
+              horizontalOrigin: C.HorizontalOrigin.CENTER,
+              verticalOrigin: C.VerticalOrigin.CENTER,
+              pixelOffset: new C.Cartesian2(0, 0),
+              disableDepthTestDistance: Number.MAX_VALUE,
+              distanceDisplayCondition: new C.DistanceDisplayCondition(0, dFar)
+            }
+          });
+          try {
+            lbl.label.showBackground = true;
+            lbl.label.backgroundColor = stackColor(col, 0.9);
+          } catch (e3) {}
+          stack.entities.push(lbl);
+        } catch (e4) {}
+      }
+    }
+    /* 상단 제목 라벨 */
+    var topY = Number(spec.aboveFloors) * fh;
+    var topText = String(spec.topLabel || ('🏢 ' + (spec.name || '') + ' · 지상 ' + (spec.aboveFloors || 0) + '층')) +
+      (spec.subLabel ? '\n' + spec.subLabel : '');
+    try {
+      var tl = viewer.entities.add({
+        name: '층별 투시 제목',
+        position: stackPos(0, 0, topY + 4),
+        label: {
+          text: topText,
+          font: '700 12px system-ui, -apple-system, "Malgun Gothic", sans-serif',
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          fillColor: C.Color.WHITE,
+          outlineColor: C.Color.fromCssColorString('#0b2a4a'),
+          outlineWidth: 3,
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          pixelOffset: new C.Cartesian2(0, -8),
+          disableDepthTestDistance: Number.MAX_VALUE,
+          distanceDisplayCondition: new C.DistanceDisplayCondition(0, 6000)
+        }
+      });
+      try {
+        tl.label.showBackground = true;
+        tl.label.backgroundColor = C.Color.fromCssColorString('#0b2a4a').withAlpha(0.86);
+      } catch (e5) {}
+      stack.entities.push(tl);
+    } catch (e6) {}
+
+    try { if (viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (e7) {}
+  }
+  function setStack(spec) {
+    clearStack();
+    stack.spec = spec || null;
+    if (!stack.spec) return;
+    buildStack();
+    scheduleStackBaseRefresh();
+    try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (e) {}
+  }
+  function stackInfo() {
+    if (!stack.spec) return null;
+    return {
+      assetId: stack.spec.assetId || '',
+      name: stack.spec.name || '',
+      aboveFloors: stack.spec.aboveFloors || 0,
+      floors: (stack.spec.floors || []).length,
+      entities: stack.entities.length,
+      polys: stack.polys.length,
+      baseH: Math.round(stack.baseH * 10) / 10
+    };
+  }
+
   /* ☀️ 노출·감마 보정 후처리 — scene.postProcessStages 에 한 번만 추가합니다.
      브이월드 건물 모델은 scene.light 를 따르지 않아(실측) 화면 전체 톤을 올리는 방식으로 밝게 합니다. */
   var brightStage = null;
@@ -823,6 +1021,8 @@
           if (C.defined(picked) && picked && picked.id) {
             if (picked.id.p3key) key = String(picked.id.p3key);
             else if (picked.id.p3sel) return;
+            /* 🏢 층별 투시 블록 클릭은 핀 선택 해제로 처리하지 않습니다 */
+            else if (stack.entities && stack.entities.indexOf(picked.id) >= 0) return;
           }
           notify('pick', { key: key });
         }, C.ScreenSpaceEventType.LEFT_CLICK);
@@ -912,6 +1112,10 @@
     setMass: setMass,
     setMassStyle: setMassStyle,
     massInfo: massInfo,
+    /* 🏢 오피스 층별 투시 (스태킹플랜) 시범 — 지상 층별 반투명 블록 (2026-12-20) */
+    setStack: setStack,
+    clearStack: function () { setStack(null); },
+    stackInfo: stackInfo,
     flyTo: function (v, ms) { applyView(v, ms == null ? 900 : ms); },
     zoomBy: function (d) { zoomBy(d); },
     rotateBy: function (d) { rotateBy(d); },
@@ -936,6 +1140,7 @@
         mode: mode,
         av: { lat: AV.lat, lng: AV.lng, heading: AV.heading, pitch: AV.pitch, eye: AV.eye, target: AV.target },
         mass: massInfo(),
+        stack: stackInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''
       };
     }

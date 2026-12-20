@@ -70,7 +70,9 @@
     /* 🗺️ 브이월드 3D 엔진 상태 (iframe) — null 이면 미사용/미로드 */
     v3: null,
     /* 🏗️ 개략 가설계 3D 매스 — mass_study.js 가 넘긴 spec (2026-12-19) */
-    pendingMass: null, nextStart: null, massSpec: null, massVisible: true, massOpacity: 0.4
+    pendingMass: null, nextStart: null, massSpec: null, massVisible: true, massOpacity: 0.4,
+    /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — stacking3d.js 가 만든 plan (2026-12-20) */
+    stackSpec: null, stackOn: false, pendingStack: null, lastOfficeSel: ''
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -189,10 +191,15 @@
             '<label class="p3-mass-op" title="가설계 매스 투명도"><span>투명도</span><input type="range" id="p3MassOpacity" min="15" max="85" step="5" value="40" aria-label="가설계 매스 투명도"></label>' +
             '<button type="button" class="p3-btn p3-mass-edit" data-act="mass-edit" title="가설계 입력으로 돌아가 층수·건폐율·용적률을 바꾼 뒤 다시 [🏗️ 3D 매스 보기]">🧱 가설계 수정</button>' +
           '</span>' +
+          /* 🏢 층별 투시(스태킹플랜) 컨트롤 — 오피스 물건 카드가 열려 있을 때만 표시 (2026-12-20) */
+          '<span class="p3-stk-ctl hidden" role="group" aria-label="층별 투시">' +
+            '<button type="button" class="p3-btn p3-stk-hud-btn" data-act="stack-toggle" aria-pressed="false" title="선택한 오피스의 층별 임차·공실 현황을 3D 블록으로 표시/숨김 (시범)">🏢 층별 투시</button>' +
+          '</span>' +
           '<button type="button" class="p3-btn p3-back" data-act="back" title="원래 2D 지도로 돌아갑니다">2D 지도</button>' +
         '</div>' +
       '</div>' +
       '<div class="p3-legend hidden" aria-label="섹터 범례"></div>' +
+      '<div class="p3-stk-hud-legend hidden" aria-label="층별 투시 범례"></div>' +
       '<div class="p3-hint2">드래그: 이동 · 우클릭 드래그: 회전·기울기 · Ctrl+드래그: 기울기 · 휠·핀치: 확대</div>' +
       /* 🚶 아바타 뷰 온스크린 이동 버튼 (모바일 터치용 · 아바타 모드에서만 보임) */
       '<div class="p3-dpad hidden" role="group" aria-label="아바타 이동 (앞·뒤·좌·우)">' +
@@ -231,6 +238,8 @@
       /* 모바일 확인 대화상자 */
       if (act === 'v3-ok') { save('mobileAck', true); hideMobileConfirm(); startVWorldLoad(); return; }
       if (act === 'v3-cancel') { close3d(true); toast('2D 지도로 돌아왔습니다.'); return; }
+      /* 🏢 층별 투시 토글 — 카드 버튼은 onCardClick 이 먼저 처리(stopPropagation), 여기는 HUD 버튼 */
+      if (act === 'stack-toggle') { toggleStackForCard(); return; }
       /* 🗺️ 브이월드 3D 엔진 */
       if (S.v3) {
         if (act === 'mass-edit') { openMassEditor(); return; }
@@ -619,8 +628,10 @@
     try { if (S.v3.iframe && S.v3.iframe.parentNode) S.v3.iframe.parentNode.removeChild(S.v3.iframe); } catch (e) { /* noop */ }
     S.v3 = null;
     S.pendingMass = null; S.massSpec = null; S.nextStart = null; S.lastBlitzSel = '';
+    S.stackSpec = null; S.stackOn = false; S.pendingStack = null; S.lastOfficeSel = '';
     hideMobileConfirm();
     paintMassCtl();
+    paintStackCtl();
     if (S.root) S.root.classList.remove('p3-vworld');
     if (S.root) S.root.classList.remove('p3-avatar-on');
   }
@@ -638,7 +649,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261219i#' + q;
+    fr.src = VW_PAGE + '?v=20261220a#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -727,6 +738,13 @@
       if (pm.blitzId) openCardForAsset(pm.blitzId);
     } else if (S.baseZoom < 14.2) {
       toast('확대하면 브이월드 3D 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
+    }
+    /* 🏢 층별 투시 — 대기 중인 plan 이 있으면 카드와 함께 블록을 띄우고 그 위치로 이동 */
+    if (S.pendingStack) {
+      var ps = S.pendingStack; S.pendingStack = null;
+      S.stackSpec = ps; S.stackOn = true;
+      openCardForAsset(ps.assetId);
+      applyStack(ps, true);
     }
     if (!S.cardKey) { try { autoBlitzForSelection(); } catch (eBA) { /* noop */ } }
   }
@@ -1155,13 +1173,17 @@
     if (S.massSpec && S.massSpec.id === b.mass.id) { paintMassCtl(); return; }
     applyMass(b.mass, true);
   }
-  /* 물건 id 로 그 물건이 속한 핀 그룹을 열어 카드를 띄웁니다 — 필터 밖이면 최소 물건 객체로 보완 */
+  /* 물건 id 로 그 물건이 속한 핀 그룹을 열어 카드를 띄웁니다 — 필터 밖이면 물건 객체로 보완 */
   function openCardForAsset(id) {
     var k = pinKeyForAsset(id);
-    if (!k && window.NAI_BLITZ && typeof window.NAI_BLITZ.asset === 'function') {
+    if (!k) {
       var a = null;
-      try { a = window.NAI_BLITZ.asset(id); } catch (e) { a = null; }
-      if (a) {
+      var st = appState();
+      if (st && st.index && st.index[id]) a = st.index[id];
+      if (!a && window.NAI_BLITZ && typeof window.NAI_BLITZ.asset === 'function') {
+        try { a = window.NAI_BLITZ.asset(id); } catch (e) { a = null; }
+      }
+      if (a && a.lat && a.lng) {
         k = Number(a.lat).toFixed(5) + ',' + Number(a.lng).toFixed(5);
         if (!S.groups[k]) S.groups[k] = [a];
         S.extraGroups = S.extraGroups || {};
@@ -1192,6 +1214,123 @@
     var cur = S.cardKey ? blitzInGroup(S.cardKey) : null;
     if (cur && cur.id === b.id) return;
     if (!openCardForAsset(id)) applyMass(b.mass, true);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🏢 오피스 층별 투시(스태킹플랜) 시범 — 2026-12-20
+     - 카드·HUD의 [🏢 층별 투시] 버튼 → stacking3d.js 가 만든 plan 을
+       iframe 의 P3V3.setStack(spec) 으로 넘기고 그 건물 높이에 맞게 카메라 이동.
+     - 카드를 닫거나 다른 물건으로 바꾸면 블록을 내립니다.
+     ══════════════════════════════════════════════════════════════════════ */
+  function stackRange(spec) {
+    var h = Math.max(Number(spec && spec.aboveFloors) || 0, 1) * (Number(spec && spec.floorH) || 4);
+    var w = Number(spec && spec.footSide) || 24;
+    return clamp(Math.max(h * 3.4 + 100, w * 3.4, 240), 260, 1700);
+  }
+  function paintStackCtl() {
+    if (!S.root) return;
+    var ctl = $('.p3-stk-ctl', S.root);
+    var card = S.groups[S.cardKey] && S.groups[S.cardKey][0];
+    var hasPlan = false;
+    try { hasPlan = !!(card && String(card.sector || '') === 'office' && window.NAI_STACK && window.NAI_STACK.plan(card)); } catch (e0) { hasPlan = false; }
+    if (ctl) ctl.classList.toggle('hidden', !hasPlan);
+    var hudBtn = ctl && $('.p3-stk-hud-btn', ctl);
+    if (hudBtn) {
+      hudBtn.classList.toggle('on', !!S.stackOn);
+      hudBtn.setAttribute('aria-pressed', String(!!S.stackOn));
+      hudBtn.textContent = S.stackOn ? '🏢 층별 투시 끄기' : '🏢 층별 투시';
+    }
+    var cb = S.cardEl && $('.p3-stk-toggle', S.cardEl);
+    if (cb) {
+      cb.classList.toggle('on', !!S.stackOn);
+      cb.setAttribute('aria-pressed', String(!!S.stackOn));
+      cb.textContent = S.stackOn ? '🏢 층별 투시 끄기 (3D 블록 숨기기)' : '🏢 3D에 층별 투시 띄우기';
+    }
+    var lg = $('.p3-stk-hud-legend', S.root);
+    if (lg) {
+      if (S.stackOn && S.stackSpec) {
+        var st = (window.NAI_STACK && window.NAI_STACK.states) ? window.NAI_STACK.states() : {};
+        var sum = S.stackSpec.summary || {};
+        var chips = [];
+        ['tenant', 'leaving', 'vacant', 'partial', 'leased', 'unknown'].forEach(function (k) {
+          if (sum[k] && st[k]) chips.push('<span><i style="background:' + esc(st[k].color) + '"></i>' + esc(st[k].label) + '</span>');
+        });
+        lg.innerHTML = chips.join('');
+        lg.classList.toggle('hidden', !chips.length);
+      } else { lg.classList.add('hidden'); lg.innerHTML = ''; }
+    }
+  }
+  function applyStack(spec, fly) {
+    var api = v3api();
+    if (!api || !S.v3 || !S.v3.ready) return false;
+    S.stackSpec = spec;
+    S.stackOn = true;
+    try { api.setStack(spec); } catch (e) { /* noop */ }
+    if (fly !== false) {
+      try {
+        api.flyTo({ lat: Number(spec.lat), lng: Number(spec.lng), range: stackRange(spec), heading: BEARING, pitch: PITCH }, 1000);
+      } catch (e2) { /* noop */ }
+    }
+    paintStackCtl();
+    if (fly !== false) toast('🏢 층별 투시 — ' + spec.name + ' · ' + spec.caption);
+    return true;
+  }
+  function clearStack() {
+    S.pendingStack = null;
+    var had = !!S.stackOn || !!S.stackSpec;
+    S.stackOn = false; S.stackSpec = null;
+    var api = v3api();
+    if (api) { try { api.setStack(null); } catch (e) { /* noop */ } }
+    paintStackCtl();
+    return had;
+  }
+  function toggleStackForCard() {
+    var g = S.groups[S.cardKey] || [];
+    var a = g[0];
+    if (!a || String(a.sector || '') !== 'office') { toast('오피스 물건을 선택하면 층별 투시를 볼 수 있습니다.', true); return; }
+    if (S.stackOn && S.stackSpec && String(S.stackSpec.assetId) === String(a.id)) {
+      clearStack();
+      toast('🏢 층별 투시 표시를 껐습니다.');
+      return;
+    }
+    var p = null;
+    try { p = window.NAI_STACK ? window.NAI_STACK.plan(a) : null; } catch (e) { p = null; }
+    if (!p) { toast('이 물건은 지상 층수 정보가 없어 층별 투시를 만들 수 없습니다.', true); return; }
+    if (!S.v3 || !S.v3.ready) { S.pendingStack = p; toast('3D 지도가 준비되면 층별 투시를 표시합니다.'); return; }
+    applyStack(p, true);
+  }
+  /* 상세 패널의 [🏢 3D에서 층별 투시로 보기] → 3D 를 열고 카드+층별 블록 */
+  function openStack(id) {
+    var st = appState();
+    var a = st && st.index ? st.index[id] : null;
+    if (!a || String(a.sector || '') !== 'office') { toast('오피스 물건 정보를 찾지 못했습니다.', true); return; }
+    var p = null;
+    try { p = window.NAI_STACK ? window.NAI_STACK.plan(a) : null; } catch (e) { p = null; }
+    if (!p) { toast('이 물건은 지상 층수 정보가 없어 층별 투시를 만들 수 없습니다.', true); return; }
+    if (S.open && S.v3 && S.v3.ready) {
+      openCardForAsset(id);
+      applyStack(p, true);
+      return;
+    }
+    S.pendingStack = p;
+    if (!S.open) {
+      S.nextStart = { lat: p.lat, lng: p.lng, zoom: 16, range: stackRange(p), heading: BEARING, pitch: PITCH };
+      open3d();
+    }
+  }
+  /* 3D 보는 동안 목록에서 오피스 물건을 고르면 카드를 열어 층별 투시 버튼을 보여 줍니다 */
+  function checkOfficeSelection(selId) {
+    var id = (selId != null) ? String(selId) : String((appState() && appState().selectedId) || '');
+    if (!id || id === S.lastOfficeSel) return;
+    S.lastOfficeSel = id;
+    var st = appState();
+    var a = st && st.index ? st.index[id] : null;
+    if (!a || String(a.sector || '') !== 'office') return;
+    if (S.cardKey) {
+      var cur = S.groups[S.cardKey] && S.groups[S.cardKey][0];
+      if (cur && String(cur.id) === id) return;
+    }
+    openCardForAsset(id);
   }
 
   function cardHtml(key) {
@@ -1243,6 +1382,7 @@
         (window.NAI_PC20Y && window.NAI_PC20Y.pilotSection ? window.NAI_PC20Y.pilotSection(a) : '') +
       '</div>' +
       (window.NAI_BLITZ && window.NAI_BLITZ.cardSection ? window.NAI_BLITZ.cardSection(a.id) : '') +
+      (window.NAI_STACK && window.NAI_STACK.cardSection ? window.NAI_STACK.cardSection(g[0] || {}) : '') +
       '<section class="p3-sec">' +
         '<h4>📸 현장 사진 올리기 <span class="p3-badge">시범</span></h4>' +
         '<p class="p3-note">시범 모드: 이 기기에만 임시 저장됩니다. 서버로 보내지 않습니다.</p>' +
@@ -1279,6 +1419,9 @@
     }
     if (S.v3) selectV3Pin(key);
     try { applyBlitzForCard(key); } catch (eBL) { /* noop */ }
+    /* 다른 물건 카드로 바꾸면 그 물건의 층별 투시는 내립니다 */
+    if (S.stackSpec && String(S.stackSpec.assetId) !== String((S.groups[key][0] || {}).id || '')) clearStack();
+    paintStackCtl();
     var ids = (S.groups[key] || []).map(function (x) { return x.id; });
     var st = appState();
     if (st && st.selectedId && ids.indexOf(st.selectedId) < 0) { /* 2D 선택은 건드리지 않습니다 */ }
@@ -1287,12 +1430,14 @@
   function closeCard() {
     S.cardKey = '';
     S.lastBlitzSel = '';
+    if (S.stackOn || S.stackSpec) clearStack();
     if (S.cardEl) { S.cardEl.classList.add('hidden'); S.cardEl.innerHTML = ''; }
     document.body.classList.remove('p3-card-open');
     if (S.map && S.ready) {
       try { S.map.setFilter('p3-pts-sel', ['==', ['get', 'key'], '__none__']); } catch (e) { /* noop */ }
     }
     if (S.v3) selectV3Pin('');
+    paintStackCtl();
   }
 
   function onCardClick(e) {
@@ -1331,6 +1476,7 @@
     }
     var act = b.getAttribute('data-act');
     if (act === 'close-card') { closeCard(); return; }
+    if (act === 'stack-toggle') { if (e && e.stopPropagation) e.stopPropagation(); toggleStackForCard(); return; }
     if (act === 'open-detail') {
       /* 3D 카드 → 딜브릿지 자산 상세 패널(#detailPanel, 렌더 권한 가드 그대로 적용)을 3D 위에 띄웁니다.
          닫기(×·Esc)하면 상세만 닫히고 3D 시범 화면과 카드는 그대로 남습니다. */
@@ -1562,6 +1708,8 @@
       else if (S.map && S.ready) paintPins(false);
       /* 🏗️ 3D 보는 동안 목록에서 블리츠 특계7·특계8 을 고르면 카드+계획 매스로 이동 */
       try { checkBlitzSelection(selBefore); } catch (eBS) { /* noop */ }
+      /* 🏢 3D 보는 동안 목록에서 오피스 물건을 고르면 카드를 열어 층별 투시 버튼 표시 */
+      try { checkOfficeSelection(selBefore); } catch (eOS) { /* noop */ }
     }, 800);
   }
   function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = 0; } }
@@ -1596,6 +1744,10 @@
     openMass: openMass,
     /* 🏗️ 블리츠 특계7·특계8 — blitz3d.js 가 부릅니다 (2026-12-19) */
     openCardForAsset: openCardForAsset,
+    /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — stacking3d.js · 상세 패널이 부릅니다 (2026-12-20) */
+    openStack: openStack,
+    toggleStack: toggleStackForCard,
+    stack: function () { return S.stackSpec; },
     mass: function () { return S.massSpec; },
     close: function () { close3d(); },
     isOpen: function () { return !!S.open; },
@@ -1620,6 +1772,8 @@
       try { st = api && api.stats ? api.stats() : null; } catch (e) { st = null; }
       var mi = null;
       try { mi = api && api.massInfo ? api.massInfo() : null; } catch (e) { mi = null; }
+      var si = null;
+      try { si = api && api.stackInfo ? api.stackInfo() : null; } catch (eSI) { si = null; }
       return {
         ready: !!S.v3.ready,
         loading: !!S.v3.loading,
@@ -1630,7 +1784,10 @@
         stats: st,
         mass: S.massSpec ? { name: S.massSpec.name, heightM: S.massSpec.heightM, far: S.massSpec.far,
           gfaM2: S.massSpec.gfaM2, aboveFloors: S.massSpec.aboveFloors, bands: (S.massSpec.bands || []).length,
-          visible: !!S.massVisible, opacity: S.massOpacity, info: mi } : null
+          visible: !!S.massVisible, opacity: S.massOpacity, info: mi } : null,
+        stack: S.stackSpec ? { assetId: S.stackSpec.assetId, name: S.stackSpec.name,
+          aboveFloors: S.stackSpec.aboveFloors, floors: (S.stackSpec.floors || []).length,
+          on: !!S.stackOn, summary: S.stackSpec.summary, caption: S.stackSpec.caption, info: si } : null
       };
     }
   };

@@ -2297,6 +2297,10 @@
     if (window.NAI_BLITZ && window.NAI_BLITZ.assetSection) {
       try { html += window.NAI_BLITZ.assetSection(a); } catch (eBlz) { /* noop */ }
     }
+    /* 🏢 오피스 층별 투시(스태킹플랜) 시범 — 3D에서 층별 블록 보기 (stacking3d.js, 2026-12-20) */
+    if (window.NAI_STACK && window.NAI_STACK.assetSection) {
+      try { html += window.NAI_STACK.assetSection(a); } catch (eStk) { /* noop */ }
+    }
     /* ✨ AI 심층분석(Pickle) + Gemini·Claude 원클릭 연동 (2026-11-28) — ai.js */
     if (window.NAI_AI && window.NAI_AI.detailCta) html += window.NAI_AI.detailCta(a);
     /* IM·TM은 지도의 분류가 아니라 '상세 참고자료'로만 보여줍니다 (2026-11-27 사용자 지시).

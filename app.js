@@ -68,7 +68,7 @@
       subType: 'ALL',
       query: '',
       /* 🔨 경·공매 전용 조건 — 유찰 횟수 · 최저가율 · 기일 상태 · 💰 내 실투자금(억) (2026-12-20) */
-      auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' },
+      auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' },
       /* 목록 정렬 — default | appr_desc | appr_asc | ratio_asc | ratio_desc | fail_desc | fail_asc | dday */
       sort: 'default'
     },
@@ -1619,7 +1619,7 @@
   function aucAdvActive() {
     return state.filters.mode === 'auction' || (state.filters.mode === 'commercial' && state.filters.dealType === 'auction');
   }
-  function resetAucAdvFilters() { state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }; state.filters.sort = 'default'; }
+  function resetAucAdvFilters() { state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' }; state.filters.sort = 'default'; }
   function paintAucAdvFilters() {
     var on = aucAdvActive();
     var block = $('#aucAdvBlock'), host = $('#aucAdvFilters');
@@ -1635,7 +1635,8 @@
         ['fail_desc', '유찰 많은순'],
         ['fail_asc', '유찰 적은순'],
         ['appr_desc', '감정가 높은순'],
-        ['appr_asc', '감정가 낮은순']
+        ['appr_asc', '감정가 낮은순'],
+        ['safe_desc', '안전점수 높은순']
       ]);
       if (!opts.some(function (o) { return o[0] === state.filters.sort; })) state.filters.sort = 'default';
       var curSort = state.filters.sort || 'default';
@@ -1672,7 +1673,15 @@
       var onC = (af[g] || 'ALL') === v;
       return '<button type="button" class="aa-chip' + (onC ? ' is-on' : '') + '" data-aa-filter="' + g + ':' + v + '" aria-pressed="' + onC + '">' + label + ' <b>' + (n || 0) + '</b></button>';
     };
-    host.innerHTML =
+    /* 📅 홈 2주 입찰 캘린더에서 고른 입찰일 필터 — 활성일 때만 칩 표시 */
+    var dateRow = '';
+    if (af.date && af.date !== 'ALL') {
+      dateRow = '<div class="aa-fgroup aa-date"><span class="aa-fg-h">입찰일</span><div class="aa-frow">' +
+        '<span class="aa-chip is-on" title="경·공매 홈 캘린더에서 고른 매각기일·입찰일">📅 ' + esc(af.date) + '</span>' +
+        '<button type="button" class="aa-chip" data-aa-filter="date:ALL" aria-pressed="false">해제 ✕</button>' +
+      '</div></div>';
+    }
+    host.innerHTML = dateRow +
       '<div class="aa-fgroup"><span class="aa-fg-h">유찰</span><div class="aa-frow">' +
         chip('fail', 'new', '신건', c.f_new) + chip('fail', '1_2', '1~2회', c.f_1_2) + chip('fail', '3_5', '3~5회', c.f_3_5) + chip('fail', '6', '6회↑', c.f_6) +
       '</div></div>' +
@@ -1691,7 +1700,7 @@
     if (eqInp) {
       var eqTimer = null;
       var applyEq = function () {
-        if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' };
+        if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' };
         state.filters.auc.equity = eqInp.value;
         applyFilters();
         var nEl = $('#aaEquityN');
@@ -1725,9 +1734,26 @@
       case 'ratio_desc': return nn(ia.ratio, ib.ratio, -1);
       case 'fail_desc': return nn(ia.failsN, ib.failsN, -1);
       case 'fail_asc': return nn(ia.failsN, ib.failsN, 1);
+      case 'safe_desc': {
+        var sa = scoreOfA(a), sb = scoreOfA(b);
+        return nn(sa !== null ? sa.score : null, sb !== null ? sb.score : null, -1);
+      }
       case 'dday': { var ka = ddKey(ia), kb = ddKey(ib); if (ka === kb) return 0; return ka < kb ? -1 : 1; }
     }
     return 0;
+  }
+  /** 안전 점수(0~100) — auction_analyzer.js 의 safetyScore 위임. 권리 요약 없으면 null */
+  function scoreOfA(a) {
+    try {
+      var A = window.NAI_AUC_AN;
+      return (A && A.safetyScore) ? A.safetyScore(a) : null;
+    } catch (e) { return null; }
+  }
+  function planOfA(a) {
+    try {
+      var A = window.NAI_AUC_AN;
+      return (A && A.investPlan) ? A.investPlan(a) : null;
+    } catch (e) { return null; }
   }
   function statusCatColor(g) { return g === 'dev' ? '#f59e0b' : '#12a06b'; }
 
@@ -1807,6 +1833,11 @@
           else if (af.due === 'soon' && !(dd >= 0 && dd <= 7)) return false;
           else if (af.due === 'up' && !(dd >= 8)) return false;
           else if (af.due === 'past' && !(dd < 0)) return false;
+        }
+        /* 📅 입찰일 필터 — 경·공매 홈 2주 캘린더에서 날짜 칩을 누르면 이 조건이 걸립니다 (2026-12-21) */
+        if (af.date && af.date !== 'ALL') {
+          var biso = auctionInfo(a).bidIso;
+          if (!biso || biso !== af.date) return false;
         }
         /* 💰 내 실투자금 조건 — 최저입찰가로 입찰할 때 필요한 자기자본(실투자금 계산기와 같은 식)이 입력 금액 이하면 남깁니다 */
         if (af.equity !== '' && af.equity !== undefined && af.equity !== null && Number(af.equity) > 0 && window.NAI_AUC_AN && window.NAI_AUC_AN.needEquityAtMin) {
@@ -1911,6 +1942,26 @@
           var dcls = ai.dday < 0 ? ' past' : (ai.dday <= 3 ? ' hot' : (ai.dday <= 7 ? ' warm' : ''));
           var dtxt = (ai.bidD.getMonth() + 1) + '/' + ai.bidD.getDate() + (ai.dday < 0 ? ' 경과' : (ai.dday === 0 ? ' D-DAY' : ' D-' + ai.dday));
           m2.push('<span class="ar-chip' + dcls + '" title="매각기일 ' + esc(ai.bidDate) + '">⏱ ' + dtxt + '</span>');
+        }
+        /* 🧮 0~100 안전 점수·등급 · 권고 입찰가 · 실투자금 적합 여부 (요이땅 참고 고도화, 2026-12-21) */
+        var aSi = scoreOfA(a);
+        if (aSi) {
+          m2.push(aSi.score !== null
+            ? '<span class="ar-chip an-sg an-sg-' + aSi.gradeKey + '" title="수집된 권리 요약 기준 안전 점수 ' + aSi.score + '/100">' + esc(aSi.gradeLabel + ' ' + aSi.score + '점') + '</span>'
+            : '<span class="ar-chip an-sg an-sg-na" title="등기·명세서 미수집 — 임의 점수를 주지 않습니다">권리 미확인</span>');
+        }
+        var aPl = planOfA(a);
+        if (aPl && aPl.min) {
+          if (aPl.estSale === null) m2.push('<span class="ar-chip" title="같은 용도 실거래가 없어 최대선 미산출">시세 근거 부족</span>');
+          else if (aPl.maxBid !== null && !aPl.belowMin) m2.push('<span class="ar-chip" title="목표 자기자본 수익률 ' + aPl.targetPct + '% 기준">권고 ' + fmtEokFine(aPl.minBid) + '~' + fmtEokFine(aPl.maxBid) + '</span>');
+          else if (aPl.maxBid !== null && aPl.belowMin) m2.push('<span class="ar-chip hot" title="시세 초과 — 최저입찰가가 추정 시세보다 높아 목표 수익률 확보 불가">⚠ 시세 초과</span>');
+        }
+        var aEq = state.filters.auc && state.filters.auc.equity;
+        if (aEq && Number(aEq) > 0 && window.NAI_AUC_AN && window.NAI_AUC_AN.needEquityAtMin) {
+          try {
+            var needW = window.NAI_AUC_AN.needEquityAtMin(a, {});
+            if (needW !== null) m2.push(needW <= Number(aEq) * 1e8 ? '<span class="ar-chip ok">💰 실투자금 적합</span>' : '<span class="ar-chip">💰 실투자금 초과</span>');
+          } catch (eEqc) { /* noop */ }
         }
         rowMetaHTML = (m1.length ? '<span class="row-meta ar-m1">' + esc(m1.join(' · ')) + '</span>' : '') +
           (m2.length ? '<span class="row-meta ar-m2">' + m2.join('') + '</span>' : '');
@@ -4544,14 +4595,14 @@
       var parts = String(btn.getAttribute('data-aa-filter') || '').split(':');
       var g = parts[0], v = parts[1];
       if (!g || !v) return;
-      if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' };
+      if (!state.filters.auc) state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' };
       state.filters.auc[g] = (state.filters.auc[g] === v) ? 'ALL' : v;
       initFilters();
       applyFilters();
     });
     var aucAdvAll = $('#btnAucAdvAll');
     if (aucAdvAll) aucAdvAll.addEventListener('click', function () {
-      state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL' };
+      state.filters.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' };
       initFilters();
       applyFilters();
     });
@@ -4616,7 +4667,7 @@
       applyFilters();
     });
     $('#btnResetFilters').addEventListener('click', function () {
-      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', aucSector: 'ALL', aucTab: state.filters.aucTab || 'goods', trade: '', region: 'ALL', subType: 'ALL', query: '', auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }, sort: 'default' };
+      state.filters = { sectors: { tr: false, si: false, shipper: false }, statuses: {}, dealType: 'ALL', mode: state.filters.mode || 'ALL', track: 'commercial', aucSector: 'ALL', aucTab: state.filters.aucTab || 'goods', trade: '', region: 'ALL', subType: 'ALL', query: '', auc: { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' }, sort: 'default' };
       saveStatuses();
       /* 경·공매 트랙 선택도 기본(상업·개발)으로 — auction_rights.js 가 localStorage 에 저장한 값 지움 */
       try { localStorage.removeItem((CFG.STORAGE_PREFIX || 'nai-map') + ':auction-track:v1'); } catch (e) { /* noop */ }
@@ -5395,7 +5446,7 @@
       }
       f = state.filters;
       f.aucSector = 'ALL';
-      if (wantMode === 'auction') { f.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', equity: '' }; f.sort = 'default'; }
+      if (wantMode === 'auction') { f.auc = { fail: 'ALL', ratio: 'ALL', due: 'ALL', date: '', equity: '' }; f.sort = 'default'; }
       if (f.sectors) Object.keys(f.sectors).forEach(function (k) { f.sectors[k] = true; });
       f.statuses = {};
       saveStatuses();

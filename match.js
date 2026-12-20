@@ -706,7 +706,7 @@
     var sRet = Math.max(0, Math.min(45, ret / 30 * 45));
     var hr = (x.headroom === null || x.headroom === undefined) ? 0 : Math.max(0, Math.min(15, x.headroom / 100 * 15));
     var sg = x.sf.gradeKey;
-    var sSg = sg === 'safe' ? 15 : (sg === 'warn' ? 0 : (sg === 'danger' ? -30 : -10));
+    var sSg = sg === 'safe' ? 15 : (sg === 'warn' ? 0 : ((sg === 'danger' || sg === 'caution') ? -30 : -10));
     var d = amEffDday(x);
     var sD = (d === null) ? 0 : (d <= 7 ? 10 : (d <= 14 ? 6 : (d <= 30 ? 3 : 0)));
     var sF = (x.fails !== null && x.fails >= 2) ? 5 : 0;
@@ -783,9 +783,9 @@
     h += '<div class="mt-list">';
     for (var i = 0; i < shown; i++) {
       var r = L.rows[i], x = r.x, a = x.a, ai = x.ai, sg = x.sf.gradeKey;
-      var sgLbl = { safe: '🟢 안전', warn: '🟡 주의', danger: '🔴 위험', na: '⚪ 판정 불가' }[sg] || sg;
+      var sgLbl = { safe: '🟢 안전', warn: '🟡 주의', caution: '🟠 경고', danger: '🔴 위험', na: '⚪ 미확인' }[sg] || sg;
       var why = [];
-      why.push('⚖️ 권리: ' + ({ safe: '안전(수집 요약 기준)', warn: '주의 — 원문 대조 필요', danger: '위험 — 위험 성향으로도 주의', na: '판정 불가 — 권리 요약 미수집(공개 응답 미포함)' }[sg] || sg));
+      why.push('⚖️ 권리: ' + ({ safe: '안전(수집 요약 기준)', warn: '주의 — 원문 대조 필요', caution: '경고 — 인수 위험·권리 부담 기재', danger: '위험 — 위험 성향으로도 주의', na: '미확인 — 권리 요약 미수집(공개 응답 미포함)' }[sg] || sg));
       if (x.saleReturn !== null && x.saleReturn !== undefined) why.push('📈 매도 수익률 ' + (Math.round(x.saleReturn * 10) / 10) + '% (' + (x.estSaleSrc || '추정') + ' 매도가 기준 · 추정)');
       if (x.rentYield !== null && x.rentYield !== undefined) why.push('🏠 임대 수익률 ' + (Math.round(x.rentYield * 10) / 10) + '% (전월세 실거래 기반 추정)');
       if (x.mb.headroomPct !== null) why.push('💰 입찰 여유 ' + (Math.round(x.mb.headroomPct * 10) / 10) + '% (최대 입찰가 ' + amEok(x.mb.maxBid) + ')');
@@ -817,7 +817,7 @@
       '- 요약: ' + L.summary, ''];
     L.rows.slice(0, 8).forEach(function (r, i) {
       var x = r.x, ai = x.ai;
-      lines.push((i + 1) + ') ' + x.a.name + ' | ' + (ai.appraisal !== null ? '감정 ' + ai.appraisal + '억' : '') + ' / 최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '') + ' (' + (ai.ratio !== null ? ai.ratio + '%' : '-') + ') | 최대입찰가 ' + amEok(x.mb.maxBid) + ' | 필요자기자본 ' + amEok(x.out ? x.out.equity : null) + ' | 매도수익률 ' + (x.saleReturn !== null ? Math.round(x.saleReturn * 10) / 10 + '%' : '-') + ' | 임대수익률 ' + (x.rentYield !== null ? Math.round(x.rentYield * 10) / 10 + '%' : '-') + ' | 입찰여유 ' + (x.mb.headroomPct !== null ? Math.round(x.mb.headroomPct * 10) / 10 + '%' : '-') + ' | 권리 ' + ({ safe: '안전', warn: '주의', danger: '위험', na: '판정 불가' }[x.sf.gradeKey] || '') + ' | 기일 ' + (ai.dday !== null ? 'D-' + ai.dday : '미확인') + ' | 점수 ' + r.sc.total);
+      lines.push((i + 1) + ') ' + x.a.name + ' | ' + (ai.appraisal !== null ? '감정 ' + ai.appraisal + '억' : '') + ' / 최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '') + ' (' + (ai.ratio !== null ? ai.ratio + '%' : '-') + ') | 최대입찰가 ' + amEok(x.mb.maxBid) + ' | 필요자기자본 ' + amEok(x.out ? x.out.equity : null) + ' | 매도수익률 ' + (x.saleReturn !== null ? Math.round(x.saleReturn * 10) / 10 + '%' : '-') + ' | 임대수익률 ' + (x.rentYield !== null ? Math.round(x.rentYield * 10) / 10 + '%' : '-') + ' | 입찰여유 ' + (x.mb.headroomPct !== null ? Math.round(x.mb.headroomPct * 10) / 10 + '%' : '-') + ' | 권리 ' + ({ safe: '안전', warn: '주의', caution: '경고', danger: '위험', na: '미확인' }[x.sf.gradeKey] || '') + ' | 기일 ' + (ai.dday !== null ? 'D-' + ai.dday : '미확인') + ' | 점수 ' + r.sc.total);
     });
     lines.push('', '[요청] 위 후보 3~5건을 골라 “왜 이 물건이 이 실투자금에 맞는지”를 수익률·입찰 여유·권리 안전성·기일 순서로 3줄 이내씩 설명하고, 걸러진 물건이 있다면 그 이유를 한 줄로 요약해 주세요. 데이터 등급(실거래/공표/추정/미확인)을 함께 표시하세요.');
     return lines.join('\n');

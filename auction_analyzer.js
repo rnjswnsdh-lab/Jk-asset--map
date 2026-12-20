@@ -183,30 +183,283 @@
     });
 
     var inheritAmt = senior > 0 ? senior : ((r.has && !DANGER_RE.test(all)) ? 0 : null);
-    var gradeKey, gradeLabel, headline;
+
+    /* 🧮 0~100 안전 점수 + 4단계 등급 (80~100 안전 / 60~79 주의 / 40~59 경고 / 0~39 위험)
+       §RIGHTS 권리 요약이 없는 물건(등기·명세서 미수집)은 점수를 지어내지 않고 '미확인'으로 둡니다.
+       감점 요인은 점수와 함께 그대로 나열합니다(scoreOf 함수). */
+    var scoreInfo = scoreOf(a, r, senior, terms);
+    var gradeKey = scoreInfo.gradeKey, gradeLabel = scoreInfo.gradeLabel, headline;
+    var termTxt = terms.length ? '특수조건(' + terms.slice(0, 4).join(', ') + ') ' : '';
     if (!r.has) {
-      gradeKey = 'na'; gradeLabel = '판정 불가';
-      headline = '권리 요약 미수집 — 공개 응답에 §RIGHTS 가 없고, 수집 인덱스에도 이 물건의 권리 요약이 없습니다. 등기부등본·매각물건명세서 원문으로 확인해야 판정할 수 있습니다.';
-    } else if (DANGER_RE.test(all) || senior > 0) {
-      gradeKey = 'danger'; gradeLabel = '위험';
-      headline = '인수 위험 또는 권리 부담이 기재되어 있습니다 — ' +
+      headline = '권리 요약 미수집 — 공개 응답에 §RIGHTS 가 없고, 수집 인덱스에도 이 물건의 권리 요약이 없습니다. 등기부등본·매각물건명세서 원문으로 확인해야 판정할 수 있습니다. 안전 점수는 미확인(등기·명세서 미수집)으로 두며 임의 점수를 주지 않습니다.';
+    } else if (gradeKey === 'danger') {
+      headline = '위험 — 점수 ' + scoreInfo.score + '점. 인수 위험 또는 권리 부담이 기재되어 있습니다 — ' +
         (DANGER_RE.test(all) ? '[' + (all.match(DANGER_RE) || [''])[0] + '] ' : '') +
         (senior > 0 ? '선순위 보증금 ' + manTxt(senior) + ' ' : '') + '명세서 원문 대조 전에는 입찰을 권하지 않습니다.';
-    } else if (terms.length || /임차인/.test(r.inherit_risk) || /미확보/.test(r.inherit_risk) || !/특이 인수 위험 미검출/.test(r.inherit_risk)) {
-      gradeKey = 'warn'; gradeLabel = '주의';
-      headline = '치명적 인수 위험은 수집 요약에서 보이지 않지만, ' +
-        (terms.length ? '특수조건(' + terms.slice(0, 4).join(', ') + ') ' : '') +
-        (/미확보/.test(r.inherit_risk) ? '매각물건명세서 미확보 ' : '') +
+    } else if (gradeKey === 'caution') {
+      headline = '경고 — 점수 ' + scoreInfo.score + '점. ' + termTxt +
+        (senior > 0 ? '선순위 보증금 ' + manTxt(senior) + ' ' : '') +
+        '인수 위험·권리 부담이 확인됩니다 — 명세서·등기부 원문 대조 전에는 입찰을 권하지 않습니다.';
+    } else if (gradeKey === 'warn') {
+      headline = '주의 — 점수 ' + scoreInfo.score + '점. 치명적 인수 위험은 수집 요약에서 보이지 않지만, ' +
+        termTxt + (/미확보/.test(r.inherit_risk) ? '매각물건명세서 미확보 ' : '') +
         '등으로 원문 대조가 필요합니다.';
     } else {
-      gradeKey = 'safe'; gradeLabel = '안전';
-      headline = '수집된 매각물건명세서·현황조사서 요약 기준 특이 인수 위험·특수조건이 없습니다. 다만 말소기준권리·등기부는 미수집이므로 등기부등본 원문 확인이 필요합니다.';
+      headline = '안전 — 점수 ' + scoreInfo.score + '점. 수집된 매각물건명세서·현황조사서 요약 기준 ' +
+        (terms.length ? termTxt + '은 있으나 치명적 인수 위험은 확인되지 않았습니다. ' : '특이 인수 위험·특수조건이 없습니다. ') +
+        '다만 말소기준권리·등기부는 미수집이므로 등기부등본 원문 확인이 필요합니다.';
     }
 
     return {
       has: r.has, gradeKey: gradeKey, gradeLabel: gradeLabel, headline: headline,
-      inheritAmt: inheritAmt, senior: senior, terms: terms, rows: rows, rights: r
+      inheritAmt: inheritAmt, senior: senior, terms: terms, rows: rows, rights: r, scoreInfo: scoreInfo
     };
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+     1-b. 🧮 0~100 안전 점수 · 시세 비교 · 투자 역산(권고 입찰가 / 최대선)
+     ════════════════════════════════════════════════════════════════════
+     점수는 수집된 권리 요약(§RIGHTS: 현황조사서·매각물건명세서)에서 확인되는 감점 요인만 더해 계산합니다.
+     말소기준권리·등기부(갑구·을구)는 수집분에 없어 점수에 반영하지 못합니다(미확인으로 별도 표시).
+     감점표(공개):
+       유치권 60 · 법정지상권·지상권·분묘기지권 45 · 선순위 가처분·가등기 40
+       선순위 임차인 대항력(보증금 인수) 35 (+ 감정가의 10%↑ +10, 20%↑ +10)
+       HUG 우선매수권 15 · 전세사기피해 15 · 선순위임차 표기(보증금 미상) 20
+       위반건축물 10 · 대지권미등기 8 · 제시외건물 6 · 매각물건명세서 미확보 5
+       인수 위험 메시지 기재 8(유치권 등 위험 항목과 겹치면 +5) · 시세 초과(최저입찰가 > 같은 용도 실거래) 15
+     일괄매각·매각제외 같은 중립 특수조건은 감점하지 않습니다. */
+  var SCORE_BANDS = [
+    { min: 80, key: 'safe', label: '안전' },
+    { min: 60, key: 'warn', label: '주의' },
+    { min: 40, key: 'caution', label: '경고' },
+    { min: 0, key: 'danger', label: '위험' }
+  ];
+  function scoreBandOf(score) {
+    for (var i = 0; i < SCORE_BANDS.length; i++) if (score >= SCORE_BANDS[i].min) return SCORE_BANDS[i];
+    return SCORE_BANDS[SCORE_BANDS.length - 1];
+  }
+  var SCORE_TERM_RE = /유치권|법정지상권|지상권|분묘기지권|가처분|가등기|전세사기피해|위반건축물|제시외건물|대지권미등기|선순위임차/;
+  function scoreOf(a, r, senior, terms) {
+    if (!r || !r.has) {
+      return {
+        score: null, gradeKey: 'na', gradeLabel: '미확인', unknown: true, deductions: [], neutral: [], totalDeduct: 0,
+        note: '등기·명세서 미수집(§RIGHTS 없음) — 0~100 점수를 산출하지 않습니다. 임의 점수를 주지 않습니다.'
+      };
+    }
+    var ded = [], neutral = [];
+    function add(label, pts, note) { ded.push({ label: label, pts: pts, note: note || '' }); }
+    var all = String(r.special_terms || '') + ' ' + String(r.inherit_risk || '');
+    var appr = (infoOf(a) || {}).appraisal || 0;
+    if (/유치권/.test(all)) add('유치권 기재', 60, '매각물건명세서·현황조사서에 유치권 신고 — 인수 여부 원문 확인');
+    if (/법정지상권|지상권|분묘기지권/.test(all)) add('법정지상권·지상권·분묘기지권', 45, '수집 요약에 ' + ((all.match(/법정지상권|분묘기지권|지상권/) || [''])[0]) + ' 기재');
+    if (/가처분|가등기/.test(all)) add('선순위 가처분·가등기', 40, '수집 요약에 가처분·가등기 기재');
+    if (/전세사기피해/.test(all)) add('전세사기피해 관련 우선매수권', 15, '전세사기피해자 우선매수권·매입 진행 여부 확인');
+    if (/위반건축물/.test(all)) add('위반건축물', 10, '시정명령·이행강제금 확인');
+    if (/제시외건물/.test(all)) add('제시외건물', 6, '제시외 건물 철거·소유권 확인');
+    if (/대지권미등기/.test(all)) add('대지권미등기', 8, '대지권 미등기 — 대지권 등기 여부 확인');
+    if (senior > 0) {
+      var ratio = appr ? ((senior / 1e8) / appr) : 0;
+      var extra = ratio >= 0.2 ? 20 : (ratio >= 0.1 ? 10 : 0);
+      add('선순위 임차인 대항력 — 보증금 인수', 35 + extra,
+        '추정 인수 보증금 ' + manTxt(senior) + (appr ? ' (감정가의 ' + (Math.round(ratio * 1000) / 10) + '%)' : ''));
+    } else if (/선순위임차/.test(all)) {
+      add('선순위 임차 표기 (보증금 미상)', 20, '전입일·확정일자·말소기준권리 대조 필요');
+    }
+    var hug = String(r.hug_priority || '');
+    if (hug && !/미확인|없음/.test(hug) && /있음|우선매수|행사/.test(hug)) add('HUG 우선매수권', 15, hug);
+    var ir = String(r.inherit_risk || '');
+    if (/유치권|지상권|가처분|가등기|전세사기|위반건축물|분묘기지권/.test(ir)) add('인수 위험 메시지 기재', 5, ir.slice(0, 60));
+    else if (ir && !/특이 인수 위험 미검출/.test(ir)) add('인수 위험 메시지 기재', 8, ir.slice(0, 60));
+    if (r.myeongse_available === false) add('매각물건명세서 미확보', 5, '명세서 미확보 — 열람 후 재확인 필요');
+    /* 시세 초과 — 같은 용도 실거래 근거가 있을 때만 감점 (근거가 없으면 감점하지 않음) */
+    var mr = null; try { mr = marketRefOf(a); } catch (e) { mr = null; }
+    if (mr && mr.has && mr.excess) add('시세 초과 — 최저입찰가 > 추정 시세', 15,
+      '최저입찰가 ' + eokTxt(mr.minBid * 1e8) + ' > ' + mr.basis + ' ' + eokTxt(mr.est * 1e8) + ' (' + mr.excessPct + '% 높음)');
+    (terms || []).forEach(function (t) { if (!SCORE_TERM_RE.test(t)) neutral.push(t); });
+    var total = ded.reduce(function (n, d) { return n + d.pts; }, 0);
+    var score = Math.max(0, 100 - total);
+    var band = scoreBandOf(score);
+    return {
+      score: score, gradeKey: band.key, gradeLabel: band.label, unknown: false, deductions: ded, neutral: neutral, totalDeduct: total,
+      note: '수집된 권리 요약(현황조사서·매각물건명세서) 기준 — 말소기준권리·등기부(갑구·을구)는 미수집이라 점수에 반영되지 않았습니다.'
+    };
+  }
+  /** 시세 비교 — 같은 용도 실거래(OAAB_RTMS)만 사용. 근거가 없으면 has:false (다른 용도 섞지 않음) */
+  function marketRefOf(a) {
+    var m = null; try { m = marketOf(a); } catch (e) { m = null; }
+    if (!m || m.noLib || !m.sale) return { has: false, m: m };
+    var est = estSaleFromMarket(a, m);
+    if (est === null || est === undefined || !isFinite(est) || est <= 0) return { has: false, m: m };
+    var ai = infoOf(a) || {};
+    var appr = ai.appraisal, minBid = ai.minBid;
+    var py = areaPyOf(a);
+    var basis = (m.sale.medPpp && py) ? '평당가 중앙값 × ' + py.toLocaleString('ko-KR') + '평' : '실거래 중앙값';
+    var excess = !!(minBid && minBid > est);
+    return {
+      has: true, m: m, est: est, appr: appr, minBid: minBid, basis: basis,
+      apprPct: (appr && est) ? Math.round(appr / est * 1000) / 10 : null,
+      minPct: (minBid && est) ? Math.round(minBid / est * 1000) / 10 : null,
+      excess: excess,
+      excessPct: excess ? Math.round((minBid / est - 1) * 1000) / 10 : null,
+      medPpp: m.sale.medPpp, n: m.sale.n, from: m.sale.from, to: m.sale.to, myType: m.myType, dk: m.dk
+    };
+  }
+  /* 목표 자기자본 수익률 — 권고 입찰가 최대선 계산 가정 (기본 20%) */
+  var TARGET_RETURN_PCT = 20;
+  /** 투자 관점 — 취득세·명도/수리비 등 부대비용 역산 기반 권고 입찰가 범위 / 최대선 + 목표 수익률 기준 손익 */
+  function investPlan(a, c0) {
+    var ai = infoOf(a) || {};
+    var base = c0 || defaultCalc(a);
+    var c = {}; for (var k in base) c[k] = base[k];
+    var mr = marketRefOf(a);
+    var est = mr.has ? mr.est : null;
+    var minBid = ai.minBid;
+    var taxRate = n0(c.taxRate);
+    var extrasMan = n0(c.evictionMan) + n0(c.repairMan) + n0(c.miscMan);
+    var out = {
+      targetPct: TARGET_RETURN_PCT, market: mr, minBid: minBid, estSale: est, taxRate: taxRate, extrasMan: extrasMan,
+      maxBid: null, min: null, atMax: null, unreachable: false, belowMin: false
+    };
+    if (minBid === null || minBid === undefined) return out;
+    /* 사용자가 계산기에서 매도가를 직접 바꿨으면 그 값을, 아니면 같은 용도 실거래 추정 시세를 씁니다 */
+    var saleEok = (base._saleEdited && n0(base.saleEok) > 0) ? n0(base.saleEok) : est;
+    out.estSale = saleEok;
+    out.saleSrc = (base._saleEdited && n0(base.saleEok) > 0) ? '계산기 입력 매도가' : '같은 용도 실거래';
+    var cMin = {}; for (k in c) cMin[k] = c[k];
+    cMin.bidEok = minBid; cMin.saleEok = saleEok !== null ? saleEok : 0;
+    out.min = runCalc(a, cMin);
+    if (saleEok === null) return out;   /* 시세 근거 부족 → 최대선·수익률 미산출 */
+    function retAt(bidEok) {
+      var cc = {}; for (k in c) cc[k] = c[k];
+      cc.bidEok = bidEok; cc.saleEok = saleEok;
+      var o = runCalc(a, cc);
+      return o ? o.saleReturn : null;
+    }
+    var r0 = retAt(0.01);
+    if (r0 === null || r0 < TARGET_RETURN_PCT) { out.unreachable = true; return out; }
+    var lo = 0.01, hi = Math.max(minBid * 2, saleEok * 1.2, 0.01);
+    var guard = 0;
+    while (guard++ < 12 && hi < saleEok * 4) { var rh = retAt(hi); if (rh !== null && rh < TARGET_RETURN_PCT) break; hi *= 1.5; }
+    for (var i = 0; i < 36; i++) {
+      var mid = (lo + hi) / 2;
+      var rr = retAt(mid);
+      if (rr === null) { hi = mid; continue; }
+      if (rr >= TARGET_RETURN_PCT) lo = mid; else hi = mid;
+    }
+    out.maxBid = Math.floor(lo * 100) / 100;
+    var ccM = {}; for (k in c) ccM[k] = c[k]; ccM.bidEok = out.maxBid; ccM.saleEok = saleEok;
+    out.atMax = runCalc(a, ccM);
+    out.belowMin = out.maxBid < minBid;
+    return out;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+     1-c. 📖 경매 용어 인라인 해설 (물건 맥락 연동)
+     ════════════════════════════════════════════════════════════════════
+     사전 정의만 보여 주지 않고 '이 물건에서 이 항목이 어떤 상태인지'를 함께 보여 줍니다. */
+  var TERMS = {
+    malso: { name: '말소기준권리', def: '등기부에서 가장 먼저 설정된 권리(주로 근저당·가압류). 경매 낙찰로 말소되는 권리의 기준선입니다 — 이보다 늦은 등기·임차인은 소멸하고, 이보다 앞선 대항력 임차인 보증금은 인수될 수 있습니다.' },
+    daehan: { name: '대항력', def: '임차인이 인도(점유)와 전입신고를 마쳐 임대차를 제3자에게 주장할 수 있는 힘. 말소기준권리보다 앞서 확정일자를 갖추면 보증금이 낙찰자에게 인수될 수 있습니다.' },
+    baedang: { name: '배당요구종기', def: '임차인·채권자가 배당요구를 해야 하는 마감일. 이 안에 배당요구를 하지 않은 임차인은 배당에서 제외되며, 대항력이 있으면 낙찰자가 보증금을 인수할 수 있습니다.' },
+    insu: { name: '인수권리', def: '낙찰로 소멸하지 않고 낙찰자가 그대로 떠안는 권리·부담(예: 선순위 임차인 보증금, 유치권, 법정지상권).' },
+    myeongdo: { name: '명도', def: '점유자를 비우게 하는 절차. 임차인·유치권자가 있으면 협의 명도비나 소송 기간이 추가됩니다.' },
+    yuchi: { name: '유치권', def: '공사대금 등 채권을 이유로 점유 중인 자가 목적물을 인도받을 때까지 돌려주지 않겠다고 주장하는 권리. 경매로 소멸하지 않아 인수 위험이 큽니다.' },
+    beopjeong: { name: '법정지상권', def: '토지와 건물이 다른 소유자에게 속할 때 건물 소유자가 토지를 사용할 수 있는 권리. 경매로 소멸하지 않아 인수될 수 있습니다.' },
+    hug: { name: 'HUG 우선매수권', def: '주택도시보증공사가 전세보증금을 대위변제한 뒤 임차인에게서 우선매수권을 넘겨받아 매각에서 먼저 살 수 있는 권리. 기재된 물건은 낙찰이 무산될 수 있습니다.' },
+    choejeo: { name: '최저가율', def: '최저입찰가 ÷ 감정가. 유찰될수록 낮아지며 감정가 대비 현재 입찰 출발선을 보여 줍니다(실측·계산).' },
+    yuchal: { name: '유찰', def: '입찰자가 없어 매각이 성립하지 않은 횟수. 유찰되면 법원이 최저매각가격을 낮춰(관행 20~30%) 새 기일을 정합니다.' },
+    jeonse: { name: '전세가율', def: '전세 보증금 ÷ 물건 가격(감정가). 높을수록 임대 수익·역전세 위험을 함께 봐야 합니다.' },
+    daejigwon: { name: '대지권미등기', def: '집합건물 대지권이 아직 등기되지 않은 상태. 대지권 등기 여부·면적을 등기부등본과 건축물대장으로 확인해야 합니다.' },
+    sise: { name: '시세 초과', def: '최저입찰가가 같은 용도 실거래(국토부 신고) 추정 시세보다 높은 상태. 경쟁 없이 최저가로 낙찰받아도 시세보다 비쌀 수 있습니다.' }
+  };
+  function termChip(key, assetId) {
+    var T = TERMS[key]; if (!T) return '';
+    return '<span class="an-term" role="button" tabindex="0" data-an-term="' + esc(key) + '" data-an-asset="' + esc(assetId || '') + '" title="' + esc(T.name) + ' — 눌러서 이 물건 기준 해설 보기">' + esc(T.name) + '<i class="an-term-q" aria-hidden="true">?</i></span>';
+  }
+  function termKeyOfRow(k) {
+    var s = String(k || '');
+    if (s.indexOf('말소기준') >= 0) return 'malso';
+    if (s.indexOf('대항력') >= 0) return 'daehan';
+    if (s.indexOf('유치권') >= 0) return 'yuchi';
+    if (s.indexOf('법정지상권') >= 0) return 'beopjeong';
+    if (s.indexOf('HUG') >= 0) return 'hug';
+    if (s.indexOf('배당요구') >= 0) return 'baedang';
+    if (s.indexOf('대지권') >= 0) return 'daejigwon';
+    return '';
+  }
+  function termInfo(key, a) {
+    var T = TERMS[key]; if (!T) return null;
+    var r = rightsData(a), ai = infoOf(a) || {}, rec = recOf(a) || {}, ex = rec.extra || {};
+    var all = String(r.special_terms || '') + ' ' + String(r.inherit_risk || '');
+    var senior = r.senior_deposit_sum || 0;
+    var ctx = '';
+    switch (key) {
+      case 'malso':
+        ctx = r.malso_date ? esc(r.malso_date) + ' (수집분)' : '미확인 — 등기부등본 미수집(인터넷등기소 원문 확인 필요)'; break;
+      case 'daehan':
+        ctx = !r.has ? '미확인 — 권리 요약(현황조사서·매각물건명세서) 미수집'
+          : (senior > 0 ? '위험 — 선순위 인수 보증금 ' + manTxt(senior) + ' (추정 인수) · 대항력 요건은 전입일·확정일자·말소기준권리 대조 필요'
+          : (/선순위임차/.test(all) ? '주의 — 선순위임차 표기 있음(보증금 미상) · 전입일·확정일자·말소기준권리 대조 필요'
+          : (r.tenant_cnt !== null ? '임차인 ' + r.tenant_cnt + '명 · 선순위 인수 보증금 0(수집 요약) — 전입일·확정일자로 최종 판단' : '수집 요약상 선순위 임차 특이 없음(전입일·확정일자 대조 필요)'))); break;
+      case 'baedang':
+        ctx = ex.div ? esc(ex.div) + ' (수집 상세)' : '미확인 — 수집 상세 없음(법원경매정보 사건 화면에서 확인)'; break;
+      case 'insu':
+        ctx = !r.has ? '미확인 — 권리 요약 미수집'
+          : (senior > 0 ? '인수 보증금 ' + manTxt(senior) + ' — 선순위 임차인 보증금'
+          : (DANGER_RE.test(all) ? '인수 위험 기재: ' + esc(((all.match(DANGER_RE) || [''])[0])) : '수집 요약상 인수 권리 없음(미검출) — 특수조건: ' + esc(r.special_terms || '없음'))); break;
+      case 'myeongdo':
+        ctx = '점유 현황 미수집 — 현황조사서·매각물건명세서 원문 확인. 명도비는 아래 💰 계산기에 입력해 반영합니다.'; break;
+      case 'yuchi':
+        ctx = /유치권/.test(all) ? '기재 — 인수 가능성 있음(위험). 명세서·현황조사서 원문 대조 필수' : (r.has ? '기재 없음(수집 요약 기준)' : '미확인 — 권리 요약 미수집'); break;
+      case 'beopjeong':
+        ctx = /법정지상권|지상권|분묘기지권/.test(all) ? '기재 — ' + esc((all.match(/법정지상권|분묘기지권|지상권/) || [''])[0]) + ' 있음(인수 위험)' : (r.has ? '기재 없음(수집 요약 기준)' : '미확인 — 권리 요약 미수집'); break;
+      case 'hug':
+        ctx = (r.hug_priority && r.hug_priority !== '미확인') ? esc(r.hug_priority) + ' (수집 요약)' : '미확인 — 수집 요약 미기재(HUG 조회 필요)'; break;
+      case 'choejeo':
+        ctx = ai.ratio !== null ? ai.ratio + '% (실측) — 감정가 ' + (ai.appraisal !== null ? eokTxt(ai.appraisal * 1e8) : '-') + ' 대비 최저 ' + (ai.minBid !== null ? eokTxt(ai.minBid * 1e8) : '-') : '미확인 — 감정가·최저가 없음'; break;
+      case 'yuchal':
+        ctx = ai.failsN !== null ? (ai.failsN === 0 ? '신건 (유찰 0회)' : '유찰 ' + ai.failsN + '회') + ' (확정)' : '미확인'; break;
+      case 'jeonse': {
+        var mr = null; try { mr = marketOf(a); } catch (e) { mr = null; }
+        if (mr && mr.rent && mr.rent.jeonseMed && ai.appraisal) {
+          var jrPct = mr.rent.jeonseMed / ai.appraisal * 100;
+          ctx = '전세 중앙값 ' + eokTxt(mr.rent.jeonseMed * 1e8) + ' ÷ 감정가 ' + eokTxt(ai.appraisal * 1e8) + ' = ' + jrPct.toFixed(1) + '% (같은 법정동 전월세 실거래 중앙값)' +
+            (jrPct > 150 || jrPct < 10 ? ' — 면적·용도가 다른 표본이 섞여 지표가 왜곡될 수 있어 참고만 하세요' : '');
+        }
+        else ctx = '미확인 — 같은 법정동 전세 실거래 사례 없음'; break;
+      }
+      case 'daejigwon':
+        ctx = /대지권미등기/.test(all) ? '기재 — 대지권 미등기(특수조건)' : (r.has ? '기재 없음(수집 요약 기준)' : '미확인 — 권리 요약 미수집'); break;
+      case 'sise': {
+        var mr2 = null; try { mr2 = marketRefOf(a); } catch (e2) { mr2 = null; }
+        if (mr2 && mr2.has) ctx = mr2.excess ? '⚠ 시세 초과 — 최저입찰가 ' + eokTxt(mr2.minBid * 1e8) + ' 가 ' + mr2.basis + ' ' + eokTxt(mr2.est * 1e8) + ' 보다 ' + mr2.excessPct + '% 높음' : '해당 없음 — 최저입찰가가 같은 용도 실거래 추정 시세 이하(' + (mr2.minPct !== null ? mr2.minPct + '%' : '-') + ')';
+        else ctx = '판단 불가 — 같은 용도 실거래(매매) 사례 없음'; break;
+      }
+    }
+    return { name: T.name, def: T.def, ctx: ctx };
+  }
+  var TIP = { el: null, anchor: null };
+  function closeTermPop() {
+    if (TIP.el && TIP.el.parentNode) TIP.el.parentNode.removeChild(TIP.el);
+    TIP.el = null; TIP.anchor = null;
+  }
+  function showTermPop(anchor, key, assetId) {
+    closeTermPop();
+    var a = findAsset(assetId); if (!a) return;
+    var info = termInfo(key, a); if (!info) return;
+    var el = document.createElement('div');
+    el.className = 'an-termpop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', info.name + ' 해설');
+    el.innerHTML = '<button type="button" class="an-termpop-x" aria-label="닫기">×</button>' +
+      '<b>' + esc(info.name) + '</b><p>' + esc(info.def) + '</p>' +
+      '<div class="an-termpop-ctx"><span>이 물건</span> ' + info.ctx + '</div>';
+    document.body.appendChild(el);
+    var rect = anchor.getBoundingClientRect();
+    var w = el.offsetWidth, h = el.offsetHeight;
+    var left = Math.min(window.innerWidth - w - 10, Math.max(10, rect.left - 8));
+    var top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 10) top = Math.max(10, rect.top - h - 6);
+    el.style.left = left + 'px'; el.style.top = top + 'px';
+    TIP.el = el; TIP.anchor = anchor;
   }
 
   /* ════════════════════════════════════════════════════════════════════
@@ -527,7 +780,7 @@
       var r = rightsData(a);
       var sf = safetyOf(a);
       if (risk === 'low' && sf.gradeKey !== 'safe') return;          /* 위험 성향 낮음 — 수집 요약 '안전'만 */
-      if (risk === 'mid' && (sf.gradeKey === 'danger')) return;      /* 중간 — 위험 제외 */
+      if (risk === 'mid' && (sf.gradeKey === 'danger' || sf.gradeKey === 'caution')) return;      /* 중간 — 위험·경고 제외 */
       var mb = maxBidFor(a, equityWon, opt);
       if (!mb || !mb.affordable) return;
       var m = null; try { m = marketOf(a); } catch (e) { m = null; }
@@ -599,22 +852,143 @@
     try { localStorage.setItem(docKey(id), JSON.stringify(d)); return true; } catch (e) { return false; }
   }
 
+  /* ── 0~100 안전 점수 블록 (권리분석 상단) ── */
+  function scoreBlockHTML(a, S) {
+    var si = S.scoreInfo || scoreOf(a, S.rights, S.senior, S.terms);
+    var h = '<div class="an-scorebox an-score-' + si.gradeKey + '" data-an-score="' + si.gradeKey + '">';
+    if (si.score !== null) {
+      h += '<div class="an-score-dial"><b>' + si.score + '</b><span>/100</span><i>안전 점수</i></div>' +
+        '<div class="an-score-body">' +
+          '<div class="an-score-top"><span class="an-grade an-grade-' + si.gradeKey + '">' + esc(si.gradeLabel) + '</span>' +
+          '<span class="an-score-scale">80~100 안전 · 60~79 주의 · 40~59 경고 · 0~39 위험</span>' + G.calc + '</div>';
+      if (si.deductions && si.deductions.length) {
+        h += '<ul class="an-deduct">' + si.deductions.map(function (d) {
+          return '<li><b>−' + d.pts + '</b> <span>' + esc(d.label) + '</span>' + (d.note ? ' <i>' + esc(d.note) + '</i>' : '') + '</li>';
+        }).join('') + '</ul>';
+      } else {
+        h += '<p class="an-deduct-none">감점 요인 없음 — 수집된 권리 요약 기준</p>';
+      }
+      if (si.neutral && si.neutral.length) h += '<p class="an-deduct-neutral">중립 특수조건(감점 없음): ' + si.neutral.map(esc).join(', ') + '</p>';
+      h += '<p class="an-score-note">' + esc(si.note) + '</p>';
+      h += '</div>';
+    } else {
+      h += '<div class="an-score-dial na"><b>미확인</b><span>점수 미산출</span></div>' +
+        '<div class="an-score-body">' +
+          '<div class="an-score-top"><span class="an-grade an-grade-na">미확인(등기·명세서 미수집)</span>' +
+          '<span class="an-score-scale">80~100 안전 · 60~79 주의 · 40~59 경고 · 0~39 위험</span> ' + G.na + '</div>' +
+          '<p class="an-score-note">' + esc(si.note) + ' 권리 요약(§RIGHTS)이 확보된 물건만 0~100 점수를 산출합니다.</p>' +
+        '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ── 3축 교차 요약 패널 (권리 · 시세 · 투자) — 요이땅 3AI 교차 리포트 참고 ── */
+  function crossPanelHTML(a, c0) {
+    var c = c0 || (UI.calc && UI.calc.assetId === a.id ? UI.calc : defaultCalc(a));
+    var S = safetyOf(a), r = S.rights, si = S.scoreInfo;
+    var ai = infoOf(a) || {};
+    var all = String(r.special_terms || '') + ' ' + String(r.inherit_risk || '');
+    var mr = marketRefOf(a);
+    var plan = investPlan(a, c);
+    function T(k) { return termChip(k, a.id); }
+    var h = '<div class="an-cross3">';
+
+    /* ①  권리 관점 */
+    var insuTxt = !r.has ? '미확인' : (S.inheritAmt !== null && S.inheritAmt > 0 ? '인수 보증금 ' + manTxt(S.inheritAmt) : (DANGER_RE.test(all) ? '인수 위험 기재' : '인수 권리 없음(미검출)'));
+    var daeTxt = !r.has ? '미확인' : (S.senior > 0 ? '위험 · 선순위 보증금 ' + manTxt(S.senior) : (/선순위임차/.test(all) ? '주의 · 선순위임차 표기' : '특이 없음(수집 요약)'));
+    h += '<section class="an-cross-col an-cross-rights an-sg-' + si.gradeKey + '" data-an-cross-col="rights">' +
+      '<div class="an-cross-h"><span class="an-ci">⚖️</span><h4>권리 관점</h4>' +
+      (si.score !== null
+        ? '<span class="an-score-pill an-sg-' + si.gradeKey + '">' + si.score + '점 · ' + esc(si.gradeLabel) + '</span>'
+        : '<span class="an-score-pill an-sg-na" title="등기·명세서 미수집 — 점수를 주지 않습니다">미확인(등기·명세서 미수집)</span>') +
+      '</div>' +
+      '<dl class="an-cross-dl">' +
+        '<dt>' + T('malso') + '</dt><dd>' + esc(r.malso_date || '미확인') + ' <i>등기부 미수집</i></dd>' +
+        '<dt>' + T('insu') + '</dt><dd>' + esc(insuTxt) + '</dd>' +
+        '<dt>' + T('daehan') + '</dt><dd>' + esc(daeTxt) + '</dd>' +
+      '</dl>' +
+      '<p class="an-cross-foot">' + (si.deductions && si.deductions.length
+        ? '감점 ' + si.deductions.length + '건 — ' + esc(si.deductions.slice(0, 2).map(function (d) { return d.label; }).join(', ')) + (si.deductions.length > 2 ? ' 외' : '')
+        : (r.has ? '감점 요인 없음(수집 요약 기준)' : '권리 요약 없음 — 등기부등본·매각물건명세서 확인 필요')) + '</p>' +
+    '</section>';
+
+    /* ②  시세 관점 — 같은 용도 실거래만 */
+    h += '<section class="an-cross-col an-cross-market" data-an-cross-col="market">' +
+      '<div class="an-cross-h"><span class="an-ci">📈</span><h4>시세 관점</h4>' +
+      (mr.has && mr.excess ? '<span class="an-cross-warn" title="최저입찰가가 같은 용도 실거래 추정 시세를 웃돕니다">⚠ 시세 초과</span>' : '') +
+      '</div>';
+    if (mr.has) {
+      h += '<dl class="an-cross-dl">' +
+        '<dt>감정가 ÷ 실거래 시세</dt><dd><b>' + (mr.apprPct !== null ? mr.apprPct + '%' : '-') + '</b> <i>감정가 ' + (mr.appr !== null ? eokTxt(mr.appr * 1e8) : '-') + ' · 추정 시세 ' + eokTxt(mr.est * 1e8) + '</i></dd>' +
+        '<dt>최저가 ÷ 실거래 시세</dt><dd><b>' + (mr.minPct !== null ? mr.minPct + '%' : '-') + '</b> <i>' + esc(mr.basis) + '</i></dd>' +
+        '<dt>실거래 표본</dt><dd>' + esc(mr.n + '건 · 같은 용도(' + mr.myType + ')') + ' <i>' + esc((mr.from || '-') + ' ~ ' + (mr.to || '-')) + '</i> ' + G.real + '</dd>' +
+        '</dl>' +
+        (mr.excess
+          ? '<p class="an-cross-alert">⚠ 시세 초과 — 최저입찰가 ' + eokTxt(mr.minBid * 1e8) + ' > 추정 시세 ' + eokTxt(mr.est * 1e8) + ' (' + mr.excessPct + '% 높음). ' + T('sise') + ' ' + G.calc + '</p>'
+          : '<p class="an-cross-foot">감정가·최저가 모두 같은 용도 실거래 추정 시세 이하입니다. ' + G.calc + '</p>');
+    } else {
+      h += '<div class="an-empty">시세 근거 부족 — 같은 용도(' + esc(sectorLabel(sectorOf(a))) + ' · ' + esc(rtmsTypeOf(a)) + ') 매매 실거래 사례가 없어 괴리율을 산출하지 않습니다. ' + G.na + '</div>';
+    }
+    h += '</section>';
+
+    /* ③  투자 관점 — 취득세·부대비용 역산 기반 권고 입찰가 범위 / 최대선 */
+    h += '<section class="an-cross-col an-cross-invest" data-an-cross-col="invest">' +
+      '<div class="an-cross-h"><span class="an-ci">💰</span><h4>투자 관점</h4>' +
+      (plan.maxBid !== null && !plan.belowMin ? '<span class="an-score-pill an-sg-safe">권고 범위 확보</span>' : (estTag(plan))) +
+      '</div>';
+    if (plan.min) {
+      var minOut = plan.min;
+      h += '<dl class="an-cross-dl">' +
+        '<dt>' + T('myeongdo') + ' · 취득세·부대비용</dt><dd>' + manTxt(plan.min.tax) + ' <i>취득세 ' + plan.taxRate + '%</i> + ' + manTxt(plan.extrasMan * 1e4) + ' <i>부대비용</i></dd>' +
+        '<dt>최저가 낙찰 시 취득원가</dt><dd><b>' + eokTxt(minOut.totalCost) + '</b> <i>자기자본 ' + eokTxt(minOut.equity) + '</i></dd>';
+      if (plan.estSale !== null) {
+        h += '<dt>최저가 낙찰 시 매도 손익</dt><dd><b class="' + (minOut.saleProfit >= 0 ? 'an-good' : 'an-bad') + '">' + (minOut.saleProfit >= 0 ? '+' : '') + eokTxt(minOut.saleProfit) + ' · ' + pctTxt(minOut.saleReturn, 1) + '</b> <i>매도가 ' + eokTxt(plan.estSale * 1e8) + ' (' + esc(plan.saleSrc) + ')</i></dd>';
+        if (plan.maxBid !== null && !plan.belowMin) {
+          h += '<dt>권고 입찰가 범위 · 최대선</dt><dd><b class="an-good">' + eokTxt(plan.minBid * 1e8) + ' ~ ' + eokTxt(plan.maxBid * 1e8) + '</b> <i>최대선 ' + eokTxt(plan.maxBid * 1e8) + ' — 목표 자기자본 수익률 ' + plan.targetPct + '% 기준</i></dd>';
+        } else if (plan.maxBid !== null) {
+          h += '<dt>권고 입찰가 범위 · 최대선</dt><dd><b class="an-bad">권고 입찰 불가</b> <i>최대선 ' + eokTxt(plan.maxBid * 1e8) + ' < 최저입찰가 ' + eokTxt(plan.minBid * 1e8) + ' — 목표 수익률 ' + plan.targetPct + '% 미달</i></dd>';
+        } else {
+          h += '<dt>권고 입찰가 범위 · 최대선</dt><dd><b class="an-bad">미산출</b> <i>이 매도가 가정으로는 목표 수익률 ' + plan.targetPct + '% 확보 불가</i></dd>';
+        }
+      } else {
+        h += '<dt>권고 입찰가 범위 · 최대선</dt><dd><b>시세 근거 부족</b> <i>같은 용도 실거래가 없어 최대선·손익을 미산출</i></dd>';
+      }
+      h += '</dl>' +
+        '<p class="an-cross-foot">취득세율 ' + plan.taxRate + '% · 목표 자기자본 수익률 ' + plan.targetPct + '% 가정 · 부대비용은 계산기 입력값(명도·수리·기타)입니다. 아래 💰 계산기 입력을 바꾸면 이 요약도 다시 계산됩니다. ' + G.est + '</p>';
+    } else {
+      h += '<div class="an-empty">최저입찰가 미확인 — 투자 역산을 계산할 수 없습니다. ' + G.na + '</div>';
+    }
+    h += '</section></div>';
+    return h;
+  }
+  /* estTag 는 crossPanelHTML 안에서 호출하기 전에 선언되도록 밖으로 꺼 둔 보조 함수 */
+  function estTag(plan) {
+    if (!plan || plan.estSale === null) return '<span class="an-score-pill an-sg-na">시세 근거 부족</span>';
+    if (plan.maxBid === null) return '<span class="an-score-pill an-sg-danger">목표 수익률 미달</span>';
+    if (plan.belowMin) return '<span class="an-score-pill an-sg-danger">최대선 < 최저가</span>';
+    if (plan.maxBid !== null && !plan.belowMin) return '<span class="an-score-pill an-sg-safe">권고 범위 확보</span>';
+    return '';
+  }
+
   function safetyHTML(a, S) {
     var r = S.rights;
     var h = '<section class="an-card an-safety an-grade-' + S.gradeKey + '" data-an-sec="safety">';
     h += '<div class="an-ch"><span class="an-ci">🛡</span><h4>입찰 안전성 판정</h4>' +
       '<span class="an-grade an-grade-' + S.gradeKey + '">' + esc(S.gradeLabel) + '</span>' +
-      '<span class="an-cs">말소기준권리 → 인수/소멸 권리 → 인수금액 → 위험 등급</span></div>';
+      '<span class="an-cs">말소기준권리 → 인수/소멸 권리 → 인수금액 → 안전 점수·등급</span></div>';
+    h += scoreBlockHTML(a, S);
     h += '<p class="an-lead">' + esc(S.headline) + '</p>';
     h += '<div class="an-kpis">' +
       '<div class="an-kpi"><span>인수 금액 추정</span><b>' + (S.inheritAmt !== null ? eokTxt(S.inheritAmt) : '미확인') + '</b><i>' + (S.inheritAmt === 0 ? '수집 요약상 인수 권리 없음' : (S.inheritAmt !== null ? '선순위 보증금 합계' : '권리 요약 없음')) + '</i></div>' +
-      '<div class="an-kpi"><span>말소기준권리</span><b>미확인</b><i>사유: 등기부 미수집</i></div>' +
+      '<div class="an-kpi"><span>' + termChip('malso', a.id) + '</span><b>미확인</b><i>사유: 등기부 미수집</i></div>' +
       '<div class="an-kpi"><span>선순위 보증금</span><b>' + (r.has ? (r.senior_deposit_sum !== null ? manTxt(r.senior_deposit_sum) : '미확인') : '미확인') + '</b><i>' + (r.has ? G.pub : '권리 요약 없음') + '</i></div>' +
       '<div class="an-kpi"><span>매각물건명세서</span><b>' + (r.myeongse_available === null ? '미확인' : (r.myeongse_available ? '확보' : '미확보')) + '</b><i>' + (r.has ? G.pub : G.na) + '</i></div>' +
       '</div>';
     h += '<div class="an-tb-wrap"><table class="an-tb an-tb-safety"><thead><tr><th>권리 항목</th><th>판정</th><th>근거</th><th>확인 출처</th></tr></thead><tbody>';
     S.rows.forEach(function (x) {
-      h += '<tr class="an-v-' + x.cls + '"><th>' + esc(x.k) + '</th><td><span class="an-v">' + esc(x.v) + '</span></td><td class="an-basis">' + esc(x.why) + '</td><td class="an-srcc">' + esc(x.src) + '</td></tr>';
+      var tk = termKeyOfRow(x.k);
+      h += '<tr class="an-v-' + x.cls + '"><th>' + (tk ? termChip(tk, a.id) : esc(x.k)) + '</th><td><span class="an-v">' + esc(x.v) + '</span></td><td class="an-basis">' + esc(x.why) + '</td><td class="an-srcc">' + esc(x.src) + '</td></tr>';
     });
     h += '</tbody></table></div>';
     h += '<p class="an-note">근거 출처: ' + (r.has ? esc(r.rights_source || '현황조사서·매각물건명세서 수집분') + ' (' + esc(r.rightsFrom) + ')' : '권리 요약 미수집(공개 응답 미포함·수집 인덱스 없음)') + '. ' +
@@ -679,7 +1053,7 @@
           var appr = (infoOf(a) || {}).appraisal;
           if (appr) {
             var pctOf = (appr / m.sale.medPrice) * 100;
-            h += '<div class="an-note an-note-em">감정가 ÷ 실거래 중앙값 = <b>' + pctOf.toFixed(1) + '%</b> — ' + (pctOf <= 100 ? '실거래 시세 대비 감정가가 낮거나 비슷합니다.' : '감정가가 실거래 중앙값보다 ' + (pctOf - 100).toFixed(1) + '% 높습니다.') + ' ' + G.calc + ' <i>(용도·면적·층이 다를 수 있어 참고)</i></div>';
+            h += '<div class="an-note an-note-em">감정가 ÷ 실거래 중앙값 = <b>' + pctOf.toFixed(1) + '%</b> — ' + (pctOf <= 100 ? '실거래 시세 대비 감정가가 낮거나 비슷합니다.' : '감정가가 실거래 중앙값보다 ' + (pctOf - 100).toFixed(1) + '% 높습니다.') + ' ' + G.calc + ' <i>(용도·면적·층이 다를 수 있어 참고)</i> ' + termChip('sise', a.id) + '</div>';
           }
         }
         h += '<div class="an-tb-wrap"><table class="an-tb an-tb-deals"><thead><tr><th>계약일</th><th>구분</th><th>유형</th><th>거래가</th><th>평당가</th><th>용도 일치도</th><th>등급</th></tr></thead><tbody>';
@@ -721,7 +1095,7 @@
       var ai = infoOf(a) || {};
       if (rs.jeonseMed && ai.appraisal) {
         var jr = rs.jeonseMed / ai.appraisal * 100;
-        h += '<div class="an-note an-note-em">전세가율(전세 중앙값 ÷ 감정가) = <b>' + jr.toFixed(1) + '%</b> ' + G.calc + ' — 전세 보증금으로 임대 시 <b>임대수익률</b>은 전환율 기준으로 계산됩니다.</div>';
+        h += '<div class="an-note an-note-em">' + termChip('jeonse', a.id) + ' (전세 중앙값 ÷ 감정가) = <b>' + jr.toFixed(1) + '%</b> ' + G.calc + ' — 전세 보증금으로 임대 시 <b>임대수익률</b>은 전환율 기준으로 계산됩니다.</div>';
       }
       h += '<div class="an-tb-wrap"><table class="an-tb an-tb-deals"><thead><tr><th>계약일</th><th>구분</th><th>유형</th><th>보증금</th><th>월세</th><th>전월세 구분</th><th>등급</th></tr></thead><tbody>';
       m.rents.forEach(function (x) {
@@ -785,7 +1159,7 @@
 
   function tenantHTML(a) {
     var r = rightsData(a);
-    var h = '<section class="an-card an-sec" data-an-sec="tenant"><div class="an-ch"><span class="an-ci">👥</span><h4>임차인 · 점유 · 대항력</h4><span class="an-cs">현황조사서·매각물건명세서 수집분 · 실명은 원천 마스킹</span></div>';
+    var h = '<section class="an-card an-sec" data-an-sec="tenant"><div class="an-ch"><span class="an-ci">👥</span><h4>임차인 · 점유 · ' + termChip('daehan', a.id) + '</h4><span class="an-cs">현황조사서·매각물건명세서 수집분 · 실명은 원천 마스킹</span></div>';
     if (!r.has) {
       h += '<div class="an-empty">권리 요약 미수집 — 임차인·보증금·전입일·대항력 모두 ' + G.na + ' <i class="an-why">사유: 공개 응답 미포함·수집 인덱스 없음 → 매각물건명세서 원문 확인</i></div>';
     } else {
@@ -831,7 +1205,7 @@
     var h = '<section class="an-card an-sec" data-an-sec="dividend"><div class="an-ch"><span class="an-ci">💵</span><h4>예상 배당</h4><span class="an-cs">배당요구종기 · 청구금액 · 배당순위</span></div>';
     h += '<div class="an-tb-wrap"><table class="an-tb"><tbody>' +
       '<tr><th>사건접수 · 경매개시일</th><td>' + (ex.recv ? esc(ex.recv) + ' ' + G.pub : na('수집 상세 없음')) + ' / ' + (ex.start ? esc(ex.start) + ' ' + G.pub : na('수집 상세 없음')) + '</td></tr>' +
-      '<tr><th>배당요구종기</th><td>' + (ex.div ? esc(ex.div) + ' ' + G.pub : na('수집 상세 없음')) + '</td></tr>' +
+      '<tr><th>' + termChip('baedang', a.id) + '</th><td>' + (ex.div ? esc(ex.div) + ' ' + G.pub : na('수집 상세 없음')) + '</td></tr>' +
       '<tr><th>청구금액</th><td>' + (ex.claim !== undefined && ex.claim !== null ? eokTxt(ex.claim * 1e8) + ' ' + G.pub + ' <i>(채권최고액 아님 · 신청 채권액)</i>' : na('수집 상세 없음')) + '</td></tr>' +
       '<tr><th>배당순위 · 예상 배당액</th><td>미확인 <i class="an-why">사유: 배당계산에 필요한 등기 권리(갑구·을구)·배당요구 내역 미수집</i></td></tr>' +
       '<tr><th>수집 요약상 임차보증금</th><td>' + (r.has ? (r.deposit_sum ? manTxt(r.deposit_sum) + ' ' + G.pub : '기재 없음 ' + G.pub) : '미확인') + '</td></tr>' +
@@ -861,11 +1235,11 @@
       }
       /* 체크리스트 */
       h += '<div class="an-tb-wrap"><table class="an-tb"><thead><tr><th>체크 항목</th><th>수집 요약 판정</th></tr></thead><tbody>' +
-        '<tr><th>유치권</th><td>' + (/유치권/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v danger">기재 — 원문 대조 필수</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
-        '<tr><th>법정지상권·지상권·분묘기지권</th><td>' + (/법정지상권|지상권|분묘기지권/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v danger">기재 — 원문 대조</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
+        '<tr><th>' + termChip('yuchi', a.id) + '</th><td>' + (/유치권/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v danger">기재 — 원문 대조 필수</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
+        '<tr><th>' + termChip('beopjeong', a.id) + ' · 분묘기지권</th><td>' + (/법정지상권|지상권|분묘기지권/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v danger">기재 — 원문 대조</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
         '<tr><th>선순위 임차인·가처분</th><td>' + (/선순위임차|가처분/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v warn">기재 — 대항력·가처분 확인</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
         '<tr><th>농지취득자격증명(농지·임야)</th><td>' + (/(전|답|과수원|농지|임야)/.test(String((recOf(a) || {}).jimok || '') + ' ' + String((recOf(a) || {}).usage || '')) ? '대상 가능 — 농지취득자격증명 필요 여부 확인 ' + G.est : (/(대|전|답|임야|잡종지|공장용지|지목)/.test(String((recOf(a) || {}).jimok || '')) ? '토지 물건 — 지목 기준 확인 필요' : '해당 없음(건물) ' + G.pub)) + '</td></tr>' +
-        '<tr><th>위반건축물·대지권미등기</th><td>' + (/위반건축물|대지권미등기/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v warn">기재 — 시정명령·대지권 확인</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
+        '<tr><th>' + termChip('daejigwon', a.id) + ' · 위반건축물</th><td>' + (/위반건축물|대지권미등기/.test(r.special_terms + ' ' + r.inherit_risk) ? '<span class="an-v warn">기재 — 시정명령·대지권 확인</span>' : '기재 없음 ' + G.pub) + '</td></tr>' +
         '</tbody></table></div>';
     }
     h += '</section>';
@@ -937,7 +1311,13 @@
     var ai = infoOf(a) || {};
     var h = '<div class="an-wrap" data-an-asset="' + esc(a.id) + '">';
     h += '<div class="an-topline"><span class="an-tag">경·공매 전용 권리분석기</span>' +
-      '<span class="an-legend">등급: <em class="an-g g-pub">공표</em> 수집 공고·공부값 · <em class="an-g g-real">실거래</em> 국토부 신고 · <em class="an-g g-calc">계산</em> 산술 · <em class="an-g g-est">추정</em> 가정 · <em class="an-g g-na">미확인</em> 사유 표시</span></div>';
+      '<span class="an-legend">등급: <em class="an-g g-pub">공표</em> 수집 공고·공부값 · <em class="an-g g-real">실거래</em> 국토부 신고 · <em class="an-g g-calc">계산</em> 산술 · <em class="an-g g-est">추정</em> 가정 · <em class="an-g g-na">미확인</em> 사유 표시</span>' +
+      '<span class="an-topacts">' +
+        '<button type="button" class="an-btn" data-an-print="' + esc(a.id) + '" title="인쇄·PDF용 1~2장 요약 리포트">🖨️ 한 장 리포트 인쇄/PDF</button>' +
+        '<button type="button" class="an-btn primary" data-an-ai="' + esc(a.id) + '" title="사건번호·감정가·최저가·권리요약·실거래를 AI 질문에 자동으로 넣어 바로 물어봅니다">🤖 이 물건 AI 질문</button>' +
+      '</span></div>';
+    /* ⚖️ 3축 교차 요약 패널 (권리 · 시세 · 투자) — 요이땅 3AI 교차 리포트 참고 */
+    h += '<div id="anCross">' + crossPanelHTML(a, c) + '</div>';
     h += safetyHTML(a, sc);
     /* 💰 비용·수익 계산 */
     h += '<section class="an-card an-calc" data-an-sec="calc"><div class="an-ch"><span class="an-ci">💰</span><h4>비용·수익 계산</h4><span class="an-cs">낙찰가 → 취득원가 → 매도가/임대수익 → 순수익·수익률 (실투자금 계산기와 같은 식)</span></div>';
@@ -994,6 +1374,27 @@
     lines.push('- 특수조건: ' + (r.special_terms || '없음'));
     lines.push('- HUG 우선매수권: ' + (r.hug_priority || '미확인'));
     lines.push('- 입찰 안전성 판정(참고): ' + sc.gradeLabel + ' — ' + sc.headline);
+    var si = sc.scoreInfo || {};
+    lines.push('- 안전 점수(0~100): ' + (si.score !== null && si.score !== undefined ? si.score + '점 · ' + si.gradeLabel + (si.deductions && si.deductions.length ? ' · 감점: ' + si.deductions.map(function (d) { return d.label + ' -' + d.pts; }).join(', ') : '') : '미확인(등기·명세서 미수집 — 점수 미산출)'));
+    var mr = null; try { mr = marketRefOf(a); } catch (eMr) { mr = null; }
+    lines.push('[시세 — 같은 용도 실거래]');
+    if (mr && mr.has) {
+      lines.push('- 같은 용도(' + mr.myType + ') 매매 실거래 ' + mr.n + '건 (' + (mr.from || '-') + ' ~ ' + (mr.to || '-') + ') · 추정 시세 ' + eokTxt(mr.est * 1e8) + ' (' + mr.basis + ')' + (mr.medPpp ? ' · 평당가 중앙값 ' + Math.round(mr.medPpp).toLocaleString('ko-KR') + '만원/평' : ''));
+      lines.push('- 감정가 ÷ 실거래 시세: ' + (mr.apprPct !== null ? mr.apprPct + '%' : '-') + ' / 최저가 ÷ 실거래 시세: ' + (mr.minPct !== null ? mr.minPct + '%' : '-') + (mr.excess ? ' / ⚠ 시세 초과 — 최저입찰가가 추정 시세보다 ' + mr.excessPct + '% 높음' : ''));
+    } else {
+      lines.push('- 시세 근거 부족 — 같은 용도 매매 실거래 사례가 없어 괴리율을 산출하지 않음');
+    }
+    var pl = investPlan(a, UI.calc && UI.calc.assetId === a.id ? UI.calc : defaultCalc(a));
+    lines.push('[투자 역산 — 목표 자기자본 수익률 ' + pl.targetPct + '% 가정]');
+    if (pl.min) {
+      lines.push('- 최저입찰가 낙찰 시: 취득세 ' + manTxt(pl.min.tax) + ' (세율 ' + pl.taxRate + '%) + 부대비용 ' + manTxt(pl.extrasMan * 1e4) + ' → 총 취득원가 ' + eokTxt(pl.min.totalCost) + ' · 필요 자기자본 ' + eokTxt(pl.min.equity));
+      if (pl.estSale !== null) {
+        lines.push('- 최저입찰가 낙찰 시 매도 손익(매도가 ' + eokTxt(pl.estSale * 1e8) + ' 기준): ' + (pl.min.saleProfit >= 0 ? '+' : '') + eokTxt(pl.min.saleProfit) + ' · 자기자본 수익률 ' + pctTxt(pl.min.saleReturn, 1));
+        lines.push('- 권고 입찰가/최대선: ' + (pl.maxBid !== null ? (pl.belowMin ? '권고 불가 — 최대선 ' + eokTxt(pl.maxBid * 1e8) + ' < 최저입찰가 ' + eokTxt(pl.minBid * 1e8) : eokTxt(pl.minBid * 1e8) + ' ~ ' + eokTxt(pl.maxBid * 1e8) + ' (최대선 ' + eokTxt(pl.maxBid * 1e8) + ')') : '미산출 — 이 매도가 가정으로 목표 수익률 확보 불가'));
+      } else {
+        lines.push('- 권고 입찰가/최대선: 시세 근거 부족으로 미산출');
+      }
+    }
     lines.push('');
     lines.push('[매각물건명세서·현황조사서 붙여넣기 — 개인정보 마스킹 완료]');
     lines.push(masked.text ? masked.text.slice(0, 6000) : '(붙여넣은 내용 없음 — 위 정보만으로 개략 분석)');
@@ -1102,19 +1503,48 @@
   function bindHost(host, a) {
     if (host.__anBound === a.id) return;
     host.__anBound = a.id;
+    function refreshCross() {
+      var cr = $('#anCross', host);
+      if (cr) { try { cr.innerHTML = crossPanelHTML(a, UI.calc); } catch (eCr) { /* noop */ } }
+    }
     host.addEventListener('input', function (e) {
       var el = e.target.closest ? e.target.closest('[data-an-in]') : null;
       if (!el || !UI.calc) return;
       var k = el.getAttribute('data-an-in');
       UI.calc[k] = (k === 'ltvBase') ? el.value : num(el.value);
+      if (k === 'saleEok') UI.calc._saleEdited = true;
       var out = $('#anCalcOut', host);
       if (out) out.innerHTML = calcOutHTML(a, UI.calc);
+      refreshCross();
     });
     host.addEventListener('change', function (e) {
       var el = e.target.closest ? e.target.closest('[data-an-in]') : null;
-      if (el && el.tagName === 'SELECT' && UI.calc) { UI.calc[el.getAttribute('data-an-in')] = el.value; var out = $('#anCalcOut', host); if (out) out.innerHTML = calcOutHTML(a, UI.calc); }
+      if (el && el.tagName === 'SELECT' && UI.calc) { UI.calc[el.getAttribute('data-an-in')] = el.value; var out = $('#anCalcOut', host); if (out) out.innerHTML = calcOutHTML(a, UI.calc); refreshCross(); }
     });
     host.addEventListener('click', function (e) {
+      /* 🖨️ 한 장 리포트 인쇄/PDF  ·  🤖 이 물건 AI 질문 */
+      var pbtn = e.target.closest ? e.target.closest('[data-an-print]') : null;
+      if (pbtn) {
+        e.preventDefault(); e.stopPropagation();
+        var pid = pbtn.getAttribute('data-an-print') || a.id;
+        printReport(findAsset(pid) || a);
+        return;
+      }
+      var abtn = e.target.closest ? e.target.closest('[data-an-ai]') : null;
+      if (abtn) {
+        e.preventDefault(); e.stopPropagation();
+        var aid2 = abtn.getAttribute('data-an-ai') || a.id;
+        askAI(findAsset(aid2) || a);
+        return;
+      }
+      var tmEl = e.target.closest ? e.target.closest('[data-an-term]') : null;
+      if (tmEl) {
+        e.preventDefault(); e.stopPropagation();
+        var tk = tmEl.getAttribute('data-an-term'), tid = tmEl.getAttribute('data-an-asset') || a.id;
+        if (TIP.anchor === tmEl && TIP.el) closeTermPop(); else showTermPop(tmEl, tk, tid);
+        return;
+      }
+      if (TIP.el && !(e.target.closest && e.target.closest('.an-termpop'))) closeTermPop();
       var scBtn = e.target.closest ? e.target.closest('[data-an-sc]') : null;
       if (scBtn && UI.calc) {
         var key = scBtn.getAttribute('data-an-sc');
@@ -1124,6 +1554,7 @@
         UI.calc.bidEok = Math.round(nb * 100) / 100;
         var bi = host.querySelector('[data-an-in="bidEok"]'); if (bi) bi.value = UI.calc.bidEok;
         var out = $('#anCalcOut', host); if (out) out.innerHTML = calcOutHTML(a, UI.calc);
+        refreshCross();
         return;
       }
       var cp = e.target.closest ? e.target.closest('[data-an-copyaddr]') : null;
@@ -1253,13 +1684,21 @@
         hh += '<div class="an-cap-list">';
         rows.slice(0, 60).forEach(function (x) {
           var a = x.a; var ai = x.ai;
-          var sg = x.sf.gradeKey, sgl = { safe: '안전', warn: '주의', danger: '위험', na: '판정 불가' }[sg] || sg;
-          hh += '<button type="button" class="an-cap-row" data-an-open="' + esc(a.id) + '">' +
+          var si = (x.sf && x.sf.scoreInfo) || { score: null, gradeKey: 'na', gradeLabel: '미확인' };
+          var sg = si.gradeKey, sgl = si.score !== null ? (si.gradeLabel + ' ' + si.score + '점') : '미확인';
+          var cc = defaultCalc(a); cc.taxRate = o.taxRate === null ? defaultTaxRate(sectorOf(a)) : o.taxRate; cc.evictionMan = o.evictionMan; cc.holdMonths = 12;
+          var plan = null; try { plan = investPlan(a, cc); } catch (ePl) { plan = null; }
+          var recTxt = (plan && plan.maxBid !== null && !plan.belowMin) ? eokTxt(plan.minBid * 1e8) + '~' + eokTxt(plan.maxBid * 1e8)
+            : ((plan && plan.estSale !== null && plan.belowMin) ? '권고 불가(최대선 ' + eokTxt(plan.maxBid * 1e8) + ')' : (plan && plan.estSale === null ? '시세 근거 부족' : '-'));
+          hh += '<div class="an-cap-row" role="button" tabindex="0" data-an-open="' + esc(a.id) + '">' +
             '<span class="an-cap-main"><b>' + esc(a.name) + '</b><span class="an-cap-sub">' + esc([sectorLabel(sectorOf(a)), a.region, ai.fails, (ai.bidDate || '')].filter(Boolean).join(' · ')) + '</span></span>' +
             '<span class="an-cap-num"><span>최대 입찰가 <b>' + (x.mb.maxBid ? eokTxt(x.mb.maxBid) : '-') + '</b></span><span>최저가율 <b>' + (ai.ratio !== null ? ai.ratio + '%' : '-') + '</b></span>' +
+            '<span>권고 입찰가 <b>' + esc(recTxt) + '</b></span>' +
             '<span>필요 자기자본 <b>' + (x.out ? eokTxt(x.out.equity) : '-') + '</b></span><span>월 이자 <b>' + (x.out ? manTxt(x.out.monthlyInt) : '-') + '</b></span>' +
             '<span>매도 수익률 <b>' + (x.saleReturn !== null ? pctTxt(x.saleReturn, 1) : '-') + '</b></span><span>여유율 <b>' + (x.headroom !== null ? pctTxt(x.headroom, 1) : '-') + '</b></span>' +
-            '<span class="an-sg an-sg-' + sg + '">' + sgl + '</span></span></button>';
+            '<span class="an-sg an-sg-' + sg + '" title="설치 수집 권리 요약 기준">' + esc(sgl) + '</span>' +
+            '<span class="an-rowacts"><button type="button" class="an-mini" data-an-print="' + esc(a.id) + '" title="한 장 리포트 인쇄/PDF" aria-label="한 장 리포트">🖨</button>' +
+            '<button type="button" class="an-mini" data-an-ai="' + esc(a.id) + '" title="이 물건 AI 질문" aria-label="이 물건 AI 질문">🤖</button></span></span></div>';
         });
         hh += '</div>';
         if (rows.length > 60) hh += '<div class="an-more">상위 60건 표시 · 외 ' + (rows.length - 60) + '건</div>';
@@ -1271,19 +1710,40 @@
     }
     var btn = $('#anTabRun', host); if (btn) btn.addEventListener('click', run);
     if (eqEl) { eqEl.addEventListener('change', run); eqEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); }); }
+    /* 🖨️ 한 장 리포트 · 🤖 이 물건 AI 질문 — 행 안 버튼은 물건 열기보다 먼저 처리 (버블링 차단) */
+    if (!host.__anTabBound) {
+      host.__anTabBound = true;
+      host.addEventListener('click', function (e) {
+        var pb = e.target.closest ? e.target.closest('[data-an-print]') : null;
+        if (pb) { e.preventDefault(); e.stopPropagation(); var pa = findAsset(pb.getAttribute('data-an-print')); if (pa) printReport(pa); return; }
+        var ab = e.target.closest ? e.target.closest('[data-an-ai]') : null;
+        if (ab) { e.preventDefault(); e.stopPropagation(); var aa = findAsset(ab.getAttribute('data-an-ai')); if (aa) askAI(aa); return; }
+      });
+      host.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var el = e.target.closest ? e.target.closest('.an-cap-row[data-an-open], .an-pick-row[data-an-open]') : null;
+        if (!el || e.target.closest('button')) return;
+        e.preventDefault(); openAssetRights(el.getAttribute('data-an-open'));
+      });
+    }
     run();
     /* 전체 물건에서 고르기 — 최근 등록 40건 */
     var pick = $('#anTabPicker', host);
     if (pick) {
       var auc = assetsBase().filter(function (a) { return isAuction(a) && (!window.naiMap.isSmallAuction || window.naiMap.isSmallAuction(a)); });
       auc.sort(function (x, y) { return String(y.updated_at || '').localeCompare(String(x.updated_at || '')); });
-      var ph = '<section class="an-card an-sec"><div class="an-ch"><span class="an-ci">🔎</span><h4>전체 물건에서 고르기</h4><span class="an-cs">최근 갱신 ' + Math.min(40, auc.length) + '건 · 누르면 물건 상세 › ⚖️ 권리분석 탭으로 열립니다</span></div><div class="sh-list">';
+      var ph = '<section class="an-card an-sec"><div class="an-ch"><span class="an-ci">🔎</span><h4>전체 물건에서 고르기</h4><span class="an-cs">최근 갱신 ' + Math.min(40, auc.length) + '건 · 누르면 물건 상세 › ⚖️ 권리분석 탭으로 열립니다 · 🖨 리포트 · 🤖 AI 질문</span></div><div class="sh-list">';
       auc.slice(0, 40).forEach(function (a) {
         var ai = infoOf(a) || {};
-        var r = rightsData(a);
-        ph += '<button type="button" class="sh-row an-pick-row" data-an-open="' + esc(a.id) + '">' +
+        var sf = null; try { sf = safetyOf(a); } catch (eSf) { sf = null; }
+        var si = (sf && sf.scoreInfo) || { score: null, gradeKey: 'na', gradeLabel: '미확인' };
+        var scol = si.score !== null ? '안전 ' + si.score + '점 · ' + si.gradeLabel : '미확인';
+        ph += '<div class="sh-row an-pick-row" role="button" tabindex="0" data-an-open="' + esc(a.id) + '">' +
           '<span class="shr-main"><b>' + esc(a.name) + '</b><span class="shr-sub">' + esc([sectorLabel(sectorOf(a)), a.region, ai.fails].filter(Boolean).join(' · ')) + '</span></span>' +
-          '<span class="shr-x">' + esc((ai.appraisal !== null ? '감정 ' + ai.appraisal + '억 · ' : '') + '최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '-') + (ai.ratio !== null ? ' (' + ai.ratio + '%)' : '') + (r.has ? ' · 권리요약 있음' : ' · 권리 미수집')) + '</span></button>';
+          '<span class="shr-x">' + esc((ai.appraisal !== null ? '감정 ' + ai.appraisal + '억 · ' : '') + '최저 ' + (ai.minBid !== null ? ai.minBid + '억' : '-') + (ai.ratio !== null ? ' (' + ai.ratio + '%)' : '')) +
+            ' <span class="an-sg an-sg-' + si.gradeKey + '">' + esc(scol) + '</span>' +
+            ' <button type="button" class="an-mini" data-an-print="' + esc(a.id) + '" title="한 장 리포트 인쇄/PDF">🖨</button>' +
+            ' <button type="button" class="an-mini" data-an-ai="' + esc(a.id) + '" title="이 물건 AI 질문">🤖</button></span></div>';
       });
       ph += '</div></section>';
       pick.innerHTML = ph;
@@ -1322,18 +1782,29 @@
       else if (m.rent.jeonseMed) { rentTxt = eokTxt(m.rent.jeonseMed * 1e8); rentSub = '전세 보증금 중앙값 · ' + G.real; }
       else { rentTxt = '미공표'; rentSub = '전월세 사례 없음 · ' + G.na; }
     } else { rentTxt = '미공표'; rentSub = '동일 법정동 전월세 사례 없음 · ' + G.na; }
-    var gradeMap = { safe: '🟢 안전', warn: '🟡 주의', danger: '🔴 위험', na: '⚪ 판정 불가' };
+    var gradeMap = { safe: '🟢 안전', warn: '🟡 주의', caution: '🟠 경고', danger: '🔴 위험', na: '⚪ 미확인(등기·명세서 미수집)' };
+    var si = sc.scoreInfo || {};
+    var scLabel = si.score !== null && si.score !== undefined ? (gradeMap[sc.gradeKey] || '') + ' ' + si.score + '점' : '미확인(등기·명세서 미수집)';
     var h = '<div class="an-sumcards" aria-label="입찰 판단 3축 요약">' +
       '<button type="button" class="an-sumcard" data-an-open-tab="market"><span class="an-sc-k">📈 낙찰 후 매도가</span><b>' + esc(saleTxt) + '</b><i>' + saleSub + '</i></button>' +
       '<button type="button" class="an-sumcard" data-an-open-tab="rent"><span class="an-sc-k">🏠 임대 수익</span><b>' + esc(rentTxt) + '</b><i>' + rentSub + '</i></button>' +
-      '<button type="button" class="an-sumcard an-sg-' + sc.gradeKey + '" data-an-open-tab="safety"><span class="an-sc-k">🛡 권리 안전성</span><b>' + (gradeMap[sc.gradeKey] || '판정 불가') + '</b><i>' + esc(r.has ? '인수금액 ' + (sc.inheritAmt !== null ? eokTxt(sc.inheritAmt) : '미확인') : '권리 요약 미수집 · 공개 응답 미포함') + '</i></button>' +
+      '<button type="button" class="an-sumcard an-sg-' + sc.gradeKey + '" data-an-open-tab="safety"><span class="an-sc-k">🛡 권리 안전성</span><b>' + esc(scLabel) + '</b><i>' + esc(r.has ? '인수금액 ' + (sc.inheritAmt !== null ? eokTxt(sc.inheritAmt) : '미확인') : '권리 요약 미수집 · 공개 응답 미포함') + '</i></button>' +
       '<button type="button" class="an-sumcard go" data-an-open-tab="safety"><span class="an-sc-k">⚖️ 권리분석기</span><b>자세히 보기 →</b><i>' + (ai.ratio !== null ? '최저가율 ' + ai.ratio + '% · ' + (ai.fails || '') : '') + '</i></button>' +
       '</div>';
     return h;
   }
 
-  /* 전역 클릭 처리 — 요약 카드·목록에서 물건 열기·탭 이동 */
+  /* 전역 클릭 처리 — 요약 카드·목록에서 물건 열기·탭 이동 · 용어 해설 팝오버 */
   document.addEventListener('click', function (e) {
+    var tm = e.target.closest ? e.target.closest('[data-an-term]') : null;
+    if (tm) {
+      e.preventDefault();
+      var tk = tm.getAttribute('data-an-term'), tid = tm.getAttribute('data-an-asset');
+      if (TIP.anchor === tm && TIP.el) closeTermPop(); else showTermPop(tm, tk, tid);
+      return;
+    }
+    if (TIP.el && !(e.target.closest && e.target.closest('.an-termpop'))) closeTermPop();
+    if (e.target.closest && e.target.closest('.an-termpop-x')) { closeTermPop(); return; }
     var t = e.target.closest ? e.target.closest('[data-an-open]') : null;
     if (t) { openAssetRights(t.getAttribute('data-an-open')); return; }
     var ot = e.target.closest ? e.target.closest('[data-an-open-tab]') : null;
@@ -1344,6 +1815,16 @@
       return;
     }
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeTermPop(); return; }
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var tm = e.target.closest ? e.target.closest('[data-an-term]') : null;
+    if (tm) { e.preventDefault(); showTermPop(tm, tm.getAttribute('data-an-term'), tm.getAttribute('data-an-asset')); return; }
+    var el = e.target.closest ? e.target.closest('.an-cap-row[data-an-open], .an-pick-row[data-an-open]') : null;
+    if (el && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); openAssetRights(el.getAttribute('data-an-open')); }
+  });
+  window.addEventListener('scroll', function () { if (TIP.el) closeTermPop(); }, true);
+  window.addEventListener('resize', function () { if (TIP.el) closeTermPop(); });
 
   /* ── 주기적 마운트(상세 다시 그려질 때) ── */
   function start() {
@@ -1353,13 +1834,123 @@
     setInterval(tryMount, 1200);
   }
 
+  /* ════════════════════════════════════════════════════════════════════
+     8. 🖨️ 한 장 리포트 (인쇄/PDF) · 🤖 이 물건 AI 질문
+     ════════════════════════════════════════════════════════════════════ */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function reportHTML(a) {
+    var ai = infoOf(a) || {};
+    var S = safetyOf(a), si = S.scoreInfo, r = S.rights;
+    var mr = marketRefOf(a);
+    var rec = recOf(a) || {}, ex = rec.extra || {};
+    var plan = investPlan(a, defaultCalc(a));
+    var d = new Date();
+    var stamp = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var kind = ai.kind || a.sub_type || '공매';
+    var isCourt = a.sub_type !== '공매';
+    var ddTxt = ai.bidD ? (ai.dday < 0 ? '기일 경과 D+' + Math.abs(ai.dday) : (ai.dday === 0 ? 'D-DAY' : 'D-' + ai.dday)) : '미확인';
+    var h = '<article class="an-rp" data-an-rp="' + esc(a.id) + '">';
+    h += '<header class="an-rp-head"><div class="an-rp-kicker">🔨 경·공매 한 장 리포트 · 수집 공개값 기준 · 출력 ' + esc(stamp) + '</div>' +
+      '<h1>' + esc(a.name) + '</h1>' +
+      '<p class="an-rp-addr">' + esc(a.address || '') + '</p>' +
+      '<p class="an-rp-meta">' + esc([kind, sectorLabel(sectorOf(a)), a.region].filter(Boolean).join(' · ')) +
+        (ai.court || ai.caseNo ? ' · ' + esc([ai.court, ai.caseNo].filter(Boolean).join(' ')) + (ai.itemNo ? ' 물건 ' + esc(ai.itemNo) : '') : '') +
+        ' · ' + esc(isCourt ? '매각기일' : '입찰일') + ' ' + esc(ai.bidDate || '미확인') + ' (' + esc(ddTxt) + ')</p></header>';
+    /* 핵심 수치 */
+    h += '<div class="an-rp-kpis">' +
+      '<div><span>감정가</span><b>' + (ai.appraisal !== null ? eokTxt(ai.appraisal * 1e8) : '미확인') + '</b></div>' +
+      '<div><span>최저입찰가</span><b>' + (ai.minBid !== null ? eokTxt(ai.minBid * 1e8) : '미확인') + '</b></div>' +
+      '<div><span>최저가율</span><b>' + (ai.ratio !== null ? ai.ratio + '%' : '미확인') + '</b></div>' +
+      '<div><span>유찰</span><b>' + esc(ai.failsN !== null ? (ai.failsN === 0 ? '신건(0회)' : ai.failsN + '회') : '미확인') + '</b></div>' +
+      '<div><span>입찰보증금(참고·추정)</span><b>' + (ai.deposit !== null ? '≈ ' + eokTxt(ai.deposit * 1e8) : '미확인') + '</b></div>' +
+      '<div><span>' + (isCourt ? '매각기일' : '입찰일') + '</span><b>' + esc(ai.bidDate || '미확인') + '</b></div>' +
+      '</div>';
+    /* 안전 점수 */
+    h += '<section class="an-rp-sec an-rp-score an-score-' + si.gradeKey + '"><h2>🧮 안전 점수 · 등급</h2>';
+    if (si.score !== null) {
+      h += '<p class="an-rp-scoreline"><b>' + si.score + '점 / 100</b> · <b>' + esc(si.gradeLabel) + '</b> <small>(80~100 안전 · 60~79 주의 · 40~59 경고 · 0~39 위험)</small></p>';
+      if (si.deductions.length) h += '<ul class="an-rp-list">' + si.deductions.map(function (x) { return '<li>−' + x.pts + ' ' + esc(x.label) + (x.note ? ' — ' + esc(x.note) : '') + '</li>'; }).join('') + '</ul>';
+      else h += '<p>감점 요인 없음 — 수집된 권리 요약 기준</p>';
+      if (si.neutral.length) h += '<p class="an-rp-small">중립 특수조건(감점 없음): ' + esc(si.neutral.join(', ')) + '</p>';
+      h += '<p class="an-rp-small">' + esc(si.note) + '</p>';
+    } else {
+      h += '<p class="an-rp-scoreline"><b>미확인(등기·명세서 미수집)</b> — 0~100 점수 미산출</p><p class="an-rp-small">' + esc(si.note) + '</p>';
+    }
+    h += '</section>';
+    /* 3축 교차 요약 */
+    var all = String(r.special_terms || '') + ' ' + String(r.inherit_risk || '');
+    var insuTxt = !r.has ? '미확인' : (S.inheritAmt !== null && S.inheritAmt > 0 ? '인수 보증금 ' + manTxt(S.inheritAmt) : (DANGER_RE.test(all) ? '인수 위험 기재' : '인수 권리 없음(미검출)'));
+    var daeTxt = !r.has ? '미확인' : (S.senior > 0 ? '위험 · 선순위 보증금 ' + manTxt(S.senior) : (/선순위임차/.test(all) ? '주의 · 선순위임차 표기' : '특이 없음(수집 요약)'));
+    h += '<section class="an-rp-sec"><h2>⚖️ 3축 교차 요약 — 권리 · 시세 · 투자</h2><table class="an-rp-tb"><tbody>' +
+      '<tr><th>권리 관점</th><td>말소기준권리 ' + esc(r.malso_date || '미확인(등기부 미수집)') + ' · 인수 권리 ' + esc(insuTxt) + ' · 대항력 임차인 ' + esc(daeTxt) + '</td></tr>' +
+      '<tr><th>시세 관점</th><td>' + (mr.has
+        ? '같은 용도(' + esc(mr.myType) + ') 실거래 ' + mr.n + '건 기준 추정 시세 ' + eokTxt(mr.est * 1e8) + ' (' + esc(mr.basis) + ') · 감정가 ' + (mr.apprPct !== null ? mr.apprPct + '%' : '-') + ' · 최저가 ' + (mr.minPct !== null ? mr.minPct + '%' : '-') + (mr.excess ? ' · ⚠ 시세 초과(' + mr.excessPct + '% 높음)' : '')
+        : '시세 근거 부족 — 같은 용도 매매 실거래 사례 없음(괴리율 미산출)') + '</td></tr>' +
+      '<tr><th>투자 관점</th><td>' + (plan.min
+        ? ('최저가 낙찰 시 취득원가 ' + eokTxt(plan.min.totalCost) + ' (취득세 ' + manTxt(plan.min.tax) + '·세율 ' + plan.taxRate + '%, 부대비용 ' + manTxt(plan.extrasMan * 1e4) + ', 자기자본 ' + eokTxt(plan.min.equity) + ')' +
+          (plan.estSale !== null
+            ? ' · 매도 손익 ' + (plan.min.saleProfit >= 0 ? '+' : '') + eokTxt(plan.min.saleProfit) + ' (' + pctTxt(plan.min.saleReturn, 1) + ', 매도가 ' + eokTxt(plan.estSale * 1e8) + ' 기준)' +
+              ' · ' + (plan.maxBid !== null && !plan.belowMin ? '권고 입찰가 ' + eokTxt(plan.minBid * 1e8) + ' ~ ' + eokTxt(plan.maxBid * 1e8) + ' (최대선, 목표 자기자본 수익률 ' + plan.targetPct + '% 가정)' : (plan.maxBid !== null ? '권고 불가 — 최대선 ' + eokTxt(plan.maxBid * 1e8) + ' < 최저입찰가' : '최대선 미산출'))
+            : ' · 시세 근거 부족으로 권고 입찰가·최대선 미산출'))
+        : '최저입찰가 미확인 — 투자 역산 불가') + '</td></tr>' +
+      '</tbody></table></section>';
+    /* 권리 판정 표 */
+    h += '<section class="an-rp-sec"><h2>🛡 권리 판정 항목</h2><table class="an-rp-tb"><thead><tr><th>항목</th><th>판정</th><th>근거</th></tr></thead><tbody>' +
+      S.rows.map(function (x) { return '<tr class="an-v-' + x.cls + '"><th>' + esc(x.k) + '</th><td>' + esc(x.v) + '</td><td>' + esc(x.why) + '</td></tr>'; }).join('') +
+      '</tbody></table></section>';
+    /* 임차 · 특수조건 */
+    h += '<section class="an-rp-sec"><h2>👥 임차 · 특수조건</h2>' + (r.has
+      ? '<p>임차인 ' + (r.tenant_cnt !== null ? r.tenant_cnt + '명' : '미확인') + ' · 임차보증금 합계 ' + (r.deposit_sum ? manTxt(r.deposit_sum) : '미확인') + ' · 선순위 인수 보증금 ' + (r.senior_deposit_sum !== null ? manTxt(r.senior_deposit_sum) : '미확인') + ' · HUG 우선매수권 ' + esc((r.hug_priority && r.hug_priority !== '미확인') ? r.hug_priority : '미확인') + '</p>' +
+        '<p>인수 위험: ' + esc(r.inherit_risk || '미확인') + ' · 특수조건: ' + esc(r.special_terms || '없음') + ' · 배수지급종기: ' + esc(ex.div || '미확인') + ' · 매각물건명세서 ' + (r.myeongse_available === null ? '미확인' : (r.myeongse_available ? '확보' : '미확보')) + '</p>'
+      : '<p>권리 요약(현황조사서·매각물건명세서) 미수집 — 임차인·보증금·인수 위험 모두 미확인. 등기부등본·매각물건명세서 원문으로 확인해야 합니다.</p>') + '</section>';
+    h += '<footer class="an-rp-foot">출처: 대법원 법원경매정보·온비드 공고 수집분, 국토교통부 실거래 신고분(OAAB_RTMS), 권리 요약(현황조사서·매각물건명세서 수집분). ' + esc(DISCLAIM) + ' 입찰보증금은 민사집행규칙 제63조(최저가 1/10) 기준 추정 참고값입니다. 매각기일·권리관계는 변경될 수 있으니 입찰 전 원문을 확인하세요.</footer>';
+    h += '</article>';
+    return h;
+  }
+  function preparePrint(a) {
+    if (!a) return null;
+    var host = document.getElementById('aucPrintHost');
+    if (!host) { host = document.createElement('div'); host.id = 'aucPrintHost'; host.className = 'auc-print-host'; document.body.appendChild(host); }
+    host.innerHTML = reportHTML(a);
+    document.body.classList.add('an-print-body');
+    return host;
+  }
+  function endPrint() {
+    document.body.classList.remove('an-print-body');
+    var host = document.getElementById('aucPrintHost');
+    if (host && host.parentNode) host.parentNode.removeChild(host);
+  }
+  function printReport(a) {
+    if (!a) { toast('인쇄할 물건이 없습니다.', true); return; }
+    preparePrint(a);
+    var done = function () { endPrint(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () {
+      try { window.print(); } catch (e) { /* noop */ }
+      setTimeout(done, 600);
+    }, 60);
+  }
+  function askAI(a) {
+    if (!a) { toast('질문할 물건이 없습니다.', true); return; }
+    var prompt = buildPrompt(a);
+    if (window.NAI_AI_INLINE && window.NAI_AI_INLINE.open) {
+      try {
+        window.NAI_AI_INLINE.open({ scope: 'detail', assetId: a.id, title: '🤖 ' + a.name + ' — 이 물건 AI 질문', prompt: prompt, autoRun: true });
+        return;
+      } catch (e) { /* noop */ }
+    }
+    copyText(prompt).then(function (ok) { toast(ok ? 'AI 질문 프롬프트를 복사했습니다. 인페이지 AI를 불러오지 못해 복사로 대신합니다.' : '복사 실패', !ok); });
+  }
+
   window.NAI_AUC_AN = {
-    recOf: recOf, rightsData: rightsData, safetyOf: safetyOf, marketOf: marketOf,
+    recOf: recOf, rightsData: rightsData, safetyOf: safetyOf, safetyScore: function (a) { return safetyOf(a).scoreInfo; }, marketOf: marketOf,
+    marketRefOf: marketRefOf, investPlan: investPlan, crossPanelHTML: crossPanelHTML, termInfo: termInfo, TERMS: TERMS,
+    reportHTML: reportHTML, preparePrint: preparePrint, endPrint: endPrint, printReport: printReport, askAI: askAI,
     defaultCalc: defaultCalc, runCalc: runCalc, scenariosOf: scenariosOf,
     needEquityAtMin: needEquityAtMin, maxBidFor: maxBidFor, matchByEquity: matchByEquity,
     summaryCardsHTML: summaryCardsHTML, tryMount: tryMount, paintTab: paintTab, tabHTML: tabHTML,
     openAssetRights: openAssetRights, buildPrompt: buildPrompt, REG: REG, RENT_CONV: RENT_CONV,
-    marketClear: marketClear, ensureIndex: ensureIndex
+    marketClear: marketClear, ensureIndex: ensureIndex, TARGET_RETURN_PCT: TARGET_RETURN_PCT
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

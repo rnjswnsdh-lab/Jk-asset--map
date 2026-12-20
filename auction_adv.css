@@ -402,3 +402,39 @@ body[data-mode="auction"] .aa-tb th { font-size: 11.5px; }
   font-size: 12px; font-weight: 800; color: #1d4ed8; background: #f4f9ff; text-align: right;
 }
 .aa-eq-n { font-size: 10px; color: var(--muted); font-weight: 600; }
+
+/* ── 2026-12-21 — 2주 입찰 캘린더 스트립 (요이땅 '다가오는 경매' 참고) · 목록 스크리닝 칩 ── */
+.auc-bidstrip-wrap { margin: 4px 0 6px; }
+.auc-bidstrip {
+  display: flex; gap: 5px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.auc-bd-chip {
+  flex: 0 0 auto; min-width: 74px; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 6px 7px 5px; font-family: inherit;
+  scroll-snap-align: start; text-align: center;
+}
+.auc-bd-dow { font-size: 10px; font-weight: 800; color: #94a3b8; }
+.auc-bd-date { font-size: 13.5px; font-weight: 900; color: #0b2a4a; letter-spacing: -.02em; line-height: 1.15; }
+.auc-bd-n { font-size: 11px; font-weight: 800; color: #b45309; }
+.auc-bd-pool { font-size: 9.5px; font-weight: 700; color: #166534; background: #e7f6ec; border: 1px solid #bfe6cc; border-radius: 999px; padding: 0 5px; }
+.auc-bd-dd { font-size: 9.5px; font-weight: 800; color: #64748b; }
+button.auc-bd-chip { cursor: pointer; }
+button.auc-bd-chip:hover { border-color: #f59e0b; background: #fffdf8; }
+.auc-bd-chip.has { border-color: #fde3c2; background: #fffdf8; }
+.auc-bd-chip.has.hot { border-color: #fdba74; background: #fff7ed; }
+.auc-bd-chip.has.hot .auc-bd-dd { color: #dc2626; }
+.auc-bd-chip.has.warm { border-color: #f6d58e; background: #fffbf0; }
+.auc-bd-chip.zero { background: #f8fafc; opacity: .78; }
+.auc-bd-chip.zero .auc-bd-n { color: #94a3b8; font-weight: 700; }
+.auc-bd-chip.na { background: #f1f5f9; border-style: dashed; opacity: .8; }
+.auc-bd-chip.na .auc-bd-n { color: #64748b; font-weight: 700; }
+.auc-bd-note { margin: 2px 0 8px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+.ar-chip.ok { background: #e7f6ec; color: #166534; border-color: #a7dbb8; }
+.ar-chip.an-sg { border-radius: 999px; padding: 1px 6px; }
+.aa-fgroup.aa-date { border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
+.aa-fgroup.aa-date .aa-chip.is-on { background: #fff4e0; border-color: #f0cd86; color: #92400e; }
+@media (max-width: 640px) {
+  .auc-bd-chip { min-width: 68px; padding: 5px 6px 4px; }
+  .auc-bd-date { font-size: 12.5px; }
+}

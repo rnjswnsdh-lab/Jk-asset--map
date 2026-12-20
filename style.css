@@ -5511,3 +5511,38 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .ind-inv-row { padding: 4px 0; border-bottom: 1px dashed var(--line-2); }
 .ind-inv-row:last-child { border-bottom: 0; }
 @media (max-width: 640px) { .mt-ind-row { flex-direction: column; } }
+
+/* ── 🌐 지도 위치 검색(카카오 주소·장소) 후보 · 지도 클릭 위치 핀 팝업 · 지도 내 로드뷰 버튼 (2026-12-20) ── */
+.geo-results { margin-top: 8px; border: 1px solid #cfe0f5; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(15,35,60,.08); overflow: hidden; }
+.geo-results.hidden { display: none; }
+.geo-h { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; background: #f3f8ff; border-bottom: 1px solid #e1ecfa; font-size: 11.5px; color: #18405f; }
+.geo-h > span { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; color: #5b7a95; }
+.geo-hx { border: 0; background: none; color: #6b8199; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+.geo-item { display: flex; align-items: center; gap: 7px; width: 100%; border: 0; border-bottom: 1px solid #eef3f9; background: #fff; padding: 7px 9px; text-align: left; cursor: pointer; font-family: inherit; }
+.geo-item:hover { background: #f5faff; }
+.geo-kind { flex: 0 0 auto; font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: #e0edff; color: #1d4ed8; }
+.geo-kind.place { background: #e8f7ef; color: #0f7a4a; }
+.geo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.geo-txt b { font-size: 12px; color: #132b42; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geo-txt em { font-style: normal; font-size: 10.5px; color: #6a8199; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geo-arrow { color: #9db3c8; font-size: 12px; }
+.geo-foot2 { padding: 5px 9px; font-size: 9.5px; color: #8a9cb1; background: #fbfdff; }
+/* 지도 클릭 위치 팝업 (CustomOverlay) */
+.gp-card { width: 248px; max-width: 78vw; background: rgba(255,255,255,.98); border: 1px solid #cbd9e8; border-radius: 11px; box-shadow: 0 10px 26px rgba(15,35,60,.22); padding: 9px 10px 8px; font-size: 11.5px; color: #2f4459; box-sizing: border-box; }
+.gp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.gp-head b { font-size: 12.5px; color: #0f2a44; line-height: 1.35; word-break: break-all; }
+.gp-x { border: 0; background: none; color: #7c8fa5; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.gp-rows { display: flex; flex-direction: column; gap: 2px; }
+.gp-row { display: flex; gap: 6px; line-height: 1.45; }
+.gp-row span { flex: 0 0 34px; color: #8397ab; font-size: 10px; padding-top: 1px; }
+.gp-row b { font-weight: 600; color: #25405a; word-break: break-all; }
+.gp-acts { display: flex; gap: 6px; margin-top: 7px; }
+.gp-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 28px; border: 1px solid #cfe0f5; border-radius: 7px; background: #f5faff; color: #1d4ed8; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; font-family: inherit; box-sizing: border-box; }
+.gp-btn:hover { background: #e7f2ff; }
+.gp-btn.rv { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.gp-btn.rv:hover { background: #1a43bd; }
+.gp-btn[disabled] { opacity: .55; cursor: default; }
+/* 📷 지도 내 로드뷰 버튼 */
+.map-btn.rv-btn { border-color: #c7d8f0; background: #f4f9ff; color: #1d4ed8; }
+.map-btn.rv-btn:hover { background: #e5f1ff; }
+.map-btn.rv-btn.on { background: #1d4ed8; border-color: #1a43bd; color: #fff; }

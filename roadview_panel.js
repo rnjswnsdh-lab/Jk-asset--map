@@ -15,7 +15,7 @@
   'use strict';
 
   var MODAL_ID = 'rvmModal';
-  var state = { open: false, rv: null, client: null, token: 0, timer: 0 };
+  var state = { open: false, rv: null, client: null, token: 0, timer: 0, onClose: null };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function toast(msg, isErr) {
@@ -172,6 +172,8 @@
     var el = document.getElementById(MODAL_ID);
     if (el) el.classList.add('hidden');
     document.body.classList.remove('rvm-open');
+    /* 2026-12-20 — 지도 로드뷰 도로 오버레이(ROADVIEW)를 닫을 때 함께 끕니다 */
+    if (typeof state.onClose === 'function') { try { state.onClose(); } catch (e) { /* noop */ } }
   }
 
   function openForAsset(a) {
@@ -246,7 +248,9 @@
     open: open,
     openForAsset: openForAsset,
     close: close,
-    isOpen: function () { return !!state.open; }
+    isOpen: function () { return !!state.open; },
+    /* 패널이 닫힐 때 호출할 함수 — app.js 가 지도 로드뷰 오버레이를 함께 끕니다 (2026-12-20) */
+    setOnClose: function (fn) { state.onClose = (typeof fn === 'function') ? fn : null; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

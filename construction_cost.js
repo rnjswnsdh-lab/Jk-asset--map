@@ -337,10 +337,14 @@
       var d3 = c.split ? '—' : deltaTxt(c.r24, r26);
       var c25 = c.y25.map(function (x) { return (x[0] ? '<em>' + esc(x[0]) + '</em> ' : '') + rng(x[1]); }).join('<br>');
       var c26 = c.y26.map(function (x) { return (x[0] ? '<em>' + esc(x[0]) + '</em> ' : '') + rng(x[1]); }).join('<br>');
+      var sub25 = single25 ? mwPy(r25[0]) + '~' + mwPy(r25[1]) + '만원/평'
+        : c.y25.map(function (x) { return (x[0] ? x[0] + ' ' : '') + mwPy(x[1][0]) + '~' + mwPy(x[1][1]); }).join(' · ') + '만원/평';
+      var sub26 = single26 ? mwPy(r26[0]) + '~' + mwPy(r26[1]) + '만원/평'
+        : c.y26.map(function (x) { return (x[0] ? x[0] + ' ' : '') + mwPy(x[1][0]) + '~' + mwPy(x[1][1]); }).join(' · ') + '만원/평';
       h += '<tr><td class="cs-tn">' + esc(c.label) + (c.split ? '<span class="cs-cellsub">구분 세분화 — 증감 비교 보류</span>' : '') + '</td>' +
         '<td>' + rangeCell(c.r24) + '</td>' +
-        '<td>' + c25 + '<span class="cs-cellsub">' + mwPy(c.y25[0][1][0]) + '~' + mwPy(c.y25[c.y25.length - 1][1][1]) + '만원/평</span></td>' +
-        '<td>' + c26 + '<span class="cs-cellsub">' + mwPy(c.y26[0][1][0]) + '~' + mwPy(c.y26[c.y26.length - 1][1][1]) + '만원/평</span></td>' +
+        '<td>' + c25 + '<span class="cs-cellsub">' + sub25 + '</span></td>' +
+        '<td>' + c26 + '<span class="cs-cellsub">' + sub26 + '</span></td>' +
         '<td class="' + dCls(d1) + '">' + d1 + '</td><td class="' + dCls(d2) + '">' + d2 + '</td><td class="' + dCls(d3) + '">' + d3 + '</td></tr>';
     });
     h += '</tbody></table></div>';

@@ -304,8 +304,13 @@
 /* ── 🏙️ 서울 개발사업지 레이어 · 개요 패널 (2026-12-20) ─────────────────── */
 .p3-dist-ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .p3-dist-ctl.hidden { display: none; }
+.p3-dist-sep { font-size: 10.5px; color: #92400e; opacity: .8; margin: 0 2px; }
+.p3-dist-pnu { font-family: ui-monospace, monospace; font-size: 10px; color: #64748b; }
 .p3-btn.p3-dist-btn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
 .p3-btn.p3-dist-btn.on { background: #b45309; color: #fff; border-color: #b45309; }
+/* 2차 후보 버튼 — 1차와 구분되는 중립/청록 톤 (1차 규칙 뒤에 와야 적용됨) */
+.p3-btn.p3-dist-btn.p3-dist-cand { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
+.p3-btn.p3-dist-btn.p3-dist-cand.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 .p3-dist-panel {
   position: absolute; left: 16px; bottom: 16px; z-index: 30; width: min(430px, calc(100% - 32px));
   max-height: min(64vh, 560px); overflow: auto; background: rgba(255,255,255,.97); color: #1f2937;

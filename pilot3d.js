@@ -202,6 +202,17 @@
             '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="seoulstn" title="서울역 북부역세권 복합개발 — 공사 중">🚉 서울역 북부</button>' +
             '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="jamsil" title="잠실 스포츠·MICE 복합공간 — 실시협약 단계">🏟️ 잠실 MICE</button>' +
             '<button type="button" class="p3-btn p3-dist-btn" data-act="dist-toggle" data-dist="gbc" title="삼성동 GBC 부지 — 계획변경 협상 중">🏢 GBC</button>' +
+            '<span class="p3-dist-sep" aria-hidden="true">│ 2차 후보</span>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-sdbc" title="창동·상계 서울디지털바이오시티(S-DBC) — 창동차량기지 246,998㎡, 산단 지정 추진">🏭 S-DBC</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-arena" title="창동 서울아레나 — 18,000석 K-POP 공연장, 2027 상반기 개관 목표">🎤 서울아레나</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-dmc" title="상암 DMC 랜드마크 용지(F1·F2) — 37,262.3㎡, 7차 공급공고">🗼 DMC 랜드마크</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-susaek" title="수색·DMC역 철도부지 복합개발 — 재검토 단계">🚉 수색·DMC</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-magok" title="마곡산업단지 복합용지 33필지 125,227㎡ — 공급공고">🧪 마곡 복합용지</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-wbt" title="서부트럭터미널 도시첨단물류단지 — 104,000㎡, 1조 9,000억 원">🚛 서부트럭터미널</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-mpm" title="마포농수산물시장 복합화 — 110,350㎡, 민관동행 공모 예정">🐟 마포농수산물</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-gcf" title="독산동 공군부대 부지 — 125,000㎡, 공간혁신구역(화이트 존)">✈️ 독산동 군부지</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-yeouido" title="동여의도 주차장 부지 사전협상 — 여의도동 61-1, 8,264㎡">🏦 동여의도 주차장</button>' +
+            '<button type="button" class="p3-btn p3-dist-btn p3-dist-cand" data-act="dist-toggle" data-dist="cand-yeomchang" title="염창역 남측 도심 공공주택 복합사업 후보지 — 117,900㎡, 4,222가구">🏘️ 염창역 남측</button>' +
           '</span>' +
           /* 🏢 층별 투시(스태킹플랜) 컨트롤 — 오피스 물건 카드가 열려 있을 때만 표시 (2026-12-20) */
           '<span class="p3-stk-ctl hidden" role="group" aria-label="층별 투시">' +
@@ -681,6 +692,8 @@
       '<table class="p3-dist-facts">' + rows + '</table>' +
       '<p class="p3-dist-date"><b>계획 공개·기준</b> ' + esc(det.date || '미확인') + '</p>' +
       '<p class="p3-dist-basis">' + esc(det.basis || '') + '</p>' +
+      (m.parcelMeta ? '<p class="p3-dist-basis">🧭 필지 정합 — ' + esc(m.parcelMeta.jibun || '') + ' <span class="p3-dist-pnu">' + esc(m.parcelMeta.pnu || '') + '</span> · ' + esc(m.parcelMeta.note || '') + '</p>' : '') +
+      (m.street ? '<p class="p3-dist-basis">🛣️ 바닥 도로 차선·횡단보도·차량 — 접도 기준 개략 재현</p>' : '') +
       '<div class="p3-dist-src"><b>출처</b><ul>' + srcs + '</ul></div>' +
       '<p class="p3-dist-note">딜브릿지 개략 재현 — 공개 자료의 수치만 사용했으며 화면의 외장·높이·배치는 실제 설계와 다를 수 있습니다.</p>';
     p.classList.remove('hidden');
@@ -707,7 +720,7 @@
         p.innerHTML = '<div class="p3-dist-head"><div><h3>' + esc(grp.label) + '</h3></div>' +
           '<button type="button" class="p3-dist-x" data-act="dist-close" aria-label="닫기">×</button></div>' +
           '<p class="p3-dist-intro">' + esc(grp.intro || '') + '</p>' +
-          '<p class="p3-dist-note">매스를 누르면 사업 개요가 열립니다 · 공개 자료 기반 딜브릿지 개략 재현</p>';
+          '<p class="p3-dist-note">매스를 누르면 사업 개요가 열립니다 · 공개 자료 기반 딜브릿지 개략 재현<br>🧭 바닥 필지 경계·방위각: 브이월드 연속지적도 대표 필지 기준 · 🛣️ 도로·차선·차량: 접도 기준 개략 재현</p>';
         p.classList.remove('hidden');
       }
       toast(grp.label + ' — 매스 ' + res.count + '개 표시 (공개 자료 기반 개략 재현)');
@@ -757,7 +770,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261220h#' + q;
+    fr.src = VW_PAGE + '?v=20261220i#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);

@@ -1091,10 +1091,27 @@
   }
 
   /* ── 실사 매스 그룹(한 매스 = 그룹) ───────────────────────────────────── */
+  /* 🧭 밴드 폴리곤 → 회전 사각형(OBB, 2026-12-20)
+     poly[0]→[1] 이 w 축, poly[0]→[3] 이 d 축. az = w 축의 방위각(도, 진북 기준 시계방향).
+     정북 정렬 사각형(동서 w·남북 d)이면 az=90. 사선 지적도 필지 방위각에 맞춘 폴리곤도 그대로 처리. */
   function rectOfBand(b) {
+    var p = b.poly, n = p.length;
+    if (n === 4) {
+      var ex = p[1][0] - p[0][0], ez = p[1][1] - p[0][1];
+      var fx = p[3][0] - p[0][0], fz = p[3][1] - p[0][1];
+      var w0 = Math.sqrt(ex * ex + ez * ez), d0 = Math.sqrt(fx * fx + fz * fz);
+      if (w0 > 0.01 && d0 > 0.01) {
+        var cx0 = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4;
+        var cz0 = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4;
+        var az0 = Math.atan2(ex, ez) / RAD;          /* atan2(동, 북) = 방위각 */
+        while (az0 < 0) az0 += 360;
+        while (az0 >= 360) az0 -= 360;
+        return { cx: cx0, cz: cz0, w: w0, d: d0, az: az0 };
+      }
+    }
     var xs = b.poly.map(function (q) { return q[0]; }), zs = b.poly.map(function (q) { return q[1]; });
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
-    return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
+    return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, az: 90 };
   }
   function realPosOf(g, x, z, y) {
     var lat0 = Number(g.spec.lat), lng0 = Number(g.spec.lng);
@@ -1121,37 +1138,51 @@
       var b = bands[i]; if (!b || !Array.isArray(b.poly) || b.poly.length < 3) continue;
       var r = rectOfBand(b), y0 = Number(b.y0) || 0, y1 = Number(b.y1) || 0;
       if (!(y1 > y0)) continue;
-      boxes.push({ cx: r.cx, cz: r.cz, w: r.w, d: r.d, y0: y0, y1: y1, podium: !!b.podium,
+      boxes.push({ cx: r.cx, cz: r.cz, w: r.w, d: r.d, az: r.az, y0: y0, y1: y1, podium: !!b.podium,
         floorH: Number(b.floorH) || 4, cap: b.cap !== false, isTop: (y1 >= maxY - 0.01),
         style: bandStyle(g.style, b), bays: Number(b.bays) || 0, seed: (i + 1) * 3.7 + g.seed * 11 });
     }
     g.boxes = boxes;
     for (var bi = 0; bi < boxes.length; bi++) {
       var bx = boxes[bi], fhM = bx.y1 - bx.y0;
-      var faces = ['E', 'W', 'N', 'S'];
+      /* 🧭 회전 사각형 — w 축 방위 bx.az(도). u = w 축, v = d 축 (u 에서 시계 90°).
+         Cesium heading: 0 = 동(+x) → heading(rad) = az − 90° 이면 박스 로컬 x 가 u 를 향합니다. */
+      var azR = bx.az * RAD;
+      var uE = Math.sin(azR), uN = Math.cos(azR);
+      var vE = -Math.cos(azR), vN = Math.sin(azR);
+      var hdg = C.Math.toRadians(bx.az - 90);
+      var thick = 0.45, off = 0.22;
+      var faces = [
+        { key: 'u+', nx: uE, nz: uN, dist: bx.w / 2 + off, fw: bx.d, dims: new C.Cartesian3(thick, bx.d, fhM) },
+        { key: 'u-', nx: -uE, nz: -uN, dist: bx.w / 2 + off, fw: bx.d, dims: new C.Cartesian3(thick, bx.d, fhM) },
+        { key: 'v+', nx: vE, nz: vN, dist: bx.d / 2 + off, fw: bx.w, dims: new C.Cartesian3(bx.w, thick, fhM) },
+        { key: 'v-', nx: -vE, nz: -vN, dist: bx.d / 2 + off, fw: bx.w, dims: new C.Cartesian3(bx.w, thick, fhM) }
+      ];
       for (var fi = 0; fi < faces.length; fi++) {
-        var face = faces[fi];
-        var fw = (face === 'E' || face === 'W') ? bx.d : bx.w;
+        var fc = faces[fi];
+        var fw = fc.fw;
         var W = 320, H = clampN(Math.round(W * fhM / Math.max(fw, 4)), 96, 1024);
         var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        var p = { canvas: cv, ctx: cv.getContext('2d'), W: W, H: H, style: bx.style, kind: bx.podium ? 'podium' : (bx.style === 'constr' ? 'office' : 'office'),
-          face: face, nx: face === 'E' ? 1 : face === 'W' ? -1 : 0, nz: face === 'N' ? 1 : face === 'S' ? -1 : 0,
+        var p = { canvas: cv, ctx: cv.getContext('2d'), W: W, H: H, style: bx.style, kind: bx.podium ? 'podium' : 'office',
+          face: fc.key, nx: fc.nx, nz: fc.nz,
           hM: fhM, wM: fw, seed: bx.seed + fi * 1.9, isTop: bx.isTop,
           floors: floorList(fhM, bx.floorH), bays: faceBays(fw, bx.style, bx.podium, bx.bays) };
-        var thick = 0.45, off = 0.22;
-        var cx = bx.cx + (face === 'E' ? bx.w / 2 + off : face === 'W' ? -(bx.w / 2 + off) : 0);
-        var cz = bx.cz + (face === 'N' ? bx.d / 2 + off : face === 'S' ? -(bx.d / 2 + off) : 0);
-        var dims = (face === 'E' || face === 'W') ? new C.Cartesian3(thick, fw, fhM) : new C.Cartesian3(fw, thick, fhM);
+        var cx = bx.cx + fc.nx * fc.dist;
+        var cz = bx.cz + fc.nz * fc.dist;
+        var dims = fc.dims;
         var pos = realPosOf(g, cx, cz, (bx.y0 + bx.y1) / 2);
         var mat = new C.ImageMaterialProperty({ image: cv.toDataURL('image/png') });
         try {
           var ent = viewer.entities.add({
             name: '실사 매스 외장 panel',
             position: pos,
-            orientation: C.Transforms.headingPitchRollQuaternion(pos, new C.HeadingPitchRoll(0, 0, 0)),
-            box: { dimensions: dims, material: mat, outline: false },
-            id: g.clickId ? { p3dist: g.clickId } : undefined
+            orientation: C.Transforms.headingPitchRollQuaternion(pos, new C.HeadingPitchRoll(hdg, 0, 0)),
+            box: { dimensions: dims, material: mat, outline: false }
           });
+          /* 🏙️ 개발사업지 클릭 판별 — Cesium Entity id 는 문자열 키로 중복 검사되므로(2026-12-20 실측)
+             id 옵션에 객체를 넣으면 2번째 엔티티부터 '이미 있는 id' 로 거부됩니다.
+             → 엔티티에 p3dist 속성을 직접 달고, 클릭 핸들러는 picked.id.p3dist 를 읽습니다. */
+          if (g.clickId) ent.p3dist = g.clickId;
           g.entities.push(ent);
           g.panels.push({ ent: ent, mat: mat, p: p, type: 'facade', canvas: cv });
         } catch (e) { /* noop */ }
@@ -1168,10 +1199,10 @@
           var rent = viewer.entities.add({
             name: '실사 매스 옥상',
             position: rpos,
-            orientation: C.Transforms.headingPitchRollQuaternion(rpos, new C.HeadingPitchRoll(0, 0, 0)),
-            box: { dimensions: new C.Cartesian3(Math.max(1, bx.w - 0.5), Math.max(1, bx.d - 0.5), 0.32), material: rmat, outline: false },
-            id: g.clickId ? { p3dist: g.clickId } : undefined
+            orientation: C.Transforms.headingPitchRollQuaternion(rpos, new C.HeadingPitchRoll(hdg, 0, 0)),
+            box: { dimensions: new C.Cartesian3(Math.max(1, bx.w - 0.5), Math.max(1, bx.d - 0.5), 0.32), material: rmat, outline: false }
           });
+          if (g.clickId) rent.p3dist = g.clickId;
           g.entities.push(rent);
           g.panels.push({ ent: rent, mat: rmat, p: rp, type: 'roof', canvas: rcv });
         } catch (e2) { /* noop */ }
@@ -1179,25 +1210,169 @@
     }
     /* 부속 박스(캐노피 등) */
     var extras = Array.isArray(spec.extras) ? spec.extras : [];
+    var rDel = (Number(spec.rot) || 0) * RAD;
+    var rUe = Math.cos(rDel), rUn = -Math.sin(rDel), rVe = Math.sin(rDel), rVn = Math.cos(rDel);
+    var rHdg = C.Math.toRadians(Number(spec.rot) || 0);
     for (var ex = 0; ex < extras.length; ex++) {
       var xb = extras[ex]; if (!xb) continue;
       var xw = Number(xb.w) || 6, xd = Number(xb.d) || 3, xy0 = Number(xb.y0) || 0, xy1 = Number(xb.y1) || xy0 + 1;
       var xc = document.createElement('canvas'); xc.width = 128; xc.height = 32;
       var xp = { canvas: xc, ctx: xc.getContext('2d'), W: 128, H: 32, style: g.style, kind: 'extra', dayCol: xb.dayCol || null };
-      var xpos = realPosOf(g, Number(xb.x) || 0, Number(xb.z) || 0, (xy0 + xy1) / 2);
+      var xlx = Number(xb.x) || 0, xlz = Number(xb.z) || 0;
+      var xpos = realPosOf(g, xlx * rUe + xlz * rVe, xlx * rUn + xlz * rVn, (xy0 + xy1) / 2);
       var xmat = new C.ImageMaterialProperty({ image: xc.toDataURL('image/png') });
       try {
         var xent = viewer.entities.add({
           name: '실사 매스 부속',
           position: xpos,
-          orientation: C.Transforms.headingPitchRollQuaternion(xpos, new C.HeadingPitchRoll(0, 0, 0)),
-          box: { dimensions: new C.Cartesian3(xw, xd, Math.max(0.4, xy1 - xy0)), material: xmat, outline: false },
-          id: g.clickId ? { p3dist: g.clickId } : undefined
+          orientation: C.Transforms.headingPitchRollQuaternion(xpos, new C.HeadingPitchRoll(rHdg, 0, 0)),
+          box: { dimensions: new C.Cartesian3(xw, xd, Math.max(0.4, xy1 - xy0)), material: xmat, outline: false }
         });
+        if (g.clickId) xent.p3dist = g.clickId;
         g.entities.push(xent);
         g.panels.push({ ent: xent, mat: xmat, p: xp, type: 'extra', canvas: xc });
       } catch (e3) { /* noop */ }
     }
+    /* 🧭 지적도 필지 경계 + 🛣️ 접도 디테일(차선·횡단보도·차량) */
+    if (spec.parcel) addParcelOutline(g);
+    if (spec.street) {
+      var sb = null;
+      for (var sbi = 0; sbi < boxes.length; sbi++) {
+        if (!sb || boxes[sbi].w * boxes[sbi].d > sb.w * sb.d) sb = boxes[sbi];
+      }
+      addStreetDetail(g, sb);
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     🧭 지적도 필지 경계(바닥 정합) · 🛣️ 접도 디테일(차선·횡단보도·차량) — 2026-12-20
+     · spec.parcel: 연속지적도 원문 필지 폴리곤(로컬 m [x(동),z(북)]). 지면 위 반투명 채움 +
+       앰버 외곽선. 매스 풋프린트는 이 필지 OBB 방위각(spec.rot)에 맞춰 회전해 앉습니다.
+     · spec.street: { width, lanes } — 매스의 첫(가장 큰) 박스 기준 v+ 쪽에 접도 1개.
+       아스팔트 · 인도 · 중앙선(황색 2줄) · 차선 점선(백색) · 가장자리 실선 ·
+       횡단보도 2개소 · 차량(승용차 2단 박스·버스) — 모두 개략 재현(실제 도로 도면 아님).
+     ══════════════════════════════════════════════════════════════════════ */
+  function addGroundQuad(g, list, ax, az, bx, bz, width, colCss, alpha, y) {
+    var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz);
+    if (!(L > 0.01)) return;
+    var px = -dz / L * width / 2, pz = dx / L * width / 2;
+    var pts = [[ax - px, az - pz], [ax + px, az + pz], [bx + px, bz + pz], [bx - px, bz - pz]]
+      .map(function (q) { return realPosOf(g, q[0], q[1], y); });
+    try {
+      list.push(viewer.entities.add({
+        name: '접도 바닥',
+        polygon: { hierarchy: new C.PolygonHierarchy(pts), height: g.baseH + y,
+          material: C.Color.fromCssColorString(colCss).withAlpha(alpha), outline: false }
+      }));
+    } catch (e1) { /* noop */ }
+  }
+  function addStreetDetail(g, box) {
+    var st = g.spec && g.spec.street;
+    if (!st || !box) return [];
+    var W = Math.max(6, Number(st.width) || 16), lanes = Math.max(2, Number(st.lanes) || 4);
+    var az = (box.az != null ? box.az : 90) * RAD;
+    var uE = Math.sin(az), uN = Math.cos(az), vE = -Math.cos(az), vN = Math.sin(az);
+    var hdg = C.Math.toRadians((box.az != null ? box.az : 90) - 90);
+    function P(u, v) { return [box.cx + u * uE + v * vE, box.cz + u * uN + v * vN]; }
+    function q(u1, v1, u2, v2, wd, col, al, y) {
+      var a = P(u1, v1), b = P(u2, v2);
+      addGroundQuad(g, out, a[0], a[1], b[0], b[1], wd, col, al, y);
+    }
+    function rectUV(u1, v1, u2, v2, col, al, y) {
+      /* 축(u·v) 정렬 사각형 → 대각선 2개 대신 두 변 띠로 채움 대신 polygon 직접 */
+      var pts = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(function (p2) { var w2 = P(p2[0], p2[1]); return realPosOf(g, w2[0], w2[1], y); });
+      try {
+        out.push(viewer.entities.add({
+          name: '접도 바닥', polygon: { hierarchy: new C.PolygonHierarchy(pts), height: g.baseH + y,
+            material: C.Color.fromCssColorString(col).withAlpha(al), outline: false } }));
+      } catch (e0) { /* noop */ }
+    }
+    var out = [];
+    var v0 = box.d / 2, sw = 3.0;                 /* 인도 폭 3m */
+    var vS = v0 + sw, vC = vS + W / 2;            /* 도로 시작선 · 중심선 */
+    var halfL = box.w / 2 + 55;                   /* 도로 길이 = 매스 + 양끝 55m */
+    /* 1) 아스팔트 · 인도 */
+    rectUV(-halfL, vS, halfL, vS + W, '#3b4048', 0.82, 0.32);
+    rectUV(-halfL, v0, halfL, vS, '#cbd5e1', 0.72, 0.34);
+    /* 2) 중앙선(황색 2줄)·가장자리 실선(백색) */
+    q(-halfL, vC - 0.28, halfL, vC - 0.28, 0.15, '#facc15', 0.95, 0.4);
+    q(-halfL, vC + 0.28, halfL, vC + 0.28, 0.15, '#facc15', 0.95, 0.4);
+    q(-halfL, vS + 0.55, halfL, vS + 0.55, 0.16, '#f8fafc', 0.85, 0.4);
+    q(-halfL, vS + W - 0.55, halfL, vS + W - 0.55, 0.16, '#f8fafc', 0.85, 0.4);
+    /* 3) 차선 점선 — 4차선이면 중심선 양옆 1줄씩(2차선이면 없음) */
+    if (lanes >= 4) {
+      [vC - W / 4, vC + W / 4].forEach(function (vLine, li) {
+        for (var uu = -halfL + 4; uu < halfL - 4; uu += 9.5) {
+          q(uu, vLine, uu + 3.4, vLine, 0.15, '#f8fafc', 0.88, 0.4);
+        }
+      });
+    }
+    /* 4) 횡단보도 2개소 (도로 양 끝) — 지브라 줄무늬 */
+    [-(box.w / 2 + 10), (box.w / 2 + 10)].forEach(function (uc) {
+      for (var k = -2; k <= 2; k++) {
+        var u2 = uc + k * 1.15;
+        q(u2, vS + 0.9, u2, vS + W - 0.9, 0.55, '#f8fafc', 0.92, 0.42);
+      }
+    });
+    /* 5) 차량 — 승용차(2단 박스)·버스 1대, 차선별 결정적 배치 (개략) */
+    var palette = [[229, 231, 235], [156, 163, 175], [55, 65, 81], [37, 99, 235], [185, 28, 28], [245, 158, 11], [13, 148, 136]];
+    var laneV = [];
+    if (lanes >= 4) laneV = [vC - 3 * W / 8, vC - W / 8, vC + W / 8, vC + 3 * W / 8];
+    else laneV = [vC - W / 4, vC + W / 4];
+    var carN = 0;
+    for (var li2 = 0; li2 < laneV.length; li2++) {
+      var dirn = li2 < laneV.length / 2 ? 1 : -1;
+      var cnt = 2 + (li2 % 2);
+      for (var ci = 0; ci < cnt; ci++) {
+        var fr = h01(li2 * 3.7 + 1.3, ci * 2.9 + 0.7, box.seed + 21);
+        var uC = -halfL + 12 + fr * (2 * halfL - 24);
+        var colr = palette[Math.floor(h01(li2 + 2.1, ci + 5.3, box.seed + 7) * palette.length) % palette.length];
+        var posC = P(uC, laneV[li2]);
+        var hh = dirn > 0 ? hdg : hdg + Math.PI;
+        var isBus = (carN === 3);
+        try {
+          var body = viewer.entities.add({
+            name: isBus ? '차량(버스)' : '차량',
+            position: realPosOf(g, posC[0], posC[1], isBus ? 1.75 : 0.85),
+            orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh, 0, 0)),
+            box: { dimensions: isBus ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
+              material: C.Color.fromBytes(colr[0], colr[1], colr[2], 255), outline: false }
+          });
+          out.push(body);
+          if (!isBus) {
+            var cab = viewer.entities.add({
+              name: '차량 윗부분',
+              position: realPosOf(g, posC[0], posC[1], 1.52),
+              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh, 0, 0)),
+              box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
+            });
+            out.push(cab);
+          }
+        } catch (eC) { /* noop */ }
+        carN++;
+      }
+    }
+    for (var oi = 0; oi < out.length; oi++) g.entities.push(out[oi]);
+    return out;
+  }
+  function addParcelOutline(g) {
+    var spec = g.spec, pl = spec && spec.parcel;
+    if (!Array.isArray(pl) || pl.length < 3) return;
+    var pos = pl.map(function (q2) { return realPosOf(g, Number(q2[0]) || 0, Number(q2[1]) || 0, 0.45); });
+    try {
+      g.entities.push(viewer.entities.add({
+        name: '연속지적도 필지 경계면',
+        polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + 0.45,
+          material: C.Color.fromCssColorString('#f59e0b').withAlpha(0.13), outline: false }
+      }));
+    } catch (eP1) { /* noop */ }
+    try {
+      g.entities.push(viewer.entities.add({
+        name: '연속지적도 필지 경계선',
+        polyline: { positions: pos.concat([pos[0]]), width: 2.6,
+          material: C.Color.fromCssColorString('#fbbf24').withAlpha(0.95), clampToGround: false }
+      }));
+    } catch (eP2) { /* noop */ }
   }
 
   function hull2(pts) {
@@ -1235,7 +1410,11 @@
       var L = Math.min(520, b2.y1 * env.shadowLen);
       if (b2.podium && k > 0) { /* 포디움 그림자 약하게 */ }
       var hw = b2.w / 2, hd = b2.d / 2, pts = [];
-      var corners = [[b2.cx - hw, b2.cz - hd], [b2.cx + hw, b2.cz - hd], [b2.cx + hw, b2.cz + hd], [b2.cx - hw, b2.cz + hd]];
+      var azb = (b2.az != null ? b2.az : 90) * RAD;
+      var ueb = Math.sin(azb), unb = Math.cos(azb), veb = -Math.cos(azb), vnb = Math.sin(azb);
+      var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (s2) {
+        return [b2.cx + s2[0] * hw * ueb + s2[1] * hd * veb, b2.cz + s2[0] * hw * unb + s2[1] * hd * vnb];
+      });
       for (var q = 0; q < 4; q++) {
         pts.push(corners[q]);
         pts.push([corners[q][0] + sdx * L, corners[q][1] + sdz * L]);
@@ -1248,9 +1427,9 @@
         var se = viewer.entities.add({
           name: '매스 그림자',
           polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + 0.55,
-            material: C.Color.fromBytes(8, 14, 26, Math.round(255 * al)), outline: false },
-          id: g.clickId ? { p3dist: g.clickId } : undefined
+            material: C.Color.fromBytes(8, 14, 26, Math.round(255 * al)), outline: false }
         });
+        if (g.clickId) se.p3dist = g.clickId;
         g.shadows.push(se);
       } catch (e2) { /* noop */ }
     }
@@ -1286,7 +1465,11 @@
   }
   function addRealLabels(g) {
     var spec = g.spec;
-    function posFn(x, z, y) { return realPosOf(g, Number(x) || 0, Number(z) || 0, y); }
+    var rd = (Number(spec.rot) || 0) * RAD, rc = Math.cos(rd), rs = Math.sin(rd);
+    function posFn(x, z, y) {
+      var lx = Number(x) || 0, lz = Number(z) || 0;
+      return realPosOf(g, lx * rc + lz * rs, -lx * rs + lz * rc, y);
+    }
     function addLbl(entList, text, y, dNear, dFar, pxOff, small, lx, lz) {
       var o = {
         position: posFn(lx, lz, y),
@@ -1307,9 +1490,11 @@
       try {
         o.label.showBackground = true;
         o.label.backgroundColor = C.Color.fromCssColorString('#0b2a4a').withAlpha(0.86);
-        entList.push(viewer.entities.add(o));
+        var lent = viewer.entities.add(o);
+        if (g.clickId) lent.p3dist = g.clickId;
+        entList.push(lent);
       } catch (e2) {
-        try { delete o.label.showBackground; delete o.label.backgroundColor; entList.push(viewer.entities.add(o)); } catch (e3) {}
+        try { delete o.label.showBackground; delete o.label.backgroundColor; var lent2 = viewer.entities.add(o); if (g.clickId) lent2.p3dist = g.clickId; entList.push(lent2); } catch (e3) {}
       }
     }
     var topY = Number(spec.topY != null ? spec.topY : spec.heightM) || 0;

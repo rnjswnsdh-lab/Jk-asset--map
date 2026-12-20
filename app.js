@@ -3341,43 +3341,52 @@
   }
 
   function buildLegend() {
+    var body = '', extras = '';
     if (state.filters.mode === 'auction') {
-      var ahtml = AUCTION_SECTOR_KEYS.map(function (k) {
+      body = AUCTION_SECTOR_KEYS.map(function (k) {
         return '<span class="legend-item"><span class="dot" style="background:' + auctionSectorColor(k) + '"></span>' + esc(auctionSectorIcon(k) + ' ' + auctionSectorLabel(k)) + '</span>';
       }).join('');
-      $('#legend').innerHTML = ahtml +
-        '<span class="legend-sep"></span><span class="legend-item"><span class="dot ring" style="border-color:#b45309"></span><b>금색 테두리</b> = 경·공매</span>' +
+      extras = '<span class="legend-item"><span class="dot ring" style="border-color:#b45309"></span><b>금색 테두리</b> = 경·공매</span>' +
         '<span class="legend-item"><b>숫자</b> = 같은 위치 중첩</span>';
-      return;
-    }
-    var groups = CFG.SECTOR_GROUPS || null;
-    var html = '';
-    if (groups && groups.length) {
-      html = groups.map(function (g) {
-        var keys = (g.sectors || []).filter(function (k) { return !!SECTORS[k]; });
-        /* 섹터가 하나뿐인 그룹(예: 화주 입주 현황)은 그룹 이름만 — 같은 이름이 두 번 찍히지 않게 */
-        if (keys.length === 1) {
-          var k1 = keys[0];
-          return '<span class="legend-item"><span class="dot" style="background:' + sectorColor(k1) + '"></span><b>' + esc(g.label) + '</b></span>';
-        }
-        var items = keys.map(function (k) {
+    } else {
+      var groups = CFG.SECTOR_GROUPS || null;
+      if (groups && groups.length) {
+        body = groups.map(function (g) {
+          var keys = (g.sectors || []).filter(function (k) { return !!SECTORS[k]; });
+          if (keys.length === 1) {
+            var k1 = keys[0];
+            return '<span class="legend-item"><span class="dot" style="background:' + sectorColor(k1) + '"></span><b>' + esc(g.label) + '</b></span>';
+          }
+          var items = keys.map(function (k) {
+            return '<span class="legend-item"><span class="dot" style="background:' + sectorColor(k) + '"></span>' + esc(sectorIcon(k) + SECTORS[k].label) + '</span>';
+          }).join('');
+          return items ? '<span class="legend-group"><b>' + esc(g.label) + '</b>' + items + '</span>' : '';
+        }).join('<span class="legend-sep"></span>');
+      } else {
+        body = SECTOR_KEYS.map(function (k) {
           return '<span class="legend-item"><span class="dot" style="background:' + sectorColor(k) + '"></span>' + esc(sectorIcon(k) + SECTORS[k].label) + '</span>';
         }).join('');
-        return items ? '<span class="legend-group"><b>' + esc(g.label) + '</b>' + items + '</span>' : '';
-      }).join('<span class="legend-sep"></span>');
-      html += '<span class="legend-sep"></span>';
-    } else {
-      html = SECTOR_KEYS.map(function (k) {
-        return '<span class="legend-item"><span class="dot" style="background:' + sectorColor(k) + '"></span>' + esc(sectorIcon(k) + SECTORS[k].label) + '</span>';
-      }).join('');
+      }
+      /* 섹터 색만 먼저 보이고, 테두리·기호 설명은 '표시 설명'을 눌렀을 때 (2026-12-20) */
+      extras = '<span class="legend-item"><span class="dot" style="background:#0ea5e9"></span><b>🏗️ 개발 인허가</b> = 건축HUB 신축 허가</span>' +
+        '<span class="legend-item"><span class="dot ring" style="border-color:#b45309"></span><b>금색 테두리</b> = 경·공매</span>' +
+        '<span class="legend-item"><span class="dot ring" style="border-color:#dc2626"></span><b>빨간 테두리</b> = 매각중</span>' +
+        '<span class="legend-item"><span class="dot ring" style="border-color:#0f766e"></span><b>청록 테두리</b> = 임대중</span>' +
+        '<span class="legend-item"><span class="dot ring" style="border-color:#7c3aed"></span><b>보라 테두리</b> = 매각중·임대중 병행</span>' +
+        '<span class="legend-item"><b>숫자</b> = 같은 위치 중첩</span>';
     }
-    $('#legend').innerHTML = html +
-      '<span class="legend-item"><span class="dot" style="background:#0ea5e9"></span><b>🏗️ 개발 인허가</b> = 건축HUB 신축 허가</span>' +
-      '<span class="legend-sep"></span><span class="legend-item"><span class="dot ring" style="border-color:#b45309"></span><b>금색 테두리</b> = 경·공매</span>' +
-      '<span class="legend-item"><span class="dot ring" style="border-color:#dc2626"></span><b>빨간 테두리</b> = 매각중</span>' +
-      '<span class="legend-item"><span class="dot ring" style="border-color:#0f766e"></span><b>청록 테두리</b> = 임대중</span>' +
-      '<span class="legend-item"><span class="dot ring" style="border-color:#7c3aed"></span><b>보라 테두리</b> = 매각중·임대중 병행</span>' +
-      '<span class="legend-sep"></span><span class="legend-item"><b>숫자</b> = 같은 위치 중첩</span>';
+    $('#legend').innerHTML = body +
+      '<button type="button" class="legend-more-btn" id="legendMoreBtn" aria-expanded="false">＋ 표시 설명</button>' +
+      '<span class="legend-more" id="legendMore" hidden>' + extras + '</span>';
+    var mb = $('#legendMoreBtn');
+    if (mb) mb.addEventListener('click', function () {
+      var box = $('#legendMore');
+      if (!box) return;
+      var open = box.hasAttribute('hidden');
+      if (open) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+      mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      mb.textContent = open ? '－ 표시 설명' : '＋ 표시 설명';
+    });
   }
 
   /* ──────────────── 로드뷰 ────────────────

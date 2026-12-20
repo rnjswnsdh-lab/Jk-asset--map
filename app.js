@@ -2595,8 +2595,9 @@
         '</div>' +
         '<div class="auc-hero-alerts"><span class="auc-hero-al-title">핵심 권리 경고</span>' + hAlerts + '</div>' +
       '</div>';
-      /* ⚖️ 입찰 판단 3축 요약 카드 — 매도가 사례 · 임대 수익 · 권리 안전성 (2026-12-20) */
-      if (window.NAI_AUC_AN && window.NAI_AUC_AN.summaryCardsHTML) {
+      /* ⚖️ 입찰 판단 3축 요약 카드 — 매도가 사례 · 임대 수익 · 권리 안전성 (2026-12-20)
+         권리분석 탭에서는 자체 5개 핵심 요약(an-five)이 첫 화면에 바로 오므로 중복 카드는 숨깁니다 (2026-12-21). */
+      if (aucTabNow !== 'rights' && window.NAI_AUC_AN && window.NAI_AUC_AN.summaryCardsHTML) {
         try { html += window.NAI_AUC_AN.summaryCardsHTML(a); } catch (eSC) { /* noop */ }
       }
       var aucTabBadge = aucAlerts.length
@@ -4740,6 +4741,8 @@
       $$('[data-auc-panel]', panel).forEach(function (p) {
         p.classList.toggle('hidden', p.getAttribute('data-auc-panel') !== k);
       });
+      /* 권리분석 탭에서는 자체 5개 핵심 요약이 첫 화면에 오므로 3축 요약 카드는 숨깁니다 (2026-12-21) */
+      $$('.an-sumcards', panel).forEach(function (el) { el.classList.toggle('hidden', k === 'rights'); });
       var sc = $('.detail-scroll', panel);
       if (sc) sc.scrollTop = 0;
     });

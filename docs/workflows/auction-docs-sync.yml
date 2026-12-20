@@ -1,0 +1,56 @@
+name: auction-docs-sync
+
+# 경·공매 공적자료(매각물건명세서·현황조사서·물건상세) 분할 수집 — 며칠에 걸쳐 조금씩 채웁니다.
+# - auction_bid_dates.js 의 기일이 오늘~+7일인 법원경매 물건 중 미수집분을 기일 임박 순으로 회차당 15건 수집
+# - 대법원 법원경매정보를 Playwright 브라우저로 열어 수집합니다(직접 HTTP 호출·우회 없음)
+# - 결과: auction_detail_index.js · data/auction_docs_progress.json 갱신 후 커밋
+on:
+  schedule:
+    - cron: '30 21 * * *'   # 06:30 KST 매일
+    - cron: '30 3 * * *'    # 12:30 KST 매일
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '이번 회차 수집 건수'
+        required: false
+        default: '15'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Playwright Chromium
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Collect auction documents (batch)
+        run: |
+          CHROME_PATH="$(python - <<'PY'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    print(p.chromium.executable_path)
+PY
+)" python tools/auction_docs_sync.py --limit "${{ github.event.inputs.limit || 15 }}" --days 7 --time-budget 1500
+      - name: Commit if changed
+        run: |
+          git config user.name "dealbridge-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git status --short
+          if git diff --quiet auction_detail_index.js data/auction_docs_progress.json; then
+            echo "no change"
+            exit 0
+          fi
+          git add auction_detail_index.js data/auction_docs_progress.json
+          git commit -m "📑 경·공매 공적자료 분할 수집 — auction_detail_index 증분 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase origin main || true
+          git push origin HEAD:main

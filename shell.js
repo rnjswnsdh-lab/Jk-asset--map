@@ -3008,10 +3008,13 @@
     }
     var s0 = st(); var eqEok = s0 && s0.filters && s0.filters.auc ? Number(s0.filters.auc.equity) : 0;
     var eqChip = '';
-    if (eqEok > 0 && window.NAI_AUC_AN && window.NAI_AUC_AN.needEquityAtMin) {
+    var needW = null;
+    if (window.NAI_AUC_AN && window.NAI_AUC_AN.needEquityAtMin) {
       try {
-        var needW = window.NAI_AUC_AN.needEquityAtMin(a, {});
-        if (needW !== null) eqChip = needW <= eqEok * 1e8 ? '<span class="ar-chip ok" title="내 실투자금 ' + eqEok + '억원으로 최저입찰가 입찰 가능">💰 실투자금 적합</span>' : '<span class="ar-chip" title="최저입찰가 입찰에 필요한 자기자본이 내 실투자금을 넘습니다">💰 실투자금 초과</span>';
+        needW = window.NAI_AUC_AN.needEquityAtMin(a, {});
+        var needChip = needW !== null ? '<span class="ar-chip eq" title="최저입찰가 낙찰 시 필요한 자기자본(취득세·부대비용 포함 · 경락잔금대출 0% 가정)">💰 예상 실투자금 ' + esc(aucEokFine(needW / 1e8)) + '</span>' : '';
+        if (eqEok > 0 && needW !== null) eqChip = needW <= eqEok * 1e8 ? '<span class="ar-chip ok" title="내 실투자금 ' + eqEok + '억원으로 최저입찰가 입찰 가능">실투자금 적합</span>' : '<span class="ar-chip" title="최저입찰가 입찰에 필요한 자기자본이 내 실투자금을 넘습니다">실투자금 초과</span>';
+        else eqChip = needChip;
       } catch (eEqq) { /* noop */ }
     }
     var chips = '<span class="auc-sec-chip" style="--c:' + aucSecColor(a) + '" title="경·공매 용도">' + esc(aucSecIcon(a) + ' ' + aucSecLabel(a)) + '</span>' +
@@ -3020,12 +3023,12 @@
       aucDdayChipHTML(ai) +
       (kind === 'onbid' && a.status ? '<span class="ar-chip' + (aucMethodOf(a) === 'sole' ? ' sole' : '') + '">' + esc(a.status) + '</span>' : '') +
       scoreChip + planChip + eqChip;
-    return '<div class="sh-row auc-srow" role="button" tabindex="0" data-auc-open="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 상세 보기">' +
+    return '<div class="sh-row auc-srow" role="button" tabindex="0" data-auc-open="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 권리분석 열기">' +
       '<span class="shr-dot" style="background:' + aucSecColor(a) + '"></span>' +
       '<span class="shr-main"><b>' + esc(a.name) + '</b>' +
         '<span class="shr-sub">' + esc(sub) + '</span>' +
         '<span class="shr-meta ar-m2 auc-srow-chips">' + chips + '</span></span>' +
-      '<span class="shr-x auc-srow-r">' + (price.length ? '<span class="aucs-price">' + esc(price.join(' · ')) + '</span>' : '') + aucFavStarHTML(a.id) + '</span>' +
+      '<span class="shr-x auc-srow-r">' + (price.length ? '<span class="aucs-price">' + esc(price.join(' · ')) + '</span>' : '') + '<span class="aucs-go">권리분석 →</span>' + aucFavStarHTML(a.id) + '</span>' +
     '</div>';
   }
   function aucSelectionBar(cur, opts) {
@@ -3138,6 +3141,35 @@
       '감정가·최저입찰가·유찰 횟수는 수집 공고값, 최저가율은 최저입찰가 ÷ 감정가 계산값입니다. ' +
       '지방(비수도권 15개 시·도) = ' + esc(AUC_LOCAL.join('·')) + ' (수도권 = 서울·경기). 기일은 수집 시점 기준이므로 입찰 전 원문을 확인하세요.</div>';
     return '<div class="sh-page auc-search">' + h + '</div>';
+  }
+
+  /* 9-2a-2. 목록 행 클릭 → 물건 상세 · ⚖️ 권리분석 탭 바로 열기 (2026-12-21)
+     기존에는 작은 요약 모달만 떠서 전문 분석으로 이어지지 않았습니다. 목록에서 누르면
+     지도 상세 패널을 권리분석 탭으로 열고, 뒤로 가기로 목록에 돌아옵니다. */
+  function openAucRightsFromList(id) {
+    var s = st(), a = s && s.index && s.index[id];
+    if (!a) { toast('물건 정보를 찾지 못했습니다.', true); return; }
+    var host = $('#shellView');
+    var backLabel = LAST_VIEW === 'auc-court' ? '경매검색' : (LAST_VIEW === 'auc-onbid' ? '공매검색' : (LAST_VIEW === 'auc-new' ? '신건·예정' : (LAST_VIEW === 'auc-cal' ? '매각·공매일정' : (LAST_VIEW === 'auc-fav' ? '관심물건' : (LAST_VIEW === 'auc-rights' ? '권리분석기' : '경·공매')))));
+    MAPCTX = { view: LAST_VIEW || 'auc-court', scroll: host ? host.scrollTop : 0, id: id, backView: LAST_VIEW || '', backLabel: backLabel, rightsTab: true };
+    closeDbModal();
+    if (s && s.filters) s.filters.aucTab = 'rights';
+    go('map');
+    function openNow() {
+      if (window.naiMap && window.naiMap.select) { try { window.naiMap.select(id, { pan: !!shHasCoord(a) }); } catch (e1) { /* noop */ } }
+      var tb = document.querySelector('.auc-tab[data-auc-tab="rights"]');
+      if (tb && !tb.classList.contains('is-active')) { try { tb.click(); } catch (e2) { /* noop */ } }
+      if (window.NAI_AUC_AN && window.NAI_AUC_AN.tryMount) { try { window.NAI_AUC_AN.tryMount(); } catch (e3) { /* noop */ } }
+    }
+    setTimeout(function () {
+      if (window.naiMap && window.naiMap.focusAssets && shHasCoord(a)) {
+        try { window.naiMap.focusAssets([id], { label: a.name, mode: 'auction' }); } catch (e4) { /* noop */ }
+      }
+      if (s && s.map && s.map.relayout) { try { s.map.relayout(); } catch (e5) { /* noop */ } }
+      openNow();
+      setTimeout(openNow, 220);
+    }, 100);
+    paintMapBack();
   }
 
   /* 9-2b. 경·공매 물건 상세 모달 — 탭 목록에서 row 클릭 시 */
@@ -3527,7 +3559,7 @@
      상업용 구성(밸류에이션·권리분석(commercial)·RFP·파트너 매칭)을 그대로 쓰지 않고
      [입찰 안전성 판정 → 등기·말소기준·인수/소멸 → 임차인·대항력 → 예상 배당 → 비용·수익 계산 → 매도가·임대 → 자료실 → AI] 흐름으로 만든 전용 화면입니다. */
   function viewAucRights() {
-    return pageHead('⚖️ 경·공매 권리분석기', '입찰 안전성 판정 · 비용·수익 계산 · 실투자금 역산 매칭 · 경매 자료실 · AI 요약', '') +
+    return pageHead('⚖️ 경·공매 권리분석기', '① 권리·말소기준 ② 주변 시세(실거래) ③ 적정 매입가 ④ 매도·출구 ⑤ 권리·실무 이슈 ⑥ 공적 자료 · 실투자금 역산 매칭', '') +
       '<div id="aucRightsTab" class="auc-rights-tab"><div class="sh-empty">권리분석기를 불러오는 중…</div></div>';
   }
 
@@ -4255,7 +4287,7 @@
         return;
       }
       var aopen = e.target.closest('[data-auc-open]');
-      if (aopen) { openAucDetailModal(aopen.getAttribute('data-auc-open')); return; }
+      if (aopen) { openAucRightsFromList(aopen.getAttribute('data-auc-open')); return; }
       var amap = e.target.closest('[data-auc-map]');
       if (amap) { openAucMap(amap.getAttribute('data-auc-map')); return; }
       if (e.target.closest('[data-auc-close]')) { closeDbModal(); return; }

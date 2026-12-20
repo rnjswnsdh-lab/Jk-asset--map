@@ -36,3 +36,6 @@ data/*
 !tools/auction_articles_daily.py
 # 🧷 아티클 발행 전 lint 도구 (2026-12-21) — 공개 코드, 비밀 없음
 !tools/article_lint.py
+!tools/auction_docs_sync.py
+!data/auction_docs_progress.json
+

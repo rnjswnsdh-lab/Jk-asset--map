@@ -54,24 +54,19 @@
       address: '서울 용산구 한강로3가 3-23 일원 (청파로 112)',
       lat: 37.5330548,
       lng: 126.9637642,
-      source: '블리츠자산운용 선임차 제안서(2026.11) · NAI 투자 IM(2026.12)',
+      source: '공개 자료 · 계획 스펙',
       specs: [
         ['규모', '지하 8층 ~ 지상 20층'],
-        ['대지면적', '2,018.1㎡ (610.5평) — IM p.5 (p.4 요약표 1,993㎡·603평)'],
+        ['대지면적', '2,018.1㎡ (610.5평)'],
         ['연면적', '29,334㎡ (8,873평)'],
         ['건폐율 · 용적률', '52.57% · 940.82%'],
         ['용도', '업무시설 · 근린생활시설 · 문화시설'],
         ['층고', '기준층 4.6m · Super Floor(16~20F) 5.5m · 로비(2F) 6.0m · 라운지(3F) 7.4m'],
-        ['계획 높이(개략)', '약 102m — IM 층고 합산(1층 6.0m 가정, IM 1층 층고 미기재)'],
+        ['계획 높이(개략)', '약 102m (층고 합산 기준)'],
         ['선임차 대상', '업무시설 7,776.45평'],
         ['일정', '건축허가 완료 · 2026.01 철거 착수 · 2030년 상반기 준공 예정']
       ],
-      renderings: [
-        { src: R + 'teukgye7-perspective.jpg', w: 914, h: 1918,
-          title: '특계7 외관 투시도', cap: 'IM 원문 조감도 · 블리츠자산운용 선임차 제안서(2026.11) 수록' },
-        { src: R + 'teukgye7-district-map.jpg', w: 3121, h: 587,
-          title: '특계7 구역도', cap: '대상지(특계7) · 특계8·특계10 등 인접 구역 포함 (IM 원문)' }
-      ],
+      renderings: [],   /* IM 원문 조감도는 비공개 자료라 공개 화면에서 제거 (2026-12-20) */
       mass: {
         id: 'blitz-off-084', blitzId: 'off-084', blitz: true,
         name: '용산 특계7 크리에이티브 오피스',
@@ -104,7 +99,7 @@
       address: '서울 용산구 한강로2가 15-2 일대 (나진상가 17·18동)',
       lat: 37.5339128,
       lng: 126.9656717,
-      source: '블리츠자산운용 Teaser Memorandum(2026.12) · NAI 투자 IM(2026.12)',
+      source: '공개 자료 · 계획 스펙',
       specs: [
         ['규모', '지하 9층 ~ 지상 26층 (최고높이 133.5m)'],
         ['사업면적', '3,068평'],
@@ -115,12 +110,7 @@
         ['일정', '2027.02 착공 · 2031.05 준공·소유권 이전 예정'],
         ['건폐율 기준 풋프린트', '약 4,866㎡ (사업면적 10,142㎡ × 47.97%)']
       ],
-      renderings: [
-        { src: R + 'teukgye8-perspective.jpg', w: 1746, h: 1326,
-          title: '특계8 듀얼타워 조감도', cap: 'IM 원문 조감도 · 블리츠자산운용 Teaser Memorandum(2026.12) 수록' },
-        { src: R + 'teukgye8-location-map.jpg', w: 1642, h: 1355,
-          title: '특계8 입지도', cap: '용산역 도보 4분(약 300m) · 3개 역·5개 노선 (IM 원문)' }
-      ],
+      renderings: [],   /* IM 원문 조감도는 비공개 자료라 공개 화면에서 제거 (2026-12-20) */
       mass: {
         id: 'blitz-off-085', blitzId: 'off-085', blitz: true,
         name: '용산 특계8 듀얼타워 업무복합',
@@ -159,24 +149,14 @@
   function cardSection(id) {
     var it = ITEMS[id];
     if (!it) return '';
-    var r0 = it.renderings[0];
-    var btns = '<button type="button" class="p3-blitz-btn" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="0">🖼 조감도 크게 보기</button>';
-    if (it.renderings[1]) {
-      btns += '<button type="button" class="p3-blitz-btn" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="1">🗺 ' + esc(it.renderings[1].title) + '</button>';
-    }
-    btns += '<button type="button" class="p3-blitz-btn on" data-blitz-act="mass" data-blitz-id="' + esc(it.id) + '">🏗️ 3D 매스 맞추기</button>';
+    var btns = '<button type="button" class="p3-blitz-btn on" data-blitz-act="mass" data-blitz-id="' + esc(it.id) + '">🏗️ 3D 매스 맞추기</button>';
 
     return '' +
       '<section class="p3-sec p3-blitz" data-blitz-card="' + esc(it.id) + '">' +
-        '<h4>🏗️ 계획 3D 매스 · IM 조감도 <span class="p3-badge">IM 원문</span></h4>' +
-        '<button type="button" class="p3-blitz-cover" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="0" aria-label="' + esc(r0.title) + ' 크게 보기">' +
-          '<img src="' + esc(r0.src) + '" alt="' + esc(r0.title) + ' — ' + esc(r0.cap) + '" loading="lazy">' +
-          '<span class="p3-blitz-zoom">🔍 크게 보기</span>' +
-        '</button>' +
-        '<p class="p3-blitz-cap">' + esc(r0.cap) + '</p>' +
+        '<h4>🏗️ 계획 3D 매스</h4>' +
         '<ul class="p3-blitz-specs">' + specRows(it, 5) + '</ul>' +
         '<div class="p3-blitz-btns">' + btns + '</div>' +
-        '<p class="p3-note">3D 매스는 IM의 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님).</p>' +
+        '<p class="p3-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님).</p>' +
       '</section>';
   }
 
@@ -184,25 +164,15 @@
   function assetSection(a) {
     if (!a || !ITEMS[a.id]) return '';
     var it = ITEMS[a.id];
-    var r0 = it.renderings[0];
-    var btns = '<button type="button" class="blz-btn primary" data-blitz-act="mass" data-blitz-id="' + esc(it.id) + '" title="브이월드 3D 로 이동해 이 물건의 계획 매스를 띄웁니다">🏗️ 3D 매스로 보기</button>';
-    btns += '<button type="button" class="blz-btn" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="0">🖼 IM 조감도 크게 보기</button>';
-    if (it.renderings[1]) {
-      btns += '<button type="button" class="blz-btn" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="1">' + esc(it.renderings[1].title) + '</button>';
-    }
+    var btns = '<button type="button" class="blz-btn primary" data-blitz-act="mass" data-blitz-id="' + esc(it.id) + '" title="3D 로 이동해 이 물건의 계획 매스를 띄웁니다">🏗️ 3D 매스로 보기</button>';
     return '' +
       '<section class="detail-section blz-sec" data-blitz-panel="' + esc(it.id) + '">' +
-        '<h4>🏗️ 3D 매스 · IM 조감도 <span class="blz-tag">IM 원문</span></h4>' +
-        '<button type="button" class="blz-cover" data-blitz-act="view" data-blitz-id="' + esc(it.id) + '" data-blitz-idx="0" aria-label="' + esc(r0.title) + ' 크게 보기">' +
-          '<img src="' + esc(r0.src) + '" alt="' + esc(r0.title) + ' — ' + esc(r0.cap) + '" loading="lazy">' +
-          '<span class="blz-cover-zoom">🔍 크게 보기</span>' +
-        '</button>' +
-        '<p class="blz-cap">' + esc(r0.cap) + '</p>' +
+        '<h4>🏗️ 계획 3D 매스</h4>' +
         '<table class="facts blz-facts">' +
           it.specs.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') +
         '</table>' +
         '<div class="blz-btns">' + btns + '</div>' +
-        '<p class="blz-note">3D 매스는 IM의 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님). 조감도는 ' + esc(it.source) + ' 수록 원문 이미지입니다.</p>' +
+        '<p class="blz-note">3D 매스는 공개된 층수·건폐율·용적률·층고를 반영한 개략 형상입니다(인허가·실시설계 도면 아님).</p>' +
       '</section>';
   }
 
@@ -217,7 +187,7 @@
     el.className = 'blz-viewer hidden';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'IM 조감도·투시도 크게 보기');
+    el.setAttribute('aria-label', '이미지 크게 보기');
     el.innerHTML = '' +
       '<div class="blz-v-head">' +
         '<div class="blz-v-title"><b></b><span class="blz-v-cap"></span></div>' +
@@ -238,14 +208,14 @@
   function renderViewer() {
     if (!viewerEl) return;
     var it = ITEMS[vState.id];
-    if (!it) return;
+    if (!it || !it.renderings || !it.renderings.length) return;
     var r = it.renderings[vState.idx] || it.renderings[0];
     var img = viewerEl.querySelector('.blz-v-stage img');
     img.src = r.src;
     img.alt = r.title + ' — ' + r.cap;
     viewerEl.querySelector('.blz-v-title b').textContent = it.name + ' · ' + r.title;
     viewerEl.querySelector('.blz-v-cap').textContent = r.cap;
-    viewerEl.querySelector('.blz-v-note').textContent = 'IM 원문 이미지 — ' + it.source;
+    viewerEl.querySelector('.blz-v-note').textContent = it.source;
     var th = viewerEl.querySelector('.blz-v-thumbs');
     th.innerHTML = it.renderings.map(function (x, i) {
       return '<button type="button" class="blz-v-thumb' + (i === vState.idx ? ' on' : '') + '" data-blitz-act="pick" data-blitz-idx="' + i + '">' +
@@ -260,7 +230,7 @@
 
   function openViewer(id, idx) {
     var it = ITEMS[id];
-    if (!it) return;
+    if (!it || !it.renderings || !it.renderings.length) return;   /* IM 원문 이미지 없음 — 공개 화면 미노출 (2026-12-20) */
     var el = ensureViewer();
     var n = it.renderings.length;
     vState.id = id;

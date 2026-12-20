@@ -249,7 +249,7 @@
   function scoreOf(a, r, senior, terms) {
     if (!r || !r.has) {
       return {
-        score: null, gradeKey: 'na', gradeLabel: '미확인', unknown: true, deductions: [], neutral: [], totalDeduct: 0,
+        score: null, gradeKey: 'na', gradeLabel: '미수집', unknown: true, deductions: [], neutral: [], totalDeduct: 0,
         note: '등기·명세서 미수집(§RIGHTS 없음) — 0~100 점수를 산출하지 않습니다. 임의 점수를 주지 않습니다.'
       };
     }

@@ -81,7 +81,7 @@
     return '매각';
   }
   var SECTOR_LABEL = {
-    hotel: '호텔', logistics: '물류', office: '오피스', datacenter: '데이터센터',
+    hotel: '호텔', logistics: '물류', office: '오피스', kic: '지식산업센터', datacenter: '데이터센터',
     retail: '리테일', living: '리빙', land: '토지·개발', shipper: '화주'
   };
   function sectorLabel(k) { return SECTOR_LABEL[k] || k || '기타'; }

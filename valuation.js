@@ -1387,7 +1387,7 @@
   var FIELDS = [
     { g: '기초 자산', items: [
       { k: 'name', l: '물건명', t: 'text', w: 2 },
-      { k: 'sector', l: '섹터', t: 'select', w: 1, opts: [['office', '오피스'], ['logistics', '물류센터'], ['datacenter', '데이터센터'], ['hotel', '호텔'], ['retail', '리테일'], ['senior', '👴 시니어 하우징']] },
+      { k: 'sector', l: '섹터', t: 'select', w: 1, opts: [['office', '오피스'], ['kic', '🏭 지식산업센터'], ['logistics', '물류센터'], ['datacenter', '데이터센터'], ['hotel', '호텔'], ['retail', '리테일'], ['senior', '👴 시니어 하우징']] },
       { k: 'area_py', l: '연면적(평)', t: 'num', step: 1, w: 1 },
       { k: 'hold_years', l: '보유기간(년)', t: 'num', step: 1, min: 3, max: 10, w: 1 }
     ] },

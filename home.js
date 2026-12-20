@@ -1395,7 +1395,7 @@
   var KPL = { kind: 'all', sector: 'ALL' };
   /* 섹터 칩 아이콘 — 라벨·색은 config.SECTORS 를 그대로 쓰고 아이콘만 붙입니다 (2026-11-28) */
   var SECTOR_ICON = {
-    office: '🏢', datacenter: '🖥️', logistics: '📦', hotel: '🏨', retail: '🛍️',
+    office: '🏢', kic: '🏭', datacenter: '🖥️', logistics: '📦', hotel: '🏨', retail: '🛍️',
     living: '🏘️', land: '🏞️', senior: '👴', golf: '⛳', shipper: '🚚', tr: '📋', si: '🏢'
   };
   function kpiSectorKey(a) { return String((a && a.sector) || '').trim(); }

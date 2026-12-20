@@ -63,7 +63,7 @@
   }
   function sectorIcon(k) {
     var S = CFG.SECTORS || {};
-    return (S[k] && S[k].icon) || ({ office: '🏢', logistics: '🏭', datacenter: '⚡', hotel: '🏨', retail: '🛍️', living: '🏘️', land: '🏞️', senior: '👴', golf: '⛳', shipper: '🚚', tr: '📋', si: '🏢' })[k] || '🏷️';
+    return (S[k] && S[k].icon) || ({ office: '🏢', kic: '🏭', logistics: '🏭', datacenter: '⚡', hotel: '🏨', retail: '🛍️', living: '🏘️', land: '🏞️', senior: '👴', golf: '⛳', shipper: '🚚', tr: '📋', si: '🏢' })[k] || '🏷️';
   }
   function sectorColor(k) {
     var S = CFG.SECTORS || {};
@@ -727,7 +727,7 @@
   }
 
   /* ── 섹터 색상 범례 (공통) — 색·이름은 config.SECTORS 에서 읽습니다 ── */
-  var LEGEND_ORDER = ['hotel', 'office', 'logistics', 'datacenter', 'shipper', 'retail', 'living', 'land', 'senior', 'golf'];
+  var LEGEND_ORDER = ['hotel', 'office', 'kic', 'logistics', 'datacenter', 'shipper', 'retail', 'living', 'land', 'senior', 'golf'];
   function sectorLegend(extraKeys) {
     var S = CFG.SECTORS || {};
     var keys = LEGEND_ORDER.filter(function (k) { return !!S[k]; });

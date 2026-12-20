@@ -535,7 +535,7 @@
     return null;
   }
 
-  var SECTOR_KO = { office: '오피스', logistics: '물류센터', hotel: '호텔', retail: '리테일', datacenter: '데이터센터', land: '토지', living: '주거' };
+  var SECTOR_KO = { office: '오피스', kic: '지식산업센터', logistics: '물류센터', hotel: '호텔', retail: '리테일', datacenter: '데이터센터', land: '토지', living: '주거' };
   function sectorKo(k) { return SECTOR_KO[k] || k || ''; }
 
   /* ───────────────────────────── 3. 시장 지수 ───────────────────────────── */

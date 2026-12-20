@@ -83,6 +83,8 @@ window.NAI_MAP_CONFIG = {
     hotel:      { label: "호텔",       color: "#e5484d", dark: "#b3262c", short: "H" },
     logistics:  { label: "물류센터",   color: "#2f6fed", dark: "#1d4fbe", short: "L" },
     office:     { label: "오피스",     color: "#12a06b", dark: "#0b7a50", short: "O" },
+    /* 지식산업센터 — 공장(지식산업센터)·지원시설 집합건물. 청록(틸)색으로 구분 (2026-12-20 신설) */
+    kic:        { label: "지식산업센터", icon: "🏭", color: "#0d9488", dark: "#0f766e", short: "K" },
     datacenter: { label: "데이터센터", color: "#8b5cf6", dark: "#6d3fd4", short: "D" },
     /* 5번째 섹터 — 화주·임차수요(사용 물류센터·부족권역·공개 신규수요). 주황색으로 구분 */
     shipper:    { label: "화주 입주 현황", color: "#f97316", dark: "#c2410c", short: "S" },
@@ -109,7 +111,7 @@ window.NAI_MAP_CONFIG = {
     { key: "demand", label: "🎯 실수요자", hint: "TR 임차·SI 매입 — 접수된 신청만",
       sectors: ["tr", "si"] },
     { key: "asset", label: "🏢 자산", hint: "매각·임대·투자·개발 물건",
-      sectors: ["office", "logistics", "datacenter", "hotel", "retail", "living", "land", "senior", "golf"] },
+      sectors: ["office", "kic", "logistics", "datacenter", "hotel", "retail", "living", "land", "senior", "golf"] },
     { key: "occupy", label: "🏭 화주 입주 현황", hint: "화주가 실제 사용 중인 물류센터(점유)",
       sectors: ["shipper"] }
   ],

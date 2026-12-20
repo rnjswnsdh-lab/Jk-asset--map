@@ -21,7 +21,7 @@
   var SHOW = 12;   /* 카드 최대 개수 */
 
   var SECTOR = {
-    office: '오피스', logistics: '물류센터', dc: '데이터센터', datacenter: '데이터센터',
+    office: '오피스', kic: '지식산업센터', logistics: '물류센터', dc: '데이터센터', datacenter: '데이터센터',
     hotel: '호텔', retail: '리테일', land: '토지·개발부지', golf: '골프',
     corporate: '기업 M&A', living: '멀티패밀리·임대', senior: '시니어 하우징'
   };

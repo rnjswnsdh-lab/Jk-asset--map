@@ -302,7 +302,7 @@
   }
 
   /* ───────────────────────── 호출 지점 ───────────────────────── */
-  var SECTOR = { office: '오피스', logistics: '물류센터', datacenter: '데이터센터', hotel: '호텔',
+  var SECTOR = { office: '오피스', kic: '지식산업센터', logistics: '물류센터', datacenter: '데이터센터', hotel: '호텔',
     retail: '리테일', living: '멀티패밀리·임대', land: '토지·개발부지', senior: '시니어 하우징', tr: '수요' };
 
   /** 목록/접수 행(lois) → 메일. company 는 절대 쓰지 않고 blind_name 만 사용합니다. */

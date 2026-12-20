@@ -15,6 +15,7 @@
     hotel: { label: '호텔', color: '#e5484d', short: 'H' },
     logistics: { label: '물류센터', color: '#2f6fed', short: 'L' },
     office: { label: '오피스', color: '#12a06b', short: 'O' },
+    kic: { label: '지식산업센터', icon: '🏭', color: '#0d9488', short: 'K' },
     datacenter: { label: '데이터센터', color: '#8b5cf6', short: 'D' },
     shipper: { label: '화주 입주 현황', color: '#f97316', short: 'S' },
     retail: { label: '리테일', color: '#db2777', short: 'R' },

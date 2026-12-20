@@ -249,12 +249,13 @@
 
   /* ───────────────────────── 조건 정규화 ───────────────────────── */
   var SECTOR_LABEL = {
-    office: '오피스', logistics: '물류센터', datacenter: '데이터센터', hotel: '호텔',
+    office: '오피스', kic: '지식산업센터', logistics: '물류센터', datacenter: '데이터센터', hotel: '호텔',
     retail: '리테일', living: '멀티패밀리·임대', land: '토지·개발부지', golf: '골프장',
     senior: '시니어', shipper: '화주·임차수요'
   };
   var SECTOR_RULES = [
     { k: 'golf', re: /골프장|컨트리\s*클럽|그린피/ },
+    { k: 'kic', re: /지식\s*산업\s*센[터타]/ },
     { k: 'datacenter', re: /데이터\s*센터|데이타\s*센터|IDC|엣지\s*DC|서버\s*센터/ },
     { k: 'hotel', re: /호텔|리조트|숙박|객실|호스텔/ },
     { k: 'logistics', re: /물류|창고|냉동|냉장|저온|풀필먼트|3\s*PL|배송\s*센터|택배|BTS/i },

@@ -1094,7 +1094,7 @@
       '<label class="tr-f"><span>진행 단계</span><select name="stage">' + STAGES.map(function (s) {
         return '<option' + (s === r.stage ? ' selected' : '') + '>' + s + '</option>';
       }).join('') + '</select></label>' +
-      '<label class="tr-f"><span>섹터</span><select name="sector">' + ['', 'office', 'logistics', 'datacenter', 'hotel', 'retail', 'living', 'land', 'senior', 'golf'].map(function (k) {
+      '<label class="tr-f"><span>섹터</span><select name="sector">' + ['', 'office', 'kic', 'logistics', 'datacenter', 'hotel', 'retail', 'living', 'land', 'senior', 'golf'].map(function (k) {
         var lb = k ? (((CFG.SECTORS || {})[k] || {}).label || k) : '자동(물건 DB 연동)';
         return '<option value="' + k + '"' + (k === (r.sector || '') ? ' selected' : '') + '>' + esc(lb) + '</option>';
       }).join('') + '</select></label>' +

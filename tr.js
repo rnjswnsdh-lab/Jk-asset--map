@@ -56,6 +56,7 @@
 
   var SECTOR_OPTS = [
     { v: 'office', l: '오피스 · 사옥' },
+    { v: 'kic', l: '지식산업센터' },
     { v: 'logistics', l: '물류센터 (상온·저온)' },
     { v: 'datacenter', l: '데이터센터' },
     { v: 'hotel', l: '호텔' },

@@ -4115,10 +4115,12 @@
     var s = st(), a = s && s.index && s.index[id];
     return a ? inlineDetail(a) : '';
   },
-    /* 🤝 파트너 매칭 화면(partners-ui.js)이 쓰는 공용 도구 (2026-12-10) */
+    /* 🤝 파트너 매칭 화면(partners-ui.js)이 쓰는 공용 도구 (2026-12-10)
+       2026-12-20 — partnerCategory 빠짐 → 6개 축 카드 클릭이 PH.sel 을 못 바꿔 아무 반응이 없던 버그 수정 */
     render: render, go: go, asset: assetById, sectorLabel: sectorLabel,
     modal: openDbModal, closeModal: closeDbModal, toast: toast,
-    canView: legacyVisible, rfpForAsset: goRfpForAsset
+    canView: legacyVisible, rfpForAsset: goRfpForAsset,
+    partnerCategory: function (key) { if (key === undefined) return PH.sel; PH.sel = key || ''; return PH.sel; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

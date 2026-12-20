@@ -49,6 +49,7 @@
   function setCat(k) {
     var s = SH();
     if (s.partnerCategory) s.partnerCategory(k || '');
+    else if (window.NAI_SHELL && window.NAI_SHELL.partnerCategory) window.NAI_SHELL.partnerCategory(k || '');
     rerender();
     var host = $('#shellView');
     if (host) host.scrollTop = 0;
@@ -239,6 +240,107 @@
     }).join('');
   }
 
+  /* ── 파트너 플레이어(업권별 법인) — 2026-12-20 추가 ──────────────────
+     · 기본 풀(partners-data.js) + 화면에서 추가·수정·삭제한 플레이어(로컬 저장)
+     · 연락처(전화·이메일·관리자 메모)는 관리자(DealBridgeContact.canSeeRaw)에게만
+       표시하고, 그 밖에는 '관리자 전용 · 연결 요청 시 배정'으로 가립니다.
+     · 추가·수정·삭제는 관리자만 할 수 있습니다. */
+  function isAdminUser() {
+    try { if (window.DealBridgeContact && window.DealBridgeContact.canSeeRaw) return !!window.DealBridgeContact.canSeeRaw(); } catch (e) { /* noop */ }
+    try { return !!(window.naiMap && window.naiMap.role && window.naiMap.role() === 'admin'); } catch (e2) { /* noop */ }
+    return false;
+  }
+  function contactHTML(p, admin) {
+    var c = p.contact || {};
+    if (!admin) {
+      return '<span class="pw-pc-lock" title="관리자 전용 — 연결 요청 시 담당자가 배정">🔒 관리자 전용 · 연결 요청 시 배정</span>';
+    }
+    var bits = [];
+    if (c.dept) bits.push('<span class="pw-pc-k">부서</span> ' + esc(c.dept));
+    if (c.phone) bits.push('<span class="pw-pc-k">대표전화</span> <a href="tel:' + esc(String(c.phone).replace(/[^0-9+]/g, '')) + '">' + esc(c.phone) + '</a>');
+    if (c.email) bits.push('<span class="pw-pc-k">이메일</span> <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>');
+    if (c.memo) bits.push('<span class="pw-pc-k">관리자 메모</span> ' + esc(c.memo));
+    if (!c.dept && !c.phone && !c.email && !c.memo) bits.push('<span class="pw-pc-empty">컨택포인트 미등록 — ✏️ 수정으로 입력</span>');
+    return '<span class="pw-pc-full">' + bits.join('<br>') + '</span>';
+  }
+  function playerRow(p, admin) {
+    return '<div class="sh-row static pw-player" data-pw-pid="' + esc(p.id) + '">' +
+      '<span class="shr-main"><b>' + esc(p.name || '-') +
+        (p.confirmed ? ' <span class="sh-chip on">확인</span>' : '') +
+        (p.custom ? ' <span class="sh-chip">직접 등록</span>' : '') + '</b>' +
+      (p.field ? '<span class="shr-sub">' + esc(p.field) + '</span>' : '') +
+      (p.track ? '<span class="shr-tenant">' + esc(p.track) + '</span>' : '') +
+      (p.src ? '<span class="pw-psrc">출처: ' + esc(p.src) + '</span>' : '') +
+      '</span>' +
+      '<span class="pw-pcontact' + (admin ? ' adm' : '') + '">' + contactHTML(p, admin) + '</span>' +
+      (admin ? '<span class="shr-x pw-pbtns"><button type="button" class="sh-mini" data-pw-pedit="' + esc(p.id) + '" data-pw-pcat="' + esc(p.cat) + '">✏️ 수정</button> ' +
+        '<button type="button" class="sh-mini" data-pw-pdel="' + esc(p.id) + '" data-pw-pcat="' + esc(p.cat) + '">🗑 삭제</button></span>' : '') +
+      '</div>';
+  }
+  function playerSection(d, c) {
+    var arr = (d.players && d.players.list) ? d.players.list(c.key) : [];
+    var admin = isAdminUser();
+    var h = '<h3 class="sh-h3">🤝 파트너 플레이어 <span class="sh-h3s">' + cnt(arr.length) + '곳 · 공개 자료 확인(제휴 아님)' + (admin ? ' · 관리자 편집 가능' : '') + '</span>' +
+      (admin ? ' <button type="button" class="sh-mini" data-pw-padd="' + esc(c.key) + '">➕ 플레이어 추가</button>' : '') + '</h3>';
+    if (!arr.length) {
+      h += emptyBox('등록된 파트너 플레이어가 없습니다.' + (admin ? ' <button type="button" class="sh-mini" data-pw-padd="' + esc(c.key) + '">➕ 플레이어 추가</button>' : ''));
+    } else {
+      h += '<div class="sh-list pw-players">' + arr.map(function (p) { return playerRow(p, admin); }).join('') + '</div>';
+    }
+    h += '<p class="sh-sub2">업권 예시입니다 — NAI Korea와의 제휴·수임 관계를 뜻하지 않습니다. 개인 직통번호·이메일 등 연락처는 관리자만 보고, 그 밖에는 "관리자 전용 · 연결 요청 시 배정"으로 표시합니다.' +
+      (admin ? ' 추가·수정 내용은 이 브라우저에 저장됩니다.' : ' 실제 접촉은 제공 글이 등록된 뒤 매칭으로 이어집니다.') + '</p>';
+    return h;
+  }
+
+  /* ── 플레이어 추가·수정·삭제(관리자) ── */
+  var PF = { id: '', cat: '' };
+  function openPlayerForm(cat, id) {
+    if (!isAdminUser()) { toast('관리자만 편집할 수 있습니다.', true); return; }
+    var d = D();
+    var p = (id && d.players) ? d.players.get(id) : null;
+    PF.id = p ? p.id : '';
+    PF.cat = cat || (p && p.cat) || '';
+    var c = (p && p.contact) || {};
+    var catLabel = catOf(PF.cat) ? catOf(PF.cat).label : '';
+    var body = '<div class="pw-form">' +
+      '<label>법인·플레이어명<input id="pwPName" type="text" maxlength="120" value="' + esc(p ? p.name : '') + '" placeholder="예: OO법무법인 · 홍길동 세무사"></label>' +
+      '<label>최근 주로 담당한 분야<input id="pwPField" type="text" maxlength="300" value="' + esc(p ? p.field : '') + '" placeholder="예: 부동산·건설 · PF (공개 프로필 기준)"></label>' +
+      '<label>대표 트랙레코드·확인 내용<textarea id="pwPTrack" rows="2" maxlength="700">' + esc(p ? p.track : '') + '</textarea></label>' +
+      '<label>공개 출처<input id="pwPSrc" type="text" maxlength="200" value="' + esc(p ? p.src : '') + '" placeholder="예: 공식 홈페이지 · 공시 · 보도(날짜)"></label>' +
+      '<div class="pw-form-sec">📇 컨택포인트 <span class="pw-form-warn">— 전화·이메일·메모는 관리자 화면에만 표시됩니다</span></div>' +
+      '<label>담당 부서<input id="pwPDept" type="text" maxlength="120" value="' + esc(c.dept || '') + '" placeholder="예: 부동산·건설팀"></label>' +
+      '<label>공개 대표전화<input id="pwPPhone" type="text" maxlength="60" value="' + esc(c.phone || '') + '" placeholder="확인된 대표번호만"></label>' +
+      '<label>공개 대표이메일<input id="pwPEmail" type="text" maxlength="140" value="' + esc(c.email || '') + '" placeholder="확인된 대표 이메일만"></label>' +
+      '<label>관리자 전용 메모<textarea id="pwPMemo" rows="2" maxlength="700">' + esc(c.memo || '') + '</textarea></label>' +
+      '<p class="sh-sub2">허위·추측은 적지 않습니다 — 확인된 공개 사실만 적고 출처를 남기세요.</p>' +
+      '</div><div class="pq-actions">' +
+      '<button type="button" class="sh-btn primary" data-pw-psave="1">💾 저장</button>' +
+      '<button type="button" class="sh-btn" data-pq="close">취소</button></div>';
+    openModal((p ? '✏️ 플레이어 수정' : '➕ 플레이어 추가') + (catLabel ? ' — ' + catLabel : ''), body);
+  }
+  function savePlayerForm() {
+    if (!isAdminUser()) { toast('관리자만 편집할 수 있습니다.', true); return; }
+    function g(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+    var name = g('pwPName');
+    if (!name) { toast('법인·플레이어명을 입력하세요.', true); return; }
+    var rec = { id: PF.id || '', cat: PF.cat, name: name, field: g('pwPField'), track: g('pwPTrack'), src: g('pwPSrc'),
+      contact: { dept: g('pwPDept'), phone: g('pwPPhone'), email: g('pwPEmail'), memo: g('pwPMemo') } };
+    var d = D();
+    var saved = (d && d.players) ? d.players.save(rec) : null;
+    closeModal();
+    toast(saved ? (PF.id ? '플레이어를 수정했습니다.' : '플레이어를 추가했습니다.') : '저장하지 못했습니다.', !saved);
+    rerender();
+  }
+  function confirmDelPlayer(id, cat) {
+    if (!isAdminUser()) { toast('관리자만 삭제할 수 있습니다.', true); return; }
+    var d = D();
+    var p = (d && d.players) ? d.players.get(id) : null;
+    var body = '<p>다음 플레이어를 목록에서 삭제할까요?</p><p><b>' + esc(p ? p.name : id) + '</b></p>' +
+      '<div class="pq-actions"><button type="button" class="sh-btn" data-pw-pdelok="' + esc(id) + '" data-pw-pcat="' + esc(cat) + '">🗑 삭제</button>' +
+      '<button type="button" class="sh-btn" data-pq="close">취소</button></div>';
+    openModal('🗑 플레이어 삭제 확인', body);
+  }
+
   /* ── 축 상세 ── */
   function catView(d, c, needs, pairs) {
     var dn = needs.filter(function (n) { return n.side === 'demand' && n.cat === c.key; });
@@ -271,15 +373,7 @@
           '<button type="button" class="sh-mini" data-pw-new="supply">🛠 제공 등록</button>')) + '</div>';
     body += '</div>';
 
-    if ((c.pool || []).length) {
-      body += '<h3 class="sh-h3">🤝 확인된 파트너 풀 <span class="sh-h3s">' + cnt(c.pool.length) + '개 업권 · 공개 자료 확인(제휴 아님)</span></h3>' +
-        '<div class="sh-list">' + c.pool.map(function (r) {
-          return '<div class="sh-row static"><span class="shr-main"><b>' + esc(r.t) + (r.confirmed ? ' <span class="sh-chip on">확인</span>' : '') + '</b>' +
-            '<span class="shr-sub">' + esc(r.n || '') + '</span>' +
-            '<span class="shr-tenant">' + esc(r.ex || '') + '</span></span></div>';
-        }).join('') + '</div>' +
-        '<p class="sh-sub2">업권 예시입니다 — NAI Korea와의 제휴·수임 관계를 뜻하지 않습니다. 실제 접촉은 제공 글이 등록된 뒤 매칭으로 이어집니다.</p>';
-    }
+    body += playerSection(d, c);
 
     body += '<div class="ph-cols pw-cols"><div class="ph-col"><h3 class="sh-h3">등록 전 확인</h3><ul class="sh-tips">' +
       (c.guides || []).map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul></div>' +
@@ -741,6 +835,22 @@
       if (ht) { openHotel(); return; }
       var gv = t.closest('[data-pw-go]');
       if (gv) { closeModal(); if (SH().go) SH().go(gv.getAttribute('data-pw-go')); return; }
+
+      /* 파트너 플레이어 추가·수정·삭제 (관리자) */
+      var padd = t.closest('[data-pw-padd]');
+      if (padd) { openPlayerForm(padd.getAttribute('data-pw-padd') || '', ''); return; }
+      var pedit = t.closest('[data-pw-pedit]');
+      if (pedit) { openPlayerForm(pedit.getAttribute('data-pw-pcat') || '', pedit.getAttribute('data-pw-pedit') || ''); return; }
+      var pdel = t.closest('[data-pw-pdel]');
+      if (pdel) { confirmDelPlayer(pdel.getAttribute('data-pw-pdel') || '', pdel.getAttribute('data-pw-pcat') || ''); return; }
+      var pdelok = t.closest('[data-pw-pdelok]');
+      if (pdelok) {
+        if (!isAdminUser()) { toast('관리자만 삭제할 수 있습니다.', true); return; }
+        if (D().players) D().players.remove(pdelok.getAttribute('data-pw-pdelok') || '');
+        closeModal(); toast('플레이어를 삭제했습니다.'); rerender(); return;
+      }
+      var psave = t.closest('[data-pw-psave]');
+      if (psave) { savePlayerForm(); return; }
 
       /* 모달 안 — 축 선택 */
       var pmc = t.closest('#dbModal [data-pmcat]');

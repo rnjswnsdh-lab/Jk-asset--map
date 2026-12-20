@@ -1094,3 +1094,19 @@ ul.sh-tips li { font-size: 12px; line-height: 1.7; color: #334155; margin-bottom
   .auc-mkt-grid .auc-mkt-tile { min-height: 112px; }
   .auc-mkt-hint { display: none; }
 }
+
+/* ── 🤝 파트너 매칭 · 파트너 플레이어(업권별 법인) 목록·편집 (2026-12-20) ── */
+.pw-player { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr) auto; gap: 10px; align-items: start; }
+.pw-player .shr-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pw-psrc { font-size: 10.6px; color: #64748b; }
+.pw-pcontact { font-size: 11px; color: #334155; line-height: 1.55; min-width: 0; }
+.pw-pcontact .pw-pc-k { display: inline-block; min-width: 46px; font-weight: 700; color: #64748b; font-size: 10.4px; }
+.pw-pc-lock { color: #64748b; font-weight: 600; }
+.pw-pc-empty { color: #94a3b8; }
+.pw-pc-full a { color: #0b5fa5; text-decoration: none; word-break: break-all; }
+.pw-pbtns { white-space: nowrap; display: flex; gap: 4px; }
+.pw-form label { display: block; font-size: 11.4px; font-weight: 700; color: #334155; margin: 6px 0 0; }
+.pw-form input, .pw-form textarea { display: block; width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-family: inherit; }
+.pw-form-sec { margin-top: 10px; font-weight: 800; font-size: 11.6px; color: #0b2a4a; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+.pw-form-warn { font-weight: 600; color: #b45309; font-size: 10.6px; }
+@media (max-width: 900px) { .pw-player { grid-template-columns: 1fr; } }

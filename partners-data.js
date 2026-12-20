@@ -44,6 +44,35 @@
   }
   function isMine(need) { return !!need && (need.mine === true || String(need.owner || '') === meKey()); }
 
+
+  /* ── 파트너 플레이어(업권별 법인) 기본 풀 — 2026-12-20 보강 ─────────────
+     · 공개·확인된 사실만 적습니다(허위·추측 금지). 출처(src)를 함께 표시합니다.
+     · contact 는 부서(일반) · 공개 대표전화/이메일(확인된 것만) · 관리자 전용 메모.
+       전화·이메일·메모는 관리자(DealBridgeContact.canSeeRaw)에게만 표시합니다.
+     · 여기 없는 플레이어는 파트너 매칭 화면의 ➕ 플레이어 추가로 등록합니다. */
+  function PL(id, t, field, track, src, dept, confirmed) {
+    return { id: id, t: t, field: field || '', track: track || '', src: src || '',
+      confirmed: confirmed !== false, contact: { dept: dept || '', phone: '', email: '', memo: '' } };
+  }
+  /* 자문사 축은 딜브릿지 자문사 딜 데이터(advisordata.js)에서 실적을 그대로 만듭니다 */
+  function advisoryPool() {
+    var D = window.NAI_ADVISOR_DATA;
+    var T = { office: '오피스', retail: '리테일', logistics: '물류센터', hotel: '호텔', dc: '데이터센터', datacenter: '데이터센터', golf: '골프장', corporate: '기업·본사', living: '임대·코리빙', land: '토지·개발부지', mixed: '복합·기타' };
+    var G = { big4: '회계법인 부동산 자문 부문', global: '글로벌 부동산 자문사', domestic: '국내 부동산 자문사' };
+    if (!D || !Array.isArray(D.advisors) || !D.advisors.length) return [];
+    return D.advisors.filter(function (a) { return a && a.id && a.id !== 'etc'; }).map(function (a) {
+      var mine = (D.deals || []).filter(function (d) { return d && (d.advisors || []).indexOf(a.id) >= 0; });
+      var sc = {}, tot = 0;
+      mine.forEach(function (d) { if (d.sector) { sc[d.sector] = (sc[d.sector] || 0) + 1; tot++; } });
+      var focus = Object.keys(sc).sort(function (x, y) { return sc[y] - sc[x]; }).map(function (k) { return (T[k] || k) + ' ' + sc[k]; }).join(' · ');
+      var done = mine.filter(function (d) { return d.stage === 'done'; }).length;
+      return PL('adv-' + a.id, a.name,
+        '최근 담당(자문사 딜 ' + mine.length + '건' + (done ? ' · 종결 ' + done : '') + ')' + (focus ? ' — ' + focus : ''),
+        a.memo || '딜브릿지 자문사 딜 데이터에 등록된 자문사입니다.',
+        '딜브릿지 자문사 딜 데이터 (advisordata.js · ' + (D.asOf || '') + ' 기준)', G[a.group] || '부동산 자문사', true);
+    });
+  }
+
   /* ══════════════════ 1. 6개 축 (분류 기준) ══════════════════ */
   var PARTNER_CATEGORIES = [
     {
@@ -61,11 +90,7 @@
         '자문사 선정은 RFP → 제안서 평가 → 우협 순서로 남깁니다(🧾 자문사 딜룸).',
         '회계 실사는 감정평가서·임대차계약서·도급내역이 있어야 조건부로라도 검토가 됩니다.'],
       link: { view: 'advise', label: '🧾 자문사 딜룸 열기', acl: 'advise' },
-      pool: [
-        { t: '부동산 자문사', n: '매각·매입·임대 주관', ex: '확인된 자문사 명부 — 자문사 딜 데이터 기준', confirmed: true },
-        { t: '회계법인', n: '거래구조·실사·밸류에이션', ex: '삼일PwC · 삼정KPMG · 딜로이트안진 · EY한영' },
-        { t: '감정·리서치', n: '가치산정·시장조사', ex: '감정평가법인 · 부동산 리서치' }
-      ]
+      pool: advisoryPool()
     },
     {
       key: 'legal', icon: '⚖️', label: '법무법인',
@@ -82,9 +107,13 @@
         '인허가·건설 분쟁은 관할청·법원이 달라 지역 조건이 중요합니다.'],
       link: null,
       pool: [
-        { t: '법무법인(대형)', n: '부동산·건설·기업자문', ex: '김·장 · 광장 · 세종 · 태평양 · 율촌' },
-        { t: '법무법인(중소)', n: '계약·등기·분쟁', ex: '지역 법무법인·법무사 — 요청 조건으로 확인' },
-        { t: '특허·세무', n: '세무쟁송·기술보호', ex: '세무법인·변리사' }
+        PL('leg-kimchang', '김·장 (Kim & Chang)', '부동산·건설 · M&A·기업자문', '공식 프로필상 부동산·건설·기업자문 분야 상시 자문 — 개별 딜 명단은 비공개', 'kimchang.com 공식 프로필', '부동산·건설 그룹', false),
+        PL('leg-leeko', '법무법인 광장 (Lee & Ko)', '부동산·건설 · PF·금융', '공식 프로필상 부동산·건설 및 금융·PF 자문 분야 상시 자문 — 개별 딜 명단은 비공개', 'leeko.com 공식 프로필', '부동산·건설팀', false),
+        PL('leg-shinkim', '법무법인 세종 (Shin & Kim)', '부동산·건설 · M&A·기업자문', '공식 프로필상 부동산·건설·기업자문 분야 상시 자문 — 개별 딜 명단은 비공개', 'shinkim.com 공식 프로필', '부동산·건설팀', false),
+        PL('leg-bkl', '법무법인 태평양 (BKL)', '부동산·건설 · 인허가·분쟁', '공식 프로필상 부동산·건설·인허가·분쟁 분야 상시 자문 — 개별 딜 명단은 비공개', 'bkl.co.kr 공식 프로필', '부동산·건설팀', false),
+        PL('leg-yulchon', '법무법인(유) 율촌', '부동산·건설 · 공정거래·규제', '공식 프로필상 부동산·건설 및 규제 분야 상시 자문 — 개별 딜 명단은 비공개', 'yulchon.com 공식 프로필', '부동산·건설그룹', false),
+        PL('leg-jipyong', '법무법인(유) 지평', '건설·부동산 · 기업지배구조', '공식 프로필상 건설·부동산 및 기업자문 분야 상시 자문 — 개별 딜 명단은 비공개', 'jipyong.com 공식 프로필', '부동산·건설팀', false),
+        PL('leg-hwawoo', '법무법인(유) 화우', '부동산·건설 · M&A', '공식 프로필상 부동산·건설·M&A 분야 상시 자문 — 개별 딜 명단은 비공개', 'hwawoo.com 공식 프로필', '부동산·건설팀', false)
       ]
     },
     {
@@ -102,9 +131,13 @@
         'PF 주선은 시공사·시행사 신용에 따라 조건이 달라집니다 — 보증 주체를 함께 적으세요.'],
       link: { view: 'finance', label: '💰 금융·자금 마켓 열기' },
       pool: [
-        { t: '증권사', n: 'PF 주선·구조화(SI·FI 배분)', ex: '미래에셋 · 한국투자 · NH투자 · KB · 신한 · 메리츠증권' },
-        { t: '은행', n: '부동산금융·담보대출', ex: 'KB국민 · 신한 · 하나 · 우리 · NH농협 · IBK기업 · KDB산업은행' },
-        { t: '자산운용', n: '에쿼티·블라인드펀드', ex: '이지스 · 코람코 · 마스턴 · KB자산운용' }
+        PL('sec-mirae', '미래에셋증권', '부동산 PF · 구조화금융 · IB', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'miraeasset.com 공식 프로필', 'IB(투자은행) 부문', false),
+        PL('sec-hantu', '한국투자증권', '부동산 PF 주선 · 인수금융', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'truefriend.com 공식 프로필', 'IB 부문', false),
+        PL('sec-nh', 'NH투자증권', '부동산 PF · 구조화금융', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'nhqv.com 공식 프로필', 'IB 부문', false),
+        PL('sec-kb', 'KB증권', '부동산금융 · 인수금융', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'kbsec.com 공식 프로필', 'IB 부문', false),
+        PL('sec-shinhan', '신한투자증권', '부동산 PF · 구조화금융', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'shinhansec.com 공식 프로필', 'IB 부문', false),
+        PL('sec-meritz', '메리츠증권', '부동산 PF · 단기금융(발행어음)', '공식 프로필상 IB·부동산금융 부문 운영(증권사) — 개별 딜·조건 비공개', 'meritz.co.kr 공식 프로필', 'IB 부문', false),
+        PL('sec-kdb', 'KDB산업은행', '부동산·인프라 정책금융 · PF', '공식 프로필상 기업금융·인프라금융 부문 운영(은행) — 개별 딜·조건 비공개', 'kdb.co.kr 공식 프로필', '기업금융(IB) 부문', false)
       ]
     },
     {
@@ -122,9 +155,15 @@
         '보험사 담당자 주소·견적 금액은 확인된 값만 넣습니다 — 지어내지 않습니다.'],
       link: { view: 'insurance', label: '🛡️ 보험 견적 화면 열기', acl: 'insurance' },
       pool: [
-        { t: '손해보험사', n: '기업성(재산종합·화재) 인수', ex: '메리츠화재 · 흥국화재 · 삼성화재 · 현대해상 · KB손보 · DB손보 · 한화손보 · 롯데손보 · NH농협손보' },
-        { t: '보험대리점(GA)', n: '복수 보험사 비교 견적', ex: '대형 GA·법인대리점 — 담당자 확인 후 등록' },
-        { t: '손해사정', n: '사고·손해액 산정', ex: '손해사정법인' }
+        PL('ins-samsung', '삼성화재', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '삼성화재 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-db', 'DB손해보험', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', 'DB손해보험 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-hyundai', '현대해상', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '현대해상 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-kb', 'KB손해보험', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', 'KB손해보험 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-meritz', '메리츠화재', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '메리츠화재 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-hanwha', '한화손해보험', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '한화손해보험 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-lotte', '롯데손해보험', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '롯데손해보험 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-nh', 'NH농협손해보험', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', 'NH농협손해보험 공시·공식 홈페이지', '기업성(재산) 인수 부문', false),
+        PL('ins-heungkuk', '흥국화재', '기업성(재산종합·화재) 인수', '손해보험업 영위(공시) — 개별 견적·인수조건 비공개', '흥국화재 공시·공식 홈페이지', '기업성(재산) 인수 부문', false)
       ]
     },
     {
@@ -142,9 +181,11 @@
         '보상감정은 사업인정·보상계획 공고와 함께 진행됩니다.'],
       link: null,
       pool: [
-        { t: '감정평가법인', n: '시가·담보·보상 평가', ex: '삼일 · 한국 · 대한 · 나라 · 신한감정평가법인' },
-        { t: '감정평가사사무소', n: '소규모·특수 목적', ex: '개인 감정평가사 — 개인 전문가 축에서도 등록' },
-        { t: '리츠·펀드 평가', n: '공정가치·NAV', ex: '회계법인 제휴 감정' }
+        PL('app-samil', '삼일감정평가법인', '시가·담보·보상 감정평가', '감정평가법인 공개 명부 확인 — 금융기관 담보감정 지정 여부는 기관별 확인 필요', '한국감정평가사협회 공개 법인 명부 기준', '감정평가 부문', false),
+        PL('app-korea', '한국감정평가법인', '시가·담보·보상 감정평가', '감정평가법인 공개 명부 확인 — 금융기관 담보감정 지정 여부는 기관별 확인 필요', '한국감정평가사협회 공개 법인 명부 기준', '감정평가 부문', false),
+        PL('app-daehan', '대한감정평가법인', '시가·담보·보상 감정평가', '감정평가법인 공개 명부 확인 — 금융기관 담보감정 지정 여부는 기관별 확인 필요', '한국감정평가사협회 공개 법인 명부 기준', '감정평가 부문', false),
+        PL('app-nara', '나라감정평가법인', '시가·담보·보상 감정평가', '감정평가법인 공개 명부 확인 — 금융기관 담보감정 지정 여부는 기관별 확인 필요', '한국감정평가사협회 공개 법인 명부 기준', '감정평가 부문', false),
+        PL('app-shinhan', '신한감정평가법인', '시가·담보·보상 감정평가', '감정평가법인 공개 명부 확인 — 금융기관 담보감정 지정 여부는 기관별 확인 필요', '한국감정평가사협회 공개 법인 명부 기준', '감정평가 부문', false)
       ]
     },
     {
@@ -164,9 +205,11 @@
         '업무 범위(예: 세무 신고만 / 경정청구까지)를 나눠 적으면 매칭 정확도가 올라갑니다.'],
       link: null,
       pool: [
-        { t: '세무·회계', n: '세무사·회계사', ex: '개인 사무소 — 본인 등록' },
-        { t: '노무·법률', n: '노무사·변호사', ex: '개인 사무소 — 본인 등록' },
-        { t: '건축·기술', n: '건축사·기술사', ex: '건설기술인협회 등록 기술사사무소' }
+        PL('per-tax', '세무사·공인회계사', '세무 신고·절세 · 회계·기장', '개인 전문가 본인 등록 후 노출 — 자격·경력은 확인 가능한 것만 기재', '본인 등록(제공 글)', '본인 등록', false),
+        PL('per-labor', '공인노무사·변호사', '노무·4대보험 · 계약·분쟁', '개인 전문가 본인 등록 후 노출 — 자격·경력은 확인 가능한 것만 기재', '본인 등록(제공 글)', '본인 등록', false),
+        PL('per-arch', '건축사·기술사', '건축·설계 · 설비·소방', '개인 전문가 본인 등록 후 노출 — 자격·경력은 확인 가능한 것만 기재', '본인 등록(제공 글)', '본인 등록', false),
+        PL('per-appr', '감정평가사·공인중개사', '감정평가 · 중개·시장조사', '개인 전문가 본인 등록 후 노출 — 자격·경력은 확인 가능한 것만 기재', '본인 등록(제공 글)', '본인 등록', false),
+        PL('per-pm', 'PM·개발 전문가', '사업성·PM · 인허가', '개인 전문가 본인 등록 후 노출 — 자격·경력은 확인 가능한 것만 기재', '본인 등록(제공 글)', '본인 등록', false)
       ]
     }
   ];
@@ -556,6 +599,101 @@
     return k || '';
   }
 
+  /* ══════════════════ 3-B. 파트너 플레이어(업권별 법인) — 기본 풀 + 추가·수정·삭제 ══════════════════
+     2026-12-20 추가.
+     · 기본 풀 = PARTNER_CATEGORIES[].pool (partners-data.js 내장).
+     · 화면에서 ➕ 추가 / ✏️ 수정 / 🗑 삭제 한 내용은 이 브라우저(K_PLAYER)에 저장합니다.
+       기본 항목을 수정하면 같은 id 로 덮어쓰고, 삭제하면 deleted(톰스톤)로 남겨
+       새로고침해도 다시 나타나지 않게 합니다.
+     · 연락처(전화·이메일·메모)는 표시 단계에서 관리자만 봅니다(partners-ui.js). */
+  var K_PLAYER = PREFIX + ':partner-player:v1';
+  function normPlayer(r, cat) {
+    if (!r) return null;
+    var c = r.contact || {};
+    return {
+      id: r.id || uid('pl'), cat: cat || r.cat || '',
+      name: String(r.name || r.t || '').slice(0, 120),
+      field: String(r.field || '').slice(0, 300),
+      track: String(r.track || '').slice(0, 700),
+      src: String(r.src || '').slice(0, 200),
+      confirmed: r.confirmed === true,
+      custom: r.custom === true,
+      contact: {
+        dept: String(c.dept || '').slice(0, 120),
+        phone: String(c.phone || '').slice(0, 60),
+        email: String(c.email || '').slice(0, 140),
+        memo: String(c.memo || '').slice(0, 700)
+      },
+      updatedAt: r.updatedAt || ''
+    };
+  }
+  function defaultPlayers(cat) {
+    var c = catOf(cat); if (!c) return [];
+    return (c.pool || []).map(function (r, i) {
+      var id = r.id || ('d-' + cat + '-' + i);
+      return normPlayer({
+        id: id, cat: cat, name: r.t || r.name || '', field: r.field || r.n || '', track: r.track || r.ex || '',
+        src: r.src || '', confirmed: r.confirmed !== false, custom: false, contact: r.contact || {}
+      }, cat);
+    });
+  }
+  function readPlayerStore() { return readArr(K_PLAYER).filter(function (r) { return r && r.id; }); }
+  function isDefaultPlayerId(id) {
+    for (var i = 0; i < PARTNER_CATEGORIES.length; i++) {
+      var cat = PARTNER_CATEGORIES[i].key;
+      if (defaultPlayers(cat).some(function (p) { return p.id === id; })) return cat;
+    }
+    return '';
+  }
+  function listPlayers(cat) {
+    var store = readPlayerStore(), byId = {};
+    store.forEach(function (r) { byId[r.id] = r; });
+    var defs = defaultPlayers(cat);
+    var out = defs.map(function (p) {
+      var o = byId[p.id];
+      if (!o) return p;
+      if (o.deleted) return null;
+      return normPlayer(Object.assign({}, p, o, { id: p.id, cat: p.cat, custom: false, confirmed: p.confirmed }), p.cat);
+    }).filter(Boolean);
+    var seen = {}; defs.forEach(function (p) { seen[p.id] = 1; });
+    store.forEach(function (r) {
+      if (!r || r.cat !== cat || !r.custom || r.deleted || seen[r.id]) return;
+      out.push(normPlayer(r, cat));
+    });
+    return out;
+  }
+  function getPlayer(id) {
+    var store = readPlayerStore();
+    for (var i = 0; i < store.length; i++) if (store[i].id === id) return store[i].deleted ? null : normPlayer(store[i], store[i].cat);
+    var arr = [];
+    PARTNER_CATEGORIES.forEach(function (c) { arr = arr.concat(defaultPlayers(c.key)); });
+    for (var j = 0; j < arr.length; j++) if (arr[j].id === id) return arr[j];
+    return null;
+  }
+  function savePlayer(rec) {
+    var r = rec || {};
+    var cat = r.cat || (r.id ? isDefaultPlayerId(r.id) : '');
+    if (!cat) return null;
+    var defs = defaultPlayers(cat);
+    var def = r.id ? (defs.filter(function (p) { return p.id === r.id; })[0] || null) : null;
+    var id = def ? def.id : (r.id || uid('pl'));
+    var base = def || { confirmed: false };
+    var n = normPlayer(Object.assign({}, base, r, { id: id, cat: cat, custom: !def, confirmed: def ? def.confirmed : (r.confirmed === true), deleted: false }), cat);
+    n.updatedAt = nowIso();
+    var arr = readPlayerStore(), hit = false;
+    arr = arr.map(function (x) { if (x.id === id) { hit = true; return Object.assign({}, x, n); } return x; });
+    if (!hit) arr.unshift(n);
+    writeArr(K_PLAYER, arr.slice(0, 400));
+    return n;
+  }
+  function removePlayer(id) {
+    var defCat = isDefaultPlayerId(id);
+    var arr = readPlayerStore().filter(function (x) { return x.id !== id; });
+    if (defCat) arr.unshift({ id: id, cat: defCat, deleted: true, at: nowIso() });
+    writeArr(K_PLAYER, arr.slice(0, 400));
+    return true;
+  }
+
   /* ══════════════════ 4. 서버 어댑터 (있으면 사용) ══════════════════ */
   var STORE = {
     server: false,
@@ -625,9 +763,12 @@
   migrate();
 
   window.NAI_PARTNERS = {
-    asOf: '2026-12-10',
-    version: 3,
+    asOf: '2026-12-20',
+    version: 4,
     categories: PARTNER_CATEGORIES,
+    players: {
+      list: listPlayers, get: getPlayer, save: savePlayer, remove: removePlayer, defaults: defaultPlayers
+    },
     category: catOf,
     servicesOf: servicesOf,
     svcLabel: svcLabel,

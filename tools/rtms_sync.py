@@ -169,6 +169,22 @@ def main():
         last = json.loads(r.stdout.strip().splitlines()[-1])
     except Exception:
         last = {}
+    # ⑤ 🏗️ 경·공매 물건 외관·매스 캐시 사전 생성 (2026-12-21) — 같은 야간 배치에서 함께 갱신합니다.
+    #    생성은 배치, 표시는 캐시. 실패해도 실거래 동기화 결과는 그대로 반환합니다(부가 단계).
+    try:
+        ap = [sys.executable, os.path.join(BASE_DIR, "mass_appearance_build.py"),
+              "--assets", assets_path,
+              "--detail", os.path.join(REPO_DIR, "auction_detail_index.js"),
+              "--rules", os.path.join(BASE_DIR, "mass_material_rules.json"),
+              "--out", os.path.join(REPO_DIR, "data", "mass_appearance.json"),
+              "--asof", asof]
+        ra = subprocess.run(ap, capture_output=True, text=True)
+        log(((ra.stdout or "").strip() or "")[-600:] + ((" " + ra.stderr.strip()[:300]) if ra.stderr.strip() else ""))
+        if ra.returncode != 0:
+            log("mass_appearance_build 실패(계속 진행): rc=%d" % ra.returncode)
+    except Exception as e:   # noqa: BLE001
+        log("mass_appearance_build 예외(계속 진행): %s" % str(e)[:200])
+
     # 회차 기록은 작업 폴더에만 남긴다(공개 저장소 밖)
     try:
         with open(os.path.join(WORK_DIR, "runs.jsonl"), "a", encoding="utf-8") as f:

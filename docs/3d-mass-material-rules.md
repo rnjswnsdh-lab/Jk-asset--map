@@ -96,14 +96,12 @@
 - `land`(건물 없음) → 매스를 세우지 않고 "토지 물건(건물 없음)" 토스트.
 - 개별 물건은 지적 필지 폴리곤·도로 중심선 데이터가 없어 **정북 정렬·직선 접도 1개(개략)** 로 표시한다(미확인 한계).
 
-## 7. 배치 연결
+## 7. 배치 연결 (기존 야간 배치에 포함)
 
-`.github/workflows/rtms-deals-daily.yml` — 기존 국토부 실거래 야간 배치의 `match` 잡 안에 단계를 추가했다.
-1) `tools/rtms_assets_fetch.py` 로 assets 스냅샷(러너 임시 경로) → 2) `rtms_sync.py` 실거래 반영 →
-3) **`tools/mass_appearance_build.py --assets … --detail auction_detail_index.js --rules tools/mass_material_rules.json --out data/mass_appearance.json --asof $DATE`** →
-4) 파일 지정 `git add "data/rtms_deals_${YEAR}.json" "data/mass_appearance.json"` 로 커밋(둘 중 하나라도 바뀌면 커밋).
+- **생성 훅** — `.github/workflows/rtms-deals-daily.yml` 의 `match` 잡이 매일 밤 실행하는 `tools/rtms_sync.py` 끝에 `mass_appearance_build.py` 호출을 넣었다(⑤ 단계). 실패해도 실거래 동기화는 그대로 진행. 즉 별도 배치 없이 **기존 국토부 실거래 야간 배치가 돌 때 외관 캐시도 재생성**된다.
+- **커밋 단계(남은 1줄)** — 워크플로 `커밋·푸시` 스텝의 `git add "data/rtms_deals_${YEAR}.json"` 에 `data/mass_appearance.json` 을 함께 지정하고, 커밋조건을 `changed==1 || appr.changed==1` 로 넓히는 수정이 필요하다. 이 저장소의 GitHub App 에 `workflows` 권한이 없어 워크플로 파일 수정은 푸시하지 못했다 → 수정본 파일 `work/3d-tone-data/rtms-deals-daily.patched.yml` 로 인계. 사용자가 GitHub 웹 편집으로 반영하거나 App 에 workflows 권한을 주면 완성된다.
 
-로컬 실행:
+로컬 실행(워크플로와 같은 인자):
 
 ```
 python3 tools/mass_appearance_build.py --assets <assets.json> --detail auction_detail_index.js \

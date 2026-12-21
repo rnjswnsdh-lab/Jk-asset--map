@@ -107,20 +107,25 @@
         real: true, exterior: 'tukgye7',
         rot: PARCELS['off-084'].rot, parcel: parcelLocal(37.5330548, 126.9637642, PARCELS['off-084'].pts),
         parcelMeta: { pnu: PARCELS['off-084'].pnu, jibun: PARCELS['off-084'].jibun, note: PARCELS['off-084'].note },
-        street: { width: 16, lanes: 4 },
-        footW: 32.6, footD: 32.6, towerW: 31.7, towerD: 31.7,
+        /* 🛣️ 실제 도로 중심선(OpenStreetMap 공개 도로 데이터 · 2026-12-21) — 사이트 원점 기준 로컬 m [x동,z북]
+           청파로(왕복 6차선) · 새창로(4차선)를 위성영상 도로 위에 그대로 겹칩니다. */
+        streets: [
+          { name: '청파로', width: 22, lanes: 6, path: [[76.6,48.8],[20.3,39.7],[8.6,37.9],[-41.4,28.8],[-69.5,24.0],[-96.6,19.1]] },
+          { name: '새창로', width: 14, lanes: 4, path: [[91.6,-78.6],[76.6,-65.8],[60.3,-55.5],[44.9,-48.0],[39.8,-45.7],[29.2,-41.0],[9.0,-31.7],[-28.9,-13.5],[-48.4,-8.9],[-52.9,-4.3],[-55.2,-0.5],[-58.7,6.8],[-69.5,24.0]] }
+        ],
+        footW: 29.0, footD: 29.0, towerW: 28.2, towerD: 28.2,
         extras: [
-          { x: 0, z: -18.1, w: 16.5, d: 4.6, y0: 5.5, y1: 6.7, dayCol: [70, 86, 104] }
+          { x: 3.4, z: -12.0, w: 16.5, d: 4.6, y0: 5.5, y1: 6.7, dayCol: [70, 86, 104] }
         ],
         bands: [
           /* 1F 층고는 IM 미기재 — 2F 로비와 같은 6.0m 가정 */
-          { poly: rectPoly(0, 0, 32.6, 32.6), y0: 0, y1: 6.0, floorH: 6.0, use: 'retail', color: '#38bdf8', podium: true, note: '1F (6.0m 가정)' },
-          { poly: rectPoly(0, 0, 32.6, 32.6), y0: 6.0, y1: 12.0, floorH: 6.0, use: 'lobby', color: '#7dd3fc', podium: true, note: '2F 오피스 전용 로비 6.0m' },
-          { poly: rectPoly(0, 0, 32.6, 32.6), y0: 12.0, y1: 19.4, floorH: 7.4, use: 'lobby', color: '#7dd3fc', podium: true, note: '3F 개방형 라운지 7.4m' },
+          { poly: rectPoly(3.4, 4.5, 29.0, 29.0), y0: 0, y1: 6.0, floorH: 6.0, use: 'retail', color: '#38bdf8', podium: true, note: '1F (6.0m 가정)' },
+          { poly: rectPoly(3.4, 4.5, 29.0, 29.0), y0: 6.0, y1: 12.0, floorH: 6.0, use: 'lobby', color: '#7dd3fc', podium: true, note: '2F 오피스 전용 로비 6.0m' },
+          { poly: rectPoly(3.4, 4.5, 29.0, 29.0), y0: 12.0, y1: 19.4, floorH: 7.4, use: 'lobby', color: '#7dd3fc', podium: true, note: '3F 개방형 라운지 7.4m' },
           /* 기준층 4~15F (12개 층 × 4.6m) */
-          { poly: rectPoly(0, 0, 31.7, 31.7), y0: 19.4, y1: 74.6, floorH: 4.6, use: 'office', color: '#22d3ee', podium: false, note: '기준층 4~15F 4.6m' },
+          { poly: rectPoly(3.4, 4.5, 28.2, 28.2), y0: 19.4, y1: 74.6, floorH: 4.6, use: 'office', color: '#22d3ee', podium: false, note: '기준층 4~15F 4.6m' },
           /* Super Floor 16~20F (5개 층 × 5.5m) */
-          { poly: rectPoly(0, 0, 31.7, 31.7), y0: 74.6, y1: 102.1, floorH: 5.5, use: 'office', color: '#22d3ee', podium: false, cap: true, bays: 16, note: 'Super Floor 16~20F 5.5m' }
+          { poly: rectPoly(3.4, 4.5, 28.2, 28.2), y0: 74.6, y1: 102.1, floorH: 5.5, use: 'office', color: '#22d3ee', podium: false, cap: true, bays: 16, note: 'Super Floor 16~20F 5.5m' }
         ],
         labels: [
           { x: 0, z: 0, y: 77.5, text: 'Super Floor 16~20층 · 층고 5.5m', small: true, near: 0, far: 900 }
@@ -158,7 +163,11 @@
         real: true, exterior: 'tukgye8',
         rot: PARCELS['off-085'].rot, parcel: parcelLocal(37.5339128, 126.9656717, PARCELS['off-085'].pts),
         parcelMeta: { pnu: PARCELS['off-085'].pnu, jibun: PARCELS['off-085'].jibun, note: PARCELS['off-085'].note },
-        street: { width: 16, lanes: 4 },
+        /* 🛣️ 실제 도로 중심선(OpenStreetMap 공개 도로 데이터 · 2026-12-21) — 사이트 원점 기준 로컬 m [x동,z북] */
+        streets: [
+          { name: '청파로', width: 22, lanes: 6, path: [[77.2,-18.9],[6.2,-30.6],[-91.7,-46.7]] },
+          { name: '새창로45길', width: 9, lanes: 2, path: [[87.6,49.3],[-58.3,106.1]] }
+        ],
         footW: 114, footD: 42.7, towerW: 54, towerD: 36.8,
         extras: [
           { x: -31, z: -23.4, w: 34, d: 4.8, y0: 7.8, y1: 9.4, dayCol: [210, 204, 190] },

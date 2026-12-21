@@ -770,7 +770,7 @@
       '&pitch=' + (v.pitch != null ? Number(v.pitch) : PITCH);
     /* 🏗️ 3D 매스 진입 — 건물이 화면에 꽉 차는 카메라 거리(미터)를 직접 지정 */
     if (v.range != null && isFinite(v.range)) q += '&range=' + Number(v.range).toFixed(1);
-    fr.src = VW_PAGE + '?v=20261220j#' + q;
+    fr.src = VW_PAGE + '?v=20261221a#' + q;
     S.v3.iframe = fr;
     S.v3.loading = true;
     if (S.mapEl) S.mapEl.appendChild(fr);
@@ -942,7 +942,8 @@
     var w = Math.max(Number(spec && spec.footW) || 0, Number(spec && spec.footD) || 0);
     /* 조감 시선(기울기 55° · 세로 화면각 32°)에서 건물 꼭대기 라벨까지 HUD 아래에 들어오는 카메라 거리(m) —
        지면 고도(서울 ≈ +10m)까지 포함해 높이×5.4 + 60 (60m → 384m · 104m → 622m, 최소 320·최대 1,700m) */
-    return clamp(Math.max(h * 5.4 + 60, w * 3.0, 260), 320, 1700);
+    /* 소형 건물(경·공매 매스)도 화면에 차도록 최소 거리 200m (2026-12-21) */
+    return clamp(Math.max(h * 5.4 + 70, w * 3.0, 230), 200, 1700);
   }
   function openMass(spec) {
     if (!spec || !isFinite(spec.lat) || !isFinite(spec.lng)) { toast('매스 위치 좌표가 없습니다.', true); return false; }
@@ -980,7 +981,14 @@
       } catch (e) { /* noop */ }
     }
     status('');
-    toast('🏗️ 3D 매스 — 지상 ' + spec.aboveFloors + '층 · ' + Math.round(Number(spec.heightM) || 0) + 'm · 용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR') + '㎡');
+    /* 값이 없는 항목(경·공매 물건: 층수·용적률·연면적 미확인)은 빼고 표시 */
+    var mtxt = [];
+    if (spec.aboveFloors) mtxt.push('지상 ' + spec.aboveFloors + '층');
+    if (Number(spec.heightM)) mtxt.push(Math.round(Number(spec.heightM)) + 'm');
+    if (Number(spec.far)) mtxt.push('용적률 ' + Math.round(Number(spec.far)) + '%');
+    if (Number(spec.gfaM2)) mtxt.push('연면적 ' + Math.round(Number(spec.gfaM2)).toLocaleString('ko-KR') + '㎡');
+    if (spec.floorMissing) mtxt.push('규모 미확인');
+    toast('🏗️ 3D 매스' + (mtxt.length ? ' — ' + mtxt.join(' · ') : '') + (spec.massMeta && spec.massMeta.source === 'default' ? ' · 대분류 기본 재질' : ''));
   }
   function paintMassCtl(info) {
     if (!S.root) return;

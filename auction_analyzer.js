@@ -1183,6 +1183,10 @@
     if (ai.institution || ai.url) row('진행기관 · 공매 원문', (ai.institution ? esc(ai.institution) + ' ' + G.pub : '') + (ai.url ? ' <a href="' + esc(ai.url) + '" target="_blank" rel="noopener noreferrer">온비드 공고 ↗</a>' : ''));
     h += '</tbody></table></div>';
     h += '<p class="an-note">출처: ' + (rec.raw ? '대법원 법원경매정보 물건상세검색 수집분(2026-11-29) · ' : '') + '기일 인덱스(2026-12-08) · 온비드 공고 수집분. 기일 변경·유찰이 있을 수 있어 입찰 전 원문을 확인하세요.</p>';
+    /* 🏗️ 3D 입체 보기 — 사전 생성 외관 캐시를 즉시 불러와 게임 톤 매스로 보여 줍니다 (2026-12-21) */
+    h += '<div class="an-3dbar">' +
+      '<button type="button" class="an-btn primary" data-an-act="open3d" data-an-3did="' + esc(a.id) + '">🏗️ 3D 입체 보기</button>' +
+      '<span class="an-3dnote">건물 외관을 게임 톤 매스로 개략 재현 — 외관 재질·매스는 사전 생성 캐시에서 즉시 로드 · 지적도·도로 스냅은 개략</span></div>';
     h += '</section>';
     return h;
   }
@@ -2060,6 +2064,15 @@
       var lk = e.target.closest ? e.target.closest('[data-an-act]') : null;
       if (lk) {
         var act = lk.getAttribute('data-an-act');
+        if (act === 'open3d') {
+          e.preventDefault(); e.stopPropagation();
+          var aid3 = lk.getAttribute('data-an-3did') || a.id;
+          var a3 = (typeof findAsset === 'function' ? findAsset(aid3) : null) || a;
+          if (window.NAI_AUCTION3D && typeof window.NAI_AUCTION3D.open === 'function') {
+            try { window.NAI_AUCTION3D.open(a3); } catch (e3d) { toast('3D 매스를 띄우지 못했습니다: ' + String((e3d && e3d.message) || e3d), true); }
+          } else { toast('3D 모듈을 찾지 못했습니다 — 새로고침 후 다시 시도해 주세요.', true); }
+          return;
+        }
         if (act === 'loan-fin') { if (window.naiShowView) window.naiShowView('finance'); return; }
         if (act === 'loan-ask') {
           /* 대출·금융 파트너 문의 — 기존 파트너 매칭 마법사(대출·금융)를 이 물건으로 엽니다 */

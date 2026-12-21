@@ -1,0 +1,33 @@
+{
+  "version": "2026-12-21a",
+  "note": "경·공매 물건 외관·매스 재질 분류 규칙표. 규칙은 오직 공개 수집 데이터(assets 공개 필드 + auction_detail_index.js)만 사용한다. 건축물대장 API 데이터가 없으면 source=default.",
+  "materials": {
+    "office":    { "label": "오피스",     "floorH": 4.0, "defaultFoot": 26 },
+    "retail":    { "label": "상가·근린",  "floorH": 3.8, "defaultFoot": 22 },
+    "warehouse": { "label": "물류창고",   "floorH": 6.2, "defaultFoot": 34 },
+    "factory":   { "label": "공장·산업",  "floorH": 6.5, "defaultFoot": 30 },
+    "resid":     { "label": "주거",       "floorH": 3.0, "defaultFoot": 20 },
+    "land":      { "label": "토지(건물 없음)", "floorH": 0, "defaultFoot": 0 },
+    "mixed":     { "label": "기타(기본)", "floorH": 3.6, "defaultFoot": 22 }
+  },
+  "rules": [
+    { "class": "warehouse", "match": { "any_text": ["물류", "창고", "냉동", "냉장", "보관", "터미널"], "sector": ["logistics", "datacenter"] } },
+    { "class": "factory",   "match": { "any_text": ["공장", "제조", "공업", "산업단지", "지식산업", "공장용지"], "sector": ["kic"] } },
+    { "class": "office",    "match": { "any_text": ["업무시설", "업무용", "오피스", "사무소", "사무실"], "not_text": ["오피스텔"], "sector": ["office", "hotel"] } },
+    { "class": "retail",    "match": { "any_text": ["근린시설", "근린생활시설", "상가", "점포", "판매시설", "시장", "상업시설", "카페", "음식점"], "sector": ["retail"] } },
+    { "class": "resid",     "match": { "any_text": ["아파트", "주택", "다세대", "연립", "다가구", "빌라", "오피스텔", "주거", "기숙사"], "sector": ["living"] } },
+    { "class": "land",      "match": { "any_text": ["대지", "임야", "전답", "전", "답", "목장", "잡종지"], "sector": ["land"] } }
+  ],
+  "priority": ["warehouse", "factory", "office", "retail", "resid", "land"],
+  "landUsage": ["대지,임야,전답", "전답", "임야", "대지", "임야,대지", "전", "답"],
+  "landOnlyWhenNoBuilding": true,
+  "buildingTextRe": {
+    "floor": "(\\d{1,3})\\s*층",
+    "basement": "지\\s*하?\\s*\\d{1,2}\\s*층",
+    "areaM2": "([\\d,]+(?:\\.\\d+)?)\\s*㎡",
+    "structure": "(철근콘크리트|철근?콘크리트조|철골|경량철골|조적|연와조|벽돌|목조|판넬|프리캐스트|스라브|슬래브|데크)",
+    "sawtooth": "톱니|채광창"
+  },
+  "maxFloors": 60,
+  "floorHByStructure": { "목조": 2.8, "조적": 3.0, "연와조": 3.0, "벽돌": 3.0, "판넬": 5.5, "경량철골": 5.5, "철골": 4.5, "철근콘크리트": 4.0, "철근콘크리트조": 4.0, "프리캐스트": 4.0 }
+}

@@ -610,7 +610,7 @@
     var i;
     for (i = 0; i < g.entities.length; i++) { try { viewer.entities.remove(g.entities[i]); } catch (e) {} }
     for (i = 0; i < g.shadows.length; i++) { try { viewer.entities.remove(g.shadows[i]); } catch (e2) {} }
-    g.entities = []; g.panels = []; g.boxes = []; g.shadows = [];
+    g.entities = []; g.panels = []; g.boxes = []; g.shadows = []; g.lodBoxes = []; g.lamps = [];
     g.baseH = (h != null && isFinite(h)) ? h : (groundHeight(Number(g.spec.lat), Number(g.spec.lng)) || 0);
     buildRealGroup(g);
     if (g.labels !== false) addRealLabels(g);
@@ -886,27 +886,57 @@
       shadowLen: elev > 1 ? 1 / Math.tan(elev * RAD) : 999 };
   }
 
-  /* 외장 팔레트 — t7(특계7 짙은 청회 유리+수직 핀) · t8(특계8 밝은 크림 그리드)
-     · glass(일반 커튼월) · resid(주거) · constr(공사 중 골조) */
+  /* ══════════════════════════════════════════════════════════════════════
+     🎮 외장 재질 세트 — 게임 톤 (2026-12-21 업그레이드)
+     ----------------------------------------------------------------------
+     · glass/frame/span : 낮 기본색(RGB) · nGlass/nFrame/nSpan : 야간 기본색
+     · metal : 금속(프레임·멀리언) 반사 강도 0~1 · gloss : 유리 환경맵 반사 강도 0~1
+     · rough : 스팬드럴·벽면 거칠기(무광 입자) 0~1
+     · reflSky / reflHor : 환경맵(하늘·지평선) 반사색 — 큐리월 유리·금속에 베이크
+     · mode : curtain(커튼월) · corr(골판 금속: 물류창고·공장) · balcony(주거)
+     · bays : 스타일 고정 베이 수 — 건물 크기와 무관하게 같은 키 → 텍스처 아틀라스 공유
+     ====================================================================== */
   var STY = {
-    t7:    { glass: [56, 82, 116],  frame: [198, 214, 232], span: [30, 46, 68],   amb: 0.44, famb: 0.46,
-             nGlass: [9, 14, 22],   nFrame: [96, 122, 160], nSpan: [13, 19, 28],  fin: true,  finGlow: [168, 198, 238],
-             spanF: 0.15, mull: 1.5, litRate: 0.36, litWarm: [255, 205, 138], litCool: [214, 230, 255], roof: [96, 102, 110], green: 0.30 },
-    t8:    { glass: [146, 176, 198], frame: [230, 223, 206], span: [210, 202, 186], amb: 0.60, famb: 0.68,
-             nGlass: [22, 25, 32],  nFrame: [44, 44, 52],   nSpan: [33, 33, 39],  fin: false, finGlow: [255, 214, 150],
-             spanF: 0.30, mull: 2.2, litRate: 0.34, litWarm: [255, 214, 150], litCool: [226, 236, 255], roof: [168, 164, 154], green: 0.18 },
-    glass: { glass: [102, 134, 162], frame: [176, 190, 204], span: [66, 88, 112],  amb: 0.50, famb: 0.56,
-             nGlass: [12, 18, 28],  nFrame: [66, 82, 104],  nSpan: [22, 30, 42],  fin: true,  finGlow: [150, 186, 232],
-             spanF: 0.20, mull: 1.6, litRate: 0.38, litWarm: [255, 210, 145], litCool: [220, 234, 255], roof: [126, 132, 136], green: 0.22 },
-    resid: { glass: [126, 148, 166], frame: [224, 214, 198], span: [204, 194, 180], amb: 0.60, famb: 0.66,
-             nGlass: [20, 24, 30],  nFrame: [70, 66, 62],   nSpan: [44, 42, 40],  fin: false, finGlow: [255, 220, 160],
-             spanF: 0.36, mull: 2.4, litRate: 0.30, litWarm: [255, 206, 150], litCool: [226, 232, 245], roof: [160, 156, 148], green: 0.30 },
+    office: { glass:[62,110,158], frame:[212,224,238], span:[36,58,84], amb:0.42, famb:0.52,
+      nGlass:[10,18,30], nFrame:[86,104,130], nSpan:[12,18,28], fin:true, finGlow:[168,204,246],
+      spanF:0.18, mull:1.6, litRate:0.36, litWarm:[255,208,142], litCool:[214,232,255], roof:[118,124,132], green:0.34,
+      metal:0.86, gloss:0.92, rough:0.42, reflSky:[176,210,246], reflHor:[255,232,200], mode:'curtain', bays:16 },
+    retail: { glass:[104,134,154], frame:[232,220,198], span:[196,172,140], amb:0.54, famb:0.62,
+      nGlass:[18,24,32], nFrame:[64,58,52], nSpan:[34,30,26], fin:false, finGlow:[255,214,150],
+      spanF:0.34, mull:2.4, litRate:0.42, litWarm:[255,204,140], litCool:[232,240,255], roof:[150,142,130], green:0.12,
+      metal:0.42, gloss:0.74, rough:0.62, reflSky:[190,214,240], reflHor:[255,226,190], mode:'curtain', bays:10 },
+    warehouse: { glass:[138,162,178], frame:[112,124,138], span:[166,176,186], amb:0.56, famb:0.62,
+      nGlass:[16,22,30], nFrame:[50,58,68], nSpan:[28,34,42], fin:false, finGlow:[255,214,150],
+      spanF:0.10, mull:3.6, litRate:0.20, litWarm:[255,224,168], litCool:[224,238,255], roof:[132,140,148], green:0.0,
+      metal:0.78, gloss:0.32, rough:0.82, reflSky:[188,204,220], reflHor:[240,230,214], mode:'corr', bays:12 },
+    factory: { glass:[120,146,168], frame:[76,88,102], span:[102,116,132], amb:0.54, famb:0.60,
+      nGlass:[14,18,24], nFrame:[44,50,58], nSpan:[24,28,34], fin:false, finGlow:[255,210,140],
+      spanF:0.10, mull:3.4, litRate:0.24, litWarm:[255,216,150], litCool:[220,236,255], roof:[88,96,106], green:0.0,
+      metal:0.72, gloss:0.28, rough:0.84, reflSky:[184,200,216], reflHor:[238,228,212], mode:'corr', bays:14, saw:true },
+    resid: { glass:[122,146,166], frame:[226,216,198], span:[206,196,180], amb:0.60, famb:0.66,
+      nGlass:[20,24,30], nFrame:[70,66,62], nSpan:[44,42,40], fin:false, finGlow:[255,220,160],
+      spanF:0.36, mull:2.4, litRate:0.30, litWarm:[255,206,150], litCool:[226,232,245], roof:[160,156,148], green:0.30,
+      metal:0.22, gloss:0.58, rough:0.70, reflSky:[196,218,242], reflHor:[255,230,198], mode:'balcony', bays:8 },
+    glass: { glass:[74,116,156], frame:[186,200,214], span:[52,74,100], amb:0.46, famb:0.54,
+      nGlass:[12,18,28], nFrame:[70,86,108], nSpan:[20,28,40], fin:true, finGlow:[150,190,236],
+      spanF:0.20, mull:1.6, litRate:0.38, litWarm:[255,210,145], litCool:[220,234,255], roof:[126,132,136], green:0.22,
+      metal:0.80, gloss:0.86, rough:0.45, reflSky:[172,206,244], reflHor:[255,230,198], mode:'curtain', bays:16 },
+    t7:    { glass:[58,88,124],  frame:[198,214,232], span:[30,46,68],   amb:0.44, famb:0.46,
+             nGlass:[9, 14, 22],   nFrame:[96, 122, 160], nSpan:[13, 19, 28],  fin: true,  finGlow:[168, 198, 238],
+             spanF: 0.15, mull: 1.5, litRate: 0.36, litWarm: [255, 205, 138], litCool: [214, 230, 255], roof: [96, 102, 110], green: 0.30,
+             metal:0.82, gloss:0.90, rough:0.38, reflSky:[164,200,240], reflHor:[255,226,190], mode:'curtain', bays:16 },
+    t8:    { glass:[146, 176, 198], frame:[230, 223, 206], span:[210, 202, 186], amb: 0.60, famb: 0.68,
+             nGlass:[22, 25, 32],  nFrame:[44, 44, 52],   nSpan:[33, 33, 39],  fin: false, finGlow:[255, 214, 150],
+             spanF: 0.30, mull: 2.2, litRate: 0.34, litWarm: [255, 214, 150], litCool: [226, 236, 255], roof: [168, 164, 154], green: 0.18,
+             metal:0.28, gloss:0.62, rough:0.66, reflSky:[198,220,244], reflHor:[255,236,206], mode:'curtain', bays:14 },
     constr:{ glass: [70, 80, 92],   frame: [150, 146, 138], span: [128, 124, 118], amb: 0.58, famb: 0.62,
              nGlass: [20, 22, 26],  nFrame: [38, 38, 42],   nSpan: [30, 30, 34],  fin: false, finGlow: [255, 214, 130],
-             spanF: 0.26, mull: 2.0, litRate: 0.05, litWarm: [255, 224, 160], litCool: [230, 240, 255], roof: [128, 124, 118], green: 0.0, raw: true }
+             spanF: 0.26, mull: 2.0, litRate: 0.05, litWarm: [255, 224, 160], litCool: [230, 240, 255], roof: [128, 124, 118], green: 0.0, raw: true,
+             metal:0.30, gloss:0.20, rough:0.85, reflSky:[160,176,196], reflHor:[220,214,200], mode:'curtain', bays:12 }
   };
-  var STYLE_ALIAS = { tukgye7: 't7', teukgye7: 't7', tukgye8: 't8', teukgye8: 't8' };
-  function styKey(exterior) { var k = STYLE_ALIAS[exterior] || exterior || 't8'; return STY[k] ? k : 't8'; }
+  var STYLE_ALIAS = { tukgye7: 't7', teukgye7: 't7', tukgye8: 't8', teukgye8: 't8', default: 'office', mixed: 'office' };
+  function styKey(exterior) { var k = STYLE_ALIAS[exterior] || exterior || 'office'; return STY[k] ? k : 'office'; }
+  var STYLE_VER = 'mat-2026-12-21a';
 
   function shadeFace(base, lit, amb, warm) {
     var k = amb + (1 - amb) * lit;
@@ -925,13 +955,55 @@
   function faceBays(fw, style, podium, preset) {
     if (preset) return preset;
     if (podium) return clampN(Math.round(fw / 4.2), 4, 30);
-    var mod = style === 't7' ? 2.0 : style === 't8' ? 2.7 : style === 'resid' ? 3.4 : 2.6;
+    var mod = STY[style] && STY[style].bays ? Math.max(2.4, fw / STY[style].bays) : 2.6;
     return clampN(Math.round(fw / mod), 4, 48);
+  }
+
+  /* 🪟 유리 1칸 — 환경맵(하늘·지평선) 반사 + 태양 하이라이트(대각 스트릭) + 베이별 편차 */
+  function paintGlassBay(ctx, x, y, w, h, style, env, lit, d, seed, idxA, idxB, isPodium) {
+    var st = STY[style] || STY.office;
+    var vv = h01(idxA + 1, idxB + 1, seed);
+    var gloss = st.gloss == null ? 0.7 : st.gloss;
+    var sky = mixRGB(st.reflSky || [180, 210, 240], [255, 188, 128], 0.45 * env.warm * lit);
+    var hor = mixRGB(st.reflHor || [255, 232, 200], [255, 148, 90], 0.5 * env.warm * lit);
+    /* 유리 기본 + 베이별 밝기 편차 */
+    var base = [0, 0, 0];
+    ctx.fillStyle = rgbS([0, 0, 0], 0);
+    ctx.fillRect(x, y, w, h);
+    if (d > 0.03) {
+      var g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, rgbS(sky, clampN(0.42 * gloss + 0.22 * vv, 0, 0.92) * d));
+      g.addColorStop(0.48, rgbS(mixRGB(sky, hor, 0.5), clampN(0.20 * gloss + 0.10 * vv, 0, 0.6) * d));
+      g.addColorStop(1, rgbS(hor, clampN(0.30 * gloss + 0.08 * vv, 0, 0.7) * d));
+      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+      /* 패널마다 한 칸씩 다른 명암 (큐리월 판넬 편차) */
+      ctx.fillStyle = vv > 0.5 ? rgbS([255, 255, 255], (vv - 0.5) * 0.20 * d)
+                               : rgbS([4, 12, 26], (0.5 - vv) * 0.22 * d);
+      ctx.fillRect(x, y, w, h);
+      /* 태양이 닿는 면의 대각선 스트릭(환경맵 하이라이트) */
+      if (lit > 0.30 && gloss > 0.35) {
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        var gs = ctx.createLinearGradient(x, y + h, x + w * 0.95, y);
+        var al = clampN(0.10 + 0.26 * lit * gloss, 0, 0.46);
+        gs.addColorStop(0.00, rgbS([255, 250, 238], 0));
+        gs.addColorStop(0.42, rgbS([255, 248, 232], al * 0.45));
+        gs.addColorStop(0.50, rgbS([255, 252, 244], al));
+        gs.addColorStop(0.58, rgbS([255, 248, 232], al * 0.45));
+        gs.addColorStop(1.00, rgbS([255, 250, 238], 0));
+        ctx.fillStyle = gs; ctx.fillRect(x, y, w, h);
+        ctx.restore();
+      }
+      /* 상단 하늘 반사 띠 강조 */
+      var gt = ctx.createLinearGradient(0, y, 0, y + h * 0.42);
+      gt.addColorStop(0, rgbS([255, 255, 255], 0.16 * gloss * d));
+      gt.addColorStop(1, rgbS([255, 255, 255], 0));
+      ctx.fillStyle = gt; ctx.fillRect(x, y, w, h * 0.42);
+    }
   }
 
   /* ── 벽면(파사드) 캔버스 그리기 ───────────────────────────────────────── */
   function drawFacade(p, env) {
-    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.t8;
+    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.office;
     var lit = Math.max(0, p.nx * env.e + p.nz * env.n);
     var d = env.day, nf = env.nf, warm = env.warm * lit;
     var glassDay = shadeFace(st.glass, lit, st.amb, warm);
@@ -948,11 +1020,120 @@
     var floors = p.floors || floorList(p.hM, 4);
     var totalH = 0; for (var t = 0; t < floors.length; t++) totalH += floors[t].h;
     var px = H / Math.max(0.01, totalH);
-    var bays = p.bays || 10;
+    var bays = p.bays || st.bays || 10;
     var bw = W / bays;
     var mull = st.mull;
     var y = 0;
     var nightEdge = (p.isTop && nf > 0.05);
+    var metal = st.metal == null ? 0.5 : st.metal;
+    var rough = st.rough == null ? 0.5 : st.rough;
+
+    /* ═══ 🏭 골판 금속(물류창고·공장) — 리브 벽 + 띠창 + 하역 도크(창고) ═══ */
+    if (st.mode === 'corr' && !p.raw) {
+      var isWh = p.style === 'warehouse';
+      var corr = 0.82;
+      for (var cf = 0; cf < floors.length; cf++) {
+        var cfh = floors[cf].h * px, cTop = y, cBot = y + cfh;
+        ctx.fillStyle = rgbS(spanC, 0.98); ctx.fillRect(0, cTop, W, cfh);
+        /* 골판 리브 (세로 요철) */
+        var ribStep = 5;
+        for (var rx2 = 0; rx2 < W; rx2 += ribStep) {
+          ctx.fillStyle = rgbS([255, 255, 255], 0.10 * corr * (0.35 + 0.65 * d) * (0.4 + 0.6 * lit));
+          ctx.fillRect(rx2, cTop, 1.2, cfh);
+          ctx.fillStyle = rgbS([0, 0, 0], 0.17 * corr * (0.5 + 0.5 * d));
+          ctx.fillRect(rx2 + 2.6, cTop, 1.2, cfh);
+        }
+        /* 띠창(고측창) — 층마다 상단 30% */
+        var swH = Math.max(2, cfh * 0.30), swY = cTop + cfh * 0.12;
+        for (var cb = 0; cb < bays; cb++) {
+          var cx0 = cb * bw + mull * 0.5, cw = bw - mull;
+          paintGlassBay(ctx, cx0, swY, cw, swH, p.style, env, lit, d, p.seed, cf + 2, cb + 3, false);
+          /* 창틀 금속 */
+          ctx.fillStyle = rgbS(frameC, 0.95); ctx.fillRect(cx0 - 1, swY - 1.4, cw + 2, 1.4); ctx.fillRect(cx0 - 1, swY + swH, cw + 2, 1.4);
+          if (nf > 0.04) {
+            var wv = h01(cf * 5.7 + 1, cb * 3.1 + 2, p.seed + 31);
+            if (wv < 0.34 * (0.25 + nf * 0.9)) {
+              var wb = 0.5 + 0.5 * h01(cf + 4, cb + 9, p.seed + 5);
+              ctx.save(); ctx.shadowColor = rgbS(st.litWarm, 0.7 * nf); ctx.shadowBlur = Math.max(2, cw * 0.35);
+              ctx.fillStyle = rgbS([255 * wb, 226 * wb, 168 * wb], 0.42 + 0.5 * nf);
+              ctx.fillRect(cx0, swY, cw, swH); ctx.restore();
+            }
+          }
+        }
+        /* 하역 도크(물류창고) — 1층 큰 롤러셔터 */
+        if (isWh && cf === 0) {
+          for (var db = 0; db + 1 < bays; db += 2) {
+            var dx0 = db * bw + bw * 0.18, dw = bw * 1.64, dh = cfh * 0.52, dy = cBot - dh;
+            ctx.fillStyle = rgbS(bc(shadeFace([120, 128, 138], lit, 0.6, warm), [30, 34, 40], d), 0.96);
+            ctx.fillRect(dx0, dy, dw, dh);
+            for (var sl = dy; sl < dy + dh; sl += 3) { ctx.fillStyle = rgbS([0, 0, 0], 0.16); ctx.fillRect(dx0, sl, dw, 1); }
+            ctx.strokeStyle = rgbS(bc(shadeFace([226, 230, 234], lit, 0.66, 0), st.nFrame, d), 0.85); ctx.lineWidth = 1.4;
+            ctx.strokeRect(dx0, dy, dw, dh);
+            if (nf > 0.05) {
+              ctx.fillStyle = rgbS([255, 232, 176], 0.22 + 0.55 * nf); ctx.fillRect(dx0 + 1, cBot - 1.5, dw - 2, 1.5);
+              ctx.fillStyle = rgbS([255, 220, 150], 0.55 * nf); ctx.fillRect(dx0 + dw * 0.42, dy - 3.5, dw * 0.16, 2.4);
+            }
+          }
+        }
+        ctx.fillStyle = rgbS([0, 0, 0], 0.22 + 0.10 * (1 - d)); ctx.fillRect(0, cBot - 1, W, 1);
+        ctx.fillStyle = rgbS([255, 255, 255], 0.08 * d); ctx.fillRect(0, cBot, W, 1);
+        y = cBot;
+      }
+      if (nf > 0.05) {
+        /* 야간 외곽 안전등 */
+        ctx.save(); ctx.shadowColor = rgbS([255, 210, 140], 0.8 * nf); ctx.shadowBlur = 5;
+        ctx.fillStyle = rgbS([255, 214, 150], 0.45 + 0.45 * nf); ctx.fillRect(0, 1.5, W, Math.max(1.4, H * 0.012));
+        ctx.restore();
+      }
+      ctx.fillStyle = rgbS([0, 0, 0], 0.24 + 0.1 * (1 - d)); ctx.fillRect(0, H - 1.6, W, 1.6);
+      return;
+    }
+
+    /* ═══ 🏘️ 주거(발코니 띠) ═══ */
+    if (st.mode === 'balcony') {
+      for (var bf = 0; bf < floors.length; bf++) {
+        var bh = floors[bf].h * px, bTop = y, bBot = y + bh;
+        /* 창 영역(위쪽 62%) */
+        var wyH = bh * 0.62;
+        for (var bb = 0; bb < bays; bb++) {
+          var bx0 = bb * bw + mull, bw2 = bw - mull * 2;
+          paintGlassBay(ctx, bx0, bTop + bh * 0.05, bw2, wyH, p.style, env, lit, d, p.seed, bf + 1, bb + 4, false);
+          if (nf > 0.04) {
+            var rv = h01(bf * 4.1 + 2, bb * 3.3 + 1, p.seed + 13);
+            if (rv < 0.30 * (0.25 + nf * 0.9)) {
+              var rb = 0.55 + 0.45 * h01(bf + 3, bb + 7, p.seed + 3);
+              ctx.save(); ctx.shadowColor = rgbS(st.litWarm, 0.7 * nf); ctx.shadowBlur = Math.max(2, bw2 * 0.35);
+              ctx.fillStyle = rgbS([255 * rb, 212 * rb, 152 * rb], 0.4 + 0.52 * nf); ctx.fillRect(bx0, bTop + bh * 0.05, bw2, wyH); ctx.restore();
+            }
+          }
+        }
+        /* 발코니 파라펫 띠(아래쪽 38%) — 콘크리트 무광 + 금속 난간선 */
+        var parY = bTop + bh * 0.66;
+        var pg = ctx.createLinearGradient(0, parY, 0, bBot);
+        pg.addColorStop(0, rgbS(mixRGB(spanC, [255, 255, 255], 0.10), 0.98));
+        pg.addColorStop(1, rgbS([spanC[0] * 0.78, spanC[1] * 0.78, spanC[2] * 0.78], 0.98));
+        ctx.fillStyle = pg; ctx.fillRect(0, parY, W, bBot - parY);
+        ctx.fillStyle = rgbS([0, 0, 0], 0.18 + 0.10 * (1 - d)); ctx.fillRect(0, parY, W, 1.4);
+        ctx.fillStyle = rgbS(mixRGB(frameC, [255, 255, 255], 0.15), 0.55 * metal + 0.25); ctx.fillRect(0, parY + 2, W, 1.1);
+        for (var pv = 0; pv <= bays; pv++) {
+          ctx.fillStyle = rgbS([0, 0, 0], 0.14); ctx.fillRect(Math.round(pv * bw) - 1, parY, 2, bBot - parY);
+        }
+        ctx.fillStyle = rgbS([0, 0, 0], 0.20); ctx.fillRect(0, bBot - 1, W, 1);
+        y = bBot;
+      }
+      /* 수직 금속 프레임 */
+      for (var pv2 = 0; pv2 <= bays; pv2++) {
+        var vx = Math.round(pv2 * bw) - mull * 0.5;
+        ctx.fillStyle = rgbS(frameC, 0.86); ctx.fillRect(vx, 0, Math.max(1.4, mull * 0.7), H);
+        ctx.fillStyle = rgbS([255, 255, 255], 0.22 * metal * (0.4 + 0.6 * lit)); ctx.fillRect(vx, 0, 0.9, H);
+      }
+      if (p.isTop) {
+        var rp = Math.max(2, H * 0.022);
+        ctx.fillStyle = rgbS(bc(shadeFace(st.frame, lit, st.famb, warm * 0.5), st.nSpan, d), 0.96);
+        ctx.fillRect(0, 0, W, rp);
+      }
+      return;
+    }
 
     if (p.kind === 'podium' && p.style !== 'constr') {
       /* 저층부 — 큰 유리면(로비·리테일) · 두꺼운 기둥 · 야간 내부 조명 */
@@ -962,15 +1143,7 @@
         var wy0 = f0 + Math.max(2, ph * 0.08) + 1, wy1 = f1 - Math.max(2, ph * 0.06), wh = Math.max(2, wy1 - wy0);
         for (var b = 0; b < bays; b++) {
           var x0 = b * bw + Math.max(1.5, mull), ww = bw - Math.max(3, mull * 2) + 0.4;
-          if (d > 0.03) {
-            var v = h01(pf + 1, b + 1, p.seed);
-            ctx.fillStyle = v > 0.5 ? rgbS([255, 255, 255], 0.05 + (v - 0.5) * 0.14 * d) : rgbS([0, 0, 0], 0.05 + (0.5 - v) * 0.14 * d);
-            ctx.fillRect(x0, wy0, ww, wh);
-            /* 상단 반사 띠 */
-            var rg = ctx.createLinearGradient(0, wy0, 0, wy0 + wh * 0.5);
-            rg.addColorStop(0, rgbS([255, 255, 255], 0.12 * d)); rg.addColorStop(1, rgbS([255, 255, 255], 0));
-            ctx.fillStyle = rg; ctx.fillRect(x0, wy0, ww, wh * 0.5);
-          }
+          if (d > 0.03) paintGlassBay(ctx, x0, wy0, ww, wh, p.style, env, lit, d, p.seed, pf + 20, b + 10, true);
           /* 야간 점등 — 로비·리테일은 대부분 켜짐, 층별 편차 */
           var pfloor = (pf === 0) ? 0.92 : (h01(pf + 3.3, 1.7, p.seed) < 0.5 ? 0.85 : 0.45);
           if (nf > 0.04 && h01(pf * 5.1 + 1, b * 3.3 + 2, p.seed + 13) < pfloor * (0.3 + nf * 0.8)) {
@@ -987,42 +1160,66 @@
             ctx.fillStyle = rgbS([60, 40, 24], 0.22 * nf); ctx.fillRect(x0, wy0 + wh * 0.58, ww, Math.max(1, wh * 0.05));
           }
         }
+        /* 🛍️ 상가 간판 띠 — 층 상단에 컬러 사인(브랜드명 없음) */
+        if (p.style === 'retail' && pf < 2) {
+          var signPal = [[236, 72, 72], [245, 158, 11], [16, 185, 129], [59, 130, 246], [168, 85, 247], [244, 114, 182]];
+          var mySign = Math.max(2, ph * 0.12);
+          for (var sbg = 0; sbg < bays; sbg++) {
+            var sc = signPal[Math.floor(h01(pf + 3, sbg + 5, p.seed + 77) * signPal.length) % signPal.length];
+            var scb = bc(shadeFace(sc, lit, 0.62, 0), [sc[0] * 0.35, sc[1] * 0.35, sc[2] * 0.35], d);
+            if (h01(pf + 1.7, sbg + 2.2, p.seed + 4) < 0.55) {
+              ctx.fillStyle = rgbS(scb, 0.95); ctx.fillRect(sbg * bw + mull, f0 + 1, Math.max(2, bw - mull * 2), mySign);
+              if (nf > 0.05) { ctx.fillStyle = rgbS([255, 240, 210], 0.30 + 0.55 * nf); ctx.fillRect(sbg * bw + mull, f0 + 1, Math.max(2, bw - mull * 2), mySign * 0.45); }
+            }
+          }
+        }
         /* 트랜섬 */
-        ctx.fillStyle = rgbS(frameC, 0.85); ctx.fillRect(0, y + ph * 0.56, W, Math.max(1, ph * 0.03));
-        /* 기둥 */
+        ctx.fillStyle = rgbS(frameC, 0.9); ctx.fillRect(0, y + ph * 0.56, W, Math.max(1, ph * 0.03));
+        /* 기둥 — 금속 베벨 */
         for (var pb = 0; pb <= bays; pb++) {
           var pxx = Math.round(pb * bw) - Math.max(1, mull * 0.75);
-          ctx.fillStyle = rgbS(frameC, 0.92); ctx.fillRect(pxx, f0, Math.max(2, mull * 1.6), ph);
+          ctx.fillStyle = rgbS(frameC, 0.95); ctx.fillRect(pxx, f0, Math.max(2, mull * 1.6), ph);
+          ctx.fillStyle = rgbS([255, 255, 255], 0.26 * metal * (0.4 + 0.6 * lit)); ctx.fillRect(pxx, f0, 1.0, ph);
+          ctx.fillStyle = rgbS([0, 0, 0], 0.22); ctx.fillRect(pxx + Math.max(2, mull * 1.6) - 1, f0, 1, ph);
         }
         y = f1;
       }
       if (nf > 0.05) {
-        /* 저층부 상단 캐노피·외곽 경관 조명 라인 */
         ctx.fillStyle = rgbS([255, 214, 152], 0.30 + 0.5 * nf); ctx.fillRect(0, 0, W, Math.max(1.5, H * 0.018));
       }
       ctx.fillStyle = rgbS([0, 0, 0], 0.22 + 0.1 * (1 - d)); ctx.fillRect(0, H - 1.5, W, 1.5);
       return;
     }
 
-    /* 기준층 커튼월 */
+    /* 기준층 커튼월 — 환경맵 반사 유리 + 금속 프레임 + 무광 스팬드럴 */
     for (var fi = 0; fi < floors.length; fi++) {
       var fhPx = floors[fi].h * px, fTop = y, fBot = y + fhPx;
       var spanPx = Math.max(1.5, fhPx * st.spanF);
-      ctx.fillStyle = rgbS(spanC, 0.96); ctx.fillRect(0, fTop, W, spanPx);
-      ctx.fillStyle = rgbS([255, 255, 255], 0.05 * d); ctx.fillRect(0, fTop, W, 1);
+      /* 스팬드럴(무광 패널) — 위에서 아래로 살짝 어두워지는 그라디언트 + 입자 */
+      var sg = ctx.createLinearGradient(0, fTop, 0, fTop + spanPx);
+      sg.addColorStop(0, rgbS([spanC[0] * 1.08, spanC[1] * 1.08, spanC[2] * 1.08], 0.98));
+      sg.addColorStop(1, rgbS([spanC[0] * 0.88, spanC[1] * 0.88, spanC[2] * 0.88], 0.98));
+      ctx.fillStyle = sg; ctx.fillRect(0, fTop, W, spanPx);
+      if (rough > 0.3) {
+        for (var gr2 = 0; gr2 < 26; gr2++) {
+          var gx2 = h01(fi + gr2 * 0.37, 7.1, p.seed) * W, gy2 = fTop + h01(fi + 2.7, gr2 * 0.53, p.seed + 2) * spanPx;
+          ctx.fillStyle = gr2 % 2 ? rgbS([255, 255, 255], 0.05 * rough) : rgbS([0, 0, 0], 0.07 * rough);
+          ctx.fillRect(gx2, gy2, 2.2, 1);
+        }
+      }
+      ctx.fillStyle = rgbS([255, 255, 255], 0.10 * d); ctx.fillRect(0, fTop, W, 1);
+      ctx.fillStyle = rgbS([0, 0, 0], 0.26 * (0.6 + 0.4 * d)); ctx.fillRect(0, fTop + spanPx - 1, W, 1);
+      /* 유리 띠 */
       var wy0o = fTop + spanPx + 0.6, wy1o = fBot - 0.8, who = Math.max(1, wy1o - wy0o);
       for (var b2 = 0; b2 < bays; b2++) {
         var cx0 = b2 * bw + mull / 2, cw = bw - mull;
         if (st.raw) {
-          /* 공사 중 골조 — 개구부(어두운 창) + 일부 안전망 */
           ctx.fillStyle = rgbS([22, 26, 30], 0.72 * d + 0.2); ctx.fillRect(cx0, wy0o, cw, who);
           if (h01(fi + 2.1, b2 + 1.3, p.seed + 21) < 0.14) {
             ctx.fillStyle = rgbS([42, 128, 86], 0.5 * d + 0.1); ctx.fillRect(cx0, wy0o, cw, who * 0.75);
           }
-        } else if (d > 0.03) {
-          var vv = h01(fi + 1, b2 + 1, p.seed);
-          ctx.fillStyle = vv > 0.5 ? rgbS([255, 255, 255], 0.05 + (vv - 0.5) * 0.16 * d) : rgbS([0, 0, 0], 0.04 + (0.5 - vv) * 0.14 * d);
-          ctx.fillRect(cx0, wy0o, cw, who);
+        } else {
+          if (d > 0.03) paintGlassBay(ctx, cx0, wy0o, cw, who, p.style, env, lit, d, p.seed, fi + 1, b2 + 1, false);
         }
         /* 야간 점등 — 층별 점유율(바쁜 층·보통·한산) + 칸별 확률 */
         if (nf > 0.04) {
@@ -1050,11 +1247,15 @@
       y = fBot;
     }
 
-    /* 수직 기둥/핀 — t7·glass 는 수직 핀 + 야간 LED 라인 */
+    /* 수직 기둥/핀 — 금속 베벨(어두운 면 + 밝은 하이라이트 선) + 야간 LED 라인 */
     for (var pb2 = 0; pb2 <= bays; pb2++) {
       var fx = Math.round(pb2 * bw) - mull * 0.5;
-      ctx.fillStyle = rgbS(frameC, st.fin ? 0.78 : 0.92);
-      ctx.fillRect(fx, 0, st.fin ? Math.max(1.2, mull) : Math.max(1.6, mull), H);
+      ctx.fillStyle = rgbS(frameC, st.fin ? 0.82 : 0.94);
+      var fw2 = st.fin ? Math.max(1.2, mull) : Math.max(1.6, mull);
+      ctx.fillRect(fx, 0, fw2, H);
+      ctx.fillStyle = rgbS([255, 255, 255], (0.18 + 0.20 * lit) * metal);
+      ctx.fillRect(fx, 0, Math.max(0.8, fw2 * 0.34), H);
+      ctx.fillStyle = rgbS([0, 0, 0], 0.24); ctx.fillRect(fx + fw2 - 0.8, 0, 0.8, H);
       if (st.fin && nf > 0.05) {
         var gfl = 0.26 + 0.5 * nf;
         ctx.fillStyle = rgbS(st.finGlow, gfl * (0.65 + 0.35 * h01(pb2, p.seed, 1)));
@@ -1066,6 +1267,7 @@
       var parH = Math.max(2, H * 0.022);
       ctx.fillStyle = rgbS(bc(shadeFace(st.frame, lit, st.famb, warm * 0.5), st.nSpan, d), 0.96);
       ctx.fillRect(0, 0, W, parH);
+      ctx.fillStyle = rgbS([255, 255, 255], 0.18 * metal * (0.4 + 0.6 * lit)); ctx.fillRect(0, parH - 1.2, W, 1.2);
       if (nightEdge) {
         ctx.save();
         ctx.shadowColor = rgbS(st.finGlow, 0.8 * nf); ctx.shadowBlur = 5;
@@ -1078,14 +1280,55 @@
       /* 루버 상단(기계실 띠) */
       ctx.fillStyle = rgbS([18, 24, 34], 0.55 * d + 0.25); ctx.fillRect(0, 0, W, Math.max(3, H * 0.03));
     }
+    /* 상단 전체 부드러운 하늘 반사 — 게임 톤 광택 */
+    if (d > 0.05 && (st.gloss || 0) > 0.4) {
+      var sgTop = ctx.createLinearGradient(0, 0, 0, H * 0.35);
+      sgTop.addColorStop(0, rgbS(st.reflSky || [180, 210, 240], 0.12 * st.gloss * d));
+      sgTop.addColorStop(1, rgbS(st.reflSky || [180, 210, 240], 0));
+      ctx.fillStyle = sgTop; ctx.fillRect(0, 0, W, H * 0.35);
+    }
   }
 
   /* ── 옥상 캔버스 ──────────────────────────────────────────────────────── */
   function drawRoof(p, env) {
-    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.t8, d = env.day;
+    var ctx = p.ctx, W = p.W, H = p.H, st = STY[p.style] || STY.office, d = env.day;
     var base = shadeFace(st.roof, 0.72, 0.62, 0);
     var c = bc(base, [14, 16, 20], d);
     ctx.fillStyle = rgbS(c); ctx.fillRect(0, 0, W, H);
+    /* 금속·골판 지붕(창고·공장) — 리브 + 채광창 */
+    if (st.mode === 'corr') {
+      for (var rx = 0; rx < W; rx += 6) {
+        ctx.fillStyle = rgbS([255, 255, 255], 0.09 * (0.4 + 0.6 * d)); ctx.fillRect(rx, 0, 1.2, H);
+        ctx.fillStyle = rgbS([0, 0, 0], 0.16); ctx.fillRect(rx + 2.8, 0, 1.2, H);
+      }
+      var skN = 3 + (p.seed > 0 ? 1 : 0);
+      for (var sk = 0; sk < skN; sk++) {
+        var sx = W * (0.12 + 0.24 * sk), sy = H * 0.26, sw = W * 0.13, sh = H * 0.32;
+        var skg = ctx.createLinearGradient(0, sy, 0, sy + sh);
+        skg.addColorStop(0, rgbS(bc([186, 208, 226], [40, 52, 70], d), 0.95));
+        skg.addColorStop(1, rgbS(bc([96, 120, 144], [16, 22, 32], d), 0.95));
+        ctx.fillStyle = skg; ctx.fillRect(sx, sy, sw, sh);
+        ctx.strokeStyle = rgbS(bc([220, 226, 234], [30, 36, 44], d), 0.8); ctx.lineWidth = 1.5; ctx.strokeRect(sx, sy, sw, sh);
+        if (env.nf > 0.1) { ctx.fillStyle = rgbS([255, 226, 168], 0.30 + 0.5 * env.nf); ctx.fillRect(sx + 1, sy + 1, sw - 2, sh * 0.35); }
+      }
+      if (st.saw) {
+        /* 공장 톱니지붕 — 사선 능선 띠 */
+        ctx.save(); ctx.globalAlpha = 0.9;
+        for (var sw2 = 0; sw2 < H; sw2 += H / 5) {
+          var g2 = ctx.createLinearGradient(0, sw2, 0, sw2 + H / 5);
+          g2.addColorStop(0, rgbS(bc([170, 180, 190], [24, 28, 36], d), 0.95));
+          g2.addColorStop(0.35, rgbS(bc([96, 104, 114], [14, 17, 22], d), 0.95));
+          g2.addColorStop(1, rgbS(c, 0.95));
+          ctx.fillStyle = g2; ctx.fillRect(0, sw2, W, H / 5);
+        }
+        ctx.restore();
+      }
+      if (env.nf > 0.3 && p.beacon) {
+        ctx.save(); ctx.shadowColor = 'rgba(255,60,50,0.9)'; ctx.shadowBlur = 8;
+        ctx.fillStyle = rgbS([255, 70, 56], 0.9 * env.nf); ctx.beginPath(); ctx.arc(W * 0.5, H * 0.16, 2.6, 0, 6.3); ctx.fill(); ctx.restore();
+      }
+      return;
+    }
     var rimC = bc(shadeFace(st.frame, 0.7, st.famb, 0), st.nFrame, d);
     var rim = Math.max(5, Math.round(Math.min(W, H) * 0.035));
     ctx.fillStyle = rgbS(rimC); ctx.fillRect(0, 0, W, rim); ctx.fillRect(0, H - rim, W, rim); ctx.fillRect(0, 0, rim, H); ctx.fillRect(W - rim, 0, rim, H);
@@ -1165,9 +1408,49 @@
     var lat0 = Number(g.spec.lat), lng0 = Number(g.spec.lng);
     return C.Cartesian3.fromDegrees(lng0 + x / (111320 * Math.max(0.2, Math.cos(lat0 * RAD))), lat0 + z / 111320, g.baseH + y);
   }
+  /* ══════════════════════════════════════════════════════════════════════
+     🎨 공유 텍스처 아틀라스 캐시 + 거리 LOD (2026-12-21)
+     · 텍스처 키 = 재질·종류(파사드/옥상/부속)·면·높이 버킷·베이 수·층수·방위 버킷·변형·시간 버킷(15분)
+       → 같은 키를 쓰는 패널(여러 동·여러 사업지)은 같은 텍스처 1장을 공유합니다.
+       (이전: 패널마다 320px 캔버스를 따로 그리고 시간대가 바뀔 때마다 전부 다시 그림)
+     · 화면당 매스 상한 MAX_REAL_GROUPS(100동) · 카메라 거리 LOD_FAR(m) 밖이면 텍스처 대신 단순 박스.
+     ====================================================================== */
+  var MAX_REAL_GROUPS = 100;
+  var LOD_FAR = 1500;
+  var TEX = { cache: {}, order: [], hits: 0, miss: 0 };
+  var BLANK_TEX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  function texHeightBucket(fhM, fw) {
+    var raw = clampN(Math.round(320 * fhM / Math.max(fw, 4)), 96, 1024);
+    var steps = [128, 192, 288, 416, 576, 768, 1024];
+    var best = steps[0], bd = 1e9;
+    for (var i = 0; i < steps.length; i++) { var dd = Math.abs(Math.log(raw / steps[i])); if (dd < bd) { bd = dd; best = steps[i]; } }
+    return best;
+  }
+  function texGet(key, p, env, drawFn) {
+    var ek = Math.round(env.hour * 4) / 4;
+    var full = key + '#' + ek;
+    var hit = TEX.cache[full];
+    if (hit) { TEX.hits++; return hit; }
+    TEX.miss++;
+    var cv = document.createElement('canvas'); cv.width = p.W; cv.height = p.H;
+    var pp = { canvas: cv, ctx: cv.getContext('2d'), W: p.W, H: p.H, style: p.style, kind: p.kind,
+      face: p.face, nx: p.nx, nz: p.nz, hM: p.hM, wM: p.wM, seed: p.seed, isTop: p.isTop,
+      floors: p.floors, bays: p.bays, beacon: p.beacon, equip: p.equip,
+      greenPatches: p.greenPatches, dayCol: p.dayCol };
+    try { drawFn(pp, env); } catch (e) {}
+    var url = cv.toDataURL('image/png');
+    TEX.cache[full] = url; TEX.order.push(full);
+    if (TEX.order.length > 480) {
+      var drop = TEX.order.splice(0, 160);
+      for (var i = 0; i < drop.length; i++) delete TEX.cache[drop[i]];
+    }
+    return url;
+  }
+
   function newRealGroup(spec, opts) {
     opts = opts || {};
-    return { spec: spec, entities: [], panels: [], shadows: [], boxes: [], baseH: 0, visible: true, opacity: 1,
+    return { spec: spec, entities: [], panels: [], shadows: [], boxes: [], lodBoxes: [], lamps: [], lodFar: 0,
+      baseH: 0, visible: true, opacity: 1,
       style: styKey(opts.style || spec.exterior), clickId: opts.clickId || '', seed: opts.seed || 1, labels: opts.labels !== false };
   }
   function bandStyle(gStyle, b, isTopBand) {
@@ -1191,6 +1474,8 @@
         style: bandStyle(g.style, b), bays: Number(b.bays) || 0, seed: (i + 1) * 3.7 + g.seed * 11 });
     }
     g.boxes = boxes;
+    g.lodBoxes = [];
+    var vIdx = Math.abs(Math.round(g.seed * 10)) % 2;
     for (var bi = 0; bi < boxes.length; bi++) {
       var bx = boxes[bi], fhM = bx.y1 - bx.y0;
       /* 🧭 회전 사각형 — w 축 방위 bx.az(도). u = w 축, v = d 축 (u 에서 시계 90°).
@@ -1203,26 +1488,32 @@
       var vE = -Math.cos(azR), vN = Math.sin(azR);
       var hdg = C.Math.toRadians(bx.az - 90);
       var thick = 0.45, off = 0.22;
+      /* 텍스처 공유용 방위 버킷(15° 단위) — 조명 방향을 버킷 기준으로 고정해 텍스처를 공유 */
+      var azB = Math.round(bx.az / 15) * 15;
+      var azR2 = azB * RAD, uE2 = Math.sin(azR2), uN2 = Math.cos(azR2), vE2 = -Math.cos(azR2), vN2 = Math.sin(azR2);
       var faces = [
         { key: 'u+', nx: uE, nz: uN, dist: bx.w / 2 + off, fw: bx.d, dims: new C.Cartesian3(thick, bx.d, fhM) },
         { key: 'u-', nx: -uE, nz: -uN, dist: bx.w / 2 + off, fw: bx.d, dims: new C.Cartesian3(thick, bx.d, fhM) },
         { key: 'v+', nx: vE, nz: vN, dist: bx.d / 2 + off, fw: bx.w, dims: new C.Cartesian3(bx.w, thick, fhM) },
         { key: 'v-', nx: -vE, nz: -vN, dist: bx.d / 2 + off, fw: bx.w, dims: new C.Cartesian3(bx.w, thick, fhM) }
       ];
+      var lNorms = [[uE2, uN2], [-uE2, -uN2], [vE2, vN2], [-vE2, -vN2]];
+      var stDef = STY[bx.style] || STY.office;
+      var nFl = Math.max(1, Math.round(fhM / Math.max(1.5, bx.floorH || 4)));
       for (var fi = 0; fi < faces.length; fi++) {
         var fc = faces[fi];
         var fw = fc.fw;
-        var W = 320, H = clampN(Math.round(W * fhM / Math.max(fw, 4)), 96, 1024);
-        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        var p = { canvas: cv, ctx: cv.getContext('2d'), W: W, H: H, style: bx.style, kind: bx.podium ? 'podium' : 'office',
-          face: fc.key, nx: fc.nx, nz: fc.nz,
-          hM: fhM, wM: fw, seed: bx.seed + fi * 1.9, isTop: bx.isTop,
-          floors: floorList(fhM, bx.floorH), bays: faceBays(fw, bx.style, bx.podium, bx.bays) };
+        var W = 320, H = texHeightBucket(fhM, fw);
+        var bays = bx.bays || stDef.bays || faceBays(fw, bx.style, bx.podium, 0);
+        var p = { W: W, H: H, style: bx.style, kind: bx.podium ? 'podium' : 'office',
+          face: fc.key, nx: lNorms[fi][0], nz: lNorms[fi][1],
+          hM: fhM, wM: fw, seed: 101 + vIdx * 37 + fi * 7.3, isTop: bx.isTop,
+          floors: floorList(nFl * 4, 4), bays: bays, nf: nFl, vIdx: vIdx, azB: azB };
         var cx = bx.cx + fc.nx * fc.dist;
         var cz = bx.cz + fc.nz * fc.dist;
         var dims = fc.dims;
         var pos = realPosOf(g, cx, cz, (bx.y0 + bx.y1) / 2);
-        var mat = new C.ImageMaterialProperty({ image: cv.toDataURL('image/png') });
+        var mat = new C.ImageMaterialProperty({ image: BLANK_TEX });
         try {
           var ent = viewer.entities.add({
             name: '실사 매스 외장 panel',
@@ -1235,17 +1526,16 @@
              → 엔티티에 p3dist 속성을 직접 달고, 클릭 핸들러는 picked.id.p3dist 를 읽습니다. */
           if (g.clickId) ent.p3dist = g.clickId;
           g.entities.push(ent);
-          g.panels.push({ ent: ent, mat: mat, p: p, type: 'facade', canvas: cv });
+          g.panels.push({ ent: ent, mat: mat, p: p, type: 'facade' });
         } catch (e) { /* noop */ }
       }
       if (bx.isTop && bx.cap) {
         var rw = 320, rh = clampN(Math.round(320 * bx.d / Math.max(bx.w, 4)), 120, 320);
-        var rcv = document.createElement('canvas'); rcv.width = rw; rcv.height = rh;
-        var rp = { canvas: rcv, ctx: rcv.getContext('2d'), W: rw, H: rh, style: bx.style, seed: bx.seed + 5.5,
-          beacon: bx.style !== 'constr', equip: bx.podium ? 2 : 4,
+        var rp = { W: rw, H: rh, style: bx.style, seed: 101 + vIdx * 37 + 5.5,
+          beacon: bx.style !== 'constr', equip: bx.podium ? 2 : 4, vIdx: vIdx,
           greenPatches: bx.podium ? [[0.05, 0.08, 0.34, 0.36], [0.42, 0.10, 0.26, 0.28], [0.70, 0.30, 0.26, 0.36], [0.10, 0.54, 0.30, 0.32], [0.44, 0.48, 0.40, 0.38]] : null };
         var rpos = realPosOf(g, bx.cx, bx.cz, bx.y1 + 0.16);
-        var rmat = new C.ImageMaterialProperty({ image: rcv.toDataURL('image/png') });
+        var rmat = new C.ImageMaterialProperty({ image: BLANK_TEX });
         try {
           var rent = viewer.entities.add({
             name: '실사 매스 옥상',
@@ -1255,9 +1545,23 @@
           });
           if (g.clickId) rent.p3dist = g.clickId;
           g.entities.push(rent);
-          g.panels.push({ ent: rent, mat: rmat, p: rp, type: 'roof', canvas: rcv });
+          g.panels.push({ ent: rent, mat: rmat, p: rp, type: 'roof' });
         } catch (e2) { /* noop */ }
       }
+      /* 🧊 거리 LOD — 원거리(> LOD_FAR)에서 텍스처 대신 보여 줄 단순 박스 1개 */
+      try {
+        var lodCol = mixRGB(stDef.span || [120, 130, 140], stDef.glass || [90, 120, 150], 0.45);
+        var lpos = realPosOf(g, bx.cx, bx.cz, (bx.y0 + bx.y1) / 2);
+        var lent = viewer.entities.add({
+          name: '실사 매스 LOD 박스', position: lpos,
+          orientation: C.Transforms.headingPitchRollQuaternion(lpos, new C.HeadingPitchRoll(hdg, 0, 0)),
+          box: { dimensions: new C.Cartesian3(Math.max(1, bx.w), Math.max(1, bx.d), Math.max(0.5, fhM)),
+            material: C.Color.fromBytes(Math.round(lodCol[0]), Math.round(lodCol[1]), Math.round(lodCol[2]), 255), outline: false },
+          show: false
+        });
+        if (g.clickId) lent.p3dist = g.clickId;
+        g.lodBoxes.push(lent); g.entities.push(lent);
+      } catch (eL) { /* noop */ }
     }
     /* 부속 박스(캐노피 등) — 위치·방향 모두 rotPoly 와 같은 시계방향 회전(rot) 기준.
        로컬 X 축 방위 = 90° + rot → heading = (90° + rot) − 90° = +rot. (실측 검증 2026-12-20) */
@@ -1268,11 +1572,10 @@
     for (var ex = 0; ex < extras.length; ex++) {
       var xb = extras[ex]; if (!xb) continue;
       var xw = Number(xb.w) || 6, xd = Number(xb.d) || 3, xy0 = Number(xb.y0) || 0, xy1 = Number(xb.y1) || xy0 + 1;
-      var xc = document.createElement('canvas'); xc.width = 128; xc.height = 32;
-      var xp = { canvas: xc, ctx: xc.getContext('2d'), W: 128, H: 32, style: g.style, kind: 'extra', dayCol: xb.dayCol || null };
+      var xp = { W: 128, H: 32, style: g.style, kind: 'extra', dayCol: xb.dayCol || null, vIdx: vIdx };
       var xlx = Number(xb.x) || 0, xlz = Number(xb.z) || 0;
       var xpos = realPosOf(g, xlx * rUe + xlz * rVe, xlx * rUn + xlz * rVn, (xy0 + xy1) / 2);
-      var xmat = new C.ImageMaterialProperty({ image: xc.toDataURL('image/png') });
+      var xmat = new C.ImageMaterialProperty({ image: BLANK_TEX });
       try {
         var xent = viewer.entities.add({
           name: '실사 매스 부속',
@@ -1282,12 +1585,12 @@
         });
         if (g.clickId) xent.p3dist = g.clickId;
         g.entities.push(xent);
-        g.panels.push({ ent: xent, mat: xmat, p: xp, type: 'extra', canvas: xc });
+        g.panels.push({ ent: xent, mat: xmat, p: xp, type: 'extra' });
       } catch (e3) { /* noop */ }
     }
-    /* 🧭 지적도 필지 경계 + 🛣️ 접도 디테일(차선·횡단보도·차량) */
+    /* 🧭 지적도 필지 경계 + 🛣️ 접도 디테일(차선·횡단보도·차량·가로수·가로등) */
     if (spec.parcel) addParcelOutline(g);
-    if (spec.street) {
+    if (spec.street || (Array.isArray(spec.streets) && spec.streets.length)) {
       var sb = null;
       for (var sbi = 0; sbi < boxes.length; sbi++) {
         if (!sb || boxes[sbi].w * boxes[sbi].d > sb.w * sb.d) sb = boxes[sbi];
@@ -1318,96 +1621,355 @@
       }));
     } catch (e1) { /* noop */ }
   }
-  function addStreetDetail(g, box) {
-    var st = g.spec && g.spec.street;
-    if (!st || !box) return [];
-    var W = Math.max(6, Number(st.width) || 16), lanes = Math.max(2, Number(st.lanes) || 4);
-    var az = (box.az != null ? box.az : 90) * RAD;
-    var uE = Math.sin(az), uN = Math.cos(az), vE = -Math.cos(az), vN = Math.sin(az);
-    /* 도로 방향 u 와 차량 길이축(local X) 정렬 — heading = az − 90° (실측 검증 2026-12-20) */
-    var hdg = C.Math.toRadians((box.az != null ? box.az : 90) - 90);
-    function P(u, v) { return [box.cx + u * uE + v * vE, box.cz + u * uN + v * vN]; }
-    function q(u1, v1, u2, v2, wd, col, al, y) {
-      var a = P(u1, v1), b = P(u2, v2);
-      addGroundQuad(g, out, a[0], a[1], b[0], b[1], wd, col, al, y);
-    }
-    function rectUV(u1, v1, u2, v2, col, al, y) {
-      /* 축(u·v) 정렬 사각형 → 대각선 2개 대신 두 변 띠로 채움 대신 polygon 직접 */
-      var pts = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(function (p2) { var w2 = P(p2[0], p2[1]); return realPosOf(g, w2[0], w2[1], y); });
-      try {
-        out.push(viewer.entities.add({
-          name: '접도 바닥', polygon: { hierarchy: new C.PolygonHierarchy(pts), height: g.baseH + y,
-            material: C.Color.fromCssColorString(col).withAlpha(al), outline: false } }));
-      } catch (e0) { /* noop */ }
-    }
+  /* 🧱 아스팔트 노이즈 텍스처 (1회 생성 후 공유) */
+  var ASPH_URL = null;
+  function asphURL() {
+    if (ASPH_URL) return ASPH_URL;
+    try {
+      var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+      var x = cv.getContext('2d');
+      x.fillStyle = '#3a3f47'; x.fillRect(0, 0, 128, 128);
+      for (var i = 0; i < 2600; i++) {
+        var px = Math.floor(h01(i * 0.71, 3.3, 1) * 128), py = Math.floor(h01(i * 0.33, 9.1, 2) * 128);
+        var v = h01(i, 5.7, 3);
+        x.fillStyle = v > 0.5 ? 'rgba(255,255,255,' + (0.03 + 0.09 * v).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.05 + 0.12 * (1 - v)).toFixed(3) + ')';
+        x.fillRect(px, py, 1 + (i % 2), 1);
+      }
+      /* 차량 주행 흔적(옅은 세로 띠) */
+      x.fillStyle = 'rgba(255,255,255,0.035)'; x.fillRect(14, 0, 18, 128); x.fillRect(70, 0, 18, 128);
+      ASPH_URL = cv.toDataURL('image/png');
+    } catch (e) { ASPH_URL = ''; }
+    return ASPH_URL;
+  }
+  function addGroundPoly(g, list, pts, colCss, alpha, y, texUrl, rep) {
+    var pos = pts.map(function (q) { return realPosOf(g, q[0], q[1], y); });
+    try {
+      var mat;
+      if (texUrl) {
+        try { mat = new C.ImageMaterialProperty({ image: texUrl, repeat: new C.Cartesian2(rep || 6, rep || 6) }); }
+        catch (eT) { mat = C.Color.fromCssColorString(colCss).withAlpha(alpha); }
+      } else mat = C.Color.fromCssColorString(colCss).withAlpha(alpha);
+      list.push(viewer.entities.add({
+        name: '도로 바닥', polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + y, material: mat, outline: false }
+      }));
+    } catch (e1) { /* noop */ }
+  }
+  /* 폴리라인 좌우 평행 이동(법선 평균) — 인도·차선 오프셋 */
+  function offsetPath(path, d) {
     var out = [];
-    var v0 = box.d / 2, sw = 3.0;                 /* 인도 폭 3m */
-    var vS = v0 + sw, vC = vS + W / 2;            /* 도로 시작선 · 중심선 */
-    var halfL = box.w / 2 + 55;                   /* 도로 길이 = 매스 + 양끝 55m */
-    /* 1) 아스팔트 · 인도 */
-    rectUV(-halfL, vS, halfL, vS + W, '#3b4048', 0.82, 0.32);
-    rectUV(-halfL, v0, halfL, vS, '#cbd5e1', 0.72, 0.34);
-    /* 2) 중앙선(황색 2줄)·가장자리 실선(백색) */
-    q(-halfL, vC - 0.28, halfL, vC - 0.28, 0.15, '#facc15', 0.95, 0.4);
-    q(-halfL, vC + 0.28, halfL, vC + 0.28, 0.15, '#facc15', 0.95, 0.4);
-    q(-halfL, vS + 0.55, halfL, vS + 0.55, 0.16, '#f8fafc', 0.85, 0.4);
-    q(-halfL, vS + W - 0.55, halfL, vS + W - 0.55, 0.16, '#f8fafc', 0.85, 0.4);
-    /* 3) 차선 점선 — 4차선이면 중심선 양옆 1줄씩(2차선이면 없음) */
-    if (lanes >= 4) {
-      [vC - W / 4, vC + W / 4].forEach(function (vLine, li) {
-        for (var uu = -halfL + 4; uu < halfL - 4; uu += 9.5) {
-          q(uu, vLine, uu + 3.4, vLine, 0.15, '#f8fafc', 0.88, 0.4);
+    for (var i = 0; i < path.length; i++) {
+      var a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz) || 1;
+      var nx = -dz / L, nz = dx / L;
+      out.push([path[i][0] + nx * d, path[i][1] + nz * d]);
+    }
+    return out;
+  }
+  function pathSamples(path, step, off) {
+    var pts = [];
+    var acc = 0, nextAt = 0;
+    for (var i = 0; i + 1 < path.length; i++) {
+      var ax = path[i][0], az = path[i][1], bx = path[i + 1][0], bz = path[i + 1][1];
+      var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz);
+      if (L < 0.01) continue;
+      var ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
+      for (var s = 0; acc + s < L; s += 1) {
+        if (acc + s >= nextAt) {
+          var px = ax + ux * s + nx * off, pz = az + uz * s + nz * off;
+          pts.push({ x: px, z: pz, dx: ux, dz: uz, az: Math.atan2(ux, uz) / RAD });
+          nextAt += step;
+        }
+      }
+      acc += L;
+    }
+    return pts;
+  }
+  function addStreetDetail(g, box) {
+    var spec = g.spec || {};
+    var st = spec.street;
+    var streets = Array.isArray(spec.streets) ? spec.streets.slice() : [];
+    if (st && !streets.length) streets = [st];
+    if (!streets.length || !box) return [];
+    var out = [];
+    var asp = asphURL();
+    var palette = [[229, 231, 235], [156, 163, 175], [55, 65, 81], [37, 99, 235], [185, 28, 28], [245, 158, 11], [13, 148, 136]];
+    g.lamps = g.lamps || [];
+    var seed0 = box.seed || 1;
+
+    /* ── ① 경로형 도로(실제 도로 중심선 스냅) ─────────────────────────── */
+    function drawPathRoad(road, ri) {
+      var W = Math.max(6, Number(road.width) || 14), lanes = Math.max(2, Number(road.lanes) || 4);
+      var path = (road.path || []).filter(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (path.length < 2) return;
+      var sw = 3.0;
+      var half = W / 2;
+      /* 아스팔트 — 세그먼트별 쿼드(모서리 겹침) */
+      for (var si = 0; si + 1 < path.length; si++) {
+        var a = path[si], b = path[si + 1];
+        var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz);
+        if (L < 0.05) continue;
+        var ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
+        var ex = half * 0.5;   /* 끝단 연장으로 꺾임 틈 방지 */
+        function Q(off, len) {
+          var p0 = [a[0] - ux * len + nx * off, a[1] - uz * len + nz * off];
+          var p1 = [b[0] + ux * len + nx * off, b[1] + uz * len + nz * off];
+          return [p0, p1];
+        }
+        var q1 = Q(-half, ex), q2 = Q(half, ex);
+        addGroundPoly(g, out, [[q1[0][0], q1[0][1]], [q2[0][0], q2[0][1]], [q2[1][0], q2[1][1]], [q1[1][0], q1[1][1]]], '#3b4048', 0.86, 0.36, asp, 5);
+      }
+      /* 인도 양쪽 + 연석 */
+      var swL = offsetPath(path, half + sw / 2), swR = offsetPath(path, -half - sw / 2);
+      var curbL = offsetPath(path, half + 0.12), curbR = offsetPath(path, -half - 0.12);
+      function strip(pl, width, colCss, alpha, y) {
+        for (var i = 0; i + 1 < pl.length; i++) addGroundQuad(g, out, pl[i][0], pl[i][1], pl[i + 1][0], pl[i + 1][1], width, colCss, alpha, y);
+      }
+      strip(swL, sw, '#c8d0da', 0.80, 0.47); strip(swR, sw, '#c8d0da', 0.80, 0.47);
+      strip(curbL, 0.28, '#eef2f6', 0.9, 0.52); strip(curbR, 0.28, '#eef2f6', 0.9, 0.52);
+      /* 중앙선(황색 2줄) · 가장자리 실선 */
+      [0.26, -0.26].forEach(function (o) { var p = offsetPath(path, o); strip(p, 0.14, '#facc15', 0.95, 0.54); });
+      [half - 0.5, -(half - 0.5)].forEach(function (o) { var p = offsetPath(path, o); strip(p, 0.16, '#f8fafc', 0.88, 0.54); });
+      /* 차선 점선 — lanes/2 차로 기준 */
+      var nPer = Math.max(1, Math.floor(lanes / 2));
+      for (var k = 1; k < nPer; k++) {
+        [k * W / lanes, -k * W / lanes].forEach(function (o) {
+          var p = offsetPath(path, o);
+          for (var i = 0; i + 1 < p.length; i++) {
+            var ax = p[i][0], az = p[i][1], bx = p[i + 1][0], bz = p[i + 1][1];
+            var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < 0.1) continue;
+            var ux = dx / L, uz = dz / L;
+            for (var u = 2; u + 3.2 < L - 1; u += 9.5) {
+              addGroundQuad(g, out, ax + ux * u, az + uz * u, ax + ux * (u + 3.2), az + uz * (u + 3.2), 0.15, '#f8fafc', 0.9, 0.55);
+            }
+          }
+        });
+      }
+      /* 횡단보도 — 대상지와 가장 가까운 지점 1개소 */
+      var mid = path[Math.floor(path.length / 2)];
+      var axc = mid[0], azc = mid[1];
+      var best = 1e9, bi = 0;
+      for (var pi2 = 0; pi2 + 1 < path.length; pi2++) {
+        var mx = (path[pi2][0] + path[pi2 + 1][0]) / 2, mz = (path[pi2][1] + path[pi2 + 1][1]) / 2;
+        var dd = mx * mx + mz * mz; if (dd < best) { best = dd; bi = pi2; }
+      }
+      var ca = path[bi], cb = path[bi + 1];
+      var cdx = cb[0] - ca[0], cdz = cb[1] - ca[1], cL = Math.sqrt(cdx * cdx + cdz * cdz) || 1;
+      var cux = cdx / cL, cuz = cdz / cL, cnx = -cuz, cnz = cux;
+      var cmx = (ca[0] + cb[0]) / 2, cmz = (ca[1] + cb[1]) / 2;
+      for (var zk = -2; zk <= 2; zk++) {
+        var ox = cmx + cux * zk * 1.15, oz = cmz + cuz * zk * 1.15;
+        addGroundQuad(g, out,
+          ox + cnx * (half - 0.9), oz + cnz * (half - 0.9),
+          ox - cnx * (half - 0.9), oz - cnz * (half - 0.9), 0.55, '#f8fafc', 0.94, 0.56);
+      }
+      /* 차량 — 경로 위 차선별 결정적 배치 */
+      var laneOffs = [];
+      for (var lz = 0; lz < nPer; lz++) {
+        laneOffs.push((0.5 + lz) * W / lanes);
+        laneOffs.push(-(0.5 + lz) * W / lanes);
+      }
+      var totalLen = 0;
+      for (var s4 = 0; s4 + 1 < path.length; s4++) totalLen += Math.hypot(path[s4 + 1][0] - path[s4][0], path[s4 + 1][1] - path[s4][1]);
+      var carN = 0;
+      for (var li = 0; li < laneOffs.length; li++) {
+        var cnt = ri === 0 ? 2 : 1;
+        for (var ci = 0; ci < cnt && totalLen > 30; ci++) {
+          var frac = 0.18 + 0.64 * h01(li * 3.7 + ri * 1.9 + 1.3, ci * 2.9 + 0.7, seed0 + 21);
+          var target = frac * totalLen, acc = 0, segI = 0, segT = 0;
+          for (segI = 0; segI + 1 < path.length; segI++) {
+            var sl = Math.hypot(path[segI + 1][0] - path[segI][0], path[segI + 1][1] - path[segI][1]);
+            if (acc + sl >= target) { segT = target - acc; break; }
+            acc += sl;
+          }
+          if (segI + 1 >= path.length) continue;
+          var sa = path[segI], sb = path[segI + 1];
+          var sdx = sb[0] - sa[0], sdz = sb[1] - sa[1], sL = Math.hypot(sdx, sdz) || 1;
+          var sux = sdx / sL, suz = sdz / sL, snx = -suz, snz = sux;
+          var cx = sa[0] + sux * segT + snx * laneOffs[li], cz = sa[1] + suz * segT + snz * laneOffs[li];
+          var hh = Math.atan2(sux, suz) + (laneOffs[li] < 0 ? Math.PI : 0);
+          hh = (((hh * 180 / Math.PI) % 360) + 360) % 360;
+          var colr = palette[Math.floor(h01(li + 2.1 + ri, ci + 5.3, seed0 + 7) * palette.length) % palette.length];
+          var isBus = (carN === 3 && ri === 0);
+          try {
+            var body = viewer.entities.add({
+              name: isBus ? '차량(버스)' : '차량',
+              position: realPosOf(g, cx, cz, isBus ? 1.75 : 0.85),
+              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, cx, cz, 0), new C.HeadingPitchRoll(C.Math.toRadians(hh), 0, 0)),
+              box: { dimensions: isBus ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
+                material: C.Color.fromBytes(colr[0], colr[1], colr[2], 255), outline: false }
+            });
+            out.push(body);
+            if (!isBus) {
+              var cab = viewer.entities.add({
+                name: '차량 윗부분',
+                position: realPosOf(g, cx, cz, 1.52),
+                orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, cx, cz, 0), new C.HeadingPitchRoll(C.Math.toRadians(hh), 0, 0)),
+                box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
+              });
+              out.push(cab);
+            }
+          } catch (eC) { /* noop */ }
+          carN++;
+        }
+      }
+      /* 가로수 — 인도 바깥쪽 등간격 (개략) */
+      var treesR = pathSamples(path, 17, -(half + sw + 0.9));
+      var treesL = pathSamples(path, 23, half + sw + 0.9);
+      var allTrees = treesR.concat(treesL);
+      for (var ti = 0; ti < allTrees.length; ti++) {
+        var tp = allTrees[ti];
+        if (tp.x * tp.x + tp.z * tp.z > 130 * 130) continue;
+        var th = 3.2 + 0.9 * h01(ti + 1, 2.2, seed0);
+        try {
+          out.push(viewer.entities.add({
+            name: '가로수 줄기', position: realPosOf(g, tp.x, tp.z, 0.45 + th / 2),
+            cylinder: { length: th, topRadius: 0.12, bottomRadius: 0.2, material: C.Color.fromBytes(88, 66, 48, 255), outline: false }
+          }));
+          out.push(viewer.entities.add({
+            name: '가로수 수관', position: realPosOf(g, tp.x, tp.z, 0.45 + th + 1.25),
+            ellipsoid: { radii: new C.Cartesian3(1.7 + 0.5 * h01(ti, 4.1, seed0), 1.7 + 0.5 * h01(ti, 4.1, seed0), 2.0 + 0.5 * h01(ti, 6.2, seed0)),
+              material: C.Color.fromBytes(64 + Math.round(22 * h01(ti, 1.1, seed0)), 112 + Math.round(24 * h01(ti, 2.3, seed0)), 62, 255), outline: false }
+          }));
+        } catch (eT2) { /* noop */ }
+      }
+      /* 가로등 — 26m 간격, 야간에 불빛 색 갱신(updateStreetLights) */
+      var lamps = pathSamples(path, 26, half + 2.2);
+      for (var li2 = 0; li2 < lamps.length; li2++) {
+        var lp = lamps[li2];
+        if (lp.x * lp.x + lp.z * lp.z > 110 * 110) continue;
+        try {
+          out.push(viewer.entities.add({
+            name: '가로등 기둥', position: realPosOf(g, lp.x, lp.z, 0.45 + 3.6),
+            cylinder: { length: 7.2, topRadius: 0.08, bottomRadius: 0.14, material: C.Color.fromBytes(72, 80, 92, 255), outline: false }
+          }));
+          var lampEnt = viewer.entities.add({
+            name: '가로등 램프', position: realPosOf(g, lp.x - 0.0, lp.z, 0.45 + 7.25),
+            ellipsoid: { radii: new C.Cartesian3(0.42, 0.42, 0.24), material: C.Color.fromBytes(206, 214, 224, 255), outline: false }
+          });
+          out.push(lampEnt); g.lamps.push(lampEnt);
+        } catch (eL2) { /* noop */ }
+      }
+    }
+    for (var ri = 0; ri < streets.length; ri++) {
+      if (streets[ri] && Array.isArray(streets[ri].path) && streets[ri].path.length >= 2) drawPathRoad(streets[ri], ri);
+    }
+
+    /* ── ② 기존 직선 개략 도로 (경로가 없는 물건: 매스 v+ 쪽 1개) ─────── */
+    if (st && !Array.isArray(st.path)) {
+      var W = Math.max(6, Number(st.width) || 16), lanes = Math.max(2, Number(st.lanes) || 4);
+      var az = (box.az != null ? box.az : 90) * RAD;
+      var uE = Math.sin(az), uN = Math.cos(az), vE = -Math.cos(az), vN = Math.sin(az);
+      /* 도로 방향 u 와 차량 길이축(local X) 정렬 — heading = az − 90° (실측 검증 2026-12-20) */
+      var hdg = C.Math.toRadians((box.az != null ? box.az : 90) - 90);
+      function P(u, v) { return [box.cx + u * uE + v * vE, box.cz + u * uN + v * vN]; }
+      function q(u1, v1, u2, v2, wd, col, al, y) {
+        var a = P(u1, v1), b = P(u2, v2);
+        addGroundQuad(g, out, a[0], a[1], b[0], b[1], wd, col, al, y);
+      }
+      function rectUV(u1, v1, u2, v2, col, al, y) {
+        var pts = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(function (p2) { var w2 = P(p2[0], p2[1]); return w2; });
+        addGroundPoly(g, out, pts, col, al, y, null);
+      }
+      var v0 = box.d / 2, sw = 3.0;
+      var vS = v0 + sw, vC = vS + W / 2;
+      var halfL = box.w / 2 + 55;
+      var aspPts = [P(-halfL, vS), P(halfL, vS), P(halfL, vS + W), P(-halfL, vS + W)];
+      addGroundPoly(g, out, aspPts, '#3b4048', 0.86, 0.36, asp, 6);
+      rectUV(-halfL, v0, halfL, vS, '#c8d0da', 0.80, 0.47);
+      q(-halfL, vS + 0.12, halfL, vS + 0.12, 0.28, '#eef2f6', 0.9, 0.52);
+      q(-halfL, vS + W - 0.12, halfL, vS + W - 0.12, 0.28, '#eef2f6', 0.9, 0.52);
+      q(-halfL, vC - 0.28, halfL, vC - 0.28, 0.15, '#facc15', 0.95, 0.54);
+      q(-halfL, vC + 0.28, halfL, vC + 0.28, 0.15, '#facc15', 0.95, 0.54);
+      q(-halfL, vS + 0.55, halfL, vS + 0.55, 0.16, '#f8fafc', 0.85, 0.54);
+      q(-halfL, vS + W - 0.55, halfL, vS + W - 0.55, 0.16, '#f8fafc', 0.85, 0.54);
+      var nPer = Math.max(1, Math.floor(lanes / 2));
+      for (var k2 = 1; k2 < nPer; k2++) {
+        [vC - k2 * W / lanes, vC + k2 * W / lanes].forEach(function (vLine) {
+          for (var uu = -halfL + 4; uu < halfL - 4; uu += 9.5) q(uu, vLine, uu + 3.4, vLine, 0.15, '#f8fafc', 0.88, 0.55);
+        });
+      }
+      [-(box.w / 2 + 10), (box.w / 2 + 10)].forEach(function (uc) {
+        for (var k3 = -2; k3 <= 2; k3++) {
+          var u2 = uc + k3 * 1.15;
+          q(u2, vS + 0.9, u2, vS + W - 0.9, 0.55, '#f8fafc', 0.94, 0.56);
         }
       });
-    }
-    /* 4) 횡단보도 2개소 (도로 양 끝) — 지브라 줄무늬 */
-    [-(box.w / 2 + 10), (box.w / 2 + 10)].forEach(function (uc) {
-      for (var k = -2; k <= 2; k++) {
-        var u2 = uc + k * 1.15;
-        q(u2, vS + 0.9, u2, vS + W - 0.9, 0.55, '#f8fafc', 0.92, 0.42);
+      var laneV = [];
+      for (var lz2 = 0; lz2 < nPer; lz2++) {
+        laneV.push(vC - (0.5 + Math.floor(lz2 / 2)) * W / lanes);
+        laneV.push(vC + (0.5 + Math.floor(lz2 / 2)) * W / lanes);
       }
-    });
-    /* 5) 차량 — 승용차(2단 박스)·버스 1대, 차선별 결정적 배치 (개략) */
-    var palette = [[229, 231, 235], [156, 163, 175], [55, 65, 81], [37, 99, 235], [185, 28, 28], [245, 158, 11], [13, 148, 136]];
-    var laneV = [];
-    if (lanes >= 4) laneV = [vC - 3 * W / 8, vC - W / 8, vC + W / 8, vC + 3 * W / 8];
-    else laneV = [vC - W / 4, vC + W / 4];
-    var carN = 0;
-    for (var li2 = 0; li2 < laneV.length; li2++) {
-      var dirn = li2 < laneV.length / 2 ? 1 : -1;
-      var cnt = 2 + (li2 % 2);
-      for (var ci = 0; ci < cnt; ci++) {
-        var fr = h01(li2 * 3.7 + 1.3, ci * 2.9 + 0.7, box.seed + 21);
-        var uC = -halfL + 12 + fr * (2 * halfL - 24);
-        var colr = palette[Math.floor(h01(li2 + 2.1, ci + 5.3, box.seed + 7) * palette.length) % palette.length];
-        var posC = P(uC, laneV[li2]);
-        var hh = dirn > 0 ? hdg : hdg + Math.PI;
-        var isBus = (carN === 3);
-        try {
-          var body = viewer.entities.add({
-            name: isBus ? '차량(버스)' : '차량',
-            position: realPosOf(g, posC[0], posC[1], isBus ? 1.75 : 0.85),
-            orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh, 0, 0)),
-            box: { dimensions: isBus ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
-              material: C.Color.fromBytes(colr[0], colr[1], colr[2], 255), outline: false }
-          });
-          out.push(body);
-          if (!isBus) {
-            var cab = viewer.entities.add({
-              name: '차량 윗부분',
-              position: realPosOf(g, posC[0], posC[1], 1.52),
-              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh, 0, 0)),
-              box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
+      var carN2 = 0;
+      for (var li3 = 0; li3 < laneV.length; li3++) {
+        var dirn = li3 < laneV.length / 2 ? -1 : 1;
+        var cnt2 = 2 + (li3 % 2);
+        for (var ci2 = 0; ci2 < cnt2; ci2++) {
+          var fr = h01(li3 * 3.7 + 1.3, ci2 * 2.9 + 0.7, box.seed + 21);
+          var uC = -halfL + 12 + fr * (2 * halfL - 24);
+          var colr2 = palette[Math.floor(h01(li3 + 2.1, ci2 + 5.3, box.seed + 7) * palette.length) % palette.length];
+          var posC = P(uC, laneV[li3]);
+          var hh2 = dirn > 0 ? hdg : hdg + Math.PI;
+          var isBus2 = (carN2 === 3);
+          try {
+            var body2 = viewer.entities.add({
+              name: isBus2 ? '차량(버스)' : '차량',
+              position: realPosOf(g, posC[0], posC[1], isBus2 ? 1.75 : 0.85),
+              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh2, 0, 0)),
+              box: { dimensions: isBus2 ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
+                material: C.Color.fromBytes(colr2[0], colr2[1], colr2[2], 255), outline: false }
             });
-            out.push(cab);
-          }
-        } catch (eC) { /* noop */ }
-        carN++;
+            out.push(body2);
+            if (!isBus2) {
+              var cab2 = viewer.entities.add({
+                name: '차량 윗부분',
+                position: realPosOf(g, posC[0], posC[1], 1.52),
+                orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh2, 0, 0)),
+                box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
+              });
+              out.push(cab2);
+            }
+          } catch (eC2) { /* noop */ }
+          carN2++;
+        }
+      }
+      /* 가로수·가로등 — 직선 도로 인도 바깥쪽 */
+      var tre = [];
+      for (var uu2 = -box.w / 2 - 30; uu2 <= box.w / 2 + 30; uu2 += 15) tre.push([uu2, vS + W + 1.6]);
+      for (var ti2 = 0; ti2 < tre.length; ti2++) {
+        var tw2 = P(tre[ti2][0], tre[ti2][1]);
+        var th2 = 3.2 + 0.9 * h01(ti2 + 1, 2.2, box.seed);
+        try {
+          out.push(viewer.entities.add({ name: '가로수 줄기', position: realPosOf(g, tw2[0], tw2[1], 0.45 + th2 / 2),
+            cylinder: { length: th2, topRadius: 0.12, bottomRadius: 0.2, material: C.Color.fromBytes(88, 66, 48, 255), outline: false } }));
+          out.push(viewer.entities.add({ name: '가로수 수관', position: realPosOf(g, tw2[0], tw2[1], 0.45 + th2 + 1.25),
+            ellipsoid: { radii: new C.Cartesian3(1.8, 1.8, 2.2), material: C.Color.fromBytes(64 + Math.round(22 * h01(ti2, 1.1, box.seed)), 112 + Math.round(24 * h01(ti2, 2.3, box.seed)), 62, 255), outline: false } }));
+        } catch (eT3) { /* noop */ }
+      }
+      for (var uu3 = -box.w / 2 - 24; uu3 <= box.w / 2 + 24; uu3 += 24) {
+        var lw2 = P(uu3, vS + W + 2.6);
+        try {
+          out.push(viewer.entities.add({ name: '가로등 기둥', position: realPosOf(g, lw2[0], lw2[1], 0.45 + 3.6),
+            cylinder: { length: 7.2, topRadius: 0.08, bottomRadius: 0.14, material: C.Color.fromBytes(72, 80, 92, 255), outline: false } }));
+          var lampEnt2 = viewer.entities.add({ name: '가로등 램프', position: realPosOf(g, lw2[0], lw2[1], 0.45 + 7.25),
+            ellipsoid: { radii: new C.Cartesian3(0.42, 0.42, 0.24), material: C.Color.fromBytes(206, 214, 224, 255), outline: false } });
+          out.push(lampEnt2); g.lamps.push(lampEnt2);
+        } catch (eL3) { /* noop */ }
       }
     }
+
     for (var oi = 0; oi < out.length; oi++) g.entities.push(out[oi]);
     return out;
   }
+  /* 🌙 가로등 램프 — 낮 회색, 밤 따뜻한 불빛 */
+  function updateStreetLights(g, env) {
+    if (!g.lamps || !g.lamps.length) return;
+    var nf = env && isFinite(env.nf) ? env.nf : 0;
+    var col;
+    if (nf > 0.08) col = C.Color.fromBytes(255, Math.round(214 - 10 * nf), Math.round(150 - 20 * nf), 255);
+    else col = C.Color.fromBytes(Math.round(206 + 30 * (1 - (env.day || 0))), 214, 224, 255);
+    for (var i = 0; i < g.lamps.length; i++) { try { g.lamps[i].ellipsoid.material = col; } catch (e) {} }
+  }
+
   function addParcelOutline(g) {
     var spec = g.spec, pl = spec && spec.parcel;
     if (!Array.isArray(pl) || pl.length < 3) return;
@@ -1520,21 +2082,49 @@
       for (var i = 0; i < g.panels.length; i++) {
         var it = g.panels[i];
         try {
-          if (it.type === 'facade') drawFacade(it.p, env);
-          else if (it.type === 'roof') drawRoof(it.p, env);
-          else if (it.type === 'extra') drawExtra(it.p, env);
-          var url = it.canvas.toDataURL('image/png');
-          it.mat.image = url;
-          /* 이미지 디코딩이 끝나는 순간에도 한 번 더 그려 달라고 요청 */
-          var im = new Image();
-          im.onload = function () { try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eI) {} };
-          im.src = url;
+          var p = it.p, url = null;
+          /* 공유 텍스처 아틀라스 캐시 — 같은 키(재질·면·높이 버킷·방위 버킷·변형·15분 버킷)는 한 번만 그립니다 */
+          if (it.type === 'facade') {
+            url = texGet('f|' + [p.style, p.kind, p.face, p.W, p.H, p.bays, p.nf, p.isTop ? 1 : 0, p.azB, p.vIdx].join('|'), p, env, drawFacade);
+          } else if (it.type === 'roof') {
+            url = texGet('r|' + [p.style, p.W, p.H, p.vIdx].join('|'), p, env, drawRoof);
+          } else if (it.type === 'extra') {
+            url = texGet('x|' + [p.style, p.W, p.H, p.dayCol ? p.dayCol.join(',') : ''].join('|'), p, env, drawExtra);
+          }
+          if (url && it._url !== url) {
+            it._url = url; it.mat.image = url;
+            /* 이미지 디코딩이 끝나는 순간에도 한 번 더 그려 달라고 요청 */
+            var im = new Image();
+            im.onload = function () { try { if (viewer && viewer.scene && viewer.scene.requestRender) viewer.scene.requestRender(); } catch (eI) {} };
+            im.src = url;
+          }
         } catch (e) { /* noop */ }
       }
       try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
+      try { updateStreetLights(g, env); } catch (e3) { /* noop */ }
     }
     applyTimeGrade(env);
+    applyRealLOD();
     kickRender();
+  }
+  /* 🧊 거리 LOD — 카메라까지 거리 > LOD_FAR 이면 텍스처 패널 숨기고 단순 박스 표시 */
+  function applyRealLOD() {
+    if (!viewer || !C) return 0;
+    var cam = viewer.camera.positionWC, n = 0;
+    for (var gi = 0; gi < REAL.groups.length; gi++) {
+      var g = REAL.groups[gi]; if (!g || !g.spec) continue;
+      var far = 0;
+      try {
+        var c = realPosOf(g, 0, 0, Math.max(10, (Number(g.spec.heightM) || 30) / 2));
+        far = C.Cartesian3.distance(cam, c) > LOD_FAR ? 1 : 0;
+      } catch (e) {}
+      g.lodFar = far;
+      if (far) n++;
+      for (var i = 0; i < g.panels.length; i++) { try { g.panels[i].ent.show = g.visible && !far; } catch (e2) {} }
+      for (var j = 0; j < g.lodBoxes.length; j++) { try { g.lodBoxes[j].show = g.visible && !!far; } catch (e3) {} }
+      for (var k = 0; k < g.shadows.length; k++) { try { g.shadows[k].show = g.visible && !far; } catch (e4) {} }
+    }
+    return n;
   }
   function addRealLabels(g) {
     var spec = g.spec;
@@ -1574,12 +2164,20 @@
     var gfa = Math.round(Number(spec.gfaM2) || 0).toLocaleString('ko-KR');
     var stageTag = spec.stageTag ? '· ' + spec.stageTag + ' ' : '';
     if (spec.name) {
+      /* 값이 있는 항목만 표기 — 경·공매 물건은 층수·연면적이 없을 수 있다(미확인) */
+      var line1 = [];
+      if (spec.aboveFloors) line1.push('지상 ' + spec.aboveFloors + '층');
+      if (spec.heightM) line1.push('높이 ' + Math.round(Number(spec.heightM)) + 'm');
+      if (spec.gfaM2) line1.push('연면적 ' + gfa + '㎡');
+      if (spec.far) line1.push('용적률 ' + Math.round(Number(spec.far)) + '%');
+      if (spec.floorMissing) line1.push('층수·규모 미확인');
+      var line2 = spec.noteTag ? String(spec.noteTag) : '개략 재현';
       var lab = '🏗️ ' + String(spec.name) + '\n' + stageTag +
-        '지상 ' + (spec.aboveFloors || 0) + '층 · 높이 ' + Math.round(Number(spec.heightM) || 0) + 'm\n' +
-        '용적률 ' + Math.round(Number(spec.far) || 0) + '% · 연면적 ' + gfa + '㎡ · 개략 재현';
-      var labShort = '🏗️ ' + String(spec.shortName || spec.name) + ' ' + stageTag + '· 개략 재현';
+        (line1.length ? line1.join(' · ') + '\n' : '') + line2;
+      var labShort = '🏗️ ' + String(spec.shortName || spec.name) + ' ' + stageTag + '· ' + (spec.noteTag || '개략 재현');
       addLbl(g.entities, lab, topY + 3, 0, 5000, -10, false, 0, 0);
-      addLbl(g.entities, labShort, 2.2, 0, 420, 0, true, 0, 0);
+      /* 소형 매스(경·공매 건물 등 30m 미만)는 상단 라벨과 겹치므로 짧은 라벨 생략 */
+      if (topY >= 30) addLbl(g.entities, labShort, 2.2, 0, 420, 0, true, 0, 0);
     }
     if (Array.isArray(spec.labels)) {
       for (var lb = 0; lb < spec.labels.length; lb++) {
@@ -1615,6 +2213,8 @@
     }
     for (var j = 0; j < g.entities.length; j++) { try { g.entities[j].show = g.visible; } catch (e2) {} }
     for (var k = 0; k < g.shadows.length; k++) { try { g.shadows[k].show = g.visible; } catch (e3) {} }
+    for (var l = 0; l < g.lodBoxes.length; l++) { try { g.lodBoxes[l].show = false; } catch (e4) {} }
+    try { applyRealLOD(); } catch (e5) {}
   }
   function setMassTime(hour) {
     REAL.hour = clampN(Number(hour), 0, 24); if (!isFinite(REAL.hour)) REAL.hour = 14;
@@ -1628,7 +2228,7 @@
      · districts3d.js 가 넘긴 매스 스펙 배열을 실사 매스 렌더러로 한 레이어에 세웁니다.
      · 매스 클릭 → notify('district', {id}) → 부모(pilot3d.js)가 사업 개요 패널을 엽니다.
      ══════════════════════════════════════════════════════════════════════ */
-  var DIST = { groups: [], on: '' };
+  var DIST = { groups: [], on: '', total: 0, capped: 0 };
   function clearDistricts() {
     for (var i = 0; i < DIST.groups.length; i++) {
       var g = DIST.groups[i];
@@ -1636,13 +2236,17 @@
       for (var k = 0; k < g.shadows.length; k++) { try { viewer.entities.remove(g.shadows[k]); } catch (e2) {} }
       var gi = REAL.groups.indexOf(g); if (gi >= 0) REAL.groups.splice(gi, 1);
     }
-    DIST.groups = []; DIST.on = '';
+    DIST.groups = []; DIST.on = ''; DIST.total = 0; DIST.capped = 0;
     redrawReal(envAt(REAL.hour));
   }
   function setDistricts(opts) {
     opts = opts || {};
     clearDistricts();
-    var specs = Array.isArray(opts.masses) ? opts.masses : [];
+    var allSpecs = Array.isArray(opts.masses) ? opts.masses : [];
+    DIST.total = allSpecs.length;
+    /* 화면당 매스 상한 — 모바일 성능 보호 (초과분은 세우지 않고 capped 로 보고) */
+    var specs = allSpecs.length > MAX_REAL_GROUPS ? allSpecs.slice(0, MAX_REAL_GROUPS) : allSpecs;
+    DIST.capped = allSpecs.length - specs.length;
     for (var i = 0; i < specs.length; i++) {
       var sp = specs[i]; if (!sp) continue;
       var g = newRealGroup(sp, { style: sp.exterior, clickId: sp.districtId || sp.id, seed: 3 + i * 1.37, labels: true });
@@ -1657,11 +2261,11 @@
     scheduleRealBaseRefresh();
     redrawReal(envAt(REAL.hour));
     var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
-    return { groupId: DIST.on, count: DIST.groups.length, panels: np };
+    return { groupId: DIST.on, count: DIST.groups.length, panels: np, total: DIST.total, capped: DIST.capped };
   }
   function districtsInfo() {
     var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
-    return { on: DIST.on, groups: DIST.groups.length, panels: np };
+    return { on: DIST.on, groups: DIST.groups.length, panels: np, total: DIST.total, capped: DIST.capped };
   }
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -1869,32 +2473,45 @@
      (uniforms 맵 항목이 함수가 아니면 Cesium ShaderProgram._setUniforms 가 uniformMap[name]() 호출에서
       TypeError: e[c.name] is not a function → 'Rendering has stopped' 로 렌더가 멈춥니다 — 2026-12-20 실측)
      그래서 이 객체의 값을 바꾸고, 유니폼에는 이 값을 읽는 함수를 넘깁니다. */
-  var gradeU = { uDay: 1.0, uWarm: 0.0 };
+  var gradeU = { uDay: 1.0, uWarm: 0.0, uExposure: 0.78 };
   function addBrightStage(scene) {
     if (brightStage || !scene || !C || !C.PostProcessStage || !scene.postProcessStages) return;
-    /* 장면 전체(브이월드 주변 건물·지면·하늘 포함) 색 보정 + 시간대 톤(낮·노을·야간)을 한 번에 겁니다.
-       브이월드 3D 주변 건물·지면은 scene.light 를 따르지 않아(2026-12-19 실측) 개별 조명 대신
-       화면 전체 후처리로 주변까지 함께 어두워지고/물들도록 합니다. */
+    /* 🎮 장면 전체 후처리 — (2026-12-21 업그레이드) ACES 톤매핑 · 노출 · 주변 리프트
+       · 브이월드 주변(3D 건물·지면·하늘)은 scene.light 를 따르지 않아(실측) 개별 조명 대신
+         전역 후처리로 맞춥니다. 주변을 어둡게 하는 대신 살짝 올리는(pow 0.90 · 노출 1.15) 방향.
+       · 대상 매스의 외장 텍스처는 이 단계 이후 톤을 감안해 그립니다(STY 파라미터).
+       · uniform 값은 반드시 함수로 전달합니다(2026-12-20 실측 — 값이면 렌더 정지). */
     brightStage = new C.PostProcessStage({
       fragmentShader:
         'uniform sampler2D colorTexture;\n' +
         'uniform float uDay;\n' +
         'uniform float uWarm;\n' +
+        'uniform float uExposure;\n' +
         'varying vec2 v_textureCoordinates;\n' +
+        'vec3 aces(vec3 x){\n' +
+        '  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n' +
+        '}\n' +
         'void main(){\n' +
         '  vec4 c = texture2D(colorTexture, v_textureCoordinates);\n' +
-        '  vec3 rgb = pow(c.rgb, vec3(0.85));\n' +
-        '  rgb = rgb * 1.10;\n' +
+        '  vec3 rgb = c.rgb;\n' +
+        '  float warm = clamp(uWarm, 0.0, 1.0);\n' +
+        '  rgb = mix(rgb, rgb * vec3(1.10, 0.88, 0.70), warm * 0.85);\n' +
+        '  vec3 lin = pow(max(rgb, vec3(0.0)), vec3(2.2));\n' +
+        '  lin *= uExposure;\n' +
+        '  vec3 tm = pow(aces(lin), vec3(0.4545));\n' +
+        '  float l = dot(tm, vec3(0.2126, 0.7152, 0.0722));\n' +
+        '  tm = mix(vec3(l), tm, 1.10);\n' +
+        '  tm = clamp((tm - 0.5) * 1.05 + 0.5, 0.0, 1.0);\n' +
+        '  tm = tm * 1.035 + 0.012;\n' +
         '  float night = 1.0 - clamp(uDay, 0.0, 1.0);\n' +
-        '  vec3 warmCol = rgb * vec3(1.10, 0.82, 0.62);\n' +
-        '  vec3 outC = mix(rgb, warmCol, clamp(uWarm, 0.0, 1.0));\n' +
-        '  vec3 nightCol = rgb * vec3(0.26, 0.32, 0.48) + vec3(0.008, 0.012, 0.028);\n' +
-        '  outC = mix(outC, nightCol, night);\n' +
+        '  vec3 nightCol = tm * vec3(0.30, 0.36, 0.52) + vec3(0.006, 0.010, 0.022);\n' +
+        '  vec3 outC = mix(tm, nightCol, night);\n' +
         '  gl_FragColor = vec4(outC, c.a);\n' +
         '}',
       uniforms: {
         uDay: function () { return gradeU.uDay; },
-        uWarm: function () { return gradeU.uWarm; }
+        uWarm: function () { return gradeU.uWarm; },
+        uExposure: function () { return gradeU.uExposure; }
       }
     });
     scene.postProcessStages.add(brightStage);
@@ -1944,7 +2561,7 @@
       try { if (mapObj && typeof mapObj.getLayerElement === 'function') mapObj.getLayerElement('facility_build').show(); } catch (e) {}
       try { viewer.scene.canvas.addEventListener('webglcontextlost', function () { fail('context-lost', 'WebGL 컨텍스트가 끊겼습니다.'); }); } catch (e) {}
       try { if (viewer.camera && 'percentageChanged' in viewer.camera) viewer.camera.percentageChanged = 0.1; } catch (e) {}
-      try { viewer.camera.moveEnd.addEventListener(function () { scheduleNameLabels(120); }); } catch (e) {}
+      try { viewer.camera.moveEnd.addEventListener(function () { scheduleNameLabels(120); setTimeout(function () { try { applyRealLOD(); } catch (eLod) {} }, 60); }); } catch (e) {}
       /* 사용자가 지도를 직접 만진 뒤에는 초기 위치 재적용을 중단 */
       try {
         var cv = viewer.scene.canvas;
@@ -2100,6 +2717,10 @@
         hour: REAL.hour,
         sun: timeInfo(REAL.hour),
         realGroups: REAL.groups.length,
+        styleVer: STYLE_VER,
+        tex: { n: TEX.order.length, hits: TEX.hits, miss: TEX.miss },
+        lod: { farGroups: REAL.groups.filter(function (g) { return g.lodFar; }).length, distM: LOD_FAR },
+        maxGroups: MAX_REAL_GROUPS,
         districts: districtsInfo(),
         stack: stackInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''

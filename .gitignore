@@ -39,3 +39,7 @@ data/*
 !tools/auction_docs_sync.py
 !data/auction_docs_progress.json
 
+# 🏗️ 경·공매 물건 외관·매스 캐시 사전 생성 (2026-12-21) — 공개 수집 데이터(공개 assets 필드 + auction_detail_index)만 사용, 비밀 없음
+!data/mass_appearance.json
+!tools/mass_appearance_build.py
+!tools/mass_material_rules.json

@@ -578,7 +578,7 @@
   function refreshMassBase() {
     /* 지면 고도(globe.getHeight)는 타일이 로드된 뒤에야 정확해집니다 — 바뀌면 매스를 지면에 다시 앉힙니다 */
     if (!mass.spec || !viewer || !C) return;
-    /* 실사형(REAL) 매스·개발사업지 15곳(REAL.groups)은 그룹별 baseH 를 따로 갱신합니다 (2026-12-20) */
+    /* 실사형(REAL) 매스(REAL.groups)는 그룹별 baseH 를 따로 갱신합니다 (2026-12-20) */
     if (REAL.groups.length) { try { refreshRealBases(); } catch (eR) {} }
     if (mass.spec.real) return;   /* 실사형은 buildMass 가 아니라 refreshRealBases 가 재빌드합니다(mass.baseH 미사용) */
     var h = groundHeight(Number(mass.spec.lat), Number(mass.spec.lng));
@@ -589,7 +589,7 @@
     buildMass();
   }
   /* ── 🏙️ 실사형 REAL.groups 지면 고도 재정렬 (2026-12-20) — 타일 로드 후 groundHeight 가 0.5m 이상 달라지면
-     그룹의 엔티티·그림자를 지우고 최신 baseH 로 다시 세웁니다(특계7·8 · 개발사업지 15곳 공통). ── */
+     그룹의 엔티티·그림자를 지우고 최신 baseH 로 다시 세웁니다(특계7·8 공통). ── */
   var realBaseTimers = [];
   function scheduleRealBaseRefresh() {
     for (var ti = 0; ti < realBaseTimers.length; ti++) { try { clearTimeout(realBaseTimers[ti]); } catch (e) {} }
@@ -610,7 +610,7 @@
     var i;
     for (i = 0; i < g.entities.length; i++) { try { viewer.entities.remove(g.entities[i]); } catch (e) {} }
     for (i = 0; i < g.shadows.length; i++) { try { viewer.entities.remove(g.shadows[i]); } catch (e2) {} }
-    g.entities = []; g.panels = []; g.boxes = []; g.shadows = []; g.lodBoxes = []; g.lamps = [];
+    g.entities = []; g.panels = []; g.boxes = []; g.shadows = []; g.lodBoxes = [];
     g.baseH = (h != null && isFinite(h)) ? h : (groundHeight(Number(g.spec.lat), Number(g.spec.lng)) || 0);
     buildRealGroup(g);
     if (g.labels !== false) addRealLabels(g);
@@ -1449,9 +1449,9 @@
 
   function newRealGroup(spec, opts) {
     opts = opts || {};
-    return { spec: spec, entities: [], panels: [], shadows: [], boxes: [], lodBoxes: [], lamps: [], lodFar: 0,
+    return { spec: spec, entities: [], panels: [], shadows: [], boxes: [], lodBoxes: [], lodFar: 0,
       baseH: 0, visible: true, opacity: 1,
-      style: styKey(opts.style || spec.exterior), clickId: opts.clickId || '', seed: opts.seed || 1, labels: opts.labels !== false };
+      style: styKey(opts.style || spec.exterior), seed: opts.seed || 1, labels: opts.labels !== false };
   }
   function bandStyle(gStyle, b, isTopBand) {
     if (gStyle === 'constr') return 'constr';
@@ -1521,10 +1521,6 @@
             orientation: C.Transforms.headingPitchRollQuaternion(pos, new C.HeadingPitchRoll(hdg, 0, 0)),
             box: { dimensions: dims, material: mat, outline: false }
           });
-          /* 🏙️ 개발사업지 클릭 판별 — Cesium Entity id 는 문자열 키로 중복 검사되므로(2026-12-20 실측)
-             id 옵션에 객체를 넣으면 2번째 엔티티부터 '이미 있는 id' 로 거부됩니다.
-             → 엔티티에 p3dist 속성을 직접 달고, 클릭 핸들러는 picked.id.p3dist 를 읽습니다. */
-          if (g.clickId) ent.p3dist = g.clickId;
           g.entities.push(ent);
           g.panels.push({ ent: ent, mat: mat, p: p, type: 'facade' });
         } catch (e) { /* noop */ }
@@ -1543,7 +1539,6 @@
             orientation: C.Transforms.headingPitchRollQuaternion(rpos, new C.HeadingPitchRoll(hdg, 0, 0)),
             box: { dimensions: new C.Cartesian3(Math.max(1, bx.w - 0.5), Math.max(1, bx.d - 0.5), 0.32), material: rmat, outline: false }
           });
-          if (g.clickId) rent.p3dist = g.clickId;
           g.entities.push(rent);
           g.panels.push({ ent: rent, mat: rmat, p: rp, type: 'roof' });
         } catch (e2) { /* noop */ }
@@ -1559,7 +1554,6 @@
             material: C.Color.fromBytes(Math.round(lodCol[0]), Math.round(lodCol[1]), Math.round(lodCol[2]), 255), outline: false },
           show: false
         });
-        if (g.clickId) lent.p3dist = g.clickId;
         g.lodBoxes.push(lent); g.entities.push(lent);
       } catch (eL) { /* noop */ }
     }
@@ -1583,431 +1577,72 @@
           orientation: C.Transforms.headingPitchRollQuaternion(xpos, new C.HeadingPitchRoll(rHdg, 0, 0)),
           box: { dimensions: new C.Cartesian3(xw, xd, Math.max(0.4, xy1 - xy0)), material: xmat, outline: false }
         });
-        if (g.clickId) xent.p3dist = g.clickId;
         g.entities.push(xent);
         g.panels.push({ ent: xent, mat: xmat, p: xp, type: 'extra' });
       } catch (e3) { /* noop */ }
     }
-    /* 🧭 지적도 필지 경계 + 🛣️ 접도 디테일(차선·횡단보도·차량·가로수·가로등) */
+    /* 🧭 지적도 필지 경계(바닥 정합) — 접도 레이어는 2026-12-22 제거 */
     if (spec.parcel) addParcelOutline(g);
-    if (spec.street || (Array.isArray(spec.streets) && spec.streets.length)) {
-      var sb = null;
-      for (var sbi = 0; sbi < boxes.length; sbi++) {
-        if (!sb || boxes[sbi].w * boxes[sbi].d > sb.w * sb.d) sb = boxes[sbi];
-      }
-      addStreetDetail(g, sb);
-    }
   }
 
   /* ══════════════════════════════════════════════════════════════════════
-     🧭 지적도 필지 경계(바닥 정합) · 🛣️ 접도 디테일(차선·횡단보도·차량) — 2026-12-20
+     🧭 지적도 필지 경계(바닥 정합) — 2026-12-20
      · spec.parcel: 연속지적도 원문 필지 폴리곤(로컬 m [x(동),z(북)]). 지면 위 반투명 채움 +
        앰버 외곽선. 매스 풋프린트는 이 필지 OBB 방위각(spec.rot)에 맞춰 회전해 앉습니다.
-     · spec.street: { width, lanes } — 매스의 첫(가장 큰) 박스 기준 v+ 쪽에 접도 1개.
-       아스팔트 · 인도 · 중앙선(황색 2줄) · 차선 점선(백색) · 가장자리 실선 ·
-       횡단보도 2개소 · 차량(승용차 2단 박스·버스) — 모두 개략 재현(실제 도로 도면 아님).
+     · spec.parcelExtras: 같은 사업지에 합쳐 그릴 추가 필지 폴리곤 배열(예: 특계8 15-39·12-18).
+     · 2026-12-22: 실제 브이월드 도로와 어긋나던 가짜 접도 레이어(spec.street·spec.streets —
+       아스팔트·차선·횡단보도·박스 차량·가로수·가로등 개략 재현)는 제거했습니다.
      ══════════════════════════════════════════════════════════════════════ */
-  function addGroundQuad(g, list, ax, az, bx, bz, width, colCss, alpha, y) {
-    var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz);
-    if (!(L > 0.01)) return;
-    var px = -dz / L * width / 2, pz = dx / L * width / 2;
-    var pts = [[ax - px, az - pz], [ax + px, az + pz], [bx + px, bz + pz], [bx - px, bz - pz]]
-      .map(function (q) { return realPosOf(g, q[0], q[1], y); });
-    try {
-      list.push(viewer.entities.add({
-        name: '접도 바닥',
-        polygon: { hierarchy: new C.PolygonHierarchy(pts), height: g.baseH + y,
-          material: C.Color.fromCssColorString(colCss).withAlpha(alpha), outline: false }
-      }));
-    } catch (e1) { /* noop */ }
-  }
-  /* 🧱 아스팔트 노이즈 텍스처 (1회 생성 후 공유) */
-  var ASPH_URL = null;
-  function asphURL() {
-    if (ASPH_URL) return ASPH_URL;
-    try {
-      var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
-      var x = cv.getContext('2d');
-      x.fillStyle = '#3a3f47'; x.fillRect(0, 0, 128, 128);
-      for (var i = 0; i < 2600; i++) {
-        var px = Math.floor(h01(i * 0.71, 3.3, 1) * 128), py = Math.floor(h01(i * 0.33, 9.1, 2) * 128);
-        var v = h01(i, 5.7, 3);
-        x.fillStyle = v > 0.5 ? 'rgba(255,255,255,' + (0.03 + 0.09 * v).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.05 + 0.12 * (1 - v)).toFixed(3) + ')';
-        x.fillRect(px, py, 1 + (i % 2), 1);
-      }
-      /* 차량 주행 흔적(옅은 세로 띠) */
-      x.fillStyle = 'rgba(255,255,255,0.035)'; x.fillRect(14, 0, 18, 128); x.fillRect(70, 0, 18, 128);
-      ASPH_URL = cv.toDataURL('image/png');
-    } catch (e) { ASPH_URL = ''; }
-    return ASPH_URL;
-  }
-  function addGroundPoly(g, list, pts, colCss, alpha, y, texUrl, rep) {
-    var pos = pts.map(function (q) { return realPosOf(g, q[0], q[1], y); });
-    try {
-      var mat;
-      if (texUrl) {
-        try { mat = new C.ImageMaterialProperty({ image: texUrl, repeat: new C.Cartesian2(rep || 6, rep || 6) }); }
-        catch (eT) { mat = C.Color.fromCssColorString(colCss).withAlpha(alpha); }
-      } else mat = C.Color.fromCssColorString(colCss).withAlpha(alpha);
-      list.push(viewer.entities.add({
-        name: '도로 바닥', polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + y, material: mat, outline: false }
-      }));
-    } catch (e1) { /* noop */ }
-  }
-  /* 폴리라인 좌우 평행 이동(법선 평균) — 인도·차선 오프셋 */
-  function offsetPath(path, d) {
-    var out = [];
-    for (var i = 0; i < path.length; i++) {
-      var a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
-      var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz) || 1;
-      var nx = -dz / L, nz = dx / L;
-      out.push([path[i][0] + nx * d, path[i][1] + nz * d]);
-    }
-    return out;
-  }
-  function pathSamples(path, step, off) {
-    var pts = [];
-    var acc = 0, nextAt = 0;
-    for (var i = 0; i + 1 < path.length; i++) {
-      var ax = path[i][0], az = path[i][1], bx = path[i + 1][0], bz = path[i + 1][1];
-      var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz);
-      if (L < 0.01) continue;
-      var ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-      for (var s = 0; acc + s < L; s += 1) {
-        if (acc + s >= nextAt) {
-          var px = ax + ux * s + nx * off, pz = az + uz * s + nz * off;
-          pts.push({ x: px, z: pz, dx: ux, dz: uz, az: Math.atan2(ux, uz) / RAD });
-          nextAt += step;
-        }
-      }
-      acc += L;
-    }
-    return pts;
-  }
-  function addStreetDetail(g, box) {
-    var spec = g.spec || {};
-    var st = spec.street;
-    var streets = Array.isArray(spec.streets) ? spec.streets.slice() : [];
-    if (st && !streets.length) streets = [st];
-    if (!streets.length || !box) return [];
-    var out = [];
-    var asp = asphURL();
-    var palette = [[229, 231, 235], [156, 163, 175], [55, 65, 81], [37, 99, 235], [185, 28, 28], [245, 158, 11], [13, 148, 136]];
-    g.lamps = g.lamps || [];
-    var seed0 = box.seed || 1;
-
-    /* ── ① 경로형 도로(실제 도로 중심선 스냅) ─────────────────────────── */
-    function drawPathRoad(road, ri) {
-      var W = Math.max(6, Number(road.width) || 14), lanes = Math.max(2, Number(road.lanes) || 4);
-      var path = (road.path || []).filter(function (p) { return isFinite(p[0]) && isFinite(p[1]); });
-      if (path.length < 2) return;
-      var sw = 3.0;
-      var half = W / 2;
-      /* 아스팔트 — 세그먼트별 쿼드(모서리 겹침) */
-      for (var si = 0; si + 1 < path.length; si++) {
-        var a = path[si], b = path[si + 1];
-        var dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz);
-        if (L < 0.05) continue;
-        var ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-        var ex = half * 0.5;   /* 끝단 연장으로 꺾임 틈 방지 */
-        function Q(off, len) {
-          var p0 = [a[0] - ux * len + nx * off, a[1] - uz * len + nz * off];
-          var p1 = [b[0] + ux * len + nx * off, b[1] + uz * len + nz * off];
-          return [p0, p1];
-        }
-        var q1 = Q(-half, ex), q2 = Q(half, ex);
-        addGroundPoly(g, out, [[q1[0][0], q1[0][1]], [q2[0][0], q2[0][1]], [q2[1][0], q2[1][1]], [q1[1][0], q1[1][1]]], '#3b4048', 0.86, 0.36, asp, 5);
-      }
-      /* 인도 양쪽 + 연석 */
-      var swL = offsetPath(path, half + sw / 2), swR = offsetPath(path, -half - sw / 2);
-      var curbL = offsetPath(path, half + 0.12), curbR = offsetPath(path, -half - 0.12);
-      function strip(pl, width, colCss, alpha, y) {
-        for (var i = 0; i + 1 < pl.length; i++) addGroundQuad(g, out, pl[i][0], pl[i][1], pl[i + 1][0], pl[i + 1][1], width, colCss, alpha, y);
-      }
-      strip(swL, sw, '#c8d0da', 0.80, 0.47); strip(swR, sw, '#c8d0da', 0.80, 0.47);
-      strip(curbL, 0.28, '#eef2f6', 0.9, 0.52); strip(curbR, 0.28, '#eef2f6', 0.9, 0.52);
-      /* 중앙선(황색 2줄) · 가장자리 실선 */
-      [0.26, -0.26].forEach(function (o) { var p = offsetPath(path, o); strip(p, 0.14, '#facc15', 0.95, 0.54); });
-      [half - 0.5, -(half - 0.5)].forEach(function (o) { var p = offsetPath(path, o); strip(p, 0.16, '#f8fafc', 0.88, 0.54); });
-      /* 차선 점선 — lanes/2 차로 기준 */
-      var nPer = Math.max(1, Math.floor(lanes / 2));
-      for (var k = 1; k < nPer; k++) {
-        [k * W / lanes, -k * W / lanes].forEach(function (o) {
-          var p = offsetPath(path, o);
-          for (var i = 0; i + 1 < p.length; i++) {
-            var ax = p[i][0], az = p[i][1], bx = p[i + 1][0], bz = p[i + 1][1];
-            var dx = bx - ax, dz = bz - az, L = Math.sqrt(dx * dx + dz * dz); if (L < 0.1) continue;
-            var ux = dx / L, uz = dz / L;
-            for (var u = 2; u + 3.2 < L - 1; u += 9.5) {
-              addGroundQuad(g, out, ax + ux * u, az + uz * u, ax + ux * (u + 3.2), az + uz * (u + 3.2), 0.15, '#f8fafc', 0.9, 0.55);
-            }
-          }
-        });
-      }
-      /* 횡단보도 — 대상지와 가장 가까운 지점 1개소 */
-      var mid = path[Math.floor(path.length / 2)];
-      var axc = mid[0], azc = mid[1];
-      var best = 1e9, bi = 0;
-      for (var pi2 = 0; pi2 + 1 < path.length; pi2++) {
-        var mx = (path[pi2][0] + path[pi2 + 1][0]) / 2, mz = (path[pi2][1] + path[pi2 + 1][1]) / 2;
-        var dd = mx * mx + mz * mz; if (dd < best) { best = dd; bi = pi2; }
-      }
-      var ca = path[bi], cb = path[bi + 1];
-      var cdx = cb[0] - ca[0], cdz = cb[1] - ca[1], cL = Math.sqrt(cdx * cdx + cdz * cdz) || 1;
-      var cux = cdx / cL, cuz = cdz / cL, cnx = -cuz, cnz = cux;
-      var cmx = (ca[0] + cb[0]) / 2, cmz = (ca[1] + cb[1]) / 2;
-      for (var zk = -2; zk <= 2; zk++) {
-        var ox = cmx + cux * zk * 1.15, oz = cmz + cuz * zk * 1.15;
-        addGroundQuad(g, out,
-          ox + cnx * (half - 0.9), oz + cnz * (half - 0.9),
-          ox - cnx * (half - 0.9), oz - cnz * (half - 0.9), 0.55, '#f8fafc', 0.94, 0.56);
-      }
-      /* 차량 — 경로 위 차선별 결정적 배치 */
-      var laneOffs = [];
-      for (var lz = 0; lz < nPer; lz++) {
-        laneOffs.push((0.5 + lz) * W / lanes);
-        laneOffs.push(-(0.5 + lz) * W / lanes);
-      }
-      var totalLen = 0;
-      for (var s4 = 0; s4 + 1 < path.length; s4++) totalLen += Math.hypot(path[s4 + 1][0] - path[s4][0], path[s4 + 1][1] - path[s4][1]);
-      var carN = 0;
-      for (var li = 0; li < laneOffs.length; li++) {
-        var cnt = ri === 0 ? 2 : 1;
-        for (var ci = 0; ci < cnt && totalLen > 30; ci++) {
-          var frac = 0.18 + 0.64 * h01(li * 3.7 + ri * 1.9 + 1.3, ci * 2.9 + 0.7, seed0 + 21);
-          var target = frac * totalLen, acc = 0, segI = 0, segT = 0;
-          for (segI = 0; segI + 1 < path.length; segI++) {
-            var sl = Math.hypot(path[segI + 1][0] - path[segI][0], path[segI + 1][1] - path[segI][1]);
-            if (acc + sl >= target) { segT = target - acc; break; }
-            acc += sl;
-          }
-          if (segI + 1 >= path.length) continue;
-          var sa = path[segI], sb = path[segI + 1];
-          var sdx = sb[0] - sa[0], sdz = sb[1] - sa[1], sL = Math.hypot(sdx, sdz) || 1;
-          var sux = sdx / sL, suz = sdz / sL, snx = -suz, snz = sux;
-          var cx = sa[0] + sux * segT + snx * laneOffs[li], cz = sa[1] + suz * segT + snz * laneOffs[li];
-          var hh = Math.atan2(sux, suz) + (laneOffs[li] < 0 ? Math.PI : 0);
-          hh = (((hh * 180 / Math.PI) % 360) + 360) % 360;
-          var colr = palette[Math.floor(h01(li + 2.1 + ri, ci + 5.3, seed0 + 7) * palette.length) % palette.length];
-          var isBus = (carN === 3 && ri === 0);
-          try {
-            var body = viewer.entities.add({
-              name: isBus ? '차량(버스)' : '차량',
-              position: realPosOf(g, cx, cz, isBus ? 1.75 : 0.85),
-              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, cx, cz, 0), new C.HeadingPitchRoll(C.Math.toRadians(hh), 0, 0)),
-              box: { dimensions: isBus ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
-                material: C.Color.fromBytes(colr[0], colr[1], colr[2], 255), outline: false }
-            });
-            out.push(body);
-            if (!isBus) {
-              var cab = viewer.entities.add({
-                name: '차량 윗부분',
-                position: realPosOf(g, cx, cz, 1.52),
-                orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, cx, cz, 0), new C.HeadingPitchRoll(C.Math.toRadians(hh), 0, 0)),
-                box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
-              });
-              out.push(cab);
-            }
-          } catch (eC) { /* noop */ }
-          carN++;
-        }
-      }
-      /* 가로수 — 인도 바깥쪽 등간격 (개략) */
-      var treesR = pathSamples(path, 17, -(half + sw + 0.9));
-      var treesL = pathSamples(path, 23, half + sw + 0.9);
-      var allTrees = treesR.concat(treesL);
-      for (var ti = 0; ti < allTrees.length; ti++) {
-        var tp = allTrees[ti];
-        if (tp.x * tp.x + tp.z * tp.z > 130 * 130) continue;
-        var th = 3.2 + 0.9 * h01(ti + 1, 2.2, seed0);
-        try {
-          out.push(viewer.entities.add({
-            name: '가로수 줄기', position: realPosOf(g, tp.x, tp.z, 0.45 + th / 2),
-            cylinder: { length: th, topRadius: 0.12, bottomRadius: 0.2, material: C.Color.fromBytes(88, 66, 48, 255), outline: false }
-          }));
-          out.push(viewer.entities.add({
-            name: '가로수 수관', position: realPosOf(g, tp.x, tp.z, 0.45 + th + 1.25),
-            ellipsoid: { radii: new C.Cartesian3(1.7 + 0.5 * h01(ti, 4.1, seed0), 1.7 + 0.5 * h01(ti, 4.1, seed0), 2.0 + 0.5 * h01(ti, 6.2, seed0)),
-              material: C.Color.fromBytes(64 + Math.round(22 * h01(ti, 1.1, seed0)), 112 + Math.round(24 * h01(ti, 2.3, seed0)), 62, 255), outline: false }
-          }));
-        } catch (eT2) { /* noop */ }
-      }
-      /* 가로등 — 26m 간격, 야간에 불빛 색 갱신(updateStreetLights) */
-      var lamps = pathSamples(path, 26, half + 2.2);
-      for (var li2 = 0; li2 < lamps.length; li2++) {
-        var lp = lamps[li2];
-        if (lp.x * lp.x + lp.z * lp.z > 110 * 110) continue;
-        try {
-          out.push(viewer.entities.add({
-            name: '가로등 기둥', position: realPosOf(g, lp.x, lp.z, 0.45 + 3.6),
-            cylinder: { length: 7.2, topRadius: 0.08, bottomRadius: 0.14, material: C.Color.fromBytes(72, 80, 92, 255), outline: false }
-          }));
-          var lampEnt = viewer.entities.add({
-            name: '가로등 램프', position: realPosOf(g, lp.x - 0.0, lp.z, 0.45 + 7.25),
-            ellipsoid: { radii: new C.Cartesian3(0.42, 0.42, 0.24), material: C.Color.fromBytes(206, 214, 224, 255), outline: false }
-          });
-          out.push(lampEnt); g.lamps.push(lampEnt);
-        } catch (eL2) { /* noop */ }
-      }
-    }
-    for (var ri = 0; ri < streets.length; ri++) {
-      if (streets[ri] && Array.isArray(streets[ri].path) && streets[ri].path.length >= 2) drawPathRoad(streets[ri], ri);
-    }
-
-    /* ── ② 기존 직선 개략 도로 (경로가 없는 물건: 매스 v+ 쪽 1개) ─────── */
-    if (st && !Array.isArray(st.path)) {
-      var W = Math.max(6, Number(st.width) || 16), lanes = Math.max(2, Number(st.lanes) || 4);
-      var az = (box.az != null ? box.az : 90) * RAD;
-      var uE = Math.sin(az), uN = Math.cos(az), vE = -Math.cos(az), vN = Math.sin(az);
-      /* 도로 방향 u 와 차량 길이축(local X) 정렬 — heading = az − 90° (실측 검증 2026-12-20) */
-      var hdg = C.Math.toRadians((box.az != null ? box.az : 90) - 90);
-      function P(u, v) { return [box.cx + u * uE + v * vE, box.cz + u * uN + v * vN]; }
-      function q(u1, v1, u2, v2, wd, col, al, y) {
-        var a = P(u1, v1), b = P(u2, v2);
-        addGroundQuad(g, out, a[0], a[1], b[0], b[1], wd, col, al, y);
-      }
-      function rectUV(u1, v1, u2, v2, col, al, y) {
-        var pts = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]].map(function (p2) { var w2 = P(p2[0], p2[1]); return w2; });
-        addGroundPoly(g, out, pts, col, al, y, null);
-      }
-      var v0 = box.d / 2, sw = 3.0;
-      var vS = v0 + sw, vC = vS + W / 2;
-      var halfL = box.w / 2 + 55;
-      var aspPts = [P(-halfL, vS), P(halfL, vS), P(halfL, vS + W), P(-halfL, vS + W)];
-      addGroundPoly(g, out, aspPts, '#3b4048', 0.86, 0.36, asp, 6);
-      rectUV(-halfL, v0, halfL, vS, '#c8d0da', 0.80, 0.47);
-      q(-halfL, vS + 0.12, halfL, vS + 0.12, 0.28, '#eef2f6', 0.9, 0.52);
-      q(-halfL, vS + W - 0.12, halfL, vS + W - 0.12, 0.28, '#eef2f6', 0.9, 0.52);
-      q(-halfL, vC - 0.28, halfL, vC - 0.28, 0.15, '#facc15', 0.95, 0.54);
-      q(-halfL, vC + 0.28, halfL, vC + 0.28, 0.15, '#facc15', 0.95, 0.54);
-      q(-halfL, vS + 0.55, halfL, vS + 0.55, 0.16, '#f8fafc', 0.85, 0.54);
-      q(-halfL, vS + W - 0.55, halfL, vS + W - 0.55, 0.16, '#f8fafc', 0.85, 0.54);
-      var nPer = Math.max(1, Math.floor(lanes / 2));
-      for (var k2 = 1; k2 < nPer; k2++) {
-        [vC - k2 * W / lanes, vC + k2 * W / lanes].forEach(function (vLine) {
-          for (var uu = -halfL + 4; uu < halfL - 4; uu += 9.5) q(uu, vLine, uu + 3.4, vLine, 0.15, '#f8fafc', 0.88, 0.55);
-        });
-      }
-      [-(box.w / 2 + 10), (box.w / 2 + 10)].forEach(function (uc) {
-        for (var k3 = -2; k3 <= 2; k3++) {
-          var u2 = uc + k3 * 1.15;
-          q(u2, vS + 0.9, u2, vS + W - 0.9, 0.55, '#f8fafc', 0.94, 0.56);
-        }
-      });
-      var laneV = [];
-      for (var lz2 = 0; lz2 < nPer; lz2++) {
-        laneV.push(vC - (0.5 + Math.floor(lz2 / 2)) * W / lanes);
-        laneV.push(vC + (0.5 + Math.floor(lz2 / 2)) * W / lanes);
-      }
-      var carN2 = 0;
-      for (var li3 = 0; li3 < laneV.length; li3++) {
-        var dirn = li3 < laneV.length / 2 ? -1 : 1;
-        var cnt2 = 2 + (li3 % 2);
-        for (var ci2 = 0; ci2 < cnt2; ci2++) {
-          var fr = h01(li3 * 3.7 + 1.3, ci2 * 2.9 + 0.7, box.seed + 21);
-          var uC = -halfL + 12 + fr * (2 * halfL - 24);
-          var colr2 = palette[Math.floor(h01(li3 + 2.1, ci2 + 5.3, box.seed + 7) * palette.length) % palette.length];
-          var posC = P(uC, laneV[li3]);
-          var hh2 = dirn > 0 ? hdg : hdg + Math.PI;
-          var isBus2 = (carN2 === 3);
-          try {
-            var body2 = viewer.entities.add({
-              name: isBus2 ? '차량(버스)' : '차량',
-              position: realPosOf(g, posC[0], posC[1], isBus2 ? 1.75 : 0.85),
-              orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh2, 0, 0)),
-              box: { dimensions: isBus2 ? new C.Cartesian3(10.8, 2.45, 2.6) : new C.Cartesian3(4.4, 1.85, 0.95),
-                material: C.Color.fromBytes(colr2[0], colr2[1], colr2[2], 255), outline: false }
-            });
-            out.push(body2);
-            if (!isBus2) {
-              var cab2 = viewer.entities.add({
-                name: '차량 윗부분',
-                position: realPosOf(g, posC[0], posC[1], 1.52),
-                orientation: C.Transforms.headingPitchRollQuaternion(realPosOf(g, posC[0], posC[1], 0), new C.HeadingPitchRoll(hh2, 0, 0)),
-                box: { dimensions: new C.Cartesian3(2.2, 1.62, 0.55), material: C.Color.fromCssColorString('#1e293b').withAlpha(0.92), outline: false }
-              });
-              out.push(cab2);
-            }
-          } catch (eC2) { /* noop */ }
-          carN2++;
-        }
-      }
-      /* 가로수·가로등 — 직선 도로 인도 바깥쪽 */
-      var tre = [];
-      for (var uu2 = -box.w / 2 - 30; uu2 <= box.w / 2 + 30; uu2 += 15) tre.push([uu2, vS + W + 1.6]);
-      for (var ti2 = 0; ti2 < tre.length; ti2++) {
-        var tw2 = P(tre[ti2][0], tre[ti2][1]);
-        var th2 = 3.2 + 0.9 * h01(ti2 + 1, 2.2, box.seed);
-        try {
-          out.push(viewer.entities.add({ name: '가로수 줄기', position: realPosOf(g, tw2[0], tw2[1], 0.45 + th2 / 2),
-            cylinder: { length: th2, topRadius: 0.12, bottomRadius: 0.2, material: C.Color.fromBytes(88, 66, 48, 255), outline: false } }));
-          out.push(viewer.entities.add({ name: '가로수 수관', position: realPosOf(g, tw2[0], tw2[1], 0.45 + th2 + 1.25),
-            ellipsoid: { radii: new C.Cartesian3(1.8, 1.8, 2.2), material: C.Color.fromBytes(64 + Math.round(22 * h01(ti2, 1.1, box.seed)), 112 + Math.round(24 * h01(ti2, 2.3, box.seed)), 62, 255), outline: false } }));
-        } catch (eT3) { /* noop */ }
-      }
-      for (var uu3 = -box.w / 2 - 24; uu3 <= box.w / 2 + 24; uu3 += 24) {
-        var lw2 = P(uu3, vS + W + 2.6);
-        try {
-          out.push(viewer.entities.add({ name: '가로등 기둥', position: realPosOf(g, lw2[0], lw2[1], 0.45 + 3.6),
-            cylinder: { length: 7.2, topRadius: 0.08, bottomRadius: 0.14, material: C.Color.fromBytes(72, 80, 92, 255), outline: false } }));
-          var lampEnt2 = viewer.entities.add({ name: '가로등 램프', position: realPosOf(g, lw2[0], lw2[1], 0.45 + 7.25),
-            ellipsoid: { radii: new C.Cartesian3(0.42, 0.42, 0.24), material: C.Color.fromBytes(206, 214, 224, 255), outline: false } });
-          out.push(lampEnt2); g.lamps.push(lampEnt2);
-        } catch (eL3) { /* noop */ }
-      }
-    }
-
-    for (var oi = 0; oi < out.length; oi++) g.entities.push(out[oi]);
-    return out;
-  }
-  /* 🌙 가로등 램프 — 낮 회색, 밤 따뜻한 불빛 */
-  function updateStreetLights(g, env) {
-    if (!g.lamps || !g.lamps.length) return;
-    var nf = env && isFinite(env.nf) ? env.nf : 0;
-    var col;
-    if (nf > 0.08) col = C.Color.fromBytes(255, Math.round(214 - 10 * nf), Math.round(150 - 20 * nf), 255);
-    else col = C.Color.fromBytes(Math.round(206 + 30 * (1 - (env.day || 0))), 214, 224, 255);
-    for (var i = 0; i < g.lamps.length; i++) { try { g.lamps[i].ellipsoid.material = col; } catch (e) {} }
-  }
-
   function addParcelOutline(g) {
-    var spec = g.spec, pl = spec && spec.parcel;
-    if (!Array.isArray(pl) || pl.length < 3) return;
-    /* 2026-12-20 — 필지 경계도 바닥 지면에 밀착: 꼭짓점마다 groundHeight 를 읽어
-       경계선(폴리라인)은 지면 고도 +0.40m 로 드레이프하고, 경계면은 평균 지면 +0.45m 에 앉힙니다. */
+    var spec = g.spec;
+    if (!spec) return;
+    var rings = [];
+    if (Array.isArray(spec.parcel) && spec.parcel.length >= 3) rings.push(spec.parcel);
+    if (Array.isArray(spec.parcelExtras)) {
+      for (var ei = 0; ei < spec.parcelExtras.length; ei++) {
+        var ex = spec.parcelExtras[ei];
+        if (Array.isArray(ex) && ex.length >= 3) rings.push(ex);
+      }
+    }
+    if (!rings.length) return;
     var lat0 = Number(spec.lat), lng0 = Number(spec.lng);
     var kx = 111320 * Math.max(0.2, Math.cos(lat0 * RAD));
-    var hs = [], sum = 0, n = 0;
-    for (var pi = 0; pi < pl.length; pi++) {
-      var px = Number(pl[pi][0]) || 0, pz = Number(pl[pi][1]) || 0;
-      var hh = groundHeight(lat0 + pz / 111320, lng0 + px / kx);
-      if (!isFinite(hh)) hh = g.baseH;
-      hs.push(hh); sum += hh; n++;
-    }
-    var avgH = n ? sum / n : g.baseH;
-    var planeH = Math.max(g.baseH, avgH) + 0.45 + 0.02;
-    var pos = pl.map(function (q2) { return realPosOf(g, Number(q2[0]) || 0, Number(q2[1]) || 0, planeH - g.baseH); });
-    try {
-      g.entities.push(viewer.entities.add({
-        name: '연속지적도 필지 경계면',
-        polygon: { hierarchy: new C.PolygonHierarchy(pos), height: planeH,
-          material: C.Color.fromCssColorString('#f59e0b').withAlpha(0.13), outline: false }
-      }));
-    } catch (eP1) { /* noop */ }
-    try {
-      var linePos = [];
-      for (var li = 0; li <= pl.length; li++) {
-        var qi = pl[li % pl.length];
-        var lx = Number(qi[0]) || 0, lz = Number(qi[1]) || 0;
-        var lh = hs[li % pl.length]; if (!isFinite(lh)) lh = avgH;
-        linePos.push(C.Cartesian3.fromDegrees(lng0 + lx / kx, lat0 + lz / 111320, lh + 0.40));
+    for (var ri = 0; ri < rings.length; ri++) {
+      var pl = rings[ri];
+      /* 2026-12-20 — 필지 경계도 바닥 지면에 밀착: 꼭짓점마다 groundHeight 를 읽어
+         경계선(폴리라인)은 지면 고도 +0.40m 로 드레이프하고, 경계면은 평균 지면 +0.45m 에 앉힙니다. */
+      var hs = [], sum = 0, n = 0;
+      for (var pi = 0; pi < pl.length; pi++) {
+        var px = Number(pl[pi][0]) || 0, pz = Number(pl[pi][1]) || 0;
+        var hh = groundHeight(lat0 + pz / 111320, lng0 + px / kx);
+        if (!isFinite(hh)) hh = g.baseH;
+        hs.push(hh); sum += hh; n++;
       }
-      g.entities.push(viewer.entities.add({
-        name: '연속지적도 필지 경계선',
-        polyline: { positions: linePos, width: 2.6,
-          material: C.Color.fromCssColorString('#fbbf24').withAlpha(0.95), clampToGround: false }
-      }));
-    } catch (eP2) { /* noop */ }
+      var avgH = n ? sum / n : g.baseH;
+      var planeH = Math.max(g.baseH, avgH) + 0.45 + 0.02;
+      var pos = pl.map(function (q2) { return realPosOf(g, Number(q2[0]) || 0, Number(q2[1]) || 0, planeH - g.baseH); });
+      try {
+        g.entities.push(viewer.entities.add({
+          name: '연속지적도 필지 경계면',
+          polygon: { hierarchy: new C.PolygonHierarchy(pos), height: planeH,
+            material: C.Color.fromCssColorString('#f59e0b').withAlpha(0.13), outline: false }
+        }));
+      } catch (eP1) { /* noop */ }
+      try {
+        var linePos = [];
+        for (var li = 0; li <= pl.length; li++) {
+          var qi = pl[li % pl.length];
+          var lx = Number(qi[0]) || 0, lz = Number(qi[1]) || 0;
+          var lh = hs[li % pl.length]; if (!isFinite(lh)) lh = avgH;
+          linePos.push(C.Cartesian3.fromDegrees(lng0 + lx / kx, lat0 + lz / 111320, lh + 0.40));
+        }
+        g.entities.push(viewer.entities.add({
+          name: '연속지적도 필지 경계선',
+          polyline: { positions: linePos, width: 2.6,
+            material: C.Color.fromCssColorString('#fbbf24').withAlpha(0.95), clampToGround: false }
+        }));
+      } catch (eP2) { /* noop */ }
+    }
   }
 
   function hull2(pts) {
@@ -2064,7 +1699,6 @@
           polygon: { hierarchy: new C.PolygonHierarchy(pos), height: g.baseH + 0.55,
             material: C.Color.fromBytes(8, 14, 26, Math.round(255 * al)), outline: false }
         });
-        if (g.clickId) se.p3dist = g.clickId;
         g.shadows.push(se);
       } catch (e2) { /* noop */ }
     }
@@ -2101,7 +1735,6 @@
         } catch (e) { /* noop */ }
       }
       try { updateRealShadows(g, env); } catch (e2) { /* noop */ }
-      try { updateStreetLights(g, env); } catch (e3) { /* noop */ }
     }
     applyTimeGrade(env);
     applyRealLOD();
@@ -2154,10 +1787,9 @@
         o.label.showBackground = true;
         o.label.backgroundColor = C.Color.fromCssColorString('#0b2a4a').withAlpha(0.86);
         var lent = viewer.entities.add(o);
-        if (g.clickId) lent.p3dist = g.clickId;
         entList.push(lent);
       } catch (e2) {
-        try { delete o.label.showBackground; delete o.label.backgroundColor; var lent2 = viewer.entities.add(o); if (g.clickId) lent2.p3dist = g.clickId; entList.push(lent2); } catch (e3) {}
+        try { delete o.label.showBackground; delete o.label.backgroundColor; var lent2 = viewer.entities.add(o); entList.push(lent2); } catch (e3) {}
       }
     }
     var topY = Number(spec.topY != null ? spec.topY : spec.heightM) || 0;
@@ -2190,7 +1822,7 @@
   function buildRealMain() {
     var spec = mass.spec;
     if (REAL.groups.indexOf(mass.realG) >= 0) REAL.groups.splice(REAL.groups.indexOf(mass.realG), 1);
-    var g = newRealGroup(spec, { style: spec.exterior, clickId: '', seed: 1, labels: spec.name !== '' });
+    var g = newRealGroup(spec, { style: spec.exterior, seed: 1, labels: spec.name !== '' });
     g.opacity = mass.opacity;
     buildRealGroup(g);
     addRealLabels(g);
@@ -2222,51 +1854,6 @@
     return timeInfo(REAL.hour);
   }
   function massTimeInfo(hour) { return timeInfo(hour == null ? REAL.hour : hour); }
-
-  /* ══════════════════════════════════════════════════════════════════════
-     🏙️ 서울 개발사업지 레이어 (공개 자료 기반 · 딜브릿지 개략 재현) — 2026-12-20
-     · districts3d.js 가 넘긴 매스 스펙 배열을 실사 매스 렌더러로 한 레이어에 세웁니다.
-     · 매스 클릭 → notify('district', {id}) → 부모(pilot3d.js)가 사업 개요 패널을 엽니다.
-     ══════════════════════════════════════════════════════════════════════ */
-  var DIST = { groups: [], on: '', total: 0, capped: 0 };
-  function clearDistricts() {
-    for (var i = 0; i < DIST.groups.length; i++) {
-      var g = DIST.groups[i];
-      for (var j = 0; j < g.entities.length; j++) { try { viewer.entities.remove(g.entities[j]); } catch (e) {} }
-      for (var k = 0; k < g.shadows.length; k++) { try { viewer.entities.remove(g.shadows[k]); } catch (e2) {} }
-      var gi = REAL.groups.indexOf(g); if (gi >= 0) REAL.groups.splice(gi, 1);
-    }
-    DIST.groups = []; DIST.on = ''; DIST.total = 0; DIST.capped = 0;
-    redrawReal(envAt(REAL.hour));
-  }
-  function setDistricts(opts) {
-    opts = opts || {};
-    clearDistricts();
-    var allSpecs = Array.isArray(opts.masses) ? opts.masses : [];
-    DIST.total = allSpecs.length;
-    /* 화면당 매스 상한 — 모바일 성능 보호 (초과분은 세우지 않고 capped 로 보고) */
-    var specs = allSpecs.length > MAX_REAL_GROUPS ? allSpecs.slice(0, MAX_REAL_GROUPS) : allSpecs;
-    DIST.capped = allSpecs.length - specs.length;
-    for (var i = 0; i < specs.length; i++) {
-      var sp = specs[i]; if (!sp) continue;
-      var g = newRealGroup(sp, { style: sp.exterior, clickId: sp.districtId || sp.id, seed: 3 + i * 1.37, labels: true });
-      g.opacity = 1;
-      buildRealGroup(g);
-      addRealLabels(g);
-      g.visible = true;
-      REAL.groups.push(g);
-      DIST.groups.push(g);
-    }
-    DIST.on = opts.groupId || '';
-    scheduleRealBaseRefresh();
-    redrawReal(envAt(REAL.hour));
-    var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
-    return { groupId: DIST.on, count: DIST.groups.length, panels: np, total: DIST.total, capped: DIST.capped };
-  }
-  function districtsInfo() {
-    var np = 0; for (var d = 0; d < DIST.groups.length; d++) np += DIST.groups[d].panels.length;
-    return { on: DIST.on, groups: DIST.groups.length, panels: np, total: DIST.total, capped: DIST.capped };
-  }
 
   /* ══════════════════════════════════════════════════════════════════════
      🏢 오피스 층별 투시 (스태킹플랜) 시범 — 2026-12-20
@@ -2585,8 +2172,6 @@
           if (C.defined(picked) && picked && picked.id) {
             if (picked.id.p3key) key = String(picked.id.p3key);
             else if (picked.id.p3sel) return;
-            /* 🏙️ 개발사업지·실사 매스 클릭 → 부모가 사업 개요 패널을 엽니다 */
-            else if (picked.id.p3dist) { notify('district', { id: String(picked.id.p3dist) }); return; }
             /* 🏢 층별 투시 블록 클릭은 핀 선택 해제로 처리하지 않습니다 */
             else if (stack.entities && stack.entities.indexOf(picked.id) >= 0) return;
             else if (mass.realG && mass.realG.entities.indexOf(picked.id) >= 0) return;
@@ -2680,9 +2265,6 @@
     setMassStyle: setMassStyle,
     setMassTime: setMassTime,
     massTimeInfo: massTimeInfo,
-    setDistricts: setDistricts,
-    clearDistricts: clearDistricts,
-    districtsInfo: districtsInfo,
     realGroupsInfo: function () { return REAL.groups.map(function (g) { return { name: (g.spec && g.spec.name) || '', baseH: Math.round(g.baseH * 10) / 10, entities: g.entities.length, panels: g.panels.length, boxes: g.boxes.length }; }); },
     refreshRealBases: refreshRealBases,
     massInfo: massInfo,
@@ -2721,7 +2303,6 @@
         tex: { n: TEX.order.length, hits: TEX.hits, miss: TEX.miss },
         lod: { farGroups: REAL.groups.filter(function (g) { return g.lodFar; }).length, distM: LOD_FAR },
         maxGroups: MAX_REAL_GROUPS,
-        districts: districtsInfo(),
         stack: stackInfo(),
         sampleKey: pins.length ? String(pins[0].key) : ''
       };

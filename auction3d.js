@@ -182,7 +182,6 @@
       far: 0, bcr: 0,
       real: true, exterior: viewMat,
       rot: 0, extras: [], labels: [],
-      street: { width: 12, lanes: 2 },
       noteTag: noteTag,
       stageTag: '경·공매',
       bands: bands,

@@ -280,6 +280,7 @@
 
     var h = '<div class="radar-head">' +
       '<h1>🎯 유찰 레이더 <span>유찰 시 다음 회차 최저가 기준 자동 밸류에이션 — 요구수익률 코어 앤 코어플러스 7% · 밸류애드 12% · 오퍼튜닉 18%</span></h1>' +
+      '<p class="radar-fresh">기준 — 경·공매 물건 수집 ' + esc((window.NAI_AUC_DETAIL && window.NAI_AUC_DETAIL.asof) || '미상') + ' · 기일 인덱스 ' + esc((window.NAI_AUC_BID_DATES && window.NAI_AUC_BID_DATES.asof) || '미상') + ' · 계산 ' + esc(new Date().toISOString().slice(0, 16).replace('T', ' ')) + ' (화면을 열 때마다 다시 계산 — 별도 저장·하드코딩 없음)</p>' +
       '<p class="radar-lede">경·공매 전수 ' + comma(arr.length) + '건 가운데 수익환원 지표로 평가한 <b>' + comma(scored.length) + '건</b>에서 사업성 확보 <b>' + comma(recs.length) + '건</b>을 잡았습니다. ' +
       '추천은 매번 같은 함수로 계산한 결과입니다(고정 목록 아님) — 물건·회차·기일이 갱신되면 다시 계산됩니다.</p>' +
       '<div class="radar-sum">' +

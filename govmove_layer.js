@@ -9,6 +9,10 @@
      (좌표가 없는 항목은 이동하지 않습니다).
    · 기존 「종전 부동산」 서브탭의 지도 핀(NAI_GOVMOVE.mapShow · idsLabel='종전 부동산')과 겹치지 않도록,
      idsLabel 이 '종전 부동산' 인 동안에는 이 레이어 핀을 내려 둡니다.
+   · 2026-12-23 보강②: public_recent_data.js(NAI_GOVMOVE_RECENT)의 공제회·공공기관 최근(2023~2026) 인수·개발 48건도
+     같은 토글에서 기관·상태 배지 색 핀으로 얹고, 핀을 누르면 최근 인수·개발 카드(기관·자산명·거래유형·금액·상태·일정·출처)를
+     보여 줍니다. 지도 오른쪽에는 기관별 그룹 패널(7개 기관)을 띄워 항목을 누르면 그 위치로 이동합니다.
+     좌표 없는 항목(좌표 미확인)은 핀 없이 패널 목록에서만 보여 줍니다.
    · 상태는 localStorage 에 저장(기본 꺼짐 — 켠 사람만 복원). 지적도(mapcad.js)·브이월드(vworld.js)와 같은 방식입니다.
    ========================================================================= */
 (function () {
@@ -28,7 +32,8 @@
     curGroup: null,
     curId: '',
     subOverlays: [],
-    subInfo: null
+    subInfo: null,
+    rOverlays: [], rInfo: null, curRecent: '', panel: null, panelDismissed: false
   };
 
   function $(sel) { return document.querySelector(sel); }
@@ -39,6 +44,9 @@
   }
   function hasCoord(o) { return !!(o && typeof o.lat === 'number' && typeof o.lng === 'number' && isFinite(o.lat) && isFinite(o.lng)); }
   function rows() { return Array.isArray(window.NAI_GOVMOVE_DATA) ? window.NAI_GOVMOVE_DATA : []; }
+  function recData() { return window.NAI_GOVMOVE_RECENT || null; }
+  function recRows() { var R = recData(); return (R && Array.isArray(R.items)) ? R.items : []; }
+  function recById(id) { var a = recRows(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function byId(id) { var a = rows(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function gradeCls(g) {
     if (g === '확정') return 'confirmed';
@@ -48,6 +56,7 @@
   }
   function subStatusCls(st) {
     st = String(st || '');
+    if (st.indexOf('취소') >= 0 || st.indexOf('중단') >= 0 || st.indexOf('백지화') >= 0) return 'cancel';
     if (st.indexOf('개발') >= 0) return 'dev';
     if (st.indexOf('매각 완료') >= 0) return 'sold';
     if (st.indexOf('매각') >= 0) return 'sell';
@@ -73,6 +82,20 @@
   }
 
   function appState() { return (window.naiMap && window.naiMap.state) || null; }
+  /* 카드가 지도 위쪽 밖으로 넘치면(긴 카드) 지도를 조금 내려 카드가 지도 안에 들어오게 합니다. */
+  function fitCard(el, map) {
+    setTimeout(function () {
+      try {
+        var card = el && el.querySelector ? (el.querySelector('.gm-mc') || el) : el;
+        var mapEl = document.getElementById('map');
+        if (!card || !mapEl) return;
+        var cr = card.getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
+        var need = (mr.top + 8) - cr.top;
+        if (need <= 4) return;
+        if (map && typeof map.panBy === 'function') { map.panBy(0, -need); return; }
+      } catch (e) { /* noop */ }
+    }, 70);
+  }
   function liveMap() {
     var st = appState();
     if (!st || !st.mapReady || !st.map) return null;
@@ -98,8 +121,15 @@
     S.curGroup = null;
     S.curId = '';
   }
+  function clearRecentOverlays() {
+    if (S.rInfo) { try { S.rInfo.setMap(null); } catch (e) { /* noop */ } S.rInfo = null; }
+    S.rOverlays.forEach(function (o) { try { o.setMap(null); } catch (e2) { /* noop */ } });
+    S.rOverlays = [];
+    S.curRecent = '';
+  }
   function clearOverlays() {
     closeInfo();
+    clearRecentOverlays();
     S.overlays.forEach(function (o) { try { o.setMap(null); } catch (e) { /* noop */ } });
     S.overlays = [];
     S.drawn = false;
@@ -229,6 +259,7 @@
   function showItem(r, group, pos, map) {
     if (S.info) { try { S.info.setMap(null); } catch (e) { /* noop */ } S.info = null; }
     clearSubOverlays();
+    clearRecentOverlays();
     var el = document.createElement('div');
     el.className = 'gm-mc-wrap';
     el.innerHTML = cardHTML(r, group);
@@ -239,6 +270,7 @@
     S.info = ov;
     bindCard(el, r, group, pos, map);
     drawSubPins(r, map);
+    fitCard(el, map);
   }
 
   function drawSubPins(r, map) {
@@ -323,6 +355,7 @@
       var ov = new kakao.maps.CustomOverlay({ position: p, content: el, zIndex: 70, clickable: true, yAnchor: 1.06, xAnchor: 0.5 });
       ov.setMap(m2);
       S.subInfo = ov;
+      fitCard(el, m2);
       var x = el.querySelector('[data-mc-close]');
       if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); try { ov.setMap(null); } catch (e) { /* noop */ } S.subInfo = null; });
       var bk = el.querySelector('[data-mc-back]');
@@ -343,6 +376,160 @@
     return !!(body && !body.classList.contains('hidden'));
   }
 
+  /* ── 🏢 최근 인수·개발 (2023~2026) 핀·카드 (2026-12-23) ─────────────────── */
+  function recBadgeCls(r) { return 'b-' + (r && r.badge ? r.badge : 'unknown'); }
+
+  function makeRecPin(r, map) {
+    var el = document.createElement('div');
+    el.className = 'gm-rpin ' + recBadgeCls(r);
+    el.setAttribute('data-gm-recent-pin', r.id);
+    el.title = r.institution + ' · ' + r.name + ' · ' + (r.badge_label || '');
+    el.innerHTML = '<span>🏢</span>';
+    var pos = new kakao.maps.LatLng(Number(r.lat), Number(r.lng));
+    var ov = new kakao.maps.CustomOverlay({ position: pos, content: el, zIndex: 22, clickable: true, xAnchor: 0.5, yAnchor: 0.5 });
+    ov.setMap(map);
+    el.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      showRecItem(r, pos, map);
+    });
+    S.rOverlays.push(ov);
+    return ov;
+  }
+
+  function recCardHTML(r) {
+    var h = '<div class="gm-mc gm-rcard" data-gm-rmc="' + esc(r.id) + '">';
+    h += '<div class="gm-mc-h"><span class="gm-rbadge ' + recBadgeCls(r) + '">' + esc(r.badge_label || '') + '</span>' +
+      '<span class="gm-mc-org">' + esc(r.institution) + '</span>' +
+      '<button type="button" class="gm-mc-x" data-rmc-close="1" aria-label="닫기">×</button></div>';
+    h += '<div class="gm-mc-bld">' + esc(r.name || '') + '</div>';
+    h += '<div class="gm-mc-grid">' +
+      '<div class="gm-mc-full"><i>주소</i><b>' + esc(r.address || '미확인') + '</b></div>' +
+      '<div><i>면적</i><b>' + esc(r.area || '미확인') + '</b></div>' +
+      '<div><i>거래유형</i><b>' + esc(r.deal_type || '미확인') + '</b></div>' +
+      '<div class="gm-mc-full"><i>금액</i><b>' + esc(r.amount || '미확인') + '</b></div>' +
+      '<div class="gm-mc-full"><i>상태</i><b>' + esc(r.status || '미확인') + '</b></div>' +
+      '<div class="gm-mc-full"><i>일정</i><b>' + esc(r.timeline || '미확인') + '</b></div>' +
+      '</div>';
+    if (r.note) h += '<div class="gm-mc-note">' + esc(r.note) + '</div>';
+    if (r.coord_note) h += '<div class="gm-mc-an">좌표: ' + esc(r.coord_note) + '</div>';
+    if (r.sources && r.sources.length) {
+      h += '<div class="gm-mc-src"><i>출처</i>' + r.sources.slice(0, 5).map(function (s) {
+        return '<div class="gm-mc-srcrow">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' : esc(s.name)) +
+          (s.date ? ' <span>' + esc(s.date) + '</span>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="gm-mc-act"><button type="button" class="sh-btn gm-mc-open" data-rc-tab="' + esc(r.id) + '">📋 종전 부동산 탭에서 보기</button>' +
+      '<span class="gm-mc-asof">기준일 ' + esc(r.asof || '2026-12-23') + '</span></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function showRecItem(r, pos, map) {
+    if (!r || !map) return;
+    if (S.info) { try { S.info.setMap(null); } catch (e) { /* noop */ } S.info = null; }
+    clearSubOverlays();
+    S.curGroup = null; S.curId = '';
+    clearRecentOverlays();
+    var el = document.createElement('div');
+    el.className = 'gm-mc-wrap';
+    el.innerHTML = recCardHTML(r);
+    var ov = new kakao.maps.CustomOverlay({ position: pos, content: el, zIndex: 66, clickable: true, yAnchor: 1.06, xAnchor: 0.5 });
+    ov.setMap(map);
+    S.rInfo = ov; S.curRecent = r.id;
+    var x = el.querySelector('[data-rmc-close]');
+    if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); clearRecentOverlays(); });
+    var tb = el.querySelector('[data-rc-tab]');
+    if (tb) tb.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      try { if (window.NAI_GOVMOVE && window.NAI_GOVMOVE.openRecent) window.NAI_GOVMOVE.openRecent(r.id); } catch (e1) { /* noop */ }
+      try { if (window.naiShowView) window.naiShowView('govmove'); } catch (e2) { /* noop */ }
+    });
+    fitCard(el, map);
+  }
+
+  /* 최근 항목 위치로 이동(지도 화면 전환·레이어 ON 포함) — 종전부동산 탭의 [📍 지도에서 보기]가 부릅니다. */
+  function showRecent(id) {
+    var r = recById(id);
+    if (!r) return;
+    if (!hasCoord(r)) { toast('좌표 미확인 — 지도에서 이 자산의 위치를 확인할 수 없습니다.', true); return; }
+    if (!mapVisible()) { try { if (window.naiShowView) window.naiShowView('map'); } catch (e2) { /* noop */ } }
+    var tries = 0;
+    (function attempt() {
+      tries++;
+      var m = liveMap();
+      if (!m) { if (tries < 40) setTimeout(attempt, 200); else toast('카카오 지도를 불러온 뒤에 쓸 수 있습니다.', true); return; }
+      if (inSubtabMap()) {
+        try { if (window.NAI_GOVMOVE && window.NAI_GOVMOVE.mapClear) window.NAI_GOVMOVE.mapClear(); } catch (e0) { /* noop */ }
+        try { if (window.naiMap && window.naiMap.focusIds) window.naiMap.focusIds([], ''); } catch (e1) { /* noop */ }
+      }
+      if (!S.on) turnOn(true);
+      var p = new kakao.maps.LatLng(Number(r.lat), Number(r.lng));
+      try { m.setLevel(4); m.panTo(p); } catch (e3) { /* noop */ }
+      setTimeout(function () {
+        var m2 = liveMap() || m;
+        showRecItem(r, new kakao.maps.LatLng(Number(r.lat), Number(r.lng)), m2);
+      }, 420);
+    })();
+  }
+
+  /* ── 기관별 그룹 패널 — 지도 오른쪽에 7개 기관 그룹 카드 ─────────────────── */
+  function panelHTML() {
+    var R = recData(); if (!R) return '';
+    var items = recRows();
+    var insts = (R.meta && R.meta.institutions) || [];
+    var h = '<div class="gm-rp-h"><b>🏢 최근 인수·개발 <span>' + items.length + '건</span></b>' +
+      '<button type="button" class="gm-rp-x" data-rp-close="1" aria-label="닫기">×</button></div>';
+    h += '<div class="gm-rp-body">';
+    insts.forEach(function (inst) {
+      var its = items.filter(function (r) { return r.institution === inst.institution; });
+      h += '<details class="gm-rp-inst"><summary><b>' + esc(inst.institution) + '</b><span>' + its.length + '건 · 좌표 ' +
+        its.filter(hasCoord).length + '</span></summary><ul>';
+      its.forEach(function (r) {
+        var ok = hasCoord(r);
+        h += '<li><button type="button" class="gm-rp-item' + (ok ? '' : ' is-nocoord') + '" data-gm-recent-open="' + esc(r.id) + '"' +
+          (ok ? '' : ' title="좌표 미확인 — 지도에서 이동할 수 없습니다"') + '>' +
+          '<span class="gm-rbadge ' + recBadgeCls(r) + '">' + esc(r.badge_label || '') + '</span>' +
+          '<span class="gm-rp-nm">' + esc(r.name || '') + '</span>' +
+          '<span class="gm-rp-ad">' + esc(r.address || '') + (ok ? '' : ' · 좌표 미확인') + '</span></button></li>';
+      });
+      h += '</ul></details>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function mountPanel() {
+    var area = $('.map-area');
+    if (!area || $('#gmRecentPanel')) return;
+    var p = document.createElement('aside');
+    p.id = 'gmRecentPanel';
+    p.className = 'gm-rpanel';
+    p.setAttribute('aria-label', '최근 인수·개발 기관별 그룹');
+    p.innerHTML = panelHTML();
+    area.appendChild(p);
+    S.panel = p;
+    var x = p.querySelector('[data-rp-close]');
+    if (x) x.addEventListener('click', function (ev) { if (ev) ev.stopPropagation(); S.panelDismissed = true; p.classList.add('is-hidden'); });
+    p.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-gm-recent-open]') : null;
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      var id = b.getAttribute('data-gm-recent-open');
+      var r = recById(id); if (!r) return;
+      if (!hasCoord(r)) { toast('좌표 미확인 — 지도에서 이 자산의 위치를 확인할 수 없습니다.', true); return; }
+      var m = liveMap(); if (!m) return;
+      var pos = new kakao.maps.LatLng(Number(r.lat), Number(r.lng));
+      try { m.setLevel(4); m.panTo(pos); } catch (e) { /* noop */ }
+      showRecItem(r, pos, m);
+    });
+  }
+
+  function paintPanel() {
+    if (!S.panel) return;
+    if (!S.on || S.panelDismissed) { S.panel.classList.add('is-hidden'); return; }
+    S.panel.classList.remove('is-hidden');
+  }
+
   /* ── 레이어 그리기 ─────────────────────────────────────────────────── */
   function draw() {
     var map = liveMap();
@@ -359,6 +546,7 @@
       gmap[k].push(r);
     });
     groups.forEach(function (g) { makePin(g, map); });
+    recRows().forEach(function (r) { if (hasCoord(r)) makeRecPin(r, map); });
     S.drawn = true;
     return true;
   }
@@ -374,13 +562,16 @@
     save();
     paint();
     draw();
-    if (!silent) toast('종전부동산·공공기관 레이어를 켰습니다 — 핀을 누르면 상세와 하위 보유·개발 부동산을 보여 줍니다.');
+    S.panelDismissed = false;
+    paintPanel();
+    if (!silent) toast('종전부동산·공공기관 레이어를 켰습니다 — 종전부동산 100건과 최근 인수·개발 48건(기관별 그룹)을 보여 줍니다.');
   }
   function turnOff(silent) {
     S.on = false;
     save();
     clearOverlays();
     paint();
+    paintPanel();
     if (!silent) toast('종전부동산·공공기관 레이어를 껐습니다.');
   }
   function toggle() { if (S.on) turnOff(false); else turnOn(false); }
@@ -391,10 +582,11 @@
     S.btn.setAttribute('aria-pressed', String(!!S.on));
     S.btn.title = S.on
       ? '종전부동산·공공기관 레이어 끄기'
-      : '종전부동산·공공기관 레이어 켜기 — 지방이전 종전부동산 100건과 기관별 하위 보유·개발 부동산을 지도에 표시';
+      : '종전부동산·공공기관 레이어 켜기 — 지방이전 종전부동산 100건·하위 보유 부동산과 최근 인수·개발 48건을 지도에 표시';
   }
 
   function mount() {
+    mountPanel();
     var tools = $('.map-tools');
     if (!tools || $('#btnGovMoveLayer')) return;
     var b = document.createElement('button');
@@ -413,10 +605,13 @@
   /* 지도 인스턴스가 바뀌면(탭 전환·재시도·모바일 레이아웃) 새 지도에 핀을 다시 얹습니다. */
   function sync() {
     if (!S.btn) { mount(); }
+    if (!S.panel) mountPanel();
     if (!S.on) {
-      if (S.overlays.length || S.info || S.subOverlays.length) clearOverlays();
+      if (S.overlays.length || S.info || S.subOverlays.length || S.rOverlays.length || S.rInfo) clearOverlays();
+      paintPanel();
       return;
     }
+    paintPanel();
     var map = liveMap();
     if (!map) return;
     if (inSubtabMap()) { if (S.drawn || S.overlays.length) clearOverlays(); S.map = map; return; }
@@ -427,8 +622,10 @@
     toggle: toggle,
     on: function () { return !!S.on; },
     showSub: showSub,
+    showRecent: showRecent,
+    recentItems: recRows,
     refresh: function () { S.drawn = false; if (S.on) draw(); },
-    status: function () { return { on: !!S.on, pins: S.overlays.length, drawn: S.drawn }; }
+    status: function () { return { on: !!S.on, pins: S.overlays.length, recentPins: S.rOverlays.length, drawn: S.drawn }; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
@@ -442,7 +639,7 @@
     if (!st || !st.map || st.map === bindMapClick._m) return;
     bindMapClick._m = st.map;
     try {
-      kakao.maps.event.addListener(st.map, 'click', function () { closeInfo(); });
+      kakao.maps.event.addListener(st.map, 'click', function () { closeInfo(); clearRecentOverlays(); });
     } catch (e) { /* noop */ }
   }
   setInterval(bindMapClick, 1500);

@@ -245,3 +245,122 @@
 @media (max-width: 640px) {
   .gm-mc { width: 300px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   🏢 최근 인수·개발 (2023~2026) — 공제회·공공기관 48건 (2026-12-23)
+   · 종전 부동산 서브탭 안의 별도 섹션(.gm-recent) · 상태 배지(.gm-rbadge)
+   · 지도 레이어 최근 핀(.gm-rpin) · 카드(.gm-rcard) · 기관별 그룹 패널(.gm-rpanel)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.govmove .gm-sec-h {
+  display: flex; align-items: baseline; gap: 8px; margin: 18px 0 8px;
+  font-size: 15px; font-weight: 800; color: #0f172a; letter-spacing: -.01em;
+}
+.govmove .gm-sec-h > span { font-size: 11.8px; font-weight: 600; color: #64748b; }
+.govmove .gm-sec-h2 { padding-top: 6px; border-top: 2px dashed #dbe4ee; }
+
+.govmove .gm-recent { margin: 12px 0 8px; padding: 12px 13px 14px; background: #f8fbff; border: 1px solid #cfe0f3; border-radius: 14px; }
+.govmove .gm-recent-sub { margin: 0 0 8px; font-size: 11.8px; line-height: 1.55; color: #475569; }
+.govmove .gm-rfilters { margin: 4px 0 8px; }
+.govmove .gm-rq {
+  flex: 1 1 220px; min-width: 180px; max-width: 420px; height: 28px; padding: 0 9px;
+  border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11.8px; background: #fff;
+}
+.govmove .gm-rinst { margin: 12px 0 2px; }
+.govmove .gm-rinst-h {
+  display: flex; align-items: baseline; gap: 8px; margin: 0 0 7px;
+  font-size: 13px; font-weight: 800; color: #0b2a4a;
+}
+.govmove .gm-rinst-h .gm-grp-s { font-size: 11.2px; font-weight: 600; color: #64748b; }
+
+.govmove .gm-rbadge {
+  display: inline-flex; align-items: center; font-size: 10.6px; font-weight: 800;
+  border-radius: 999px; padding: 2px 8px; background: #f1f5f9; color: #475569; white-space: nowrap;
+}
+.gm-rbadge.b-acq { background: #dcfce7; color: #166534; }
+.gm-rbadge.b-dev { background: #dbeafe; color: #1d4ed8; }
+.gm-rbadge.b-pre { background: #ccfbf1; color: #0f766e; }
+.gm-rbadge.b-sell { background: #fef3c7; color: #92400e; }
+.gm-rbadge.b-cancel { background: #fee2e2; color: #b91c1c; }
+.gm-rbadge.b-sold { background: #e2e8f0; color: #475569; }
+.gm-rbadge.b-liq { background: #ede9fe; color: #5b21b6; }
+.gm-rbadge.b-move { background: #e0f2fe; color: #0369a1; }
+.gm-rbadge.b-done { background: #d1fae5; color: #065f46; }
+
+.govmove .gm-nocoord-tag {
+  font-size: 10.2px; font-weight: 700; color: #64748b; background: #f1f5f9;
+  border: 1px dashed #cbd5e1; border-radius: 999px; padding: 1px 7px; white-space: nowrap;
+}
+.govmove .gm-rcard .gm-rmeta { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 11.4px; color: #334155; }
+.govmove .gm-rcard .gm-rmeta > span { display: flex; gap: 5px; min-width: 0; }
+.govmove .gm-rcard .gm-rmeta i { flex: 0 0 34px; font-style: normal; color: #94a3b8; }
+.govmove .gm-rcard .gm-rmeta em { font-style: normal; font-weight: 600; overflow-wrap: anywhere; }
+.govmove .gm-rcard[data-rbadge="cancel"] { border-color: #fecaca; background: #fffafa; }
+.govmove .gm-rcard[data-rbadge="cancel"] .gm-bld { text-decoration: line-through; text-decoration-color: #fca5a5; }
+.govmove .gm-rcm { font-size: 10.6px; color: #64748b; margin-top: 4px; }
+.govmove .gm-rcm i { font-style: normal; font-weight: 800; margin-right: 4px; }
+
+.govmove .gm-rappend { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 8px; }
+.govmove .gm-rappend > summary { cursor: pointer; font-size: 12px; font-weight: 800; color: #0b4f9c; }
+.govmove .gm-rapp-sec { margin-top: 8px; font-size: 11.4px; }
+.govmove .gm-rapp-sec > b { display: block; margin-bottom: 4px; font-size: 11.6px; color: #0b2a4a; }
+.govmove .gm-rapp-list { margin: 0; padding-left: 16px; }
+.govmove .gm-rapp-list li { margin: 4px 0; line-height: 1.5; color: #334155; }
+.govmove .gm-rapp-list li span { color: #64748b; }
+.govmove .gm-rapp-list li div { color: #64748b; }
+.govmove .gm-rapp-list a { color: #1d4ed8; text-decoration: none; }
+
+/* 지도 — 최근 인수·개발 핀 (상태 배지 색) */
+.gm-rpin {
+  width: 24px; height: 24px; border-radius: 8px; border: 2px solid #fff;
+  box-shadow: 0 1px 5px rgba(15,23,42,.45); cursor: pointer; background: #64748b;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1;
+}
+.gm-rpin span { font-size: 12px; line-height: 1; }
+.gm-rpin.b-acq { background: #16a34a; }
+.gm-rpin.b-dev { background: #2563eb; }
+.gm-rpin.b-pre { background: #0d9488; }
+.gm-rpin.b-sell { background: #d97706; }
+.gm-rpin.b-cancel { background: #dc2626; }
+.gm-rpin.b-sold { background: #64748b; }
+.gm-rpin.b-liq { background: #7c3aed; }
+.gm-rpin.b-move { background: #0284c7; }
+.gm-rpin.b-done { background: #059669; }
+
+/* 지도 — 최근 인수·개발 기관별 그룹 패널 */
+.gm-rpanel {
+  position: absolute; top: 12px; right: 12px; z-index: 6; width: 286px;
+  max-height: calc(100% - 128px); display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #cfdbe9; border-radius: 12px;
+  box-shadow: 0 6px 22px rgba(15,35,60,.18); font-size: 11.5px; overflow: hidden;
+}
+.gm-rpanel.is-hidden { display: none; }
+.gm-rp-h {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+  background: #0b3a6b; color: #fff; font-size: 12px; font-weight: 800;
+}
+.gm-rp-h span { font-weight: 600; font-size: 10.8px; opacity: .8; }
+.gm-rp-x { margin-left: auto; width: 20px; height: 20px; border: 0; border-radius: 5px; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; font-weight: 800; }
+.gm-rp-body { overflow: auto; padding: 4px 6px 8px; }
+.gm-rp-inst { border-bottom: 1px solid #eef2f7; padding: 2px 0; }
+.gm-rp-inst:last-child { border-bottom: 0; }
+.gm-rp-inst > summary { cursor: pointer; padding: 5px 4px; font-size: 11.8px; color: #0b2a4a; display: flex; gap: 6px; align-items: baseline; }
+.gm-rp-inst > summary span { font-size: 10.4px; color: #64748b; font-weight: 600; }
+.gm-rp-inst ul { list-style: none; margin: 0; padding: 0 0 4px; }
+.gm-rp-item {
+  display: grid; grid-template-columns: auto 1fr; gap: 1px 5px; width: 100%; text-align: left;
+  border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 4px 6px; margin-top: 3px;
+  cursor: pointer; font: inherit; color: inherit;
+}
+.gm-rp-item:hover { background: #eef4fb; border-color: #94a3b8; }
+.gm-rp-item.is-nocoord { opacity: .62; }
+.gm-rp-nm { font-size: 11px; font-weight: 700; color: #0f172a; line-height: 1.35; }
+.gm-rp-ad { grid-column: 2; font-size: 10px; color: #64748b; line-height: 1.35; }
+
+/* 하위 부동산 상태 — 취소·중단 */
+.gm-sub-st.st-cancel { background: #fee2e2; color: #b91c1c; }
+.gm-subpin.st-cancel { background: #dc2626; }
+
+@media (max-width: 640px) {
+  .gm-rpanel { width: 210px; max-height: 46%; top: 8px; right: 8px; font-size: 10.5px; }
+  .govmove .gm-recent { padding: 10px 9px 12px; }
+}

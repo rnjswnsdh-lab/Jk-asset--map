@@ -9,7 +9,10 @@
    · 2026-12-23 보강: 누락 좌표 7건 중 6건을 공개 주소로 지오코딩(1건은 주소 미확인으로 null),
      기관별 하위 보유·개발 부동산(sub_assets — 한국은행 강남본부 역삼동 개발 부지 등) 추가.
      지도 화면의 [🏛️ 종전부동산 / 공공기관] 레이어(govmove_layer.js)에서도 같은 카드를 봅니다.
-   · 기준일: 2026-12-20. 2차 공공기관 지방이전 계획은 2026-12-23 발표 예정입니다.
+   · 2026-12-23 보강②: 공제회·공공기관 최근(2023~2026) 인수·개발 자산 56건 중 기존 gm-* 기관 매칭 8건을
+     해당 기관 sub_assets에 병합(7건 추가·1건 기존 행 보강 → sub_assets 53건/16개 기관).
+     신규 7개 기관 48건은 public_recent_data.js(NAI_GOVMOVE_RECENT)의 별도 섹션·지도 핀으로 표시합니다.
+   · 기준일: 2026-12-20(종전부동산) / 2026-12-23(최근 인수·개발). 2차 공공기관 지방이전 계획은 2026-12-23 발표 예정입니다.
    ========================================================================= */
 window.NAI_GOVMOVE_DATA = [
  {
@@ -2006,9 +2009,44 @@ window.NAI_GOVMOVE_DATA = [
       "date": "2015-07-15"
      }
     ]
+   },
+   {
+    "name": "부산 문현금융단지 신사옥(본점 이전) 추진 — 사실상 중단",
+    "address": "부산 남구 문현동 문현금융단지 내 일반용지(약 5,330평)",
+    "lat": null,
+    "lng": null,
+    "area": "부지 약 5,330평 · 지상 45층 규모",
+    "status": "추진 중단(사실상 백지화)",
+    "note": "부산시가 BIFC 3단계 인접 일반용지에 45층 신사옥 건립을 제안했다. 2023-07 산업은행이 전 기능 부산 이전 계획을 금융위에 보고했으나, 2024-12 비상계엄·탄핵 정국 이후 2025년 신년 조직개편에서 관련 부서·인력 확대가 없었고 대통령 선거 과정에서 부산 이전 반대 입장이 나오며 사실상 중단됐다.",
+    "source_url": "http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0200&key=20221208.22003002193",
+    "sources": [
+     {
+      "name": "국제신문 「산업은행 부산사옥 논의 착수…내년 초 이전기관 지정」",
+      "url": "http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0200&key=20221208.22003002193",
+      "date": "2022-12-07"
+     },
+     {
+      "name": "연합뉴스 「산업은행 “전 기능 부산 이전”…노조 “10년간 7조원 손실”」",
+      "url": "https://www.yna.co.kr/view/AKR20230727113252002",
+      "date": "2023-07-27"
+     },
+     {
+      "name": "뉴데일리 「산업은행, 부산 이전 올스톱… 백지화 수순 밟나」",
+      "url": "https://biz.newdaily.co.kr/site/data/html/2025/01/08/2025010800196.html",
+      "date": "2025-01-08"
+     }
+    ],
+    "coordNote": null,
+    "deal_type": "개발·신축(본점 이전)",
+    "amount": "총사업비 약 4,000억원",
+    "timeline": "2022-12 부산시 제안 → 2023-05 국토부 이전공공기관 지정 고시 → 2023-07 전 기능 이전 방안 보고 → 2025-01 부산 이전 올스톱",
+    "recent_id": "pra-54",
+    "badge": "cancel",
+    "badge_label": "취소·중단",
+    "badge_cls": "cancel"
    }
   ],
-  "sub_assets_status": "확인 2건"
+  "sub_assets_status": "확인 3건"
  },
  {
   "id": "gm-40",
@@ -2075,9 +2113,34 @@ window.NAI_GOVMOVE_DATA = [
       "date": "2004-10-23"
      }
     ]
+   },
+   {
+    "name": "수은 IT센터 신축(용인 인재개발원 부지)",
+    "address": "경기 용인시 기흥구 동백죽전대로 219 (중동 39-1)",
+    "lat": 37.262019,
+    "lng": 127.157443,
+    "area": "부지 9,877㎡ · 지상 3층 전산동 + 지하 1층~지상 4층 업무동",
+    "status": "준공(2025-05 사용승인·2025-06-25 개소)",
+    "note": "수은 인재개발원 부지 내 IT센터. 녹색건축인증 우수 등급, 에너지효율 1++ 등급을 받았다. 기존 gov_move_enriched gm-40의 sub_asset ‘한국수출입은행 인재개발원(연수원)’(경기 용인시 기흥구 동백죽전대로 219) 부지 안에 신축한 별도 건물이다.",
+    "source_url": "https://www.newspim.com/news/view/20250626000075",
+    "sources": [
+     {
+      "name": "뉴스핌 「수출입銀, 50년 디지털 미래 전진기지 ‘IT센터’ 개소」",
+      "url": "https://www.newspim.com/news/view/20250626000075",
+      "date": "2025-06-26"
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치(한국수출입은행 IT센터, 동백죽전대로 219)",
+    "deal_type": "개발·신축",
+    "amount": "미확인",
+    "timeline": "2019 부지 선정 → 2023 착공 → 2025-05 용인시 사용승인 → 2025-06-25 개소식",
+    "recent_id": "pra-55",
+    "badge": "done",
+    "badge_label": "준공·완료",
+    "badge_cls": "done"
    }
   ],
-  "sub_assets_status": "확인 1건"
+  "sub_assets_status": "확인 2건"
  },
  {
   "id": "gm-41",
@@ -2422,8 +2485,39 @@ window.NAI_GOVMOVE_DATA = [
   "lat": 37.56853,
   "lng": 126.980804,
   "asof": "2026-12-20",
-  "sub_assets": [],
-  "sub_assets_status": "공개자료 미확인"
+  "sub_assets": [
+   {
+    "name": "예금보험공사 본사 1층 로비 리모델링(30주년 기념 공간 개편)",
+    "address": "서울 중구 청계천로 30 (다동 33)",
+    "lat": 37.568448,
+    "lng": 126.980744,
+    "area": "본사 연면적 37,033.17㎡ · 지하 6층~지상 19층 (1994년 준공)",
+    "status": "완료(2026-03-23 오픈)",
+    "note": "창립 30주년 기념사업의 하나로 1층 로비를 역사문화공간으로 개선했다. 1층에 커피전문점과 은행이 입점했다.",
+    "source_url": "https://kdicwebzine.or.kr/vol58/sub_1_03.html",
+    "sources": [
+     {
+      "name": "예보 웹진 KDIC ARCHIVE 2026 Vol.58 「30년의 기억, 미래를 준비하다」",
+      "url": "https://kdicwebzine.or.kr/vol58/sub_1_03.html",
+      "date": "2026"
+     },
+     {
+      "name": "예금보험공사 청사현황 및 시설사용 안내",
+      "url": "https://www.kdic.or.kr/di/bzpblnt/selectGovPstaFcltUtztnGudn.do",
+      "date": null
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치(예금보험공사 본사, 청계천로 30)",
+    "deal_type": "리모델링",
+    "amount": "미확인",
+    "timeline": "2024 하반기 설계 → 2025 하반기 공사 → 2026-03 완료·오픈",
+    "recent_id": "pra-56",
+    "badge": "done",
+    "badge_label": "준공·완료",
+    "badge_cls": "done"
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
   "id": "gm-46",
@@ -3849,17 +3943,29 @@ window.NAI_GOVMOVE_DATA = [
     "address": "서울특별시 강남구 선릉로121길 12 (논현동 254)",
     "lat": 37.514501,
     "lng": 127.040981,
-    "area": "미확인",
-    "status": "보유",
-    "note": "서울지역본부(서울시 관할).",
+    "area": "사옥 연면적 8,601㎡(지하 2층~지상 5층, 1973년 사용승인) · 부지 약 2,000평",
+    "status": "보유 · 개발 구상(2026-08 발표)",
+    "note": "서울지역본부(서울시 관할). [최근 인수·개발 2026-08] 준공 52년 된 서울지역본부 사옥을 청년 주거공간으로 전환한다. 2020년 8·4 대책 당시 200가구 공급 후보지였다. 강남구청역·선정릉역 인근. 기존 gov_move_enriched gm-79의 sub_asset ‘LH 서울지역본부’와 같은 자산·주소이며, 이 항목은 2026년 청년주택 복합개발 구상이라는 신규 사실을 추가한다.",
     "source_url": "https://www.lh.or.kr/user/areaHdofc/comeList?mid=a10708020000",
     "sources": [
      {
       "name": "한국토지주택공사 — 지역본부(서울지역본부)",
       "url": "https://www.lh.or.kr/user/areaHdofc/comeList?mid=a10708020000",
       "date": "2026-12-23"
+     },
+     {
+      "name": "매일경제 「LH, 알짜부지 2천평 강남사옥 청년주택 위해 푼다」",
+      "url": "https://www.mk.co.kr/news/realestate/12119220",
+      "date": "2026-08-06"
      }
-    ]
+    ],
+    "deal_type": "개발·신축",
+    "amount": "미확인",
+    "timeline": "2026-08-06 이성훈 LH 사장 발표 → 보상·인허가·설계 병렬 추진",
+    "recent_id": "pra-53",
+    "badge": "dev",
+    "badge_label": "개발중",
+    "badge_cls": "dev"
    },
    {
     "name": "광명시흥사업본부 사옥부지",
@@ -4047,9 +4153,44 @@ window.NAI_GOVMOVE_DATA = [
       "date": ""
      }
     ]
+   },
+   {
+    "name": "원주문막 추모공원 조성사업(봉안당·자연장지)",
+    "address": "강원특별자치도 원주시 문막읍 궁촌리 산 120-1",
+    "lat": 37.250301,
+    "lng": 127.819948,
+    "area": "사업면적 55,000㎡ · 봉안당 3,522㎡(28,800위) · 자연장지 등 62,200㎡(35,000기)",
+    "status": "설계·인허가",
+    "note": "공무원연금공단이 2004년에 취득한 보유부지에 건립하는 전·현직 공무원 및 가족용 봉안시설·자연장지. 설계공모 공고문(2025-04-28)과 재해영향평가 과업내용서(2026-02)에서 위치·규모가 확인된다.",
+    "source_url": "https://www.geps.or.kr/notiCommunication_bidContract/38223",
+    "sources": [
+     {
+      "name": "공무원연금공단 입찰공고 「원주문막 추모공원 조성사업 설계용역」",
+      "url": "https://www.geps.or.kr/notiCommunication_bidContract/38223",
+      "date": "2025-04-28"
+     },
+     {
+      "name": "나라장터 「원주문막 추모공원 조성사업 재해영향평가 용역」 과업내용서 (위치·규모 55,000㎡)",
+      "url": "https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do?bidPbancNo=R26BK01341287&bidPbancOrd=000&fileSeq=3&fileType=&prcmBsneSeCd=05",
+      "date": "2026-02"
+     },
+     {
+      "name": "나라예산한눈에 「2026 신규시설건립(인사혁신처)」 사업설명자료 (총사업비 430억원)",
+      "url": "https://budget.moislab.net/api/open?id=MjAyNi_snbjsgqztmIHsi6DsspgvMDAwOV_si6Dqt5zsi5zshKTqsbTrpr0ubWQ",
+      "date": "2026"
+     }
+    ],
+    "coordNote": "카카오 지번 주소검색 일치(궁촌리 산 120-1)",
+    "deal_type": "개발·신축",
+    "amount": "총사업비 430억원(2026년 예산안 기준; 2025년 계획 475억원)",
+    "timeline": "2025-04-28 설계용역 입찰 → 2025년 공공건축심의 가결·설계 계약 → 2026년 개발계획·재해영향평가 → 2028년 준공 목표",
+    "recent_id": "pra-42",
+    "badge": "dev",
+    "badge_label": "개발중",
+    "badge_cls": "dev"
    }
   ],
-  "sub_assets_status": "확인 1건"
+  "sub_assets_status": "확인 2건"
  },
  {
   "id": "gm-82",
@@ -4111,9 +4252,44 @@ window.NAI_GOVMOVE_DATA = [
       "date": "2026-12-23"
      }
     ]
+   },
+   {
+    "name": "TP타워(옛 사학연금 서울회관 재건축)",
+    "address": "서울 영등포구 의사당대로 96 (여의도동 27-2)",
+    "lat": 37.521678,
+    "lng": 126.922873,
+    "area": "연면적 141,691㎡(약 4만3,000평) · 지하 6층~지상 42층",
+    "status": "준공(2024-02-29)",
+    "note": "국내 연기금 최초 리츠 활용 재건축. 삼성물산 시공, 코람코자산신탁이 코크렙TP리츠를 운용하고 사학연금이 토지주·주요 투자자다. 2024년 2월 사용승인 후 신한투자증권·키움증권·한국투자증권 등이 입주했다.",
+    "source_url": "https://www.fnnews.com/news/202403201003164445",
+    "sources": [
+     {
+      "name": "파이낸셜뉴스 「[fn마켓워치] 사학연금, TP타워 준공」",
+      "url": "https://www.fnnews.com/news/202403201003164445",
+      "date": "2024-03-20"
+     },
+     {
+      "name": "연합뉴스 「‘여의도 핫플’ TP타워 오픈…한지붕 밑에 모이는 대우증권맨들」",
+      "url": "https://www.yna.co.kr/view/AKR20240430140400008",
+      "date": "2024-05-01"
+     },
+     {
+      "name": "삼성물산 건축 포트폴리오 「사학연금 서울회관 재건축」(2020-09-23~2024-02-29)",
+      "url": "https://secc.co.kr/ko/business/portfolio/building/275",
+      "date": null
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치(여의도 TP타워, 의사당대로 96)",
+    "deal_type": "재건축·개발",
+    "amount": "미확인(코크렙TP리츠, 사학연금 지분 약 97%)",
+    "timeline": "2020-09-23 착공 → 2024-02 사용승인 → 2024-05-30 개관",
+    "recent_id": "pra-43",
+    "badge": "done",
+    "badge_label": "준공·완료",
+    "badge_cls": "done"
    }
   ],
-  "sub_assets_status": "확인 1건"
+  "sub_assets_status": "확인 2건"
  },
  {
   "id": "gm-83",
@@ -4279,9 +4455,74 @@ window.NAI_GOVMOVE_DATA = [
       "date": "2026-12-23"
      }
     ]
+   },
+   {
+    "name": "을지트윈타워 서관 — 국민연금 밸류애드 블라인드펀드 인수",
+    "address": "서울 중구 을지로 170 (을지로4가)",
+    "lat": 37.566139,
+    "lng": 126.997327,
+    "area": "거래면적 약 2만6,152평(서관 오피스+리테일)",
+    "status": "인수완료(2026-04-22 딜 클로징)",
+    "note": "국민연금이 2025년 선정한 밸류애드 블라인드펀드(퍼시픽자산운용)가 교직원공제회 케이리얼티제10호리츠로부터 을지트윈타워 서관을 인수했다. 개별 투자 한도 40%를 최대로 활용했다. 본 조사 pra-08(한국교직원공제회 매각)과 동일 자산의 매수 측 거래다.",
+    "source_url": "https://seoulpi.io/article/00543557267464687616",
+    "sources": [
+     {
+      "name": "서울파이낸스인사이트 「퍼시픽, 국민연금 밸류애드 펀드로 을지트윈타워 딜 클로징」",
+      "url": "https://seoulpi.io/article/00543557267464687616",
+      "date": "2026-04-22"
+     },
+     {
+      "name": "조선일보 땅집고 「을지트윈타워 서관 6570억원에 팔린다」",
+      "url": "https://realty.chosun.com/site/data/html_dir/2025/12/03/2025120303271.html",
+      "date": "2025-12-03"
+     }
+    ],
+    "coordNote": "카카오 주소검색 일치(을지로 170)",
+    "deal_type": "선매입·펀드",
+    "amount": "약 6,570억원(국민연금 출자 2,500억원)",
+    "timeline": "2025년 국민연금 밸류애드 운용사 선정(퍼시픽자산운용 2,500억원) → 2026-04-22 딜 클로징",
+    "recent_id": "pra-40",
+    "badge": "acq",
+    "badge_label": "인수완료",
+    "badge_cls": "acq"
+   },
+   {
+    "name": "시그니처타워(금호석유화학 본사) — 국민연금 출자 펀드 매각",
+    "address": "서울 중구 청계천로 100 (수표동)",
+    "lat": 37.567473,
+    "lng": 126.988113,
+    "area": "연면적 99,997㎡(3만2,491평) · 지하 6층~지상 17층",
+    "status": "매각완료(2025-11 거래 종결)",
+    "note": "이지스자산운용이 2017년 7,200억원에 인수할 때 국민연금공단·경찰공제회 등이 출자한 블라인드펀드가 활용됐다. KB자산운용이 1조 346억원에 재인수하며 매도 측이 3,000억원 이상 차익을 냈다.",
+    "source_url": "https://www.thebell.co.kr/front/newsview.asp?code=0302&key=202602241351398880105482",
+    "sources": [
+     {
+      "name": "더벨 리그테이블 「2025년 늘어난 오피스 거래 비중…KB운용 시그니처타워 1위」",
+      "url": "https://www.thebell.co.kr/front/newsview.asp?code=0302&key=202602241351398880105482",
+      "date": "2026-02-24"
+     },
+     {
+      "name": "딜사이트 「시그니쳐타워 1조346억 거래 종결…투자구조 재편」",
+      "url": "https://dealsite.co.kr/articles/152050",
+      "date": "2025-11-25"
+     },
+     {
+      "name": "서울경제 시그널 「‘1조’ 을지로 시그니쳐타워, KB운용이 품는다」",
+      "url": "https://www.sedaily.com/NewsView/2GVH40ZEN4",
+      "date": "2025-07-24"
+     }
+    ],
+    "coordNote": "카카오 주소검색 일치(청계천로 100)",
+    "deal_type": "매각",
+    "amount": "매매가 1조 346억원(3.3㎡당 3,420만원; 총투자금 1조 695억원)",
+    "timeline": "2025-07 KB자산운용 우선협상대상자 선정 → 2025-11 거래 종결",
+    "recent_id": "pra-41",
+    "badge": "sold",
+    "badge_label": "매각완료",
+    "badge_cls": "sold"
    }
   ],
-  "sub_assets_status": "확인 7건"
+  "sub_assets_status": "확인 9건"
  },
  {
   "id": "gm-84",
@@ -5096,6 +5337,7 @@ window.NAI_GOVMOVE_DATA = [
 ]
 ;
 
+
 /* 📌 종전부동산 현황 요약 — 종전 부동산 탭 상단 요약 카드 (2026-12-20 보강) */
 window.NAI_GOVMOVE_OVERVIEW = {
  "asof": "2026-12-20",
@@ -5358,6 +5600,7 @@ window.NAI_GOVMOVE_OVERVIEW = {
   }
   function subStatusCls(st) {
     st = String(st || '');
+    if (st.indexOf('취소') >= 0 || st.indexOf('중단') >= 0 || st.indexOf('백지화') >= 0) return 'cancel';
     if (st.indexOf('개발') >= 0) return 'dev';
     if (st.indexOf('매각 완료') >= 0) return 'sold';
     if (st.indexOf('매각') >= 0) return 'sell';
@@ -5407,6 +5650,132 @@ window.NAI_GOVMOVE_OVERVIEW = {
     return h;
   }
 
+  /* ── 🏢 최근 인수·개발 (2023~2026) — 공제회·공공기관 48건 (2026-12-23) ─────── */
+  var GMR = { badge: '', q: '', openId: '' };
+  function recData() { return window.NAI_GOVMOVE_RECENT || null; }
+  function recItems() { var R = recData(); return (R && Array.isArray(R.items)) ? R.items : []; }
+  function recById(id) { var a = recItems(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function recHasCoord(r) { return !!(r && typeof r.lat === 'number' && typeof r.lng === 'number' && isFinite(r.lat) && isFinite(r.lng)); }
+  function recFiltered() {
+    var q = String(GMR.q || '').toLowerCase();
+    return recItems().filter(function (r) {
+      if (GMR.badge && r.badge_label !== GMR.badge) return false;
+      if (q) {
+        var hay = (String(r.institution || '') + ' ' + String(r.name || '') + ' ' + String(r.address || '') + ' ' + String(r.deal_type || '') + ' ' + String(r.status || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function recDetailHTML(r) {
+    var h = '<div class="gm-detail gm-rdetail" data-rdetail-for="' + esc(r.id) + '">';
+    h += '<div class="gm-dgrid">' +
+      '<div><i>기관</i><b>' + esc(r.institution) + '</b></div>' +
+      '<div><i>자산명</i><b>' + esc(r.name) + '</b></div>' +
+      '<div><i>주소</i><b>' + esc(r.address || '미확인') + '</b></div>' +
+      '<div><i>면적</i><b>' + esc(r.area || '미확인') + '</b></div>' +
+      '<div><i>거래유형</i><b>' + esc(r.deal_type || '미확인') + '</b></div>' +
+      '<div><i>금액</i><b>' + esc(r.amount || '미확인') + '</b></div>' +
+      '<div><i>상태</i><b>' + esc(r.status || '미확인') + '</b></div>' +
+      '<div><i>일정</i><b>' + esc(r.timeline || '미확인') + '</b></div>' +
+      '</div>';
+    if (r.note) h += '<div class="gm-note2"><i>비고</i> ' + esc(r.note) + '</div>';
+    if (r.coord_note) h += '<div class="gm-rcm"><i>좌표</i> ' + esc(r.coord_note) + '</div>';
+    if (r.sources && r.sources.length) {
+      h += '<div class="gm-src"><i>출처</i><ul>' + r.sources.map(function (s) {
+        return '<li>' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' : esc(s.name)) + (s.date ? ' <span>' + esc(s.date) + '</span>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+    }
+    h += '<div class="gm-dacts">' +
+      (recHasCoord(r) ? '<button type="button" class="sh-btn" data-gmr-map="' + esc(r.id) + '">📍 지도에서 보기</button>' : '<span class="gm-jb">좌표 미확인 — 지도에 표시하지 않습니다</span>') +
+      '<span class="gm-asof">기준일 ' + esc(r.asof || '2026-12-23') + '</span></div>';
+    h += '</div>';
+    return h;
+  }
+  function recCardHTML(r) {
+    var open = GMR.openId === r.id;
+    var h = '<article class="gm-card gm-rcard' + (open ? ' is-open' : '') + '" data-gmr-item="' + esc(r.id) + '" data-rbadge="' + esc(r.badge || '') + '">' +
+      '<button type="button" class="gm-card-btn" data-gmr-card="' + esc(r.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<span class="gm-top"><span class="gm-rbadge b-' + esc(r.badge) + '">' + esc(r.badge_label) + '</span>' +
+      '<span class="gm-stage">' + esc(r.deal_type || '미확인') + '</span>' +
+      (recHasCoord(r) ? '' : '<span class="gm-nocoord-tag">좌표 미확인</span>') +
+      '</span>' +
+      '<span class="gm-org">' + esc(r.institution) + '</span>' +
+      '<span class="gm-bld">' + esc(r.name) + '</span>' +
+      '<span class="gm-rmeta">' +
+      '<span><i>주소</i><em>' + esc(r.address || '미확인') + '</em></span>' +
+      '<span><i>면적</i><em>' + esc(r.area || '미확인') + '</em></span>' +
+      '<span><i>금액</i><em>' + esc(r.amount || '미확인') + '</em></span>' +
+      '<span><i>상태</i><em>' + esc(r.status || '미확인') + '</em></span>' +
+      '<span><i>일정</i><em>' + esc(r.timeline || '미확인') + '</em></span>' +
+      '</span>' +
+      '</button>' +
+      (open ? recDetailHTML(r) : '') +
+      '</article>';
+    return h;
+  }
+  function recentHTML() {
+    var R = recData();
+    var all = recItems();
+    if (!R || !all.length) return '';
+    var list = recFiltered();
+    var bcount = {}, borders = [];
+    all.forEach(function (r) { if (!bcount[r.badge_label]) { bcount[r.badge_label] = 0; borders.push(r.badge_label); } bcount[r.badge_label]++; });
+    var insts = (R.meta && R.meta.institutions) || [];
+    var h = '<section class="gm-recent" id="gmRecent" aria-label="최근 인수·개발 자산">' +
+      '<h3 class="gm-sec-h">🏢 최근 인수·개발 (2023~2026) — 공제회·공공기관 <span>' + num(all.length) + '건 · 신규 ' + num(insts.length) + '개 기관</span></h3>' +
+      '<p class="gm-recent-sub">종전부동산 100건과 <b>별도 목록</b>입니다. 과학기술인공제회(SEMA)·한국교직원공제회·대한지방행정공제회(POBA)·군인공제회·경찰공제회·한국전력공사·한국자산관리공사(캠코)가 2023~2026년 인수·개발·신축·리모델링·매각 추진한 자산을 공개 기사·공시·입찰공고로 정리했습니다. 좌표가 확인되지 않은 ' + num(all.filter(function (r) { return !recHasCoord(r); }).length) + '건은 지도 핀 없이 <b>좌표 미확인</b>으로 표시합니다. 취소·중단 건은 별도 배지로 구분합니다.</p>';
+    h += '<div class="gm-filters gm-rfilters">' +
+      '<div class="sh-tools-line"><span class="gm-flabel">상태</span>' +
+      '<button type="button" class="sh-btn' + (!GMR.badge ? ' primary' : '') + '" data-gmr-badge="">전체 <b>' + num(all.length) + '</b></button>' +
+      borders.map(function (b) {
+        return '<button type="button" class="sh-btn' + (GMR.badge === b ? ' primary' : '') + '" data-gmr-badge="' + esc(b) + '">' + esc(b) + ' <b>' + num(bcount[b]) + '</b></button>';
+      }).join('') +
+      ((GMR.badge || GMR.q) ? '<button type="button" class="sh-btn gm-reset" data-gmr-reset="1">✕ 필터 초기화</button>' : '') +
+      '</div>' +
+      '<div class="sh-tools-line"><span class="gm-flabel">검색</span><input type="search" id="gmrq" class="gm-rq" placeholder="기관 · 자산명 · 주소 · 거래유형 검색 후 Enter" value="' + esc(GMR.q || '') + '"></div>' +
+      '</div>';
+    if (!list.length) {
+      h += '<div class="sh-empty">조건에 맞는 최근 인수·개발 자산이 없습니다. <button type="button" class="sh-btn" data-gmr-reset="1">필터 초기화</button></div>';
+    } else {
+      insts.forEach(function (inst) {
+        var its = list.filter(function (r) { return r.institution === inst.institution; });
+        if (!its.length) return;
+        h += '<section class="gm-rinst"><h4 class="gm-rinst-h">' + esc(inst.institution) +
+          '<span class="gm-grp-s">' + num(its.length) + '건 · 좌표 ' + num(its.filter(recHasCoord).length) + '건</span></h4>' +
+          '<div class="gm-grid">' + its.map(recCardHTML).join('') + '</div></section>';
+      });
+    }
+    var fm = (R.fund_mandates || []), nr = (R.no_recent_confirmed || []);
+    if (fm.length || nr.length) {
+      h += '<details class="gm-rappend"><summary>📎 부록 — 블라인드펀드 출자 ' + num(fm.length) + '건 · 최근 인수·개발 공개자료 미확인 ' + num(nr.length) + '개 기관</summary>';
+      if (fm.length) {
+        h += '<div class="gm-rapp-sec"><b>블라인드펀드 출자 (자산이 특정되지 않은 출자)</b><ul class="gm-rapp-list">' + fm.map(function (f) {
+          return '<li><b>' + esc(f.institution) + '</b> — ' + esc(f.name) + ' <span>' + esc(f.amount || '') + ' · ' + esc(f.status || '') + (f.timeline ? ' · ' + esc(f.timeline) : '') + '</span>' +
+            (f.note ? '<div>' + esc(f.note) + '</div>' : '') +
+            (f.source_url ? ' <a href="' + esc(f.source_url) + '" target="_blank" rel="noopener">출처' + (f.source_date ? ' (' + esc(f.source_date) + ')' : '') + '</a>' : '') + '</li>';
+        }).join('') + '</ul></div>';
+      }
+      if (nr.length) {
+        h += '<div class="gm-rapp-sec"><b>최근(2023~2026) 인수·개발 공개자료 미확인 기관</b><ul class="gm-rapp-list">' + nr.map(function (n) {
+          return '<li><b>' + esc(n.institution) + '</b> — ' + esc(n.note || '') + '</li>';
+        }).join('') + '</ul></div>';
+      }
+      h += '</details>';
+    }
+    h += '</section>';
+    return h;
+  }
+  function openRecent(id) {
+    GMR.badge = ''; GMR.q = ''; GMR.openId = id;
+    repaint(false);
+    setTimeout(function () {
+      scrollToOpen();
+      var el = document.querySelector('#shellView .gm-card.is-open');
+      if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* noop */ } }
+    }, 220);
+  }
+
   function render() {
     var all = rows();
     if (!all.length) return '<div class="sh-empty">종전 부동산 자료를 불러오지 못했습니다. 새로고침해 주세요.</div>';
@@ -5425,10 +5794,15 @@ window.NAI_GOVMOVE_OVERVIEW = {
       '<div class="sh-kpi"><span class="k">확정</span><strong class="v">' + num(nConf) + '건</strong><span class="s">고시·정부 대책·이전 완료</span></div>' +
       '<div class="sh-kpi"><span class="k">높음</span><strong class="v">' + num(nHigh) + '건</strong><span class="s">이전 대상 포함 · 법령 개정 대기 등</span></div>' +
       '<div class="sh-kpi"><span class="k">검토 중</span><strong class="v">' + num(nRev) + '건</strong><span class="s">2차 공공기관 후보 · 국회</span></div>' +
+      (recItems().length ? '<div class="sh-kpi"><span class="k">최근 인수·개발</span><strong class="v">' + num(recItems().length) + '건</strong><span class="s">공제회·공공기관 신규 7개 기관 · 별도 섹션</span></div>' : '') +
       '<div class="sh-kpi"><span class="k">지금 화면</span><strong class="v">' + num(list.length) + '건</strong><span class="s">지도 표시 가능 ' + num(nCoord) + '건</span></div>' +
       '</div>';
 
     h += overviewHTML();
+
+    h += recentHTML();
+
+    h += '<h3 class="gm-sec-h gm-sec-h2">🏛️ 지방이전 종전부동산·기관 현재 청사 <span>' + num(all.length) + '건</span></h3>';
 
     h += '<div class="sh-note">지방이전·청사 신축으로 비워질 수 있는 <b>종전 청사·부지 후보</b>와, 1차 지방이전 <b>미매각 종전부동산</b>·<b>캠코(매입공공기관)</b>·<b>한국농어촌공사 사업지구</b> 등 매각·개발이 진행 중인 종전부동산을 함께 정리했습니다. 확정·높음·검토 중은 정부 발표와 공개 자료 기준이며, 같은 지번의 물건이 기존 물건 DB에 있으면 카드 상세에서 연결합니다. <b>2차 공공기관 지방이전 계획은 2026-12-23 10시 발표 예정</b>(2026-12-16 국토교통부)이라 후보 기관은 모두 <b>검토 중</b>입니다.</div>';
 
@@ -5636,6 +6010,34 @@ window.NAI_GOVMOVE_OVERVIEW = {
       }
       return;
     }
+    if ((b = t.closest('[data-gmr-badge]'))) {
+      e.preventDefault(); GMR.badge = b.getAttribute('data-gmr-badge') || ''; GMR.openId = ''; repaint(true); return;
+    }
+    if ((b = t.closest('[data-gmr-reset]'))) {
+      e.preventDefault(); GMR.badge = ''; GMR.q = ''; GMR.openId = ''; repaint(true); return;
+    }
+    if ((b = t.closest('[data-gmr-card]'))) {
+      e.preventDefault();
+      var rid0 = b.getAttribute('data-gmr-card');
+      GMR.openId = (GMR.openId === rid0) ? '' : rid0;
+      repaint(true);
+      if (GMR.openId) setTimeout(scrollToOpen, 40);
+      return;
+    }
+    if ((b = t.closest('[data-gmr-map]'))) {
+      e.preventDefault();
+      var rmid = b.getAttribute('data-gmr-map');
+      if (window.NAI_GOVMOVE_LAYER && window.NAI_GOVMOVE_LAYER.showRecent) {
+        try { window.NAI_GOVMOVE_LAYER.showRecent(rmid); } catch (eRm) { /* noop */ }
+      }
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && t.id === 'gmrq' && e.key === 'Enter') {
+      e.preventDefault(); GMR.q = String(t.value || '').trim(); GMR.openId = ''; repaint(true);
+    }
   });
 
   /* 지도 핀이 남아야 하는 조건 — 지도 화면 + ids 필터 라벨이 '종전 부동산' 일 때만 */
@@ -5652,6 +6054,9 @@ window.NAI_GOVMOVE_OVERVIEW = {
     list: filtered,
     mapShow: mapShow,
     mapClear: mapClear,
+    recent: recFiltered,
+    recentItems: recItems,
+    openRecent: openRecent,
     data: rows,
     state: GM
   };

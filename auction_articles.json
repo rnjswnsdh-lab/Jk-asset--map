@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-22T05:20:52+09:00",
+ "updated_at": "2026-12-23T05:27:33+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,10 +22,12 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 51,
-  "news": 48,
-  "briefings": 3,
+  "total": 60,
+  "news": 56,
+  "briefings": 4,
   "by_date": {
+   "2026-12-23": 2,
+   "2026-12-22": 6,
    "2026-12-21": 6,
    "2026-12-20": 6,
    "2026-12-19": 6,
@@ -37,6 +39,109 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20261223",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-23",
+   "published": "2026-12-23T05:27:33+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 23일(수) 경·공매 데일리 — 오늘 2건 · 최근 7일 38건",
+   "summary": "오늘(12/23)까지 새로 올라온 공개 보도 2건과 최근 7일(12/17~12/23) 수집분 38건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까? (로톡, 12/23)",
+    "세입자는 안심 전세, 주인은 꼬박꼬박 월 수입 (동아일보, 12/23)",
+    "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각 (신아일보, 12/19)",
+    "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/23) 새 소식\n\n- **상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까?** — 로톡 03:57 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE1Rekt0TXdydE9RVHZ1d1N6Rk5CVUpiUjg2X2ZkRkkzaVNfMmFCWllycFJidkZ3bmtZckVYN0hfNjFtd0ItY2pLOGstRU93M0E?oc=5)\n- **세입자는 안심 전세, 주인은 꼬박꼬박 월 수입** — 동아일보 04:30 · [원문](https://v.daum.net/v/20261223043308964)\n\n## 2. 최근 7일(12/17~12/23) 꼭 볼 헤드라인\n\n- **상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까?** — 로톡 · 12/23 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE1Rekt0TXdydE9RVHZ1d1N6Rk5CVUpiUjg2X2ZkRkkzaVNfMmFCWllycFJidkZ3bmtZckVYN0hfNjFtd0ItY2pLOGstRU93M0E?oc=5)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매** — 이뉴스투데이 · 12/18 · [원문](https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5)\n- **전세사기 걱정 없는 임대차 모델…HUG 안심신탁 첫발** — 더팩트 · 12/17 · [원문](https://v.daum.net/v/20261217153522495)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까? (로톡) |\n| 주거경매 | 6 | 2019년식 일산 빌라가 1.8억대…경기 빌라 추천 경매 (땅집고) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 5 | [공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까? (뉴스N연합) |\n| 시장·지표 | 2 | 수도권 아파트 경매 진행건수 496건 '연중 최다'…서울 낙찰률 4.5% 급락 (뉴스핌) |\n| 전세·HUG | 6 | 세입자는 안심 전세, 주인은 꼬박꼬박 월 수입 (동아일보) |\n| 규제·세제 | 9 | 2027년 부동산 급매물 늘어나나…종부세 개편에 고가주택 부담 커지고 시장 양극화 우려 (시사프리즘) |\n| PF·금융 | 2 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까?",
+     "source": "로톡 2026-12-23",
+     "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1Rekt0TXdydE9RVHZ1d1N6Rk5CVUpiUjg2X2ZkRkkzaVNfMmFCWllycFJidkZ3bmtZckVYN0hfNjFtd0ItY2pLOGstRU93M0E?oc=5"
+    },
+    {
+     "label": "세입자는 안심 전세, 주인은 꼬박꼬박 월 수입",
+     "source": "동아일보 2026-12-23",
+     "url": "https://v.daum.net/v/20261223043308964"
+    },
+    {
+     "label": "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각",
+     "source": "신아일보 2026-12-19",
+     "url": "https://v.daum.net/v/20261219123502276"
+    },
+    {
+     "label": "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰",
+     "source": "비즈월드 2026-12-20",
+     "url": "http://www.bizwnews.com/news/articleView.html?idxno=155826"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 6,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261223-7bc2bfc175",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-23",
+   "published": "2026-12-23T04:30:00+09:00",
+   "publisher": "동아일보",
+   "title": "세입자는 안심 전세, 주인은 꼬박꼬박 월 수입",
+   "summary": "주택도시보증공사(HUG)에서 진행하는 전월세 안심신탁 설명회 전경. 주택도시보증공사 제공부동산 앱에서 ‘전세’를 선택하자 지도 위에 빼곡하던 매물이 하나둘 자취를 감춘다. 전세의 월세화가 빠르게 진행되고 있기 때문이다. 실제로 국토교통부 주택통계에 따르면 올해 1∼10월 전국 주택 전월세 거래에서 월세가 차지하는 비중은 68.6%로 지난해 같은 기간보다",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세"
+   ],
+   "url": "https://v.daum.net/v/20261223043308964",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFAwTF9CTE9xanRWQXh1Y1VtU1daVk5yOVZLb3o5dzNJZkZyaEJqeGlISzY3cjBrbGFfOXRMN3JNOGFkV3BsWk9Ec0dDbEF1TklHQWVfTXhzcTQtUzJsN2pCdDFUNmczV083V2t3bzVfaFJTcXJkUXfSAWZBVV95cUxPTEt3VWVzSFhDZmV1R0h5YXJoSjkzQXYtTy1sY0ZjUG1BdHVGb0pOaXIwLXVwXzRkdnJsZGNBb2N0MEhOZVZpOWcza0xFSXpnYmFkOC1JYTNzaXJ1Z3NVaUpJZVU3cWc?oc=5",
+   "source_url": "https://www.donga.com",
+   "source_query": "전월세 안심신탁",
+   "score": 1.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261223-ffea8de81a",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-23",
+   "published": "2026-12-23T03:57:49+09:00",
+   "publisher": "로톡",
+   "title": "상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까?",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1Rekt0TXdydE9RVHZ1d1N6Rk5CVUpiUjg2X2ZkRkkzaVNfMmFCWllycFJidkZ3bmtZckVYN0hfNjFtd0ItY2pLOGstRU93M0E?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE1Rekt0TXdydE9RVHZ1d1N6Rk5CVUpiUjg2X2ZkRkkzaVNfMmFCWllycFJidkZ3bmtZckVYN0hfNjFtd0ItY2pLOGstRU93M0E?oc=5",
+   "source_url": "https://www.lawtalk.co.kr",
+   "source_query": "부동산 경매",
+   "score": 2.0,
+   "summary_basis": "none"
+  },
   {
    "id": "auc-daily-20261222",
    "kind": "briefing",
@@ -97,6 +202,138 @@
    "url": "",
    "reading_minutes": 5,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261222-6b6d18978b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T19:45:29+09:00",
+   "publisher": "https://www.thedailyeconomy.kr/",
+   "title": "[NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요",
+   "summary": "",
+   "topic": "PF·금융",
+   "tags": [
+    "PF·금융",
+    "PF"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVlBldUZkSFk2dEJPbE45MGxfSG9jWEZobW5oQU1OQlBNRVExbFEwUHZPcGM3X25KbDNIWDZEUGgyQkR5YmxZSGtWQzgwazBYU2toQXdPckFZX1RfelhrMjhfajQxeTZWaW44aDJhZ1U?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5EVlBldUZkSFk2dEJPbE45MGxfSG9jWEZobW5oQU1OQlBNRVExbFEwUHZPcGM3X25KbDNIWDZEUGgyQkR5YmxZSGtWQzgwazBYU2toQXdPckFZX1RfelhrMjhfajQxeTZWaW44aDJhZ1U?oc=5",
+   "source_url": "https://www.thedailyeconomy.kr",
+   "source_query": "경매 유찰",
+   "score": 5.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261222-75fe310871",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T15:31:00+09:00",
+   "publisher": "Queen 이코노미퀸",
+   "title": "'전월세 안심신탁' 본격 추진 … 청년 대출 39세까지 확대",
+   "summary": "정부가 월세 주택을 전세로 전환해 임차인의 주거비 부담을 낮추는 '전월세 안심신탁'을 본격 추진한다. 청년 전월세 정책대출의 연령 상한을 기존 만 34세에서 만 39세로 높이고, 대출 대상 주택의 보증금 기준도 완화한다. 저소득층을 위한 주거급여 수급 대상...",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "안심신탁"
+   ],
+   "url": "http://www.queen.co.kr/news/articleView.html?idxno=468365",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFB6VWdxRDR3WlpXVXNYYjhCVVZKZi1qbkNUc1haRU51WlVqRS04WU9DTUMtTlRya0pXNEJxRzNHRnZNSG1CaG50QXRaeXExTjlvaVJyV2RSZ1N2UWxHa0tVdmgzaFR1S2RI?oc=5",
+   "source_url": "http://www.queen.co.kr",
+   "source_query": "전월세 안심신탁",
+   "score": 3.9,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261222-f8b9ff73cd",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T09:55:43+09:00",
+   "publisher": "뉴스N연합",
+   "title": "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?",
+   "summary": "",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "아파트",
+    "오피스텔",
+    "빌라",
+    "빌딩"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5",
+   "source_url": "https://www.newsyonhap.com",
+   "source_query": "오피스텔 경매",
+   "score": 8.8,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261222-d2b660efb6",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T09:00:06+09:00",
+   "publisher": "서울경제TV",
+   "title": "영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매",
+   "summary": "[사진=영등포1-2구역 재개발조합][서울경제TV=박수열기자] 서울 지하철 5호선 영등포시장역 인근 영등포1-2구역 재개발 상가주택이 1회 유찰을 거쳐 내년 1월 두 번째 경매에 부쳐진다고 밝혔다.서울남부지방법원에 따르면 영등포1-2구역 내 근린생활시설 및 주택은...",
+   "topic": "상업경매",
+   "tags": [
+    "상업경매",
+    "경매",
+    "상가"
+   ],
+   "url": "https://www.sentv.co.kr/article/view/sentv202612210152",
+   "google_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE40bDI4XzVZM19GdGdfRlJPdWc4Z19kcHNGUjJVTEROLUFqeGh2V1FjRHByc29UQnZ0MHpLWS03dm96NjNQWFFzTi05bDBnSzgwMmJaYXpHVWdLRi1mc0NqZGtXY1g?oc=5",
+   "source_url": "https://www.sentv.co.kr",
+   "source_query": "경매 유찰",
+   "score": 3.9,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261222-92fe880b33",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T08:26:00+09:00",
+   "publisher": "시사프리즘",
+   "title": "2027년 부동산 급매물 늘어나나…종부세 개편에 고가주택 부담 커지고 시장 양극화 우려",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "종부세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KaU9wUkMtT0NtZW5YS3RrYWctb2YzYTNUMkxFcjFkcFlGY3lpMFdsOVZlUHd2U3VXUEo5elVLeGJBZHZjUXRKQ2Fud1Bzc25mZWp4cktHY1hLNEdOS214MjBod1dJNUdo?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1KaU9wUkMtT0NtZW5YS3RrYWctb2YzYTNUMkxFcjFkcFlGY3lpMFdsOVZlUHd2U3VXUEo5elVLeGJBZHZjUXRKQ2Fud1Bzc25mZWp4cktHY1hLNEdOS214MjBod1dJNUdo?oc=5",
+   "source_url": "https://www.giprism.com",
+   "source_query": "종부세 양도세",
+   "score": 4.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261222-d28755b870",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-22",
+   "published": "2026-12-22T06:00:00+09:00",
+   "publisher": "땅집고",
+   "title": "2019년식 일산 빌라가 1.8억대…경기 빌라 추천 경매",
+   "summary": "땅집고옥션은 이밖에 오는 12월 21~24일 입찰을 진행하는 경기 빌라 추천 물건으로 ▲경기 파주시 동패동 에덴파크 3층(2025타경5045·전용 73.23㎡(22.2평)·최저가 3억 2200만원) ▲경기 김포시 고촌읍 더모스트 4층(2026타경30064·전용 39.84㎡(12.1평)·최저가...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "빌라"
+   ],
+   "url": "https://realty.chosun.com/site/data/html_dir/2026/12/21/2026122100838.html?utm_source=daum&utm_medium=original&utm_campaign=realty",
+   "google_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9NZ2dKOXFQZkxOd0p5UWxnTWJZN19Ed0NSS0lqTmc5bDNESlNKaWZNRFVWeERBdGd1cG9MSkVwLXBJeEpHeWU0cnNINUNKeGV4ZVF4ZHRCZnlidHU1bWVraWlwZG1oMEpTbkhscUd1SnhFN2vSAXNBVV95cUxPTWdnSjlxUGZMTndKeVFsZ01iWTdfRHdDUktJak5nOWwzREpTSmlmTURVVnhEQXRndXBvTEpFcC1wSXhKR3llNHJzSDVDSnhleGVReGR0QmZ5YnR1NW1la2lpcGRtaDBKU25IbHFHdUp4RTdr?oc=5",
+   "source_url": "https://realty.chosun.com",
+   "source_query": "경매 낙찰가율",
+   "score": 4.0,
+   "summary_basis": "daum_news_snippet"
   },
   {
    "id": "auc-daily-20261221",

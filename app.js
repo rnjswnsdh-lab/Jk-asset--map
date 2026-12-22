@@ -1222,6 +1222,15 @@
         ? '사용 제한 화면으로 돌아갑니다'
         : '일반 접속자(비로그인·외부)에게 보이는 화면을 미리 봅니다 — 홈·물건 지도만 보입니다';
     }
+    /* 2026-12-23 — 관리자 전용 바로가기(캐마·NBL) — 관리자 모드에서만, 공개 화면 미리보기에서는 숨김 */
+    ['btnExtCM', 'btnExtNBL'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var show = (state.role === 'admin' && !state.previewPublic);
+      el.classList.toggle('hidden', !show);
+      if (el.classList.contains('hidden')) el.setAttribute('tabindex', '-1');
+      else el.removeAttribute('tabindex');
+    });
     var pvBar = $('#previewBar');
     if (pvBar) pvBar.classList.toggle('hidden', !state.previewPublic);
     document.body.classList.toggle('preview-public', !!state.previewPublic);

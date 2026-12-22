@@ -177,6 +177,9 @@
     <button id="btnHeaderRefresh" class="btn btn-ghost" type="button" aria-label="새로고침" title="서버(비공개 시트)에서 최신 데이터를 다시 받아옵니다"><span class="hdr-rf-i" aria-hidden="true">↻</span><span class="hdr-rf-t">새로고침</span></button>
     <button id="btnReport" class="icon-btn report-btn" type="button" aria-label="2026 3Q 통합 마켓 리포트" title="📊 2026 3Q 통합 마켓 리포트 (공실률 2계열 · 거래 35건 · 4Q 전망)">📊</button>
     <button id="btnCodeChange" class="icon-btn" type="button" aria-label="접속코드 변경" title="접속코드 변경 (관리자 / 읽기 전용)">🔑</button>
+    <!-- 2026-12-23 — 관리자 전용 바로가기: 캐피탈마켓(캐마)·NBL. 관리자 모드에서만 보이고 공개 화면 미리보기에서는 숨깁니다. -->
+    <a id="btnExtCM" class="btn btn-ghost hidden" href="https://rnjswnsdh-lab.github.io/jk-capital-market/" target="_blank" rel="noopener noreferrer" title="JK 캐피탈마켓 열기 (새 창)">📈 캐마 ↗</a>
+    <a id="btnExtNBL" class="btn btn-ghost hidden" href="https://rnjswnsdh-lab.github.io/nbl/" target="_blank" rel="noopener noreferrer" title="NBL 열기 (새 창)">🚚 NBL ↗</a>
     <span id="roleBadge" class="role-chip hidden">관리자</span>
     <button id="btnPreviewPublic" class="btn btn-ghost hidden" type="button" title="일반 접속자(비로그인·외부)에게 보이는 화면을 미리 봅니다">👁️ 공개 화면</button>
     <span id="syncStatus" class="sync-chip hidden">동기화</span>
@@ -742,7 +745,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="reits_quotes.js?v=20261219b"></script>
 <script src="price_chart_20y.js?v=20261220a"></script>
-<script src="app.js?v=20261221c"></script>
+<script src="app.js?v=20261223a"></script>
 <!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
 <script src="investors_evidence.js?v=20261220a"></script>
 <script src="investors_fin.js?v=20261129f"></script>

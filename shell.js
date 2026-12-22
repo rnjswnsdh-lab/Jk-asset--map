@@ -2018,6 +2018,10 @@
   function mkPct(v, empty) {
     return (v === null || v === undefined || v === '') ? mkEmpty(empty || '미공개') : mkNum(v, 2) + '%';
   }
+  function mkBuyer(c) {
+    if (c.buyer) return mkEsc(c.buyer);
+    return (c.status && c.status !== '거래종결') ? '<span class="mk-na">진행·예정(미정)</span>' : mkEmpty('미공개');
+  }
 
   function mkLatest(list) {
     for (var i = list.length - 1; i >= 0; i--) { if (list[i] !== null && list[i] !== undefined) return list[i]; }
@@ -2109,7 +2113,7 @@
       '<div class="mk-dl"><b>평당가</b><span>' + (c.ppp ? mkNum(c.ppp, 0) + '만원/평' : '계산 불가(면적·가격 중 미공개)') + '</span></div>' +
       '<div class="mk-dl"><b>계약·잔금</b><span>' + mkEsc(c.date || '미확인') + '</span></div>' +
       '<div class="mk-dl"><b>매도인</b><span>' + mkVal(c.seller) + '</span></div>' +
-      '<div class="mk-dl"><b>매수인</b><span>' + mkVal(c.buyer) + '</span></div>' +
+      '<div class="mk-dl"><b>매수인</b><span>' + mkBuyer(c) + '</span></div>' +
       '<div class="mk-dl"><b>매수자 유형</b><span>' + mkVal(c.buyerType) + '</span></div>' +
       '<div class="mk-dl"><b>매각 구조</b><span>' + mkVal(c.structure) + '</span></div>' +
       '<div class="mk-dl"><b>임차인</b><span>' + mkVal(c.tenant) + '</span></div>' +
@@ -2136,7 +2140,7 @@
       '<span>' + mkEsc(c.date || '미확인') + '</span>' +
       '<span class="mk-st">' + mkEsc(c.status) + '</span>' +
       '<span title="' + mkEsc(c.seller || '') + '">' + mkVal(c.seller) + '</span>' +
-      '<span title="' + mkEsc(c.buyer || '') + '">' + mkVal(c.buyer) + '</span>' +
+      '<span title="' + mkEsc(c.buyer || '') + '">' + mkBuyer(c) + '</span>' +
       '<span title="' + mkEsc(c.noc || '') + '">' + mkVal(c.noc) + '</span>' +
       '<span>' + mkPct(c.cap) + '</span>' +
       (skipGrade ? '' : '<span class="mk-gd">' + mkEsc(c.grade || '-') + '</span>');

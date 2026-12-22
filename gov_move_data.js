@@ -1,11 +1,14 @@
 /* =========================================================================
-   딜브릿지 — gov_move_data.js  (🏛️ 종전 부동산 · 지방이전 물건 목록, 2026-12-20)
+   딜브릿지 — gov_move_data.js  (🏛️ 종전 부동산 · 지방이전 물건 목록, 2026-12-20 · 2026-12-23 보강)
    -------------------------------------------------------------------------
    · 지방이전·청사 신축으로 비워질 가능성이 있는 공공 청사·부지 목록입니다.
    · 기존 assets(물건 DB)와 섞지 않고 이 화면(서브탭 🏛️ 종전 부동산)에서만 보여 줍니다.
      같은 지번의 물건이 assets에 있으면 상세에서 연결합니다.
    · 모든 수치는 공개 자료(정부 보도자료·지자체·기관 누리집·언론 보도)만 인용했고,
      확인하지 못한 값은 '미확인'으로 표시했습니다. 추정치를 넣지 않았습니다.
+   · 2026-12-23 보강: 누락 좌표 7건 중 6건을 공개 주소로 지오코딩(1건은 주소 미확인으로 null),
+     기관별 하위 보유·개발 부동산(sub_assets — 한국은행 강남본부 역삼동 개발 부지 등) 추가.
+     지도 화면의 [🏛️ 종전부동산 / 공공기관] 레이어(govmove_layer.js)에서도 같은 카드를 봅니다.
    · 기준일: 2026-12-20. 2차 공공기관 지방이전 계획은 2026-12-23 발표 예정입니다.
    ========================================================================= */
 window.NAI_GOVMOVE_DATA = [
@@ -46,7 +49,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.587143,
   "lng": 126.98445,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-02",
@@ -90,7 +95,9 @@ window.NAI_GOVMOVE_DATA = [
   ],
   "lat": 37.564226,
   "lng": 126.966827,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-03",
@@ -129,7 +136,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.562374,
   "lng": 126.968592,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-04",
@@ -168,7 +177,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.4278,
   "lng": 126.984816,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-05",
@@ -207,7 +218,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.56504,
   "lng": 126.988162,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-06",
@@ -246,7 +259,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.4278,
   "lng": 126.984816,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-07",
@@ -285,7 +300,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-08",
@@ -324,7 +341,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.572151,
   "lng": 126.977792,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-09",
@@ -363,7 +382,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-10",
@@ -402,7 +423,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.392538,
   "lng": 126.634203,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-11",
@@ -441,7 +464,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-12",
@@ -480,7 +505,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-13",
@@ -519,7 +546,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.579155,
   "lng": 126.813835,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-14",
@@ -558,7 +587,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.42467,
   "lng": 126.979741,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-15",
@@ -597,7 +628,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.367263,
   "lng": 127.104999,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-16",
@@ -636,7 +669,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.275771,
   "lng": 127.054963,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-17",
@@ -675,7 +710,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.572151,
   "lng": 126.977792,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-18",
@@ -714,7 +751,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.572151,
   "lng": 126.977792,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-19",
@@ -753,7 +792,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.569795,
   "lng": 126.973932,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-20",
@@ -792,7 +833,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.569795,
   "lng": 126.973932,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-21",
@@ -831,7 +874,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.569795,
   "lng": 126.973932,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-22",
@@ -870,7 +915,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.497639,
   "lng": 127.002908,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-23",
@@ -909,7 +956,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.4278,
   "lng": 126.984816,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-24",
@@ -943,7 +992,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": null,
   "lng": null,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-25",
@@ -982,7 +1033,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.57361,
   "lng": 126.975098,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-26",
@@ -1021,7 +1074,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-27",
@@ -1065,7 +1120,9 @@ window.NAI_GOVMOVE_DATA = [
   "site": "미확인",
   "lat": 37.533658,
   "lng": 126.977571,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-28",
@@ -1104,7 +1161,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.4278,
   "lng": 126.984816,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-29",
@@ -1143,7 +1202,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.574908,
   "lng": 126.975207,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-30",
@@ -1182,7 +1243,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.494154,
   "lng": 127.006172,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-31",
@@ -1221,7 +1284,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.567154,
   "lng": 126.990046,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-32",
@@ -1265,7 +1330,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.483772,
   "lng": 127.031187,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-33",
@@ -1309,7 +1376,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.573903,
   "lng": 126.978984,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-34",
@@ -1348,7 +1417,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.533658,
   "lng": 126.977571,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-35",
@@ -1387,7 +1458,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.533658,
   "lng": 126.977571,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-36",
@@ -1431,7 +1504,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.4278,
   "lng": 126.984816,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-37",
@@ -1470,7 +1545,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.614238,
   "lng": 126.955918,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-38",
@@ -1514,7 +1591,342 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.562515,
   "lng": 126.979724,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "한국은행 강남본부 신축(역삼동 개발 부지)",
+    "address": "서울 강남구 테헤란로 202 (역삼동 717)",
+    "lat": 37.500605,
+    "lng": 127.038096,
+    "area": "대지 15,840㎡(4,792평) · 신축 연면적 86,757㎡(지하 2층~지상 17층)",
+    "status": "개발중",
+    "note": "기존 한국은행 강남본부(1991년 개점, 지하 2층~지상 11층, 연면적 45,864㎡)를 철거하고 지상 17층 업무시설과 데이터실(전산실) 별동으로 재건축. 2024-12 강남구 도시관리계획 결정·고시(일반상업지역, 건폐율 60% 이하·기준용적률 600% 이하), 2025-03-14 건축허가, 2026-05-26 착공, 2029년 말 준공 목표. 시공 삼성물산(총 공사비 약 5,469억원, 도급액 4,484억원), 설계 삼우건축, CM 한미글로벌(약 237억원). 2026년 공시지가 ㎡당 7,116만원·토지 합계 약 11,271.7억원(디비리츠 빌드맵). 2025-07부터 화폐교환 업무 중지, 대체근무지 아이콘 삼성빌딩.",
+    "source_url": "https://buildmap.dbritz.kr/parcel/1168010100107170000",
+    "sources": [
+     {
+      "name": "디비리츠 빌드맵 「강남구 역삼동 717 (논현로 432) 한국은행 강남본부 행사 지상 17층 업무시설 신축 착공」",
+      "url": "https://buildmap.dbritz.kr/parcel/1168010100107170000",
+      "date": "2026-12-16"
+     },
+     {
+      "name": "IT조선 「[단독] 5천억 규모 한은 강남본부 재건축, 삼성물산 낙점」",
+      "url": "https://it.chosun.com/news/articleView.html?idxno=2023092161754",
+      "date": "2026-05-11"
+     },
+     {
+      "name": "헤럴드경제 「[단독] “역삼역 금싸라기 땅”…한국은행 강남본부, 리모델링 가이드라인 정해졌다」",
+      "url": "https://biz.heraldcorp.com/article/10015756",
+      "date": "2024-12-14"
+     },
+     {
+      "name": "디지털타임스 「한은, 본관 이어 강남본부도 재건축」",
+      "url": "https://www.dt.co.kr/article/11668004",
+      "date": "2025-05-28"
+     },
+     {
+      "name": "대한경제 「‘한국은행 강남본부 신축’ 삼성물산 수의계약 가나」",
+      "url": "https://www.dnews.co.kr/uhtml/view.jsp?idxno=202509231020514330645",
+      "date": "2025-09-24"
+     },
+     {
+      "name": "이데일리 「한은 강남본부, 다음달부터 화폐관련 업무 중단」",
+      "url": "https://www.edaily.co.kr/News/Read?newsId=03237366642203360",
+      "date": "2025-06-19"
+     },
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치(테헤란로 202 → 역삼동 717)"
+   },
+   {
+    "name": "한국은행 경기본부(광교 신청사)",
+    "address": "경기 수원시 영통구 센트럴타운로 35 (이의동)",
+    "lat": 37.289347,
+    "lng": 127.055366,
+    "area": "대지 4,778㎡ · 연면적 19,813㎡(지하 3층~지상 5층)",
+    "status": "보유",
+    "note": "2020-07 착공, 2023-03-15 준공, 2023-07 광교 경기융합타운 신청사로 이전(2023-08-30 이전 기념식). 기존 수원시 영화동 청사를 대체. 경인일보 2023-08-30 보도에는 2025년 하반기 서울 강남 IT센터가 이곳으로 이전해올 예정이라고 전함.",
+    "source_url": "https://www.kihoilbo.co.kr/news/articleView.html?idxno=1047068",
+    "sources": [
+     {
+      "name": "기호일보 「한은 경기본부 광교 경기융합타운 이전」",
+      "url": "https://www.kihoilbo.co.kr/news/articleView.html?idxno=1047068",
+      "date": "2023-08-30"
+     },
+     {
+      "name": "경인일보 「50년 영화동 기억 ‘안녕’… 테이프 끊은 ‘광교 시대’」",
+      "url": "https://www.kyeongin.com/article/1653616",
+      "date": "2023-08-30"
+     },
+     {
+      "name": "삼우종합건축사사무소 — 한국은행 경기본부 신축",
+      "url": "https://www.samoo.com/kr/project/43695",
+      "date": ""
+     },
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "한국은행 부산본부",
+    "address": "부산광역시 남구 문현금융로 25 (문현동)",
+    "lat": 35.145337,
+    "lng": 129.064475,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부. 부산국제금융단지 내. 1층 화폐전시관 운영.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 대구경북본부",
+    "address": "대구광역시 중구 동덕로 145 (동인동2가 80)",
+    "lat": 35.867939,
+    "lng": 128.603368,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부. 1층 화폐전시실 운영.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 목포본부",
+    "address": "전라남도 목포시 영산로 109 (명륜동 3-1)",
+    "lat": 34.792621,
+    "lng": 126.386043,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 광주전남본부",
+    "address": "광주광역시 서구 상무중앙로 126 (치평동 1202)",
+    "lat": 35.158263,
+    "lng": 126.850001,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 전북본부",
+    "address": "전라북도 전주시 덕진구 팔달로 325 (진북동 301-3)",
+    "lat": 35.829567,
+    "lng": 127.139318,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 대전세종충남본부",
+    "address": "대전광역시 서구 둔산북로 65 (둔산동 1377)",
+    "lat": 36.356577,
+    "lng": 127.38151,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 충북본부",
+    "address": "충청북도 청주시 상당구 대성로 145 (수동 309-2)",
+    "lat": 36.638678,
+    "lng": 127.491559,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 강원본부",
+    "address": "강원특별자치도 춘천시 중앙로 31 (중앙로1가 60-1)",
+    "lat": 37.881972,
+    "lng": 127.729014,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 인천본부",
+    "address": "인천광역시 중구 인항로 10 (신흥동3가 7-208)",
+    "lat": 37.457114,
+    "lng": 126.630972,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 제주본부",
+    "address": "제주특별자치도 제주시 복지로1길 20 (도남동)",
+    "lat": 33.488079,
+    "lng": 126.519782,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 경남본부",
+    "address": "경상남도 창원시 성산구 원이대로 633 (신월동 94)",
+    "lat": 35.226546,
+    "lng": 128.684124,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 강릉본부",
+    "address": "강원특별자치도 강릉시 경강로 2063 (성내동 3)",
+    "lat": 37.753277,
+    "lng": 128.893032,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 울산본부",
+    "address": "울산광역시 남구 돋질로 52 (신정동 650-7)",
+    "lat": 35.537325,
+    "lng": 129.312384,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   },
+   {
+    "name": "한국은행 포항본부",
+    "address": "경상북도 포항시 북구 중흥로 180 (죽도동 643-1)",
+    "lat": 36.019497,
+    "lng": 129.35622,
+    "area": "미확인",
+    "status": "보유",
+    "note": "한국은행 지역본부.",
+    "source_url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+    "sources": [
+     {
+      "name": "한국은행 — 지역본부 오시는 길",
+      "url": "https://www.bok.or.kr/portal/main/contents.do?menuNo=200507",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 도로명 주소검색 일치"
+   }
+  ],
+  "sub_assets_status": "확인 16건"
  },
  {
   "id": "gm-39",
@@ -1558,7 +1970,45 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.527122,
   "lng": 126.920832,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets_note": "국회 정무위 자료 기준 2021-07 산업은행 보유 부동산은 전국 152곳 — 본점·IT센터·연수원·영업점을 제외한 130곳은 직원 합숙소(더벨 2021-05-04).",
+  "sub_assets": [
+   {
+    "name": "KDB산업은행 연수원(산은아카데미)",
+    "address": "경기 하남시 미사대로 350 (망월동 290-1)",
+    "lat": 37.571559,
+    "lng": 127.194959,
+    "area": "부지 33,570㎡ · 건물 2,679㎡",
+    "status": "보유",
+    "note": "2004-07 개원. 하남 미사강변도시 내. 2011년 이투데이 보도 기준 부지 33,570㎡·건물 2,679㎡.",
+    "source_url": "https://www.etoday.co.kr/news/view/504301",
+    "sources": [
+     {
+      "name": "이투데이 「하남 보금자리 노른자위 ‘산업銀 연수원’ 존치되나」",
+      "url": "https://www.etoday.co.kr/news/view/504301",
+      "date": "2011-11-14"
+     }
+    ]
+   },
+   {
+    "name": "KDB산업은행 IT센터",
+    "address": "경기 하남시 미사강변한강로 177 (망월동 836-1)",
+    "lat": 37.574082,
+    "lng": 127.194556,
+    "area": "연면적 약 1만 7,400평(지하 3층~지상 10층, 2015년 계획 기준)",
+    "status": "보유",
+    "note": "2015년 착공 계획 당시 부지 5,100평·연면적 1만 7,400평·지하 3층~지상 10층으로 발표. 기존 여의도 별관 데이터센터를 대체하는 IT센터.",
+    "source_url": "https://www.ddaily.co.kr/page/view/2015071507171851114",
+    "sources": [
+     {
+      "name": "디지털데일리 「산업은행, 메머드급 IT센터 구축 본격화 …2018년 가동 목표」",
+      "url": "https://www.ddaily.co.kr/page/view/2015071507171851114",
+      "date": "2015-07-15"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 2건"
  },
  {
   "id": "gm-40",
@@ -1602,7 +2052,32 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.528637,
   "lng": 126.923399,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "한국수출입은행 인재개발원(연수원)",
+    "address": "경기 용인시 기흥구 동백죽전대로 219",
+    "lat": 37.260967,
+    "lng": 127.155601,
+    "area": "연면적 약 1,000평(지하 1층~지상 3층, 100명 수용)",
+    "status": "보유",
+    "note": "2004-10 개원(옛 국제화 인력개발센터 개축). 초당역 도보 5분.",
+    "source_url": "https://koreaeximgo.com/HPHKBI063M01",
+    "sources": [
+     {
+      "name": "한국수출입은행 — 영업점안내(인재개발원)",
+      "url": "https://koreaeximgo.com/HPHKBI063M01",
+      "date": "2026-12-23"
+     },
+     {
+      "name": "문화일보 「수출입銀 ‘인재개발원’ 개원」",
+      "url": "https://www.munhwa.com/article/10476538",
+      "date": "2004-10-23"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
   "id": "gm-41",
@@ -1641,7 +2116,28 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.566494,
   "lng": 126.986565,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets_note": "2025-04 유휴 부동산 4곳 매각 추진 — 옛 목포지점 36억원·수성트럼프월드지점 33억원·성남IT지점 14억원·용인 수지지점 26억원, 합계 약 110억원(아주경제 2025-04-16, 조선비즈 2025-04-28).",
+  "sub_assets": [
+   {
+    "name": "IBK파이낸스타워",
+    "address": "서울 중구 을지로 82 (을지로2가)",
+    "lat": 37.565671,
+    "lng": 126.987128,
+    "area": "미확인",
+    "status": "보유",
+    "note": "본점(을지로 79) 맞은편 빌딩으로 함께 사용.",
+    "source_url": "https://kiupbank.ttmap.co.kr/list.jsp?menu=6",
+    "sources": [
+     {
+      "name": "IBK기업은행 — 본부안내",
+      "url": "https://kiupbank.ttmap.co.kr/list.jsp?menu=6",
+      "date": "2026-12-20"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
   "id": "gm-42",
@@ -1680,7 +2176,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.566479,
   "lng": 126.968561,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-43",
@@ -1724,7 +2222,126 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.441216,
   "lng": 127.016294,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "서초동 부지(옛 장외발매소 후보지)",
+    "address": "서울 서초구 서초동 일원 (구체 지번 미확인)",
+    "lat": null,
+    "lng": null,
+    "area": "1,400㎡",
+    "status": "매각 완료",
+    "note": "삼성전자판매에 임대 후 공공기관 혁신계획에 따라 매각 추진. 2023-08 최초 최저입찰가 1,722억원으로 공매, 6회 유찰 후 2024-12 7차 입찰에서 1,367억원에 매각(최초 평가액 대비 -20.6%). 토지는 마사회, 건물은 삼성전자판매 소유.",
+    "source_url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+    "sources": [
+     {
+      "name": "SR타임스 「[기획] 전환점 앞둔 한국마사회, 풀어야 할 ‘숙제’…③부실한 자산 효율화」",
+      "url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+      "date": "2026-08-26"
+     },
+     {
+      "name": "매일경제 「“마사회 서초동 땅 팝니다”…공기업 허리띠 졸라맨다더니 정말이네」",
+      "url": "https://www.mk.co.kr/news/economy/10498186",
+      "date": "2022-10-21"
+     }
+    ]
+   },
+   {
+    "name": "용산구 한강로동 사옥",
+    "address": "서울 용산구 한강로동 일원 (구체 지번 미확인)",
+    "lat": null,
+    "lng": null,
+    "area": "건물 18,213㎡",
+    "status": "매각 추진",
+    "note": "2022년 공공기관 자산 효율화 계획에 2025년 매각(980억원) 대상으로 제출.",
+    "source_url": "https://www.mk.co.kr/news/economy/10498186",
+    "sources": [
+     {
+      "name": "매일경제 「“마사회 서초동 땅 팝니다”…공기업 허리띠 졸라맨다더니 정말이네」",
+      "url": "https://www.mk.co.kr/news/economy/10498186",
+      "date": "2022-10-21"
+     },
+     {
+      "name": "연합뉴스 「용산·서초·분당서 공공기관 토지·건물 매물로 나온다」",
+      "url": "https://www.yna.co.kr/view/AKR20221106017000002",
+      "date": "2022-11-07"
+     }
+    ]
+   },
+   {
+    "name": "한국마사회 장학관(옛 장외발매소)",
+    "address": "서울 용산구 청파로 52",
+    "lat": 37.532258,
+    "lng": 126.957198,
+    "area": "미확인",
+    "status": "보유(장학관 활용)",
+    "note": "옛 마권 장외발매소 건물을 2019년 농어업인 자녀 대학생 장학시설(기숙사)로 전환. 2026-08 보도 기준 탁상가액 1,100억원대.",
+    "source_url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+    "sources": [
+     {
+      "name": "SR타임스 「[기획] 전환점 앞둔 한국마사회, 풀어야 할 ‘숙제’…③부실한 자산 효율화」",
+      "url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+      "date": "2026-08-26"
+     }
+    ],
+    "coordNote": "카카오 키워드 검색(한국마사회 장학관) 일치"
+   },
+   {
+    "name": "렛츠런파크 부산경남",
+    "address": "부산광역시 강서구 가락대로 929",
+    "lat": 35.156516,
+    "lng": 128.875264,
+    "area": "미확인",
+    "status": "보유",
+    "note": "부산·경남 권역 경마공원.",
+    "source_url": "https://www.kra.co.kr",
+    "sources": [
+     {
+      "name": "한국마사회 — 렛츠런파크 부산경남",
+      "url": "https://www.kra.co.kr",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치"
+   },
+   {
+    "name": "렛츠런파크 영천",
+    "address": "경상북도 영천시 금호읍 경마공원로 1",
+    "lat": 35.948203,
+    "lng": 128.867929,
+    "area": "미확인",
+    "status": "보유",
+    "note": "경북 영천 경마공원 — 2026년 개장 준비(권역형 순회경마 도입).",
+    "source_url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+    "sources": [
+     {
+      "name": "SR타임스 「[기획] 전환점 앞둔 한국마사회, 풀어야 할 ‘숙제’…③부실한 자산 효율화」",
+      "url": "http://www.srtimes.kr/news/articleView.html?idxno=210581",
+      "date": "2026-08-26"
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치"
+   },
+   {
+    "name": "렛츠런파크 제주",
+    "address": "제주특별자치도 제주시 애월읍 평화로 2144",
+    "lat": 33.408248,
+    "lng": 126.398077,
+    "area": "미확인",
+    "status": "보유",
+    "note": "제주 경마공원.",
+    "source_url": "https://www.kra.co.kr",
+    "sources": [
+     {
+      "name": "한국마사회 — 렛츠런파크 제주",
+      "url": "https://www.kra.co.kr",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 키워드 검색 일치"
+   }
+  ],
+  "sub_assets_status": "확인 6건"
  },
  {
   "id": "gm-44",
@@ -1763,7 +2380,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.523083,
   "lng": 126.921422,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-45",
@@ -1802,7 +2421,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.56853,
   "lng": 126.980804,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-46",
@@ -1841,7 +2462,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.569812,
   "lng": 126.978862,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-47",
@@ -1880,7 +2503,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.465123,
   "lng": 127.044751,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-48",
@@ -1919,7 +2544,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.560902,
   "lng": 126.799711,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-49",
@@ -1958,7 +2585,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.391826,
   "lng": 127.055645,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-50",
@@ -1997,7 +2626,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.560207,
   "lng": 126.982926,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-51",
@@ -2036,7 +2667,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.56742,
   "lng": 126.977874,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-52",
@@ -2075,7 +2708,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.493906,
   "lng": 127.009273,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-53",
@@ -2114,7 +2749,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.516382,
   "lng": 127.105479,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-54",
@@ -2148,7 +2785,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.513752,
   "lng": 127.065359,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-55",
@@ -2187,7 +2826,49 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.365231,
   "lng": 127.147068,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "수서 열원부지(옛 교육훈련실 부지)",
+    "address": "서울 강남구 수서동 일원 (구체 지번 미확인)",
+    "lat": null,
+    "lng": null,
+    "area": "6,600㎡",
+    "status": "매각 추진",
+    "note": "2022년 공공기관 자산 효율화 계획에 2025년 하반기 매각 대상으로 제출(500억원 상당). SRT 수서역·삼성서울병원 인접.",
+    "source_url": "https://www.yna.co.kr/view/AKR20221106017000002",
+    "sources": [
+     {
+      "name": "연합뉴스 「용산·서초·분당서 공공기관 토지·건물 매물로 나온다」",
+      "url": "https://www.yna.co.kr/view/AKR20221106017000002",
+      "date": "2022-11-07"
+     },
+     {
+      "name": "뉴스핌 「[국감] 지역난방공사, 1135억 알짜 부동산 헐값 매각 우려…개발잠재력 외면」",
+      "url": "https://ir.newspim.com/news/view/20221020000350",
+      "date": "2022-10-20"
+     }
+    ]
+   },
+   {
+    "name": "미래개발원(용인 기흥)",
+    "address": "경기 용인시 기흥구 일원 (구체 지번 미확인)",
+    "lat": null,
+    "lng": null,
+    "area": "미확인",
+    "status": "매각 추진",
+    "note": "유휴부동산 5건(1,135억원) 중 1건 — 미래개발원 토지·건물 매각예상가 402억원(2022-10 보도).",
+    "source_url": "https://www.newsfreezone.co.kr/news/articleView.html?idxno=413551",
+    "sources": [
+     {
+      "name": "뉴스프리존 「공기업 강남·송파 등 ‘노른자땅’ 졸속 매각, ‘큰 손’에게만 혜택?」",
+      "url": "https://www.newsfreezone.co.kr/news/articleView.html?idxno=413551",
+      "date": "2022-10-03"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 2건"
  },
  {
   "id": "gm-56",
@@ -2226,7 +2907,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.569139,
   "lng": 126.638534,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-57",
@@ -2260,7 +2943,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.520487,
   "lng": 127.11569,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-58",
@@ -2299,7 +2984,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.591571,
   "lng": 127.04007,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-59",
@@ -2343,7 +3030,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.595024,
   "lng": 127.04217,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-60",
@@ -2382,7 +3071,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.609857,
   "lng": 126.935396,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-61",
@@ -2421,7 +3112,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.609872,
   "lng": 126.934325,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-62",
@@ -2460,7 +3153,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.610924,
   "lng": 126.935843,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-63",
@@ -2499,7 +3194,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.610924,
   "lng": 126.935843,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-64",
@@ -2543,7 +3240,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.254282,
   "lng": 127.076213,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-65",
@@ -2587,7 +3286,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.529542,
   "lng": 126.782501,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-66",
@@ -2626,7 +3327,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.531863,
   "lng": 126.914102,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-67",
@@ -2660,7 +3363,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.550966,
   "lng": 126.849532,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-68",
@@ -2699,7 +3404,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.512528,
   "lng": 126.939942,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-69",
@@ -2733,7 +3440,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.538532,
   "lng": 127.08191,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-70",
@@ -2767,7 +3476,9 @@ window.NAI_GOVMOVE_DATA = [
   "areaNote": "",
   "lat": 37.639549,
   "lng": 127.02548,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-71",
@@ -2801,7 +3512,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.525963,
   "lng": 126.896367,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-72",
@@ -2835,7 +3548,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.463477,
   "lng": 126.64998,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-73",
@@ -2874,7 +3589,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 36.992298,
   "lng": 127.112534,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-74",
@@ -2903,7 +3620,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.298214,
   "lng": 127.636624,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-75",
@@ -2937,7 +3656,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.394298,
   "lng": 126.956858,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-76",
@@ -2971,7 +3692,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.636617,
   "lng": 127.217995,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-77",
@@ -3000,7 +3723,9 @@ window.NAI_GOVMOVE_DATA = [
   "note": "",
   "lat": 37.23438,
   "lng": 127.201337,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
   "id": "gm-78",
@@ -3039,887 +3764,1337 @@ window.NAI_GOVMOVE_DATA = [
   ],
   "lat": 37.45988,
   "lng": 126.631928,
-  "asof": "2026-12-20"
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-79",
-   "category": "1차 지방이전 종전부동산",
-   "org": "한국토지주택공사(LH)",
-   "building": "분당오리사옥(옛 경기남부본부, 본관·별관)",
-   "address": "경기 성남시 분당구 성남대로54번길 3",
-   "jibun": "구미동 175·181",
-   "region": "경기",
-   "tenure": "LH 소유",
-   "dest": "매각 유보 — 성남시 오리역세권 개발계획 연계",
-   "stage": "매각 추진",
-   "timing": "2010년 최초 공고 후 16회 유찰 · 2026-05-28 LH 공지 기준 매각 유보",
-   "grade": "확정",
-   "gradeBasis": "1차 지방이전 종전부동산 미매각 부지. 국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29): 최초 매각공고(2010년) 후 16차례 유찰, 노후계획도시정비 관련 오리역세권 복합개발을 통한 매각방안 추진 중. 미매각금액 5,801억원(공시지가, 2025년 기준). LH 공지(2026-05-28): 現 경기남부본부, 성남시 오리역세권 개발계획과 연계하여 매각 유보 중.",
-   "note": "매일경제(2026-12-09)가 국토교통부 「1차 이전기관 종전부동산 매각 실적」(국회 국토교통위원회 제출)을 인용해 보도한 미매각 4곳·110,578㎡ 중 기관명이 공개된 2곳 중 하나. 매각예정가 4,492억원(2019년 입찰, 뉴스핌), 4,500억원 수준(경인일보 2021). 성남시 제4테크노밸리 복합개발 대상지 지정·지구단위계획 재정비(인뉴스24 2026-09-04).",
-   "sources": [
+  "id": "gm-79",
+  "category": "1차 지방이전 종전부동산",
+  "org": "한국토지주택공사(LH)",
+  "building": "분당오리사옥(옛 경기남부본부, 본관·별관)",
+  "address": "경기 성남시 분당구 성남대로54번길 3",
+  "jibun": "구미동 175·181",
+  "region": "경기",
+  "tenure": "LH 소유",
+  "dest": "매각 유보 — 성남시 오리역세권 개발계획 연계",
+  "stage": "매각 추진",
+  "timing": "2010년 최초 공고 후 16회 유찰 · 2026-05-28 LH 공지 기준 매각 유보",
+  "grade": "확정",
+  "gradeBasis": "1차 지방이전 종전부동산 미매각 부지. 국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29): 최초 매각공고(2010년) 후 16차례 유찰, 노후계획도시정비 관련 오리역세권 복합개발을 통한 매각방안 추진 중. 미매각금액 5,801억원(공시지가, 2025년 기준). LH 공지(2026-05-28): 現 경기남부본부, 성남시 오리역세권 개발계획과 연계하여 매각 유보 중.",
+  "note": "매일경제(2026-12-09)가 국토교통부 「1차 이전기관 종전부동산 매각 실적」(국회 국토교통위원회 제출)을 인용해 보도한 미매각 4곳·110,578㎡ 중 기관명이 공개된 2곳 중 하나. 매각예정가 4,492억원(2019년 입찰, 뉴스핌), 4,500억원 수준(경인일보 2021). 성남시 제4테크노밸리 복합개발 대상지 지정·지구단위계획 재정비(인뉴스24 2026-09-04).",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "국회예산정책처 보고서 원문 PDF",
+    "url": "https://nabo.go.kr/board/file/down.do?fid=33319219",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "LH 공지사항 「분당오리사옥(現경기남부본부) 매수 사칭 사기 주의」(2026-05-28) — 성남시 오리역세권 개발계획 연계 매각 유보 명시",
+    "url": "https://lh.or.kr/board.es?act=view&bid=0033&list_no=732549&mid=a10601010000&nPage=37",
+    "date": "2026-05-28"
+   },
+   {
+    "name": "인뉴스24 「[지방이전 격랑] 기관 떠나는 금싸라기 땅…도심 공급 구원투수 될까」(2026-09-04)",
+    "url": "https://www.inews24.com/view/2002098",
+    "date": "2026-09-04"
+   },
+   {
+    "name": "매일경제 「公기관 떠난 수도권 땅에 공공주택 짓는다」(2026-12-09)",
+    "url": "https://www.mk.co.kr/news/realestate/12230213",
+    "date": "2026-12-09"
+   },
+   {
+    "name": "공감뉴스 「LH, 오리사옥 공개경쟁입찰 방식 매각 추진」(2022-11-01)",
+    "url": "https://theggnews.com/ko-kr/articles/20187",
+    "date": "2022-11-01"
+   },
+   {
+    "name": "경인일보 「LH, 종전부동산 성남 오리 사옥 매각방안 고민…공공개발 염두」(2021-06-13)",
+    "url": "https://www.kyeongin.com/article/1554440",
+    "date": "2021-06-13"
+   }
+  ],
+  "site": "37,998㎡ (약 11,494평)",
+  "floor": "72,011㎡ (약 21,783평)",
+  "areaNote": "대지 37,998㎡·연면적 72,011㎡(본관 지상 8층·지하 2층, 별관 지상 4층·지하 2층, 1997년 준공). 국회예산정책처 표 38천·72천㎡.",
+  "lat": 37.3407252,
+  "lng": 127.1102887,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "LH 본사(진주사옥)",
+    "address": "경상남도 진주시 충의로 19 (충무공동)",
+    "lat": 35.178057,
+    "lng": 128.145959,
+    "area": "미확인",
+    "status": "보유",
+    "note": "경남 진주 혁신도시 본사.",
+    "source_url": "https://lh.or.kr/menu.es?mid=a10708010000",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "국회예산정책처 보고서 원문 PDF",
-       "url": "https://nabo.go.kr/board/file/down.do?fid=33319219",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "LH 공지사항 「분당오리사옥(現경기남부본부) 매수 사칭 사기 주의」(2026-05-28) — 성남시 오리역세권 개발계획 연계 매각 유보 명시",
-       "url": "https://lh.or.kr/board.es?act=view&bid=0033&list_no=732549&mid=a10601010000&nPage=37",
-       "date": "2026-05-28"
-     },
-     {
-       "name": "인뉴스24 「[지방이전 격랑] 기관 떠나는 금싸라기 땅…도심 공급 구원투수 될까」(2026-09-04)",
-       "url": "https://www.inews24.com/view/2002098",
-       "date": "2026-09-04"
-     },
-     {
-       "name": "매일경제 「公기관 떠난 수도권 땅에 공공주택 짓는다」(2026-12-09)",
-       "url": "https://www.mk.co.kr/news/realestate/12230213",
-       "date": "2026-12-09"
-     },
-     {
-       "name": "공감뉴스 「LH, 오리사옥 공개경쟁입찰 방식 매각 추진」(2022-11-01)",
-       "url": "https://theggnews.com/ko-kr/articles/20187",
-       "date": "2022-11-01"
-     },
-     {
-       "name": "경인일보 「LH, 종전부동산 성남 오리 사옥 매각방안 고민…공공개발 염두」(2021-06-13)",
-       "url": "https://www.kyeongin.com/article/1554440",
-       "date": "2021-06-13"
+      "name": "한국토지주택공사 — 본사(진주사옥)",
+      "url": "https://lh.or.kr/menu.es?mid=a10708010000",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "37,998㎡ (약 11,494평)",
-   "floor": "72,011㎡ (약 21,783평)",
-   "areaNote": "대지 37,998㎡·연면적 72,011㎡(본관 지상 8층·지하 2층, 별관 지상 4층·지하 2층, 1997년 준공). 국회예산정책처 표 38천·72천㎡.",
-   "lat": 37.3407252,
-   "lng": 127.1102887,
-   "asof": "2026-12-20"
+    ]
+   },
+   {
+    "name": "LH 서울지역본부",
+    "address": "서울특별시 강남구 선릉로121길 12 (논현동 254)",
+    "lat": 37.514501,
+    "lng": 127.040981,
+    "area": "미확인",
+    "status": "보유",
+    "note": "서울지역본부(서울시 관할).",
+    "source_url": "https://www.lh.or.kr/user/areaHdofc/comeList?mid=a10708020000",
+    "sources": [
+     {
+      "name": "한국토지주택공사 — 지역본부(서울지역본부)",
+      "url": "https://www.lh.or.kr/user/areaHdofc/comeList?mid=a10708020000",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "광명시흥사업본부 사옥부지",
+    "address": "경기 광명시 일직동 508·508-1·508-2",
+    "lat": 37.422467,
+    "lng": 126.88253,
+    "area": "3필지 합계 10,054㎡ (4,667.6 + 2,882.2 + 2,504.6)",
+    "status": "매각 추진",
+    "note": "2023-08 LH 수도권 사옥부지 3곳 매각 발표. 일반상업용지 3필지, 공급예정가 약 1,045억원(필지별 254~498억원), 용적률 700%.",
+    "source_url": "https://www.lh.or.kr/galleryDownload.es?bid=0003&list_no=10669&seq=1",
+    "sources": [
+     {
+      "name": "LH 보도자료 「LH, 수도권 3곳(분당·광명·하남)에 사옥부지 매각 나서」",
+      "url": "https://www.lh.or.kr/galleryDownload.es?bid=0003&list_no=10669&seq=1",
+      "date": "2023-08-18"
+     },
+     {
+      "name": "경기일보 「LH, 오리 사옥 등 경기도내 사옥 3곳 매각 추진」",
+      "url": "https://www.kyeonggi.com/article/20230818580134",
+      "date": "2023-08-18"
+     }
+    ]
+   },
+   {
+    "name": "하남사업본부 사옥부지",
+    "address": "경기 하남시 풍산동 581-1·581",
+    "lat": 37.550416,
+    "lng": 127.188095,
+    "area": "2필지 합계 12,123.8㎡ (4,218.2 + 7,905.6)",
+    "status": "매각 추진",
+    "note": "업무시설용지 2필지. 2023년 9월 감정평가, 10월 계약 예정으로 입찰 공고(매각 후 2년 임대조건부).",
+    "source_url": "https://www.lh.or.kr/galleryDownload.es?bid=0003&list_no=10669&seq=1",
+    "sources": [
+     {
+      "name": "LH 보도자료 「LH, 수도권 3곳(분당·광명·하남)에 사옥부지 매각 나서」",
+      "url": "https://www.lh.or.kr/galleryDownload.es?bid=0003&list_no=10669&seq=1",
+      "date": "2023-08-18"
+     },
+     {
+      "name": "경기일보 「LH, 오리 사옥 등 경기도내 사옥 3곳 매각 추진」",
+      "url": "https://www.kyeonggi.com/article/20230818580134",
+      "date": "2023-08-18"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 4건"
  },
  {
-   "id": "gm-80",
-   "category": "1차 지방이전 종전부동산",
-   "org": "한국교육개발원(KEDI)",
-   "building": "옛 본원 청사(우면동 사옥)",
-   "address": "서울 서초구 바우뫼로1길 35",
-   "jibun": "우면동 92-6 외",
-   "region": "서울",
-   "tenure": "한국교육개발원 소유",
-   "dest": "매각 추진 — LH 약 700가구 공공주택 사업 추진",
-   "stage": "매각 추진",
-   "timing": "매각 공고 후 42차례 유찰 (2026-04-29 국회예산정책처)",
-   "grade": "확정",
-   "gradeBasis": "1차 지방이전 종전부동산 미매각 부지. 국회예산정책처(2026-04-29): 매각부지 일부가 개발제한구역·도시계획시설·토지거래허가구역·비오톱 1등급으로 지정돼 매각 공고 후 42차례 유찰, 공실 유지. 미매각금액 1,005억원(공시지가, 2025년 기준), 차입금 652억원·이자 151억원. 아주경제(2026-12-14): 서초구 우면동 옛 한국교육개발원 부지에 LH가 약 700가구 규모 공공주택 사업 추진 중.",
-   "note": "제5차 매각 공고(2022-12-13) 매각예정가 822.5억원, 2023-01 기준 24번째 유찰(최저입찰가 823억원·감정가 914억원). 제1종일반주거지역·토지거래허가구역·개발제한구역 혼재.",
-   "sources": [
+  "id": "gm-80",
+  "category": "1차 지방이전 종전부동산",
+  "org": "한국교육개발원(KEDI)",
+  "building": "옛 본원 청사(우면동 사옥)",
+  "address": "서울 서초구 바우뫼로1길 35",
+  "jibun": "우면동 92-6 외",
+  "region": "서울",
+  "tenure": "한국교육개발원 소유",
+  "dest": "매각 추진 — LH 약 700가구 공공주택 사업 추진",
+  "stage": "매각 추진",
+  "timing": "매각 공고 후 42차례 유찰 (2026-04-29 국회예산정책처)",
+  "grade": "확정",
+  "gradeBasis": "1차 지방이전 종전부동산 미매각 부지. 국회예산정책처(2026-04-29): 매각부지 일부가 개발제한구역·도시계획시설·토지거래허가구역·비오톱 1등급으로 지정돼 매각 공고 후 42차례 유찰, 공실 유지. 미매각금액 1,005억원(공시지가, 2025년 기준), 차입금 652억원·이자 151억원. 아주경제(2026-12-14): 서초구 우면동 옛 한국교육개발원 부지에 LH가 약 700가구 규모 공공주택 사업 추진 중.",
+  "note": "제5차 매각 공고(2022-12-13) 매각예정가 822.5억원, 2023-01 기준 24번째 유찰(최저입찰가 823억원·감정가 914억원). 제1종일반주거지역·토지거래허가구역·개발제한구역 혼재.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "국회예산정책처 보고서 원문 PDF",
+    "url": "https://nabo.go.kr/board/file/down.do?fid=33319219",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "아주경제 「[1차 이전의 숙제] 공공기관 떠난 서울 옛 청사 40곳…아파트 단 4곳뿐」(2026-12-14)",
+    "url": "https://www.ajunews.com/view/20261214150724273",
+    "date": "2026-12-14"
+   },
+   {
+    "name": "한국교육개발원 「종전부동산 제5차 매각 공개경쟁 입찰 공고」(2022-12-09)",
+    "url": "https://www.kedi.re.kr/khome/main/announce/selectNoticeAnnounceForm.do?article_sq_no=34885&board_sq_no=2&selectTp=0",
+    "date": "2022-12-09"
+   },
+   {
+    "name": "더벨 「한국교육개발원, 종전부동산 공매서 24번째 유찰」(2023-01-13)",
+    "url": "https://www.thebell.co.kr/front/newsview.asp?code=0407&key=202301131553431400102518",
+    "date": "2023-01-13"
+   },
+   {
+    "name": "매일경제 「公기관 떠난 수도권 땅에 공공주택 짓는다」(2026-12-09)",
+    "url": "https://www.mk.co.kr/news/realestate/12230213",
+    "date": "2026-12-09"
+   }
+  ],
+  "site": "60,037㎡ (약 18,161평)",
+  "floor": "12,353.15㎡ (약 3,737평)",
+  "areaNote": "토지 60,037㎡·건물 12,353.15㎡(구축물·설비·수목 포함 공매). 국회예산정책처 표 60천·12천㎡.",
+  "lat": 37.4696895,
+  "lng": 127.0235459,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "한국교육개발원 본원(진천)",
+    "address": "충청북도 진천군 덕산읍 교학로 7",
+    "lat": 36.897814,
+    "lng": 127.536837,
+    "area": "미확인",
+    "status": "보유",
+    "note": "충북혁신도시(진천 덕산) 본원.",
+    "source_url": "https://www.kedi.re.kr/khome/main/intro/map.do",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "국회예산정책처 보고서 원문 PDF",
-       "url": "https://nabo.go.kr/board/file/down.do?fid=33319219",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "아주경제 「[1차 이전의 숙제] 공공기관 떠난 서울 옛 청사 40곳…아파트 단 4곳뿐」(2026-12-14)",
-       "url": "https://www.ajunews.com/view/20261214150724273",
-       "date": "2026-12-14"
-     },
-     {
-       "name": "한국교육개발원 「종전부동산 제5차 매각 공개경쟁 입찰 공고」(2022-12-09)",
-       "url": "https://www.kedi.re.kr/khome/main/announce/selectNoticeAnnounceForm.do?article_sq_no=34885&board_sq_no=2&selectTp=0",
-       "date": "2022-12-09"
-     },
-     {
-       "name": "더벨 「한국교육개발원, 종전부동산 공매서 24번째 유찰」(2023-01-13)",
-       "url": "https://www.thebell.co.kr/front/newsview.asp?code=0407&key=202301131553431400102518",
-       "date": "2023-01-13"
-     },
-     {
-       "name": "매일경제 「公기관 떠난 수도권 땅에 공공주택 짓는다」(2026-12-09)",
-       "url": "https://www.mk.co.kr/news/realestate/12230213",
-       "date": "2026-12-09"
+      "name": "한국교육개발원 — 찾아오시는길",
+      "url": "https://www.kedi.re.kr/khome/main/intro/map.do",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "60,037㎡ (약 18,161평)",
-   "floor": "12,353.15㎡ (약 3,737평)",
-   "areaNote": "토지 60,037㎡·건물 12,353.15㎡(구축물·설비·수목 포함 공매). 국회예산정책처 표 60천·12천㎡.",
-   "lat": 37.4696895,
-   "lng": 127.0235459,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-81",
-   "category": "1차 지방이전 종전부동산",
-   "org": "공무원연금공단",
-   "building": "서울상록회관(옛 본사 사옥)",
-   "address": "서울 강남구 언주로 508",
-   "jibun": "역삼동 701",
-   "region": "서울",
-   "tenure": "공무원연금기금 자산",
-   "dest": "매각 대상 제외 — 공무원연금기금 자산 편입(임대·재건축 추진)",
-   "stage": "활용 중",
-   "timing": "2015년 기금 자산 편입 · 2023년 재건축 사전타당성조사 착수",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 공무원연금기금 자산으로 편입되어 기금운용 수익 창출에 활용, 미매각금액 6,340억원(공시지가). 2026-01말 기준 임대면적 34,642.53㎡·서울지부 등 9,748.11㎡ 활용. 일반상업지역(용적률 800% 한도), 사용 용적률 약 197%로 재건축 사전타당성조사 착수(2023-02).",
-   "note": "국회예산정책처 미매각 9개 기관 중 면적·금액이 가장 큰 사옥. 매일경제 보도의 미매각 4곳(110,578㎡)에 포함되는지는 공개 자료로 확인되지 않습니다.",
-   "sources": [
+  "id": "gm-81",
+  "category": "1차 지방이전 종전부동산",
+  "org": "공무원연금공단",
+  "building": "서울상록회관(옛 본사 사옥)",
+  "address": "서울 강남구 언주로 508",
+  "jibun": "역삼동 701",
+  "region": "서울",
+  "tenure": "공무원연금기금 자산",
+  "dest": "매각 대상 제외 — 공무원연금기금 자산 편입(임대·재건축 추진)",
+  "stage": "활용 중",
+  "timing": "2015년 기금 자산 편입 · 2023년 재건축 사전타당성조사 착수",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 공무원연금기금 자산으로 편입되어 기금운용 수익 창출에 활용, 미매각금액 6,340억원(공시지가). 2026-01말 기준 임대면적 34,642.53㎡·서울지부 등 9,748.11㎡ 활용. 일반상업지역(용적률 800% 한도), 사용 용적률 약 197%로 재건축 사전타당성조사 착수(2023-02).",
+  "note": "국회예산정책처 미매각 9개 기관 중 면적·금액이 가장 큰 사옥. 매일경제 보도의 미매각 4곳(110,578㎡)에 포함되는지는 공개 자료로 확인되지 않습니다.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "아주경제 「공무원연금공단, 강남 역삼동 상록회관 재건축 추진 첫발」(2023-02-23)",
+    "url": "https://www.ajunews.com/view/20230223112922343",
+    "date": "2023-02-23"
+   },
+   {
+    "name": "공무원연금공단 — 서울지부 찾아오시는 길",
+    "url": "https://www.geps.or.kr/gepsIntro_locations_seoulBranch",
+    "date": "2026-12-20"
+   },
+   {
+    "name": "인사혁신처 2025년 예산 「지부시설관리」(서울회관 연면적 44,731㎡)",
+    "url": "https://budget.moislab.net/api/open?id=MjAyNS_snbjsgqztmIHsi6DsspgvMDAxMF_sp4DrtoDsi5zshKTqtIDrpqwubWQ",
+    "date": "2025"
+   }
+  ],
+  "site": "11,643㎡ (약 3,522평)",
+  "floor": "44,731㎡ (약 13,531평)",
+  "areaNote": "토지 11,643㎡(아주경제 2023-02-23), 연면적 44,731㎡(2025년 예산 지부시설관리, 지상 17층·지하 3층, 1991년 준공). 국회예산정책처 표 12천·45천㎡.",
+  "lat": 37.5040593,
+  "lng": 127.0428569,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "공무원연금공단 본사(제주 서귀포)",
+    "address": "제주특별자치도 서귀포시 서호중앙로 63 (서호동)",
+    "lat": 33.253669,
+    "lng": 126.518614,
+    "area": "부지 19,560㎡ · 지상 7층",
+    "status": "보유",
+    "note": "2015-09 제주혁신도시(서귀포 서호동) 이전.",
+    "source_url": "https://www.geps.or.kr/gepsIntro_locations_headOffice",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
+      "name": "공무원연금공단 — 본부(찾아오시는길)",
+      "url": "https://www.geps.or.kr/gepsIntro_locations_headOffice",
+      "date": "2026-12-23"
      },
      {
-       "name": "아주경제 「공무원연금공단, 강남 역삼동 상록회관 재건축 추진 첫발」(2023-02-23)",
-       "url": "https://www.ajunews.com/view/20230223112922343",
-       "date": "2023-02-23"
-     },
-     {
-       "name": "공무원연금공단 — 서울지부 찾아오시는 길",
-       "url": "https://www.geps.or.kr/gepsIntro_locations_seoulBranch",
-       "date": "2026-12-20"
-     },
-     {
-       "name": "인사혁신처 2025년 예산 「지부시설관리」(서울회관 연면적 44,731㎡)",
-       "url": "https://budget.moislab.net/api/open?id=MjAyNS_snbjsgqztmIHsi6DsspgvMDAxMF_sp4DrtoDsi5zshKTqtIDrpqwubWQ",
-       "date": "2025"
+      "name": "디지털서귀포문화대전 — 공무원연금공단",
+      "url": "https://seogwipo.grandculture.net/seogwipo/toc/GC04602046",
+      "date": ""
      }
-   ],
-   "site": "11,643㎡ (약 3,522평)",
-   "floor": "44,731㎡ (약 13,531평)",
-   "areaNote": "토지 11,643㎡(아주경제 2023-02-23), 연면적 44,731㎡(2025년 예산 지부시설관리, 지상 17층·지하 3층, 1991년 준공). 국회예산정책처 표 12천·45천㎡.",
-   "lat": 37.5040593,
-   "lng": 127.0428569,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-82",
-   "category": "1차 지방이전 종전부동산",
-   "org": "사립학교교직원연금공단(사학연금)",
-   "building": "서울회관(옛 본사, 현 TP타워)",
-   "address": "서울 영등포구 의사당대로 96 (옛 여의나루로 27)",
-   "jibun": "여의도동 27-2",
-   "region": "서울",
-   "tenure": "사학연금기금 자산",
-   "dest": "매각 대상 제외 — 사학연금기금 자산(수익형 부동산), TP타워 재건축",
-   "stage": "활용 중",
-   "timing": "2014-12 나주 이전 · 2024-03 TP타워 준공",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 사립학교교직원 부담금으로 적립한 기금의 자산(수익형 부동산)으로 기금운용 수익 창출·교직원 복지시설 제공을 위한 핵심 자산이어서 매각대상에서 제외. 미매각금액 3,286억원(공시지가). 2018년 코람코와 코크렙TP리츠 설립, 2024-03 여의도 TP타워 준공(리츠가 30년간 운영·수익 배당).",
-   "note": "2014-12 본사를 나주로 이전. 옛 서울회관은 재건축돼 TP타워가 됐고, 사학연금 서울센터가 TP타워 3층에 입주.",
-   "sources": [
+  "id": "gm-82",
+  "category": "1차 지방이전 종전부동산",
+  "org": "사립학교교직원연금공단(사학연금)",
+  "building": "서울회관(옛 본사, 현 TP타워)",
+  "address": "서울 영등포구 의사당대로 96 (옛 여의나루로 27)",
+  "jibun": "여의도동 27-2",
+  "region": "서울",
+  "tenure": "사학연금기금 자산",
+  "dest": "매각 대상 제외 — 사학연금기금 자산(수익형 부동산), TP타워 재건축",
+  "stage": "활용 중",
+  "timing": "2014-12 나주 이전 · 2024-03 TP타워 준공",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 사립학교교직원 부담금으로 적립한 기금의 자산(수익형 부동산)으로 기금운용 수익 창출·교직원 복지시설 제공을 위한 핵심 자산이어서 매각대상에서 제외. 미매각금액 3,286억원(공시지가). 2018년 코람코와 코크렙TP리츠 설립, 2024-03 여의도 TP타워 준공(리츠가 30년간 운영·수익 배당).",
+  "note": "2014-12 본사를 나주로 이전. 옛 서울회관은 재건축돼 TP타워가 됐고, 사학연금 서울센터가 TP타워 3층에 입주.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "파이낸셜뉴스 「[fn마켓워치] 사학연금, TP타워 준공」(2024-03-20)",
+    "url": "https://www.fnnews.com/news/202403201003164445",
+    "date": "2024-03-20"
+   },
+   {
+    "name": "사립학교교직원연금공단 — 서울센터",
+    "url": "https://www.tp.or.kr/tp-kr/cntnts/i-356/web.do",
+    "date": "2026-12-20"
+   },
+   {
+    "name": "위키백과 — 사립학교교직원연금공단(옛 주소 여의나루로 27)",
+    "url": "https://ko.wikipedia.org/wiki/%EC%82%AC%EB%A6%BD%ED%95%99%EA%B5%90%EA%B5%90%EC%A7%81%EC%9B%90%EC%97%B0%EA%B8%88%EA%B3%B5%EB%8B%A8",
+    "date": "2026-10-29"
+   }
+  ],
+  "site": "약 10,000㎡ (약 3,025평)",
+  "floor": "약 42,000㎡ (약 12,705평)",
+  "areaNote": "국회예산정책처 표 10천·42천㎡(반올림값), 원면적 미확인. 2024-03 여의도 TP타워(지하6층~지상42층, 연면적 141,691㎡)로 재건축 준공.",
+  "lat": 37.521548,
+  "lng": 126.922943,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "사립학교교직원연금공단 본사(나주)",
+    "address": "전라남도 나주시 문화로 245 (빛가람동)",
+    "lat": 35.020774,
+    "lng": 126.784207,
+    "area": "미확인",
+    "status": "보유",
+    "note": "전남 나주 빛가람혁신도시 본사.",
+    "source_url": "https://www.tp.or.kr/tp-kr/intro.do",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "파이낸셜뉴스 「[fn마켓워치] 사학연금, TP타워 준공」(2024-03-20)",
-       "url": "https://www.fnnews.com/news/202403201003164445",
-       "date": "2024-03-20"
-     },
-     {
-       "name": "사립학교교직원연금공단 — 서울센터",
-       "url": "https://www.tp.or.kr/tp-kr/cntnts/i-356/web.do",
-       "date": "2026-12-20"
-     },
-     {
-       "name": "위키백과 — 사립학교교직원연금공단(옛 주소 여의나루로 27)",
-       "url": "https://ko.wikipedia.org/wiki/%EC%82%AC%EB%A6%BD%ED%95%99%EA%B5%90%EA%B5%90%EC%A7%81%EC%9B%90%EC%97%B0%EA%B8%88%EA%B3%B5%EB%8B%A8",
-       "date": "2026-10-29"
+      "name": "사립학교교직원연금공단 — 홈페이지(주소)",
+      "url": "https://www.tp.or.kr/tp-kr/intro.do",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "약 10,000㎡ (약 3,025평)",
-   "floor": "약 42,000㎡ (약 12,705평)",
-   "areaNote": "국회예산정책처 표 10천·42천㎡(반올림값), 원면적 미확인. 2024-03 여의도 TP타워(지하6층~지상42층, 연면적 141,691㎡)로 재건축 준공.",
-   "lat": 37.521548,
-   "lng": 126.922943,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-83",
-   "category": "1차 지방이전 종전부동산",
-   "org": "국민연금공단",
-   "building": "잠실 사옥(옛 본사)",
-   "address": "서울 송파구 올림픽로35다길 13",
-   "jibun": "신천동 7-16",
-   "region": "서울",
-   "tenure": "국민연금기금 자산",
-   "dest": "매각 대상 제외 — 국민연금기금 자산 편입(임대·자체 활용)",
-   "stage": "활용 중",
-   "timing": "2015년 기금 자산 편입",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 국민연금기금 자산으로 편입되어 기금운용 수익 창출에 활용, 미매각금액 2,320억원(공시지가). 2026-03 현재 송파지사·장애심사센터 등 고유업무 6,845.9㎡ 활용, 나머지 5,431.98㎡는 임대(임대수익 전액 국민연금기금 적립).",
-   "note": "2015년 7월 당시 신천동 옛 본사는 재건축·리모델링을 무기한 연기하고 개·보수만 진행(매일경제 2015-07-17).",
-   "sources": [
+  "id": "gm-83",
+  "category": "1차 지방이전 종전부동산",
+  "org": "국민연금공단",
+  "building": "잠실 사옥(옛 본사)",
+  "address": "서울 송파구 올림픽로35다길 13",
+  "jibun": "신천동 7-16",
+  "region": "서울",
+  "tenure": "국민연금기금 자산",
+  "dest": "매각 대상 제외 — 국민연금기금 자산 편입(임대·자체 활용)",
+  "stage": "활용 중",
+  "timing": "2015년 기금 자산 편입",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 국민연금기금 자산으로 편입되어 기금운용 수익 창출에 활용, 미매각금액 2,320억원(공시지가). 2026-03 현재 송파지사·장애심사센터 등 고유업무 6,845.9㎡ 활용, 나머지 5,431.98㎡는 임대(임대수익 전액 국민연금기금 적립).",
+  "note": "2015년 7월 당시 신천동 옛 본사는 재건축·리모델링을 무기한 연기하고 개·보수만 진행(매일경제 2015-07-17).",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "국민연금공단 — 보유 사옥 안내(잠실 사옥 연면적 12,277.88㎡)",
+    "url": "https://nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "date": "2026-12-20"
+   },
+   {
+    "name": "매일경제 「[톡톡! 부동산] 국민연금 옛 사옥 리모델링 포기 왜?」(2015-07-17)",
+    "url": "https://www.mk.co.kr/news/realestate/6853676",
+    "date": "2015-07-17"
+   }
+  ],
+  "site": "약 8,000㎡ (약 2,420평)",
+  "floor": "12,277.88㎡ (약 3,714평)",
+  "areaNote": "부지면적은 국회예산정책처 표 8천㎡(반올림, 원면적 미확인). 연면적 12,277.88㎡(국민연금공단 사옥 안내, 지하1층·지상7층, 1985년 4월 준공).",
+  "lat": 37.5151177,
+  "lng": 127.1012636,
+  "asof": "2026-12-20",
+  "sub_assets_note": "잠실 사옥은 2021년 재건축 타당성 조사 용역을 착수한 바 있음(이코미디어 2021-06-16). 부지면적 8,673㎡, 용적률 106.71%.",
+  "sub_assets": [
+   {
+    "name": "국민연금공단 본사(전주)",
+    "address": "전북특별자치도 전주시 덕진구 기지로 180 (만성동)",
+    "lat": 35.837298,
+    "lng": 127.072179,
+    "area": "대지 33,839㎡ · 연면적 32,236㎡",
+    "status": "보유",
+    "note": "2015년 완공, 2015-07 전북혁신도시 이전 기념식.",
+    "source_url": "https://www.asiae.co.kr/article/2015072213102063292",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
+      "name": "아시아경제 「국민연금 전주시대 개막…기금본부는 내년 10월 이전」",
+      "url": "https://www.asiae.co.kr/article/2015072213102063292",
+      "date": "2015-07-22"
      },
      {
-       "name": "국민연금공단 — 보유 사옥 안내(잠실 사옥 연면적 12,277.88㎡)",
-       "url": "https://nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
-       "date": "2026-12-20"
-     },
-     {
-       "name": "매일경제 「[톡톡! 부동산] 국민연금 옛 사옥 리모델링 포기 왜?」(2015-07-17)",
-       "url": "https://www.mk.co.kr/news/realestate/6853676",
-       "date": "2015-07-17"
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "약 8,000㎡ (약 2,420평)",
-   "floor": "12,277.88㎡ (약 3,714평)",
-   "areaNote": "부지면적은 국회예산정책처 표 8천㎡(반올림, 원면적 미확인). 연면적 12,277.88㎡(국민연금공단 사옥 안내, 지하1층·지상7층, 1985년 4월 준공).",
-   "lat": 37.5151177,
-   "lng": 127.1012636,
-   "asof": "2026-12-20"
+    ]
+   },
+   {
+    "name": "충정로 사옥",
+    "address": "서울특별시 서대문구 충정로 36",
+    "lat": 37.561961,
+    "lng": 126.964488,
+    "area": "연면적 25,984.49㎡ (지하 4층·지상 17층)",
+    "status": "보유",
+    "note": "1995-06 준공. 주차 137대.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "강남 사옥",
+    "address": "서울특별시 강남구 도산대로 128 (논현동)",
+    "lat": 37.516941,
+    "lng": 127.022748,
+    "area": "대지 2,585㎡ · 연면적 15,328.31㎡ (지하 3층·지상 10층)",
+    "status": "보유",
+    "note": "1988-12 준공. 서울남부지역본부 입주.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "춘천 사옥",
+    "address": "강원특별자치도 춘천시 남춘로 20 (퇴계동)",
+    "lat": 37.862915,
+    "lng": 127.730925,
+    "area": "연면적 5,608.32㎡ (지하 2층·지상 7층)",
+    "status": "보유",
+    "note": "2012-06-22 준공.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "청주 사옥",
+    "address": "충청북도 청주시 상당구 사직대로362번길 20",
+    "lat": 36.635783,
+    "lng": 127.487375,
+    "area": "연면적 8,633.87㎡ (지하 2층·지상 6층)",
+    "status": "보유",
+    "note": "2002-06-07 준공.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ]
+   },
+   {
+    "name": "광주 사옥",
+    "address": "광주광역시 광산구 무진로 251 (우산동 1582-4)",
+    "lat": 35.162272,
+    "lng": 126.807838,
+    "area": "연면적 10,136.57㎡ (지하 3층·지상 7층)",
+    "status": "보유",
+    "note": "국민연금공단 광주지역본부.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ],
+    "coordNote": "카카오 지번 주소검색 일치(우산동 1582-4)"
+   },
+   {
+    "name": "전주 사옥",
+    "address": "전북특별자치도 전주시 완산구 온고을로 13 (서신동)",
+    "lat": 35.833457,
+    "lng": 127.121689,
+    "area": "연면적 9,998.79㎡ (지하 2층·지상 6층)",
+    "status": "보유",
+    "note": "1999-12-02 준공.",
+    "source_url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+    "sources": [
+     {
+      "name": "국민연금공단 — 사옥 안내",
+      "url": "https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M0List.do",
+      "date": "2026-12-23"
+     }
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 7건"
  },
  {
-   "id": "gm-84",
-   "category": "1차 지방이전 종전부동산",
-   "org": "신용보증기금",
-   "building": "마포사옥(옛 본사, 현 FRONT 1·마포청년혁신타운)",
-   "address": "서울 마포구 마포대로 122",
-   "jibun": "공덕동 254-5",
-   "region": "서울",
-   "tenure": "신용보증기금 소유(매각 대신 임대·보유)",
-   "dest": "매각 대상 제외 — '마포청년 혁신타운'으로 리모델링(현 FRONT 1)",
-   "stage": "활용 중",
-   "timing": "2014-12 대구 이전 · 2019-06 리모델링 착공",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 경제관계장관회의 등에서 신용보증기금 사옥을 활용한 '마포청년 혁신타운' 조성방안이 정부안으로 공식 결정되어 매각대상에서 제외. 미매각금액 849억원(공시지가). 2014-12 대구 이전 후 15차례 매각 실패 → 2019-06 리모델링 착공, '프론트원(FRONT 1)'으로 운영.",
-   "note": "신보가 2017-12까지 15차례 매각에 실패한 뒤 매각이 아닌 임대 방식으로 보유(2019년 보도).",
-   "sources": [
+  "id": "gm-84",
+  "category": "1차 지방이전 종전부동산",
+  "org": "신용보증기금",
+  "building": "마포사옥(옛 본사, 현 FRONT 1·마포청년혁신타운)",
+  "address": "서울 마포구 마포대로 122",
+  "jibun": "공덕동 254-5",
+  "region": "서울",
+  "tenure": "신용보증기금 소유(매각 대신 임대·보유)",
+  "dest": "매각 대상 제외 — '마포청년 혁신타운'으로 리모델링(현 FRONT 1)",
+  "stage": "활용 중",
+  "timing": "2014-12 대구 이전 · 2019-06 리모델링 착공",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 경제관계장관회의 등에서 신용보증기금 사옥을 활용한 '마포청년 혁신타운' 조성방안이 정부안으로 공식 결정되어 매각대상에서 제외. 미매각금액 849억원(공시지가). 2014-12 대구 이전 후 15차례 매각 실패 → 2019-06 리모델링 착공, '프론트원(FRONT 1)'으로 운영.",
+  "note": "신보가 2017-12까지 15차례 매각에 실패한 뒤 매각이 아닌 임대 방식으로 보유(2019년 보도).",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "서울신문 「신보 옛 사옥, 국내 최대 창업플랫폼으로 변신」(2019-06-11)",
+    "url": "https://www.seoul.co.kr/news/economy/2019/06/11/20190611019025",
+    "date": "2019-06-11"
+   },
+   {
+    "name": "EBN 「매각 고민하던 신보 舊본사, 혁신성장 메카 변신」(2019-06-10)",
+    "url": "https://www.ebn.co.kr/news/articleView.html?idxno=988465",
+    "date": "2019-06-10"
+   },
+   {
+    "name": "더주소 — 서울특별시 마포구 마포대로 122(신용보증기금빌딩)",
+    "url": "https://thejuso.kr/address/1144010200102540005020088",
+    "date": "2026-12-20"
+   }
+  ],
+  "site": "3,379㎡ (약 1,022평)",
+  "floor": "23,717㎡ (약 7,174평)",
+  "areaNote": "대지면적 3,379㎡·연면적 23,717㎡(건축물대장, 지상 20층·지하 5층, 1985년 사용승인). 국회예산정책처 표 3천·36천㎡(리모델링 후 36,259㎡ 기준으로 보임).",
+  "lat": 37.5453974,
+  "lng": 126.9525905,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "신용보증기금 본사(대구)",
+    "address": "대구광역시 동구 첨단로 7 (신서동)",
+    "lat": 35.877287,
+    "lng": 128.72872,
+    "area": "미확인",
+    "status": "보유",
+    "note": "대구 동구 대구혁신도시 본사.",
+    "source_url": "https://m.blog.naver.com/bandclinic/221452432498",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "서울신문 「신보 옛 사옥, 국내 최대 창업플랫폼으로 변신」(2019-06-11)",
-       "url": "https://www.seoul.co.kr/news/economy/2019/06/11/20190611019025",
-       "date": "2019-06-11"
-     },
-     {
-       "name": "EBN 「매각 고민하던 신보 舊본사, 혁신성장 메카 변신」(2019-06-10)",
-       "url": "https://www.ebn.co.kr/news/articleView.html?idxno=988465",
-       "date": "2019-06-10"
-     },
-     {
-       "name": "더주소 — 서울특별시 마포구 마포대로 122(신용보증기금빌딩)",
-       "url": "https://thejuso.kr/address/1144010200102540005020088",
-       "date": "2026-12-20"
+      "name": "국민일보(알리오 정리) — 공공기관 본사 위치",
+      "url": "https://m.blog.naver.com/bandclinic/221452432498",
+      "date": "2019-01-27"
      }
-   ],
-   "site": "3,379㎡ (약 1,022평)",
-   "floor": "23,717㎡ (약 7,174평)",
-   "areaNote": "대지면적 3,379㎡·연면적 23,717㎡(건축물대장, 지상 20층·지하 5층, 1985년 사용승인). 국회예산정책처 표 3천·36천㎡(리모델링 후 36,259㎡ 기준으로 보임).",
-   "lat": 37.5453974,
-   "lng": 126.9525905,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-85",
-   "category": "1차 지방이전 종전부동산",
-   "org": "한국관광공사",
-   "building": "서울센터(옛 본사, 문화창조벤처 복합공간)",
-   "address": "서울 중구 청계천로 40",
-   "jibun": "다동 10",
-   "region": "서울",
-   "tenure": "한국관광공사 소유",
-   "dest": "매각 대상 제외 — 문화창조벤처 복합공간으로 운영(서울센터·HiKR GROUND)",
-   "stage": "활용 중",
-   "timing": "2015년 국토부 지침에 따라 문화창조벤처 복합공간 운영",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 국토교통부 기획총괄과-2160(2015.04.03)호에 의거 문화창조벤처 복합공간으로 운영 중이어서 매각 대상 아님. 미매각금액 1,649억원(감정평가액). 2025년 기준 종전부동산 26,418㎡에 잔류 인원 74명이 관광정보·체험·홍보 업무 수행.",
-   "note": "2026년 기준 서울센터·HiKR GROUND로 활용 중.",
-   "sources": [
+  "id": "gm-85",
+  "category": "1차 지방이전 종전부동산",
+  "org": "한국관광공사",
+  "building": "서울센터(옛 본사, 문화창조벤처 복합공간)",
+  "address": "서울 중구 청계천로 40",
+  "jibun": "다동 10",
+  "region": "서울",
+  "tenure": "한국관광공사 소유",
+  "dest": "매각 대상 제외 — 문화창조벤처 복합공간으로 운영(서울센터·HiKR GROUND)",
+  "stage": "활용 중",
+  "timing": "2015년 국토부 지침에 따라 문화창조벤처 복합공간 운영",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 국토교통부 기획총괄과-2160(2015.04.03)호에 의거 문화창조벤처 복합공간으로 운영 중이어서 매각 대상 아님. 미매각금액 1,649억원(감정평가액). 2025년 기준 종전부동산 26,418㎡에 잔류 인원 74명이 관광정보·체험·홍보 업무 수행.",
+  "note": "2026년 기준 서울센터·HiKR GROUND로 활용 중.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "우리동네안심지도 — 한국관광공사 서울센터(다동 10, 대지 2,881㎡·연면적 18,294㎡)",
+    "url": "https://xn--hq1bk10a0wb12g.kr/building/100311385/",
+    "date": "2026-12-20"
+   },
+   {
+    "name": "오피스파인드 — 한국관광공사빌딩(cel벤처단지)",
+    "url": "https://officefind.co.kr/%EB%8B%A4%EB%8F%9910%ED%95%9C%EA%B5%AD%EA%B4%80%EA%B4%91%EA%B3%B5%EC%82%AC%EB%B9%8C%EB%94%A9cel%EB%B2%A4%EC%B2%98%EB%8B%A8%EC%A7%80",
+    "date": "2026-12-20"
+   }
+  ],
+  "site": "약 2,800㎡ (약 847평)",
+  "floor": "약 26,600㎡ (약 8,047평)",
+  "areaNote": "국회예산정책처 표 2.8천·26.6천㎡, 2025년 잔류시설 면적 26,418㎡. 건축물대장(2026) 대지 2,881㎡·연면적 18,294㎡와 차이 — 기준에 따라 면적이 다릅니다.",
+  "lat": 37.5685426,
+  "lng": 126.9816242,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "한국관광공사 본사(원주)",
+    "address": "강원특별자치도 원주시 세계로 10",
+    "lat": 37.324302,
+    "lng": 127.989937,
+    "area": "지하 1층~지상 14층",
+    "status": "보유",
+    "note": "2014-11 신축 완공, 2015년 1~2월 서울에서 이전(2015-03-10 이전식).",
+    "source_url": "https://www.ajunews.com/view/20150310074121837",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "우리동네안심지도 — 한국관광공사 서울센터(다동 10, 대지 2,881㎡·연면적 18,294㎡)",
-       "url": "https://xn--hq1bk10a0wb12g.kr/building/100311385/",
-       "date": "2026-12-20"
-     },
-     {
-       "name": "오피스파인드 — 한국관광공사빌딩(cel벤처단지)",
-       "url": "https://officefind.co.kr/%EB%8B%A4%EB%8F%9910%ED%95%9C%EA%B5%AD%EA%B4%80%EA%B4%91%EA%B3%B5%EC%82%AC%EB%B9%8C%EB%94%A9cel%EB%B2%A4%EC%B2%98%EB%8B%A8%EC%A7%80",
-       "date": "2026-12-20"
+      "name": "아주경제 「한국관광공사 원주시대 본격 ‘개막’」",
+      "url": "https://www.ajunews.com/view/20150310074121837",
+      "date": "2015-03-10"
      }
-   ],
-   "site": "약 2,800㎡ (약 847평)",
-   "floor": "약 26,600㎡ (약 8,047평)",
-   "areaNote": "국회예산정책처 표 2.8천·26.6천㎡, 2025년 잔류시설 면적 26,418㎡. 건축물대장(2026) 대지 2,881㎡·연면적 18,294㎡와 차이 — 기준에 따라 면적이 다릅니다.",
-   "lat": 37.5685426,
-   "lng": 126.9816242,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-86",
-   "category": "1차 지방이전 종전부동산",
-   "org": "한국산업안전보건공단",
-   "building": "인천 옛 본사(현 인천광역본부·인천노동복지합동청사)",
-   "address": "인천 부평구 무네미로 478",
-   "jibun": "구산동",
-   "region": "인천",
-   "tenure": "고용노동부에 기부채납",
-   "dest": "매각 대상 아님 — 고용노동부에 기부채납",
-   "stage": "활용 중",
-   "timing": "2014-02 본부 울산 이전 · 고용노동부 기부채납",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 종전부동산을 고용노동부에 기부채납, 미매각금액 668억원(공시지가). 2014년 2월 본부 청사를 인천에서 울산으로 이전. 현재 인천광역본부(인천노동복지합동청사)로 활용.",
-   "note": "2025년 잔류시설 3,665㎡는 실습 교육과정 운영 등에 사용.",
-   "sources": [
+  "id": "gm-86",
+  "category": "1차 지방이전 종전부동산",
+  "org": "한국산업안전보건공단",
+  "building": "인천 옛 본사(현 인천광역본부·인천노동복지합동청사)",
+  "address": "인천 부평구 무네미로 478",
+  "jibun": "구산동",
+  "region": "인천",
+  "tenure": "고용노동부에 기부채납",
+  "dest": "매각 대상 아님 — 고용노동부에 기부채납",
+  "stage": "활용 중",
+  "timing": "2014-02 본부 울산 이전 · 고용노동부 기부채납",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 종전부동산을 고용노동부에 기부채납, 미매각금액 668억원(공시지가). 2014년 2월 본부 청사를 인천에서 울산으로 이전. 현재 인천광역본부(인천노동복지합동청사)로 활용.",
+  "note": "2025년 잔류시설 3,665㎡는 실습 교육과정 운영 등에 사용.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "위키백과 — 한국산업안전보건공단(인천 부평구 무네미로 478 → 울산 이전)",
+    "url": "https://ko.wikipedia.org/wiki/%ED%95%9C%EA%B5%AD%EC%82%B0%EC%97%85%EC%95%88%EC%A0%84%EB%B3%B4%EA%B1%B4%EA%B3%B5%EB%8B%A8",
+    "date": "2026-11-27"
+   },
+   {
+    "name": "안전보건공단 — 지역별 문의처(인천광역본부 무네미로 478-1)",
+    "url": "https://oshri.kosha.or.kr/cms/resFileDownload.do?fileName=%EA%B1%B4%EA%B0%95%EA%B4%80%EB%A6%AC%EC%B9%B4%EB%93%9C_%EC%A7%80%EC%97%AD%EB%B3%84_%EB%AC%B8%EC%9D%98%EC%B2%98.pdf&siteId=kosha&type=etc",
+    "date": "2026-12-20"
+   }
+  ],
+  "site": "약 52,000㎡ (약 15,730평)",
+  "floor": "약 36,000㎡ (약 10,890평)",
+  "areaNote": "국회예산정책처 표 52천·36천㎡(반올림값), 원면적 미확인.",
+  "lat": 37.4792255,
+  "lng": 126.7521878,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "한국산업안전보건공단 본부(울산)",
+    "address": "울산광역시 중구 종가로 400 (성안동)",
+    "lat": 35.565006,
+    "lng": 129.319845,
+    "area": "미확인",
+    "status": "보유",
+    "note": "울산 중구 본부.",
+    "source_url": "https://kosha.or.kr/introduction/directions/headquarters",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "위키백과 — 한국산업안전보건공단(인천 부평구 무네미로 478 → 울산 이전)",
-       "url": "https://ko.wikipedia.org/wiki/%ED%95%9C%EA%B5%AD%EC%82%B0%EC%97%85%EC%95%88%EC%A0%84%EB%B3%B4%EA%B1%B4%EA%B3%B5%EB%8B%A8",
-       "date": "2026-11-27"
-     },
-     {
-       "name": "안전보건공단 — 지역별 문의처(인천광역본부 무네미로 478-1)",
-       "url": "https://oshri.kosha.or.kr/cms/resFileDownload.do?fileName=%EA%B1%B4%EA%B0%95%EA%B4%80%EB%A6%AC%EC%B9%B4%EB%93%9C_%EC%A7%80%EC%97%AD%EB%B3%84_%EB%AC%B8%EC%9D%98%EC%B2%98.pdf&siteId=kosha&type=etc",
-       "date": "2026-12-20"
+      "name": "한국산업안전보건공단 — 본부(찾아오시는 길)",
+      "url": "https://kosha.or.kr/introduction/directions/headquarters",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "약 52,000㎡ (약 15,730평)",
-   "floor": "약 36,000㎡ (약 10,890평)",
-   "areaNote": "국회예산정책처 표 52천·36천㎡(반올림값), 원면적 미확인.",
-   "lat": 37.4792255,
-   "lng": 126.7521878,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-87",
-   "category": "1차 지방이전 종전부동산",
-   "org": "대한법률구조공단",
-   "building": "서울중앙지부(옛 본사)",
-   "address": "서울 서초구 법원로4길 17",
-   "jibun": "서초동 1703-10",
-   "region": "서울",
-   "tenure": "대한법률구조공단 소유(지부 활용)",
-   "dest": "매각 대상 아님 — 서울중앙지부로 활용",
-   "stage": "활용 중",
-   "timing": "2014년 본사 김천 이전 · 서울중앙지부로 사용 중",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처(2026-04-29): 서울 중앙지부(대한법률구조공단)로 활용 중이어서 매각 대상 아님. 미매각금액 237억원(공시지가). 2014년 04월 본사를 경북 김천으로 이전.",
-   "note": "",
-   "sources": [
+  "id": "gm-87",
+  "category": "1차 지방이전 종전부동산",
+  "org": "대한법률구조공단",
+  "building": "서울중앙지부(옛 본사)",
+  "address": "서울 서초구 법원로4길 17",
+  "jibun": "서초동 1703-10",
+  "region": "서울",
+  "tenure": "대한법률구조공단 소유(지부 활용)",
+  "dest": "매각 대상 아님 — 서울중앙지부로 활용",
+  "stage": "활용 중",
+  "timing": "2014년 본사 김천 이전 · 서울중앙지부로 사용 중",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처(2026-04-29): 서울 중앙지부(대한법률구조공단)로 활용 중이어서 매각 대상 아님. 미매각금액 237억원(공시지가). 2014년 04월 본사를 경북 김천으로 이전.",
+  "note": "",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "대한법률구조공단 — 서울중앙지부(서울 서초구 법원로4길 17)",
+    "url": "https://www.klac.or.kr/visit/subOfficeMapList.do?orgCd=20100",
+    "date": "2026-12-20"
+   },
+   {
+    "name": "우리동네안심지도 — 대한법률구조공단(대지 624.6㎡·연면적 2,392.81㎡)",
+    "url": "https://xn--hq1bk10a0wb12g.kr/facility/asbestos-building-1x49r1/",
+    "date": "2026-10"
+   }
+  ],
+  "site": "624.6㎡ (약 189평)",
+  "floor": "2,392.81㎡ (약 724평)",
+  "areaNote": "대지 624.6㎡·연면적 2,392.81㎡(건축물대장, 지상 5층·지하 2층, 1996년 사용승인). 국회예산정책처 표 0.62천·2.39천㎡.",
+  "lat": 37.494442,
+  "lng": 127.0115113,
+  "asof": "2026-12-20",
+  "sub_assets": [
+   {
+    "name": "대한법률구조공단 본부(김천)",
+    "address": "경상북도 김천시 혁신2로 26 (율곡동)",
+    "lat": 36.116201,
+    "lng": 128.182937,
+    "area": "미확인",
+    "status": "보유",
+    "note": "경북 김천 혁신도시 본부(김천구미역 인근).",
+    "source_url": "https://www.klac.or.kr/visit/mainOfficeList.do",
+    "sources": [
      {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "대한법률구조공단 — 서울중앙지부(서울 서초구 법원로4길 17)",
-       "url": "https://www.klac.or.kr/visit/subOfficeMapList.do?orgCd=20100",
-       "date": "2026-12-20"
-     },
-     {
-       "name": "우리동네안심지도 — 대한법률구조공단(대지 624.6㎡·연면적 2,392.81㎡)",
-       "url": "https://xn--hq1bk10a0wb12g.kr/facility/asbestos-building-1x49r1/",
-       "date": "2026-10"
+      "name": "대한법률구조공단 — 본부(전국 사무소 이용 안내)",
+      "url": "https://www.klac.or.kr/visit/mainOfficeList.do",
+      "date": "2026-12-23"
      }
-   ],
-   "site": "624.6㎡ (약 189평)",
-   "floor": "2,392.81㎡ (약 724평)",
-   "areaNote": "대지 624.6㎡·연면적 2,392.81㎡(건축물대장, 지상 5층·지하 2층, 1996년 사용승인). 국회예산정책처 표 0.62천·2.39천㎡.",
-   "lat": 37.494442,
-   "lng": 127.0115113,
-   "asof": "2026-12-20"
+    ]
+   }
+  ],
+  "sub_assets_status": "확인 1건"
  },
  {
-   "id": "gm-88",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "국방대학교(캠코 매입)",
-   "building": "국방대학교 종전부동산(옛 국방대 캠퍼스)",
-   "address": "경기 고양시 덕양구 덕은동 291-7 일원",
-   "jibun": "덕은동 291-7",
-   "region": "경기",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "개발사업 후 매각(도시개발) — 1·29 대책 2,570가구 주택용지 공급",
-   "stage": "매각 추진",
-   "timing": "2013.08 캠코 매입(3,652억원) → 도시개발 인허가 협의 중(2026-09 캠코 답변)",
-   "grade": "확정",
-   "gradeBasis": "캠코가 국토부 장관 매입요청으로 2011.11~2013.08 매입한 종전부동산 7건 중 유일하게 매각되지 않은 1건(2025.12말 기준). 도시개발법에 따른 '개발사업 후 매각' 방식 추진. 고양시 개발행위허가 제한 2028-02-13까지 연장(2026-02). 1·29 대책: 2029년 착공 목표 2,570가구. 2026-09-15 캠코 답변: 경기도 도시계획위원회 심의·현지조사 후 관계기관 협의·조치계획 보완 중(최종 승인 아님).",
-   "note": "매입금액 3,652억원(2013.08). 2017년 국방대학교가 충남 논산으로 이전. 고양시는 2026-02 1·29 대책의 주택용지 우선 공급 방침에 유감 표명.",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     },
-     {
-       "name": "연합뉴스 「고양시, 국방대 도시개발사업 예정지 개발행위허가 제한 연장」(2026-02-03)",
-       "url": "https://www.yna.co.kr/view/AKR20260203127400060",
-       "date": "2026-02-03"
-     },
-     {
-       "name": "연합뉴스 「남양주·고양 방치된 땅 신속 개발 기대…옛 국방대 2,570가구」(2026-01-29)",
-       "url": "https://www.yna.co.kr/view/AKR20260129091800060",
-       "date": "2026-01-29"
-     },
-     {
-       "name": "고양특례시 보도자료 「국방대 종전부동산 주택용지 우선 공급 방침에 깊은 유감 표명」(2026-02)",
-       "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260205165942007&q_estnColumn1=All",
-       "date": "2026-02"
-     },
-     {
-       "name": "오동 — 국방대 부지 개발과 고등학교 신설(캠코 2026-09-15 답변 정리)",
-       "url": "https://odong.im/deogeun/issues/gukbangdae-highschool/",
-       "date": "2026-11-02"
-     }
-   ],
-   "site": "296,507㎡ (약 89,693평)",
-   "floor": "미확인",
-   "areaNote": "부지면적 296,507㎡(국회예산정책처 표, 2025.12말 기준). 연합뉴스는 '옛 국방대 땅 33만㎡'로도 표기.",
-   "lat": 37.5822467,
-   "lng": 126.8662834,
-   "asof": "2026-12-20"
+  "id": "gm-88",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "국방대학교(캠코 매입)",
+  "building": "국방대학교 종전부동산(옛 국방대 캠퍼스)",
+  "address": "경기 고양시 덕양구 덕은동 291-7 일원",
+  "jibun": "덕은동 291-7",
+  "region": "경기",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "개발사업 후 매각(도시개발) — 1·29 대책 2,570가구 주택용지 공급",
+  "stage": "매각 추진",
+  "timing": "2013.08 캠코 매입(3,652억원) → 도시개발 인허가 협의 중(2026-09 캠코 답변)",
+  "grade": "확정",
+  "gradeBasis": "캠코가 국토부 장관 매입요청으로 2011.11~2013.08 매입한 종전부동산 7건 중 유일하게 매각되지 않은 1건(2025.12말 기준). 도시개발법에 따른 '개발사업 후 매각' 방식 추진. 고양시 개발행위허가 제한 2028-02-13까지 연장(2026-02). 1·29 대책: 2029년 착공 목표 2,570가구. 2026-09-15 캠코 답변: 경기도 도시계획위원회 심의·현지조사 후 관계기관 협의·조치계획 보완 중(최종 승인 아님).",
+  "note": "매입금액 3,652억원(2013.08). 2017년 국방대학교가 충남 논산으로 이전. 고양시는 2026-02 1·29 대책의 주택용지 우선 공급 방침에 유감 표명.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "연합뉴스 「고양시, 국방대 도시개발사업 예정지 개발행위허가 제한 연장」(2026-02-03)",
+    "url": "https://www.yna.co.kr/view/AKR20260203127400060",
+    "date": "2026-02-03"
+   },
+   {
+    "name": "연합뉴스 「남양주·고양 방치된 땅 신속 개발 기대…옛 국방대 2,570가구」(2026-01-29)",
+    "url": "https://www.yna.co.kr/view/AKR20260129091800060",
+    "date": "2026-01-29"
+   },
+   {
+    "name": "고양특례시 보도자료 「국방대 종전부동산 주택용지 우선 공급 방침에 깊은 유감 표명」(2026-02)",
+    "url": "https://www.goyang.go.kr/news/user/bbs/BD_selectBbs.do?q_bbsCode=1090&q_bbscttSn=20260205165942007&q_estnColumn1=All",
+    "date": "2026-02"
+   },
+   {
+    "name": "오동 — 국방대 부지 개발과 고등학교 신설(캠코 2026-09-15 답변 정리)",
+    "url": "https://odong.im/deogeun/issues/gukbangdae-highschool/",
+    "date": "2026-11-02"
+   }
+  ],
+  "site": "296,507㎡ (약 89,693평)",
+  "floor": "미확인",
+  "areaNote": "부지면적 296,507㎡(국회예산정책처 표, 2025.12말 기준). 연합뉴스는 '옛 국방대 땅 33만㎡'로도 표기.",
+  "lat": 37.5822467,
+  "lng": 126.8662834,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-89",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "우정사업정보센터(캠코 매입)",
-   "building": "옛 우정사업정보센터(캠코 매입 후 매각)",
-   "address": "서울 광진구 자양동 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "서울",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "도시관리계획 반영 후 매각 — 2020년 6월 매각 완료",
-   "stage": "완료",
-   "timing": "2011.11 매입(1,673억원) → 2020.06 매각(2,558억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '도시관리계획 반영 후 매각' 2건 중 1건. 매입 1,673억원·매각 2,558억원. 아주경제(2026-12-14): 광진구 자양동 옛 우정사업정보센터 부지, 캠코 2011년 1,673억원 매입→2020년 2,558억원 매각.",
-   "note": "",
-   "sources": [
-     {
-       "name": "아주경제 「[1차 이전의 숙제] 떠난 청사엔 또 공공기관이…2차는 다를까」(2026-12-14)",
-       "url": "https://www.ajunews.com/view/20261214154511436",
-       "date": "2026-12-14"
-     },
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "29,026㎡ (약 8,780평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-89",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "우정사업정보센터(캠코 매입)",
+  "building": "옛 우정사업정보센터(캠코 매입 후 매각)",
+  "address": "서울 광진구 자양동 680-81",
+  "jibun": "자양동 680-81",
+  "region": "서울",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "도시관리계획 반영 후 매각 — 2020년 6월 매각 완료",
+  "stage": "완료",
+  "timing": "2011.11 매입(1,673억원) → 2020.06 매각(2,558억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '도시관리계획 반영 후 매각' 2건 중 1건. 매입 1,673억원·매각 2,558억원. 아주경제(2026-12-14): 광진구 자양동 옛 우정사업정보센터 부지, 캠코 2011년 1,673억원 매입→2020년 2,558억원 매각.",
+  "note": "캠코가 2011-11 매입(1,673억원) 후 2020-06 매각(2,558억원). 옛 주소: 서울 광진구 자양동 680-81. 건물 19,537.86㎡. 2018-01 재정비촉진구역 지정·준주거지역 종상향.",
+  "sources": [
+   {
+    "name": "아주경제 「[1차 이전의 숙제] 떠난 청사엔 또 공공기관이…2차는 다를까」(2026-12-14)",
+    "url": "https://www.ajunews.com/view/20261214154511436",
+    "date": "2026-12-14"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "이데일리 「캠코, 자양동 옛 우정사업정보센터 2478억원에 매각」",
+    "url": "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01462886619142992",
+    "date": "2018-03-13"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "29,026㎡ (캠코 매입 부지면적)",
+  "floor": "19,538㎡ (캠코 매입 건물면적)",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 29,026㎡ (매입 1,673억원 → 매각 2,558억원, 2020-06 매각).",
+  "lat": 37.534151,
+  "lng": 127.087185,
+  "asof": "2026-12-23",
+  "coordNote": "카카오 지번 주소검색 일치",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-90",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "농식품공무원교육원(캠코 매입)",
-   "building": "옛 농식품공무원교육원(캠코 매입 후 매각)",
-   "address": "경기 수원시 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "경기",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "도시관리계획 반영 후 매각 — 2021년 11월 매각 완료",
-   "stage": "완료",
-   "timing": "2011.11 매입(612억원) → 2021.11 매각(693억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '도시관리계획 반영 후 매각' 2건 중 1건. 매입 612억원·매각 693억원.",
-   "note": "",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "40,396㎡ (약 12,220평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-90",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "농식품공무원교육원(캠코 매입)",
+  "building": "옛 농식품공무원교육원(캠코 매입 후 매각)",
+  "address": "경기 수원시 권선구 서둔동 213-10",
+  "jibun": "서둔동 213-10",
+  "region": "경기",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "도시관리계획 반영 후 매각 — 2021년 11월 매각 완료",
+  "stage": "완료",
+  "timing": "2011.11 매입(612억원) → 2021.11 매각(693억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '도시관리계획 반영 후 매각' 2건 중 1건. 매입 612억원·매각 693억원.",
+  "note": "캠코가 2011-11 매입(612억원) 후 2021-11 매각(693억원). 옛 주소: 경기 수원시 권선구 서둔동 213-10 일원. 2018-05 매각예정가 689억원(2017년 762억원에서 인하).",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "매일경제 「캠코, 온비드 통해 농식품공무원교육원 종전부동산 매각」",
+    "url": "https://www.mk.co.kr/news/economy/8335752",
+    "date": "2018-05-31"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "40,396㎡ (캠코 매입 부지면적)",
+  "floor": "미확인",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 40,396㎡ (매입 612억원 → 매각 693억원, 2021-11 매각).",
+  "lat": 37.2744,
+  "lng": 126.981294,
+  "asof": "2026-12-23",
+  "coordNote": "카카오 지번 주소검색 일치",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-91",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "국립농산물품질관리원(캠코 매입)",
-   "building": "옛 국립농산물품질관리원(캠코 현상 매각)",
-   "address": "경기 안양시 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "경기",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "현상 매각 — 2015년 11월 매각 완료",
-   "stage": "완료",
-   "timing": "2011.11 매입(234억원) → 2015.11 매각(280억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 234억원·매각 280억원.",
-   "note": "",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "6,612㎡ (약 2,000평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-91",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "국립농산물품질관리원(캠코 매입)",
+  "building": "옛 국립농산물품질관리원(캠코 현상 매각)",
+  "address": "경기 안양시 만안구 안양로 172",
+  "jibun": "안양동 (지번 미확인)",
+  "region": "경기",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "현상 매각 — 2015년 11월 매각 완료",
+  "stage": "완료",
+  "timing": "2011.11 매입(234억원) → 2015.11 매각(280억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 234억원·매각 280억원.",
+  "note": "캠코가 2011-11 매입(234억원) 후 2015-11 매각(280억원). 옛 주소: 경기 안양시 만안구 안양로 172.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "이데일리 「캠코, 매입 지방이전 공공기관 청사 첫 매각 추진」",
+    "url": "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01922086609472896",
+    "date": "2015-08-31"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "6,612㎡ (캠코 매입 부지면적)",
+  "floor": "미확인",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 6,612㎡ (매입 234억원 → 매각 280억원, 2015-11 매각).",
+  "lat": 37.389508,
+  "lng": 126.929591,
+  "asof": "2026-12-23",
+  "coordNote": "안양로 170·174 사이 도로명 번호 보간(카카오 주소검색 172 미등재)",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-92",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "농림축산검역본부(캠코 매입)",
-   "building": "옛 농림축산검역본부(캠코 현상 매각)",
-   "address": "경기 안양시 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "경기",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "현상 매각 — 2016년 9월 매각 완료",
-   "stage": "완료",
-   "timing": "2011.11 매입(216억원) → 2016.09 매각(251억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 216억원·매각 251억원.",
-   "note": "",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "6,078㎡ (약 1,839평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-92",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "농림축산검역본부(캠코 매입)",
+  "building": "옛 농림축산검역본부(캠코 현상 매각)",
+  "address": "경기 안양시 만안구 안양로 178 (안양동 433-1)",
+  "jibun": "안양동 433-1",
+  "region": "경기",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "현상 매각 — 2016년 9월 매각 완료",
+  "stage": "완료",
+  "timing": "2011.11 매입(216억원) → 2016.09 매각(251억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 216억원·매각 251억원.",
+  "note": "캠코가 2011-11 매입(216억원) 후 2016-09 매각(251억원). 옛 주소: 경기 안양시 만안구 안양동 433-1(안양로 178).",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "매일경제 「캠코, 농림축산검역본부 구청사 매각」",
+    "url": "https://www.mk.co.kr/news/economy/7198746",
+    "date": "2016-01-27"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "6,078㎡ (캠코 매입 부지면적)",
+  "floor": "미확인",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 6,078㎡ (매입 216억원 → 매각 251억원, 2016-09 매각).",
+  "lat": 37.390282,
+  "lng": 126.929464,
+  "asof": "2026-12-23",
+  "coordNote": "카카오 지번 주소검색 일치(안양동 433-1)",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-93",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "국립종자원(캠코 매입)",
-   "building": "옛 국립종자원(캠코 현상 매각)",
-   "address": "경기 안양시 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "경기",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "현상 매각 — 2015년 11월 매각 완료",
-   "stage": "완료",
-   "timing": "2011.11 매입(190억원) → 2015.11 매각(221억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 190억원·매각 221억원.",
-   "note": "",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "5,424㎡ (약 1,641평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-93",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "국립종자원(캠코 매입)",
+  "building": "옛 국립종자원(캠코 현상 매각)",
+  "address": "경기 안양시 만안구 안양로 184",
+  "jibun": "안양동 (지번 미확인)",
+  "region": "경기",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "현상 매각 — 2015년 11월 매각 완료",
+  "stage": "완료",
+  "timing": "2011.11 매입(190억원) → 2015.11 매각(221억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 190억원·매각 221억원.",
+  "note": "캠코가 2011-11 매입(190억원) 후 2015-11 매각(221억원). 옛 주소: 경기 안양시 만안구 안양로 184.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "이데일리 「캠코, 매입 지방이전 공공기관 청사 첫 매각 추진」",
+    "url": "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01922086609472896",
+    "date": "2015-08-31"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "5,424㎡ (캠코 매입 부지면적)",
+  "floor": "미확인",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 5,424㎡ (매입 190억원 → 매각 221억원, 2015-11 매각).",
+  "lat": 37.390359,
+  "lng": 126.92887,
+  "asof": "2026-12-23",
+  "coordNote": "안양로 180·186 사이 도로명 번호 보간(카카오 주소검색 184 미등재)",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-94",
-   "category": "캠코 종전부동산 매입·매각",
-   "org": "국세청 주류면허지원센터(캠코 매입)",
-   "building": "옛 국세청 주류면허지원센터(캠코 현상 매각)",
-   "address": "서울 마포구 일원 (구체 주소 미확인)",
-   "jibun": "미확인",
-   "region": "서울",
-   "tenure": "한국자산관리공사(캠코) 소유",
-   "dest": "현상 매각 — 2016년 1월 매각 완료",
-   "stage": "완료",
-   "timing": "2012.09 매입(117억원) → 2016.01 매각(182억원)",
-   "grade": "확정",
-   "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 117억원·매각 182억원.",
-   "note": "",
-   "sources": [
-     {
-       "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
-       "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
-       "date": "2026-04-29"
-     }
-   ],
-   "site": "1,799㎡ (약 544평)",
-   "floor": "미확인",
-   "areaNote": "부지면적(국회예산정책처 표).",
-   "lat": null,
-   "lng": null,
-   "asof": "2026-12-20"
+  "id": "gm-94",
+  "category": "캠코 종전부동산 매입·매각",
+  "org": "국세청 주류면허지원센터(캠코 매입)",
+  "building": "옛 국세청 주류면허지원센터(캠코 현상 매각)",
+  "address": "서울 마포구 아현동 618-19",
+  "jibun": "아현동 618-19",
+  "region": "서울",
+  "tenure": "한국자산관리공사(캠코) 소유",
+  "dest": "현상 매각 — 2016년 1월 매각 완료",
+  "stage": "완료",
+  "timing": "2012.09 매입(117억원) → 2016.01 매각(182억원)",
+  "grade": "확정",
+  "gradeBasis": "국회예산정책처 표(2025.12말 기준) 캠코 위탁 '현상 매각' 4건 중 1건. 매입 117억원·매각 182억원.",
+  "note": "캠코가 2012-09 매입(117억원) 후 2016-01 매각(182억원). 옛 주소: 서울 마포구 아현동 618-19.",
+  "sources": [
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04-29)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   },
+   {
+    "name": "아시아타임즈 「캠코, 국세청주류면허지원센터 옛 청사 매각 추진」",
+    "url": "https://www.asiatime.co.kr/article/20151027097249",
+    "date": "2015-10-28"
+   },
+   {
+    "name": "국회예산정책처 「제1차 공공기관 지방이전 사업 성과와 시사점」(2026-04)",
+    "url": "https://www.nabo.go.kr/ko/report/analysisView.do?idx=9244",
+    "date": "2026-04-29"
+   }
+  ],
+  "site": "1,799㎡ (캠코 매입 부지면적)",
+  "floor": "미확인",
+  "areaNote": "국회예산정책처 2025.12말 표 기준 부지 1,799㎡ (매입 117억원 → 매각 182억원, 2016-01 매각).",
+  "lat": 37.551003,
+  "lng": 126.953598,
+  "asof": "2026-12-23",
+  "coordNote": "카카오 지번 주소검색 일치",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-95",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 이목(1지구)",
-   "address": "경기 수원시 장안구 이목동·천천동·율전동 일원",
-   "jibun": "이목동 475 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "도시개발사업 후 매각",
-   "stage": "매각 추진",
-   "timing": "사업기간 2012~2026년 (수원시: 2015~2026년) · 매각 추진",
-   "grade": "확정",
-   "gradeBasis": "한국농어촌공사가 매입한 종전부동산 사업지구(수원·화성 6개 지구) 중 1지구. 처분방식 도시개발사업 후 매각·가처분면적 280,817㎡(59.24%)·사업기간 2012~2026년. 추진: 토목공사 준공('25.12), 공원 및 도서관 공사 준공('26.7).",
-   "note": "수원시: 이목지구 사업면적 474,021㎡·4,270세대·사업기간 2015~2026년. 2026-05-04 농어촌공사 「종전부동산 이목지구 매각을 위한 감정평가 용역」(A·B) 공고 — A1·A2블록(이목동 397 일원, 천천동 76-1 일원) 주택유형별(공공임대·공공분양) 매각금액 산정. 2026-08-24 감정평가(A) 낙찰(중앙감정평가법인 경기지사, 88%). 2026-07-20 수원시 도시미래위원회: A1·A2 공공임대 3차례 유찰로 공공분양 전환 의견청취 중(전환 확정 아님), 이목지구 공정률 88%·2026-12 준공 예정.",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
-       "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
-       "date": "2026-06-25"
-     },
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
-       "url": "https://www.data.go.kr/data/15149472/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "조달엔 — 「종전부동산 이목지구 매각을 위한 감정평가 용역(A)」 입찰공고(2026-05-04)",
-       "url": "https://jodaln.com/bid/R26BK01501345/000",
-       "date": "2026-05-04"
-     },
-     {
-       "name": "공공알림 — 종전부동산 이목지구 감정평가 용역(A) 낙찰(2026-08-24)",
-       "url": "https://gongong.kr/notice/R26BK01694223",
-       "date": "2026-08-24"
-     },
-     {
-       "name": "수원시 잘하나 — 이목지구 공공임대 세 차례 유찰, 공공분양 전환 추진(2026-07-20)",
-       "url": "https://jalhana.com/suwon/issues/suwon-imok-public-rental-conversion-shift",
-       "date": "2026-07-20"
-     }
-   ],
-   "site": "474,021.9㎡ (약 143,392평)",
-   "floor": "미확인",
-   "areaNote": "지구면적 474,021.9㎡·가처분면적 280,817㎡(59.24%)·사업기간 2012~2026년·구역지정 2017-12-29(공공데이터포털).",
-   "lat": 37.3162616,
-   "lng": 126.9848665,
-   "asof": "2026-12-20"
+  "id": "gm-95",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 이목(1지구)",
+  "address": "경기 수원시 장안구 이목동·천천동·율전동 일원",
+  "jibun": "이목동 475 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "도시개발사업 후 매각",
+  "stage": "매각 추진",
+  "timing": "사업기간 2012~2026년 (수원시: 2015~2026년) · 매각 추진",
+  "grade": "확정",
+  "gradeBasis": "한국농어촌공사가 매입한 종전부동산 사업지구(수원·화성 6개 지구) 중 1지구. 처분방식 도시개발사업 후 매각·가처분면적 280,817㎡(59.24%)·사업기간 2012~2026년. 추진: 토목공사 준공('25.12), 공원 및 도서관 공사 준공('26.7).",
+  "note": "수원시: 이목지구 사업면적 474,021㎡·4,270세대·사업기간 2015~2026년. 2026-05-04 농어촌공사 「종전부동산 이목지구 매각을 위한 감정평가 용역」(A·B) 공고 — A1·A2블록(이목동 397 일원, 천천동 76-1 일원) 주택유형별(공공임대·공공분양) 매각금액 산정. 2026-08-24 감정평가(A) 낙찰(중앙감정평가법인 경기지사, 88%). 2026-07-20 수원시 도시미래위원회: A1·A2 공공임대 3차례 유찰로 공공분양 전환 의견청취 중(전환 확정 아님), 이목지구 공정률 88%·2026-12 준공 예정.",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
+    "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
+    "date": "2026-06-25"
+   },
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
+    "url": "https://www.data.go.kr/data/15149472/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "조달엔 — 「종전부동산 이목지구 매각을 위한 감정평가 용역(A)」 입찰공고(2026-05-04)",
+    "url": "https://jodaln.com/bid/R26BK01501345/000",
+    "date": "2026-05-04"
+   },
+   {
+    "name": "공공알림 — 종전부동산 이목지구 감정평가 용역(A) 낙찰(2026-08-24)",
+    "url": "https://gongong.kr/notice/R26BK01694223",
+    "date": "2026-08-24"
+   },
+   {
+    "name": "수원시 잘하나 — 이목지구 공공임대 세 차례 유찰, 공공분양 전환 추진(2026-07-20)",
+    "url": "https://jalhana.com/suwon/issues/suwon-imok-public-rental-conversion-shift",
+    "date": "2026-07-20"
+   }
+  ],
+  "site": "474,021.9㎡ (약 143,392평)",
+  "floor": "미확인",
+  "areaNote": "지구면적 474,021.9㎡·가처분면적 280,817㎡(59.24%)·사업기간 2012~2026년·구역지정 2017-12-29(공공데이터포털).",
+  "lat": 37.3162616,
+  "lng": 126.9848665,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-96",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 서호(2지구)",
-   "address": "경기 수원시 권선구 서둔동 일원",
-   "jibun": "서둔동 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "지구단위계획(용도변경) 수립 후 매각",
-   "stage": "매각 추진",
-   "timing": "사업기간 2012~2024년",
-   "grade": "확정",
-   "gradeBasis": "종전부동산 사업지구 2지구. 처분방식 지구단위계획(용도변경) 수립 후 매각·가처분면적 141,995㎡(48.28%)·사업기간 2012~2024년. 추진: 지구단위계획 고시('18.6)···도로·공공공지 공사 준공('24.10).",
-   "note": "개발방향: 여기산·서호저수지 자연환경을 활용한 주거·상업단지 및 공원(농업역사문화전시체험관) 조성. 온비드 공고 이력: 2021-12-23 서호지구 상업·주차장·준주거용지 공급공고 등 19건(공고관리).",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
-       "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
-       "date": "2026-06-25"
-     },
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
-       "url": "https://www.data.go.kr/data/15149472/fileData.do",
-       "date": "2026-09-01"
-     }
-   ],
-   "site": "294,095.0㎡ (약 88,964평)",
-   "floor": "미확인",
-   "areaNote": "지구면적 294,095.0㎡·가처분면적 141,995㎡(48.28%)·사업기간 2012~2024년·구역지정 2018-06-04(공공데이터포털).",
-   "lat": 37.2722831,
-   "lng": 126.9869531,
-   "asof": "2026-12-20"
+  "id": "gm-96",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 서호(2지구)",
+  "address": "경기 수원시 권선구 서둔동 일원",
+  "jibun": "서둔동 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "지구단위계획(용도변경) 수립 후 매각",
+  "stage": "매각 추진",
+  "timing": "사업기간 2012~2024년",
+  "grade": "확정",
+  "gradeBasis": "종전부동산 사업지구 2지구. 처분방식 지구단위계획(용도변경) 수립 후 매각·가처분면적 141,995㎡(48.28%)·사업기간 2012~2024년. 추진: 지구단위계획 고시('18.6)···도로·공공공지 공사 준공('24.10).",
+  "note": "개발방향: 여기산·서호저수지 자연환경을 활용한 주거·상업단지 및 공원(농업역사문화전시체험관) 조성. 온비드 공고 이력: 2021-12-23 서호지구 상업·주차장·준주거용지 공급공고 등 19건(공고관리).",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
+    "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
+    "date": "2026-06-25"
+   },
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
+    "url": "https://www.data.go.kr/data/15149472/fileData.do",
+    "date": "2026-09-01"
+   }
+  ],
+  "site": "294,095.0㎡ (약 88,964평)",
+  "floor": "미확인",
+  "areaNote": "지구면적 294,095.0㎡·가처분면적 141,995㎡(48.28%)·사업기간 2012~2024년·구역지정 2018-06-04(공공데이터포털).",
+  "lat": 37.2722831,
+  "lng": 126.9869531,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-97",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 개발(3지구)",
-   "address": "경기 수원시 권선구 서둔동 일원",
-   "jibun": "서둔동 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "현상태 매각",
-   "stage": "완료",
-   "timing": "사업기간 2012~2022년 · 현상태 매각 완료",
-   "grade": "확정",
-   "gradeBasis": "종전부동산 사업지구 3지구. 처분방식 현상태 매각·가처분면적 149,706㎡(100%)·사업기간 2012~2022년. 데이터 기준 '도시개발사업 없이 현상태 매각 완료'.",
-   "note": "온비드 공고: 2022-04-15 「종전부동산 현상태 3-1부지 공급 공고」(서둔동 88-2번지, 공고번호 202204-10485-00).",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
-       "url": "https://www.data.go.kr/data/15149472/fileData.do",
-       "date": "2026-09-01"
-     }
-   ],
-   "site": "149,706.0㎡ (약 45,286평)",
-   "floor": "미확인",
-   "areaNote": "지구면적 149,706.0㎡·가처분면적 149,706㎡(100%)·사업기간 2012~2022년(공공데이터포털).",
-   "lat": 37.2722831,
-   "lng": 126.9869531,
-   "asof": "2026-12-20"
+  "id": "gm-97",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 개발(3지구)",
+  "address": "경기 수원시 권선구 서둔동 일원",
+  "jibun": "서둔동 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "현상태 매각",
+  "stage": "완료",
+  "timing": "사업기간 2012~2022년 · 현상태 매각 완료",
+  "grade": "확정",
+  "gradeBasis": "종전부동산 사업지구 3지구. 처분방식 현상태 매각·가처분면적 149,706㎡(100%)·사업기간 2012~2022년. 데이터 기준 '도시개발사업 없이 현상태 매각 완료'.",
+  "note": "온비드 공고: 2022-04-15 「종전부동산 현상태 3-1부지 공급 공고」(서둔동 88-2번지, 공고번호 202204-10485-00).",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
+    "url": "https://www.data.go.kr/data/15149472/fileData.do",
+    "date": "2026-09-01"
+   }
+  ],
+  "site": "149,706.0㎡ (약 45,286평)",
+  "floor": "미확인",
+  "areaNote": "지구면적 149,706.0㎡·가처분면적 149,706㎡(100%)·사업기간 2012~2022년(공공데이터포털).",
+  "lat": 37.2722831,
+  "lng": 126.9869531,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-98",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 고색2(4지구)",
-   "address": "경기 수원시 권선구 고색동 일원",
-   "jibun": "고색동 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "지구단위계획(용도변경) 수립 후 매각",
-   "stage": "매각 추진",
-   "timing": "사업기간 2012~2024년",
-   "grade": "확정",
-   "gradeBasis": "종전부동산 사업지구 4지구. 처분방식 지구단위계획(용도변경) 수립 후 매각·가처분면적 92,273㎡(59.38%)·사업기간 2012~2024년. 추진: 지구단위계획 고시('18.7)·변경('24.2), 도로·유수지 준공('24.12), 공원·공공공지 준공('25.9).",
-   "note": "개발방향: 권선행정타운·배후단지와 연계한 상업·업무 거점 조성. 온비드 공고: 2021-07-09 고색2지구 판매시설용지 공급공고 등 3건.",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
-       "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
-       "date": "2026-06-25"
-     },
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
-       "url": "https://www.data.go.kr/data/15149472/fileData.do",
-       "date": "2026-09-01"
-     }
-   ],
-   "site": "155,398.0㎡ (약 47,008평)",
-   "floor": "미확인",
-   "areaNote": "지구면적 155,398.0㎡·가처분면적 92,273㎡(59.38%)·사업기간 2012~2024년·구역지정 2018-07-13(공공데이터포털).",
-   "lat": 37.2516324,
-   "lng": 126.9830331,
-   "asof": "2026-12-20"
+  "id": "gm-98",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 고색2(4지구)",
+  "address": "경기 수원시 권선구 고색동 일원",
+  "jibun": "고색동 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "지구단위계획(용도변경) 수립 후 매각",
+  "stage": "매각 추진",
+  "timing": "사업기간 2012~2024년",
+  "grade": "확정",
+  "gradeBasis": "종전부동산 사업지구 4지구. 처분방식 지구단위계획(용도변경) 수립 후 매각·가처분면적 92,273㎡(59.38%)·사업기간 2012~2024년. 추진: 지구단위계획 고시('18.7)·변경('24.2), 도로·유수지 준공('24.12), 공원·공공공지 준공('25.9).",
+  "note": "개발방향: 권선행정타운·배후단지와 연계한 상업·업무 거점 조성. 온비드 공고: 2021-07-09 고색2지구 판매시설용지 공급공고 등 3건.",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
+    "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
+    "date": "2026-06-25"
+   },
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
+    "url": "https://www.data.go.kr/data/15149472/fileData.do",
+    "date": "2026-09-01"
+   }
+  ],
+  "site": "155,398.0㎡ (약 47,008평)",
+  "floor": "미확인",
+  "areaNote": "지구면적 155,398.0㎡·가처분면적 92,273㎡(59.38%)·사업기간 2012~2024년·구역지정 2018-07-13(공공데이터포털).",
+  "lat": 37.2516324,
+  "lng": 126.9830331,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-99",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 효행(5지구)",
-   "address": "경기 수원시 권선구 오목천동, 화성시 봉담읍 수영리 일원",
-   "jibun": "오목천동·수영리 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "도시개발사업 후 매각",
-   "stage": "공사",
-   "timing": "사업기간 2012~2035년 (화성시 고시 시행기간 2022~2030년)",
-   "grade": "확정",
-   "gradeBasis": "종전부동산 사업지구 5지구(최대 규모). 처분방식 도시개발사업 후 매각·가처분면적 817,237㎡(57.46%). 추진: 구역지정·개발계획 고시('22.8), 실시계획 인가('24.10), 기반시설공사 착공('26.하반기).",
-   "note": "화성시 고시(2025-12-04): 종전부동산 효행지구 도시개발사업 구역지정·개발계획 변경(1차)·실시계획 인가 — 변경 면적 1,381,006.6㎡, 시행기간 2022.08.09~2030.12.31, 주택 10,041호(아파트 9,579·주상복합 321·연립 141), 공동주택 41.4%·상업 4.8%·기반시설 50.8%. 경인일보(2025-12-05) 「화성·수원 효행지구 1만세대 본격 개발」.",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
-       "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
-       "date": "2026-06-25"
-     },
-     {
-       "name": "화성시 고시 제2025-975호 「종전부동산 효행지구 도시개발사업 구역지정·개발계획 변경(1차)·실시계획 인가 및 지형도면 고시」(2025-12-04)",
-       "url": "https://www.suwon.go.kr/component/file/ND_fileDownload.do?id=6afbb2e0-481d-46b9-9d8f-3377d1ab9621",
-       "date": "2025-12-04"
-     },
-     {
-       "name": "경인일보 「화성·수원 효행지구 1만세대 본격 개발」(2025-12-05)",
-       "url": "https://www.kyeongin.com/article/1756042",
-       "date": "2025-12-05"
-     }
-   ],
-   "site": "1,422,361.0㎡ (약 430,264평)",
-   "floor": "미확인",
-   "areaNote": "공공데이터포털 지구면적 1,422,361.0㎡·가처분면적 817,237㎡(57.46%)·사업기간 2012~2035년·구역지정 2022-08-15. 화성시 고시 제2025-975호(2025-12-04) 변경 면적 1,381,006.6㎡(화성 920,489㎡·수원 460,517.6㎡), 시행기간 2022.08.09~2030.12.31 — 데이터셋과 시 고시 값이 다릅니다.",
-   "lat": 37.2293752,
-   "lng": 126.9695466,
-   "asof": "2026-12-20"
+  "id": "gm-99",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 효행(5지구)",
+  "address": "경기 수원시 권선구 오목천동, 화성시 봉담읍 수영리 일원",
+  "jibun": "오목천동·수영리 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "도시개발사업 후 매각",
+  "stage": "공사",
+  "timing": "사업기간 2012~2035년 (화성시 고시 시행기간 2022~2030년)",
+  "grade": "확정",
+  "gradeBasis": "종전부동산 사업지구 5지구(최대 규모). 처분방식 도시개발사업 후 매각·가처분면적 817,237㎡(57.46%). 추진: 구역지정·개발계획 고시('22.8), 실시계획 인가('24.10), 기반시설공사 착공('26.하반기).",
+  "note": "화성시 고시(2025-12-04): 종전부동산 효행지구 도시개발사업 구역지정·개발계획 변경(1차)·실시계획 인가 — 변경 면적 1,381,006.6㎡, 시행기간 2022.08.09~2030.12.31, 주택 10,041호(아파트 9,579·주상복합 321·연립 141), 공동주택 41.4%·상업 4.8%·기반시설 50.8%. 경인일보(2025-12-05) 「화성·수원 효행지구 1만세대 본격 개발」.",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
+    "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
+    "date": "2026-06-25"
+   },
+   {
+    "name": "화성시 고시 제2025-975호 「종전부동산 효행지구 도시개발사업 구역지정·개발계획 변경(1차)·실시계획 인가 및 지형도면 고시」(2025-12-04)",
+    "url": "https://www.suwon.go.kr/component/file/ND_fileDownload.do?id=6afbb2e0-481d-46b9-9d8f-3377d1ab9621",
+    "date": "2025-12-04"
+   },
+   {
+    "name": "경인일보 「화성·수원 효행지구 1만세대 본격 개발」(2025-12-05)",
+    "url": "https://www.kyeongin.com/article/1756042",
+    "date": "2025-12-05"
+   }
+  ],
+  "site": "1,422,361.0㎡ (약 430,264평)",
+  "floor": "미확인",
+  "areaNote": "공공데이터포털 지구면적 1,422,361.0㎡·가처분면적 817,237㎡(57.46%)·사업기간 2012~2035년·구역지정 2022-08-15. 화성시 고시 제2025-975호(2025-12-04) 변경 면적 1,381,006.6㎡(화성 920,489㎡·수원 460,517.6㎡), 시행기간 2022.08.09~2030.12.31 — 데이터셋과 시 고시 값이 다릅니다.",
+  "lat": 37.2293752,
+  "lng": 126.9695466,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  },
  {
-   "id": "gm-100",
-   "category": "한국농어촌공사 종전부동산 사업지구",
-   "org": "한국농어촌공사",
-   "building": "종전부동산 망포(6지구)",
-   "address": "경기 수원시 영통구 망포동 일원",
-   "jibun": "망포동 234 일원",
-   "region": "경기",
-   "tenure": "한국농어촌공사 매입(종전부동산)",
-   "dest": "도시개발사업 후 매각",
-   "stage": "매각 추진",
-   "timing": "사업기간 2012~2024년 (수원시: 2015~2027년)",
-   "grade": "확정",
-   "gradeBasis": "종전부동산 사업지구 6지구. 처분방식 도시개발사업 후 매각·가처분면적 131,775㎡(59.95%)·사업기간 2012~2024년. 추진: 개발계획 수립('17.2), 기반시설공사 착공('19.11), 기반시설·공원·지하주차장 공사 준공('24.12).",
-   "note": "수원시: 망포지구 사업면적 218,804㎡·2,406세대·사업기간 2015~2027년·사업비 2,705억원. 온비드 공고: 2021~2022년 망포지구 공동주택용지·공공임대용지 B1 공급공고 등 10건.",
-   "sources": [
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
-       "url": "https://www.data.go.kr/data/15135447/fileData.do",
-       "date": "2026-09-01"
-     },
-     {
-       "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
-       "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
-       "date": "2026-06-25"
-     },
-     {
-       "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
-       "url": "https://www.data.go.kr/data/15149472/fileData.do",
-       "date": "2026-09-01"
-     }
-   ],
-   "site": "219,793.3㎡ (약 66,487평)",
-   "floor": "미확인",
-   "areaNote": "지구면적 219,793.3㎡·가처분면적 131,775㎡(59.95%)·사업기간 2012~2024년·구역지정 2017-02-20(공공데이터포털). 수원시: 사업면적 218,804㎡·2,406세대·사업기간 2015~2027년.",
-   "lat": 37.2376459,
-   "lng": 127.048911,
-   "asof": "2026-12-20"
+  "id": "gm-100",
+  "category": "한국농어촌공사 종전부동산 사업지구",
+  "org": "한국농어촌공사",
+  "building": "종전부동산 망포(6지구)",
+  "address": "경기 수원시 영통구 망포동 일원",
+  "jibun": "망포동 234 일원",
+  "region": "경기",
+  "tenure": "한국농어촌공사 매입(종전부동산)",
+  "dest": "도시개발사업 후 매각",
+  "stage": "매각 추진",
+  "timing": "사업기간 2012~2024년 (수원시: 2015~2027년)",
+  "grade": "확정",
+  "gradeBasis": "종전부동산 사업지구 6지구. 처분방식 도시개발사업 후 매각·가처분면적 131,775㎡(59.95%)·사업기간 2012~2024년. 추진: 개발계획 수립('17.2), 기반시설공사 착공('19.11), 기반시설·공원·지하주차장 공사 준공('24.12).",
+  "note": "수원시: 망포지구 사업면적 218,804㎡·2,406세대·사업기간 2015~2027년·사업비 2,705억원. 온비드 공고: 2021~2022년 망포지구 공동주택용지·공공임대용지 B1 공급공고 등 10건.",
+  "sources": [
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산 사업지구」(2026-09-01 수정)",
+    "url": "https://www.data.go.kr/data/15135447/fileData.do",
+    "date": "2026-09-01"
+   },
+   {
+    "name": "수원시 — 종전부동산 도시개발사업(공공기관)",
+    "url": "https://www.suwon.go.kr/sw-www/deptHome/dep_city/cityCreate01/cityCreate01-08.jsp",
+    "date": "2026-06-25"
+   },
+   {
+    "name": "공공데이터포털 「한국농어촌공사_종전부동산_공고관리」(2026-09-01 수정, 공고 53건)",
+    "url": "https://www.data.go.kr/data/15149472/fileData.do",
+    "date": "2026-09-01"
+   }
+  ],
+  "site": "219,793.3㎡ (약 66,487평)",
+  "floor": "미확인",
+  "areaNote": "지구면적 219,793.3㎡·가처분면적 131,775㎡(59.95%)·사업기간 2012~2024년·구역지정 2017-02-20(공공데이터포털). 수원시: 사업면적 218,804㎡·2,406세대·사업기간 2015~2027년.",
+  "lat": 37.2376459,
+  "lng": 127.048911,
+  "asof": "2026-12-20",
+  "sub_assets": [],
+  "sub_assets_status": "공개자료 미확인"
  }
-];
+]
+;
 
 /* 📌 종전부동산 현황 요약 — 종전 부동산 탭 상단 요약 카드 (2026-12-20 보강) */
 window.NAI_GOVMOVE_OVERVIEW = {
@@ -4138,6 +5313,8 @@ window.NAI_GOVMOVE_OVERVIEW = {
     h += '<div class="gm-basis"><div class="gm-basis-h"><span class="gm-grade g-' + gradeCls(r.grade) + '">' + esc(r.grade) + '</span>' +
       '<span class="gm-basis-t">' + (isFormer(r) ? '등급 · 근거' : '비워질 가능성 등급 · 근거') + '</span></div><p>' + esc(r.gradeBasis || '미확인') + '</p></div>';
     if (r.note) h += '<div class="gm-note2"><i>비고</i> ' + esc(r.note) + '</div>';
+    h += subAssetsHTML(r);
+    if (r.sub_assets_note) h += '<div class="gm-note2"><i>추가 메모</i> ' + esc(r.sub_assets_note) + '</div>';
     if (la.length) {
       h += '<div class="gm-linked"><i>같은 지번·주소로 등록된 물건</i><div class="gm-linked-b">' + la.map(function (a) {
         return '<button type="button" class="sh-btn gm-asset-btn" data-gm-asset="' + esc(a.id) + '">📋 ' + esc(a.id) + ' · ' + esc(a.name || '') + '</button>';
@@ -4154,6 +5331,38 @@ window.NAI_GOVMOVE_OVERVIEW = {
       '<span class="gm-asof">기준일 ' + esc(r.asof || '2026-12-20') + '</span></div>';
     h += '</div>';
     return h;
+  }
+
+  /* ── 하위 보유·개발 부동산 목록 (2026-12-23) ─────────────────────── */
+  function subAssetsHTML(r) {
+    var subs = (r && Array.isArray(r.sub_assets)) ? r.sub_assets : [];
+    if (!subs.length) {
+      return '<div class="gm-subs gm-subs-none"><i>하위 보유·개발 부동산</i> <span>' + esc(r.sub_assets_status || '공개자료 미확인') + '</span></div>';
+    }
+    var h = '<div class="gm-subs"><i>하위 보유·개발 부동산 <b>' + subs.length + '건</b></i><ul class="gm-sublist">';
+    subs.forEach(function (s, idx) {
+      h += '<li class="gm-sub">' +
+        '<div class="gm-sub-top"><span class="gm-sub-st st-' + esc(subStatusCls(s.status)) + '">' + esc(s.status || '미확인') + '</span>' +
+        '<span class="gm-sub-nm">' + esc(s.name || '') + '</span></div>' +
+        '<div class="gm-sub-ad">' + esc(s.address || '미확인') +
+        (s.area && s.area !== '미확인' ? ' · ' + esc(s.area) : '') + '</div>' +
+        (s.note ? '<div class="gm-sub-nt">' + esc(s.note) + '</div>' : '') +
+        (s.sources && s.sources.length ? '<div class="gm-sub-src">' + s.sources.map(function (x) {
+          return x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + '</a>' : esc(x.name);
+        }).join(' · ') + '</div>' : '') +
+        (s.lat != null && s.lng != null ? '<button type="button" class="sh-btn gm-sub-map" data-gm-submap="' + esc(r.id) + '|' + idx + '">📍 지도에서 이 위치 보기</button>' : '') +
+        '</li>';
+    });
+    h += '</ul></div>';
+    return h;
+  }
+  function subStatusCls(st) {
+    st = String(st || '');
+    if (st.indexOf('개발') >= 0) return 'dev';
+    if (st.indexOf('매각 완료') >= 0) return 'sold';
+    if (st.indexOf('매각') >= 0) return 'sell';
+    if (st.indexOf('임대') >= 0 || st.indexOf('임차') >= 0) return 'lease';
+    return 'own';
   }
 
   function cardHTML(r) {
@@ -4208,7 +5417,7 @@ window.NAI_GOVMOVE_OVERVIEW = {
     var nRev = all.filter(function (r) { return r.grade === '검토 중'; }).length;
 
     var h = '<div class="sh-head"><div><h2 class="sh-title">🏛️ 종전 부동산</h2>' +
-      '<p class="sh-sub">지방이전·청사 신축 종전부동산과 매각·개발 추진 부지 · ' + num(all.length) + '건 · 기준일 2026-12-20</p></div>' +
+      '<p class="sh-sub">지방이전·청사 신축 종전부동산과 매각·개발 추진 부지 · ' + num(all.length) + '건 · 기준일 2026-12-23(보강) · 지도 레이어 [🏛️ 종전부동산 / 공공기관]</p></div>' +
       '<div class="sh-tools"><button type="button" class="sh-btn primary" data-gm-map="1"' + (nCoord ? '' : ' disabled') + '>🗺️ 지도에서 보기 (' + num(nCoord) + ')</button></div></div>';
 
     h += '<div class="sh-kpis">' +
@@ -4409,6 +5618,14 @@ window.NAI_GOVMOVE_OVERVIEW = {
       var mid = b.getAttribute('data-gm-map');
       if (mid === '1') mid = '';
       if (window.NAI_SHELL && window.NAI_SHELL.govmoveMap) { try { window.NAI_SHELL.govmoveMap(mid); } catch (e2) { /* noop */ } }
+      return;
+    }
+    if ((b = t.closest('[data-gm-submap]'))) {
+      e.preventDefault();
+      var sp = String(b.getAttribute('data-gm-submap') || '').split('|');
+      if (sp.length === 2 && window.NAI_GOVMOVE_LAYER && window.NAI_GOVMOVE_LAYER.showSub) {
+        try { window.NAI_GOVMOVE_LAYER.showSub(sp[0], parseInt(sp[1], 10)); } catch (eSm) { /* noop */ }
+      }
       return;
     }
     if ((b = t.closest('[data-gm-asset]'))) {

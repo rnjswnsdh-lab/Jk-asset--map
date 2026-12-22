@@ -231,7 +231,7 @@
       '<div><span>Entry Cap (다음 회차)</span><b>' + n2(o.nxt.entryCap) + '%</b><i>NOI ÷ 다음 회차 최저가</i></div>' +
       '<div><span>Lev. IRR (다음 회차)</span><b class="' + (o.nxt.levIrr >= o.req.va ? 'good' : (o.nxt.levIrr >= o.req.core ? 'ok' : 'bad')) + '">' + sgn(o.nxt.levIrr, 1) + '</b><i>현재 회차 ' + sgn(o.cur.levIrr, 1) + '</i></div>' +
       '<div><span>요구수익률 대비 여유</span><b>' + (o.nxt.levIrr - o.req.core >= 0 ? '+' : '') + n1(o.nxt.levIrr - o.req.core) + '%p</b><i>코어 ' + n1(o.req.core) + '% 대비</i></div>' +
-      '<div><span>역산 매수가 @' + n1(o.req.core) + '%</span><b>' + eok(o.nxt.solve7) + '</b><i>다음 회차 최저가 ' + (o.nxt.solve7 && o.nextPrice <= o.nxt.solve7 ? '이하 — 여유 ' + ((o.nxt.solve7 - o.nextPrice)).toFixed(0) + '억' : '초과') + '</i></div>' +
+      '<div><span>역산 매수가 @' + n1(o.req.core) + '%</span><b>' + (o.nxt.solve7 != null && isFinite(o.nxt.solve7) ? eok(o.nxt.solve7) : '—') + '</b><i>' + (o.nxt.solve7 != null && isFinite(o.nxt.solve7) ? (o.nextPrice <= o.nxt.solve7 ? '다음 회차 최저가 이하 — 여유 ' + comma(o.nxt.solve7 - o.nextPrice) + '억' : '다음 회차 최저가 초과') : '역산 불가 — 이 조건에서 코어 수익률 없음') + '</i></div>' +
       '<div><span>밸류애드 여지(용적률)</span><b>' + (o.headroom != null ? ((o.headroom > 0 ? '+' : '') + n1(o.headroom) + '%p') : '용적률 미조회') + '</b><i>' + (o.headroom != null ? (n1(o.farCur) + ' / ' + n1(o.farAllow) + '%') : '조사본 없음 — 추정 안 함') + '</i></div>' +
       '</div>';
     h += '<p class="rc-why">💡 ' + esc(whyLine(o)) + '</p>';

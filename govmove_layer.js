@@ -121,12 +121,15 @@
     S.curGroup = null;
     S.curId = '';
   }
-  function clearRecentOverlays() {
+  function clearRecentCard() {
     if (S.rInfo) { try { S.rInfo.setMap(null); } catch (e) { /* noop */ } S.rInfo = null; }
-    S.rOverlays.forEach(function (o) { try { o.setMap(null); } catch (e2) { /* noop */ } });
-    S.rOverlays = [];
     S.curRecent = '';
   }
+  function clearRecentPins() {
+    S.rOverlays.forEach(function (o) { try { o.setMap(null); } catch (e2) { /* noop */ } });
+    S.rOverlays = [];
+  }
+  function clearRecentOverlays() { clearRecentCard(); clearRecentPins(); }
   function clearOverlays() {
     closeInfo();
     clearRecentOverlays();
@@ -259,7 +262,7 @@
   function showItem(r, group, pos, map) {
     if (S.info) { try { S.info.setMap(null); } catch (e) { /* noop */ } S.info = null; }
     clearSubOverlays();
-    clearRecentOverlays();
+    clearRecentCard();
     var el = document.createElement('div');
     el.className = 'gm-mc-wrap';
     el.innerHTML = cardHTML(r, group);
@@ -429,7 +432,7 @@
     if (S.info) { try { S.info.setMap(null); } catch (e) { /* noop */ } S.info = null; }
     clearSubOverlays();
     S.curGroup = null; S.curId = '';
-    clearRecentOverlays();
+    clearRecentCard();
     var el = document.createElement('div');
     el.className = 'gm-mc-wrap';
     el.innerHTML = recCardHTML(r);
@@ -437,7 +440,7 @@
     ov.setMap(map);
     S.rInfo = ov; S.curRecent = r.id;
     var x = el.querySelector('[data-rmc-close]');
-    if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); clearRecentOverlays(); });
+    if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); clearRecentCard(); });
     var tb = el.querySelector('[data-rc-tab]');
     if (tb) tb.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -639,7 +642,7 @@
     if (!st || !st.map || st.map === bindMapClick._m) return;
     bindMapClick._m = st.map;
     try {
-      kakao.maps.event.addListener(st.map, 'click', function () { closeInfo(); clearRecentOverlays(); });
+      kakao.maps.event.addListener(st.map, 'click', function () { closeInfo(); clearRecentCard(); });
     } catch (e) { /* noop */ }
   }
   setInterval(bindMapClick, 1500);

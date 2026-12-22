@@ -2748,6 +2748,8 @@
     $('#massStudyRoot').classList.remove('hidden');
     document.body.classList.add('ms-body-lock');
     S.open = true;
+    /* 📐 용적률 조사본(NAI_FAR, 2026-12-23)의 허용 용적률·대지면적을 매스 시작값으로 — CM 개략설계 이식 */
+    if (asset && window.NAI_FAR_UI && window.NAI_FAR_UI.seedMass) { try { window.NAI_FAR_UI.seedMass(asset); } catch (eFar) { /* noop */ } }
     render();
   }
 

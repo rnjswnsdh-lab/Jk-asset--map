@@ -492,11 +492,12 @@
   /* ═══════════════ 역산 매수가 (목표 수익률 기준) — 2026-12-09 ═══════════════
      가격을 넣어 IRR을 보는 대신, 목표 IRR을 넣어 '최대 지불 가능 가격'을 되돌려 풀니다.
      가격이 오르면 에쿼티가 커져 IRR이 단조 감소하므로 이분법으로 찾습니다. */
+  /* 2026-12-23 — CM(사내 기준)과 같은 3프로필로 통일: 코어 앤 코어플러스 7.0 · 밸류애드 12.0 · 오퍼튜닉 18.0.
+     (종전 코어 5.5 / 코어플러스 8.0 / 밸류애드 12.0 / 오퍼튜닉 17.0 → 대표 확정 3프로필) */
   var VA_PROFILE = {
-    '코어': { irr: 5.5, coc: 4.0, desc: '안정 임대 · 장기 보유 · 우량 임차인' },
-    '코어플러스': { irr: 8.0, coc: 5.5, desc: '경량 CAPEX·운영 개선으로 수익률 보강' },
-    '밸류애드': { irr: 12.0, coc: 7.5, desc: '리모델링·컨버전으로 NOI·엑짓 캡 개선' },
-    '오퍼튜닉': { irr: 17.0, coc: 10.0, desc: '개발·용도변경·부실 자산 재구조화' }
+    '코어 앤 코어플러스': { irr: 7.0, coc: 4.0, desc: '사내 기준 7% — FI Core/Core+ 블라인드(우정·미래에셋·코람코신탁 7.0% 이상 · 교보AIM 6.5%)' },
+    '밸류애드': { irr: 12.0, coc: 7.5, desc: '사내 기준 12% — FI 밸류애드 블라인드 Net IRR 11.0%(페블스톤·퍼시픽) 상회' },
+    '오퍼튜닉': { irr: 18.0, coc: 10.0, desc: '사내 기준 18% 이상 — 개발 블라인드(군인공제회·코람코·이지스) 목표IRR 미기재' }
   };
   function irrOf(inp) {
     var r = calc(inp);
@@ -542,7 +543,7 @@
       Object.keys(VA_PROFILE).map(function (k) {
         return '<button type="button" class="va-strat-btn' + (Math.abs(target - VA_PROFILE[k].irr) < 1e-6 ? ' on' : '') + '" data-va-prof="' + esc(k) + '" title="' + esc(VA_PROFILE[k].desc) + '">' + esc(k) + '</button>';
       }).join('') + '</div>' +
-      '<p class="va-strat-note">투자 성향별 요구 수익률(Core 5.5 · Core-plus 8.0 · Value-add 12.0 · Opportunistic 17.0% — 개략 기준, 수입 직접 넣어 수정)에 맞는 <b>최대 지불 가능 가격</b>입니다.</p>' +
+      '<p class="va-strat-note">투자 성향별 요구 수익률 — 코어 앤 코어플러스 7.0 · 밸류애드 12.0 · 오퍼튜닉 18.0% (사내 기준)에 맞는 <b>최대 지불 가능 가격</b>입니다.</p>' +
       '<div class="va-grid">' + vaField('목표 Levered IRR', 'targetIrr', target, 3, 30, 0.5, '%', '이 수익률을 맞추는 매입가를 역산합니다') + '</div>' +
       '<div class="va-summary">' +
       '<div class="va-sum"><span>현재 용도 기준</span><b>' + (isFinite(asIs) ? n0(asIs) + '억' : '해당 없음') + '</b><em>' + perPy(asIs) + '</em></div>' +
@@ -2980,6 +2981,7 @@
 
   /* 노드 테스트용 코어 노출 */
   window.NAI_VAL_CORE = { calc: calc, derive: derive, irr: irr, PRESETS: PRESETS, devCalc: devCalc, isDev: isDev,
+    VA_PROFILE: VA_PROFILE, officeRegionOf: officeRegionOf, aucMinBid: aucMinBid, assetFactsMap: assetFactsMap,
     /* DC 전환 사업수지 검증용 (2026-12-18) */
     dcfeas: function (p) { return window.NAI_DCFEAS.calc(p || window.NAI_DCFEAS.DEFAULTS); },
     /* 호텔 컨버전(밸류애드) 입력·결과 검증용 (2026-12-15) */

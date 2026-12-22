@@ -1,0 +1,95 @@
+/* 딜브릿지 — 매입가 기준 수익성·밸류애드 순위(score.js) · 용적률 4행 카드(far_ui.js) · 유찰 레이더(auc_radar.js) — 2026-12-23 */
+.scorecard{margin:10px 0 0;border:1px solid var(--line, #dfe6ef);border-radius:8px;padding:10px 12px;background:#fcfbf8}
+.scorecard h3{margin:0 0 8px;font-size:13.5px;color:var(--text,#16202e)}
+.scorecard h3 .sub2,{font-weight:400}
+.sub2{font-weight:400;color:var(--muted,#6b7c91);font-size:11.5px;margin-left:6px}
+.scorekpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.scorekpis>div{border:1px solid var(--line,#dfe6ef);border-radius:6px;padding:6px 8px;background:#fff}
+.scorekpis span{display:block;font-size:10.5px;color:var(--muted,#6b7c91)}
+.scorekpis b{display:block;font-size:15px;color:var(--text,#16202e);margin-top:2px;font-variant-numeric:tabular-nums}
+.scorekpis i{display:block;font-style:normal;font-size:10.5px;color:var(--muted,#6b7c91);margin-top:1px;word-break:break-word}
+.scorewrap{overflow-x:auto;border:1px solid var(--line,#dfe6ef);border-radius:6px;background:#fff}
+table.scoret{width:100%;border-collapse:collapse;font-size:11.8px}
+table.scoret th,table.scoret td{padding:5px 6px;border-bottom:1px solid var(--line-2,#eef2f7);text-align:left;vertical-align:top}
+table.scoret thead th{white-space:nowrap;background:#f8fafc;color:var(--text-2,#3c4b5f);font-weight:700}
+table.scoret td.num,table.scoret th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.scoret td b{display:block}
+.scoremut{display:block;color:var(--muted,#6b7c91);font-size:10.6px;line-height:1.35;white-space:normal}
+.scorename b,.scorename .lnk,.scoret .lnk{font-weight:700;background:none;border:0;padding:0;color:var(--accent,#0b6bcb);cursor:pointer;text-align:left}
+.scoret .lnk:hover{text-decoration:underline}
+.scoreverdict{min-width:150px;color:var(--text-2,#3c4b5f);line-height:1.4}
+.scoregood{color:#22603f;font-weight:700}
+.scorebad{color:#b3262c;font-weight:700}
+.sc-note{margin:6px 0 0;font-size:11px;color:var(--muted,#6b7c91);line-height:1.5}
+.scorerank h2{margin:0 0 8px;font-size:16px;color:var(--text,#16202e)}
+.scorerank h2 span{font-weight:400;color:var(--muted,#6b7c91);font-size:11.5px;margin-left:6px}
+.scorerank .scorewrap{margin:6px 0}
+.scoreall{margin-top:8px}
+.scoreall>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--text-2,#3c4b5f);padding:4px 0}
+.score-page{padding:18px 22px}
+@media(max-width:1180px){.scorekpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.scorekpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 용적률 4행 카드 */
+.farcmp h4{margin:0 0 6px;font-size:13px;color:var(--text,#16202e)}
+.fart td.srcq{font-size:11px;color:var(--muted,#6b7c91);line-height:1.4}
+.far-g{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;border:1px solid #cfd7e2;color:#4a5a6a;background:#f8fafc;white-space:nowrap}
+.far-g-ok{background:#eefaf3;color:#1f7a52;border-color:#c8efd9}
+.far-g-calc{background:#eef4ff;color:#1d4ed8;border-color:#c9dcff}
+.far-g-direct{background:#fff7e6;color:#8a5a00;border-color:#f0d9a8}
+.far-g-na{background:#f7f9fb;color:#8b97a4;border-style:dashed}
+.far-na{color:#9a5b00}
+
+/* 🎯 유찰 레이더 */
+.radar-head h1{margin:0 0 6px;font-size:22px;color:var(--text,#16202e)}
+.radar-head h1 span{display:block;font-size:12px;font-weight:400;color:var(--muted,#6b7c91);margin-top:3px}
+.radar-lede{margin:6px 0 8px;font-size:13px;color:var(--text-2,#3c4b5f);line-height:1.55}
+.radar-sum{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.radar-sum .rs{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;border:1px solid #cfd7e2;background:#f8fafc;color:#4a5a6a}
+.rs.opp{background:#eef4ff;color:#1d4ed8;border-color:#c9dcff}
+.rs.va{background:#eefaf3;color:#1f7a52;border-color:#c8efd9}
+.rs.core{background:#fff7e6;color:#8a5a00;border-color:#f0d9a8}
+.rs.near{background:#f3e8ff;color:#6b21a8;border-color:#e0cffc}
+.rs.na{color:#8b97a4;border-style:dashed}
+.radar-sec{margin:16px 0 0}
+.radar-sec h2{font-size:15px;color:var(--text,#16202e);margin:0 0 8px}
+.radar-sec h2 span{font-weight:400;color:var(--muted,#6b7c91);font-size:11.5px;margin-left:6px}
+.radar-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+.radar-card{border:1px solid var(--line,#dfe6ef);border-radius:10px;padding:12px 14px;background:#fff;box-shadow:var(--shadow-sm,0 1px 2px rgba(15,35,60,.08));border-left:4px solid #cfd7e2}
+.radar-card.t-opp{border-left-color:#1d4ed8}
+.radar-card.t-va{border-left-color:#1f7a52}
+.radar-card.t-core{border-left-color:#b7791f}
+.radar-card.t-core-near{border-left-color:#6b21a8}
+.rc-top{display:flex;align-items:flex-start;gap:8px}
+.rc-rank{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--navy,#0b2a4a);color:#fff;font-weight:800;font-size:12px}
+.rc-name{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;font-size:14.5px;font-weight:800;color:var(--text,#16202e);cursor:pointer;line-height:1.35}
+.rc-name:hover{text-decoration:underline}
+.rc-tier{flex:none;display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;border:1px solid #cfd7e2;background:#f8fafc;color:#4a5a6a;white-space:nowrap}
+.rc-tier.t-opp{background:#eef4ff;color:#1d4ed8;border-color:#c9dcff}
+.rc-tier.t-va{background:#eefaf3;color:#1f7a52;border-color:#c8efd9}
+.rc-tier.t-core{background:#fff7e6;color:#8a5a00;border-color:#f0d9a8}
+.rc-tier.t-near{background:#f3e8ff;color:#6b21a8;border-color:#e0cffc}
+.rc-tier.t-none{background:#f7f9fb;color:#8b97a4}
+.rc-tier.t-na{background:#f7f9fb;color:#8b97a4;border-style:dashed}
+.rc-sub{font-size:11.5px;color:var(--muted,#6b7c91);margin:3px 0 6px}
+.rc-price{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--text-2,#3c4b5f);padding:6px 8px;background:#f8fafc;border-radius:6px}
+.rc-price b{font-size:14px;color:var(--text,#16202e)}
+.rc-next b{color:#1d4ed8}
+.rc-next i{font-style:normal;color:#b3262c;font-weight:700}
+.rc-arrow{color:var(--muted,#6b7c91)}
+.rc-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0 6px}
+.rc-kpis>div{border:1px solid var(--line-2,#eef2f7);border-radius:6px;padding:5px 6px;background:#fcfcfd}
+.rc-kpis span{display:block;font-size:9.8px;color:var(--muted,#6b7c91);line-height:1.3}
+.rc-kpis b{display:block;font-size:13.5px;color:var(--text,#16202e);margin-top:1px;font-variant-numeric:tabular-nums}
+.rc-kpis b.good{color:#1f7a52}
+.rc-kpis b.ok{color:#8a5a00}
+.rc-kpis b.bad{color:#b3262c}
+.rc-kpis i{display:block;font-style:normal;font-size:9.6px;color:var(--muted,#6b7c91);margin-top:1px;line-height:1.3}
+.rc-why{margin:4px 0 4px;font-size:12.5px;color:var(--text,#16202e);font-weight:600;line-height:1.45}
+.rc-src{margin:0;font-size:10.5px;color:var(--muted,#6b7c91);line-height:1.45}
+table.radart td.rc-reason{min-width:150px;font-size:11px;color:var(--text-2,#3c4b5f);line-height:1.4}
+table.radart tr.na{opacity:.72}
+.radar-more{margin:8px 0 0;text-align:center}
+.radar-rules ul{margin:4px 0 0;padding-left:18px;font-size:12px;color:var(--text-2,#3c4b5f);line-height:1.6}
+.radar-rules li{margin-bottom:3px}
+@media(max-width:900px){.rc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-cards{grid-template-columns:1fr}}

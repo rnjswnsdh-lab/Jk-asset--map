@@ -1035,6 +1035,10 @@
     'owner-holdings': 'rfp', 'owner-lease': 'rfp', 'owner-docs': 'rfp', 'contracts': 'rfp', 'dealcycle': 'rfp',
     partners: 'pool', bidroom: 'vdr', 'dealroom-nai': 'advise',
     'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation',
+    /* 📊 수익성·밸류애드 순위(score.js) — 물건분석 범위와 같은 권한 경계 (2026-12-23) */
+    score: 'valuation',
+    /* 🎯 유찰 레이더 — 경·공매 목록과 같은 공개 범위 (2026-12-23) */
+    'auc-radar': 'map',
     /* 📍 강남 18개 블록(임시 등록) — 공개 범위(물건 지도)와 같은 권한 경계를 씁니다 (2026-12-09) */
     gangnam18: 'map',
     /* 🏙️ 캐피탈마켓 · 사전 마케팅 — 관리자·CM팀(내부) 전용 (2026-12-12) */
@@ -1073,7 +1077,9 @@
      사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
   var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board',
     /* 2026-12-20 경매마당 벤치마킹 경·공매 검색 탭 — 비회원도 조회 (경매검색·공매검색·신건·예정·매각·공매일정·관심물건) */
-    'auc-court', 'auc-onbid', 'auc-new', 'auc-cal', 'auc-fav'];
+    'auc-court', 'auc-onbid', 'auc-new', 'auc-cal', 'auc-fav',
+    /* 2026-12-23 🎯 유찰 레이더 — 경·공매 목록과 같은 접근 권한 */
+    'auc-radar'];
   /* 📍 강남 18개 블록(gangnam18)은 공개 범위에 넣지 않습니다 — 일반 접속자에게는 지도 핀(가린 값)만 보이고,
      블록 목록·개발 가정 매각가는 권한 게이트 안에서만 봅니다 (2026-12-09) */
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
@@ -2692,6 +2698,11 @@
         '<button type="button" class="mini-btn" data-home="im-source" data-id="' + esc(a.id) + '">📩 원문 열람 요청</button></div>';
     }
 
+    /* 📊 매입가 기준 수익성 · 밸류애드 가능성 카드(score.js) + 📐 용적률 4행 카드(far_ui.js) — 상업용 물건 상세에만 */
+    if (!aucInfo) {
+      if (window.NAI_SCORE) { try { var _scCard = window.NAI_SCORE.assetCardHTML(a); if (_scCard) html += _scCard; } catch (eSc) { /* noop */ } }
+      if (window.NAI_FAR_UI) { try { var _farCard = window.NAI_FAR_UI.cardHTML(a); if (_farCard) html += _farCard; } catch (eFar) { /* noop */ } }
+    }
     html += '<section class="detail-section"><h4>기본 정보</h4><div class="kv-grid">';
     rows.forEach(function (r) {
       var val = r[1];
@@ -5390,6 +5401,14 @@
   /* 외부(Apps Script·다른 스크립트)에서 접근할 수 있는 최소 인터페이스 */
   window.naiMap = {
     state: state,
+    /* 경·공매 요약값 — 🎯 유찰 레이더(auc_radar.js) 등 외부 모듈에서 같은 기준을 쓰도록 공개 (2026-12-23) */
+    auctionInfo: auctionInfo,
+    isAuction: isAuction,
+    auctionSectorOf: auctionSectorOf,
+    auctionSectorLabel: auctionSectorLabel,
+    auctionSectorIcon: auctionSectorIcon,
+    auctionSectorColor: auctionSectorColor,
+    auctionAreaPyeong: auctionAreaPyeong,
     auctionTrack: auctionTrack,
     setAuctionTrack: function (t) {
       state.filters.track = (t === 'residential') ? 'residential' : 'commercial';

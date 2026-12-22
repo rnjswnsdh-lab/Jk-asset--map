@@ -279,7 +279,9 @@
           { id: 'rights', label: '⚖️ 권리분석', view: 'analysis-rights' },
           { id: 'tenant', label: '👥 임차인 분석', view: 'analysis-tenant' },
           { id: 'market', label: '📈 시장분석·사례', view: 'analysis-market' },
-          { id: 'design', label: '📐 개략설계·조감도', view: 'analysis-design' }
+          { id: 'design', label: '📐 개략설계·조감도', view: 'analysis-design' },
+          /* 📊 매입가 기준 수익성 · 밸류애드 순위 (score.js · 잣대 v1, 2026-12-23) */
+          { id: 'score', label: '📊 수익성·밸류애드 순위', view: 'score' }
         ]
       },
       {
@@ -312,6 +314,8 @@
       { id: 'a-new', label: '📌 신건·예정', view: 'auc-new' },
       { id: 'a-cal', label: '📅 매각·공매일정', view: 'auc-cal' },
       { id: 'a-fav', label: '⭐ 관심물건', view: 'auc-fav' },
+      /* 🎯 유찰 레이더 — 유찰 시 다음 회차 최저가 기준 밸류에이션 추천 (2026-12-23) — 별도 화면 */
+      { id: 'a-radar', label: '🎯 유찰 레이더', view: 'auc-radar' },
       { id: 'rights', label: '🧾 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       /* 2026-12-20 — 상단 '📰 아티클·지표' 탭 제거(준오님 지시). 아티클 전체 검색·분기 리포트·섹터 지표는 홈 안에서 엽니다. */
@@ -3423,6 +3427,30 @@
     return '<div class="sh-page auc-fav">' + h + '</div>';
   }
 
+  /* 9-2f. 🎯 유찰 레이더 — auc_radar.js 가 전수 평가·추천 카드를 그립니다 (2026-12-23) */
+  function viewAucRadar() {
+    stopAucMktRoll();
+    if (!window.NAI_AUC_RADAR) {
+      return '<div class="sh-page auc-radar"><div class="sh-empty">유찰 레이더 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
+    }
+    try {
+      return '<div class="sh-page auc-radar">' + window.NAI_AUC_RADAR.html() + '</div>';
+    } catch (e) {
+      return '<div class="sh-page auc-radar"><div class="sh-empty">유찰 레이더를 그리지 못했습니다.<br><code>' + esc(String(e && e.message || e)) + '</code></div></div>';
+    }
+  }
+
+  /* 9-2g. 📊 매입가 기준 수익성 · 밸류애드 순위 — score.js (2026-12-23) */
+  function viewScore() {
+    if (!window.NAI_SCORE) return '<div class="sh-page score-page"><div class="sh-empty">순위 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
+    try {
+      return '<div class="sh-page score-page">' + window.NAI_SCORE.rankBlockHTML() +
+        '<p class="sc-note" style="margin-top:10px">자료 기준: 딜브릿지 물건 목록(현재 불러온 데이터) · 용적률 조사본 2026-12-23 · 시장 지표 CM DA1 2026 2Q/3Q · Rsquare 25.4Q. 매입가·연면적·시장 지표가 확인되는 오피스·물류·호텔 물건만 순위에 올립니다.</p></div>';
+    } catch (e) {
+      return '<div class="sh-page score-page"><div class="sh-empty">순위를 그리지 못했습니다.<br><code>' + esc(String(e && e.message || e)) + '</code></div></div>';
+    }
+  }
+
   function viewAucHome() {
     stopAucMktRoll();
     var s = st();
@@ -4097,8 +4125,11 @@
     'auc-new': viewAucNew,
     'auc-cal': viewAucCal,
     'auc-fav': viewAucFav,
+    'auc-radar': viewAucRadar,
     'auc-rights': viewAucRights,
-    'auc-board': viewAucBoard
+    'auc-board': viewAucBoard,
+    /* 📊 수익성·밸류애드 순위 (score.js) */
+    'score': viewScore
   };
 
   /* 🏙️ 캐피탈마켓 — 호스트만 만들고 실제 그리기는 cm.js(NAI_CM.mount)가 합니다 */

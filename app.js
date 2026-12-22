@@ -4268,6 +4268,9 @@
   /* ────────────────────────────── 재구성 ────────────────────────────── */
   function rebuild() {
     buildAssets();
+    /* 데이터·권한이 새로 오면 수익성 순위·유찰 레이더의 계산 캐시를 비립니다 (2026-12-23) */
+    if (window.NAI_SCORE && window.NAI_SCORE._clear) { try { window.NAI_SCORE._clear(); } catch (eSC0) { /* noop */ } }
+    if (window.NAI_AUC_RADAR && window.NAI_AUC_RADAR._clear) { try { window.NAI_AUC_RADAR._clear(); } catch (eAR0) { /* noop */ } }
     initFilters();
     applyFilters();
     updateStorageHint();

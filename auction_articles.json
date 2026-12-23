@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-24T07:18:30+09:00",
+ "updated_at": "2026-12-24T08:52:10+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 66,
-  "news": 61,
+  "total": 67,
+  "news": 62,
   "briefings": 5,
   "by_date": {
-   "2026-12-24": 1,
+   "2026-12-24": 2,
    "2026-12-23": 6,
    "2026-12-22": 6,
    "2026-12-21": 6,
@@ -45,11 +45,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2026-12-24",
-   "published": "2026-12-24T07:18:30+09:00",
+   "published": "2026-12-24T08:52:10+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "12월 24일(목) 경·공매 데일리 — 오늘 1건 · 최근 7일 37건",
-   "summary": "오늘(12/24)까지 새로 올라온 공개 보도 1건과 최근 7일(12/18~12/24) 수집분 37건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "12월 24일(목) 경·공매 데일리 — 오늘 2건 · 최근 7일 38건",
+   "summary": "오늘(12/24)까지 새로 올라온 공개 보도 2건과 최근 7일(12/18~12/24) 수집분 38건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -60,21 +60,26 @@
    ],
    "summary_bullets": [
     "\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장 (이데일리, 12/24)",
+    "유품 정리 중 포켓몬 카드 발견…미개봉 상자 2개 7500만원 낙찰 (스페셜타임스, 12/24)",
     "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각 (신아일보, 12/19)",
-    "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)",
-    "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까? (뉴스N연합, 12/22)"
+    "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)"
    ],
    "key_points": [
     "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(12/24) 새 소식\n\n- **\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장** — 이데일리 05:08 · [원문](https://v.daum.net/v/20261224051030239)\n\n## 2. 최근 7일(12/18~12/24) 꼭 볼 헤드라인\n\n- **\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장** — 이데일리 · 12/24 · [원문](https://v.daum.net/v/20261224051030239)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매** — 이뉴스투데이 · 12/18 · [원문](https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 6 | 상속 사냥꾼, 형제가 지분을 팔면 집 전체가 경매될까? (로톡) |\n| 주거경매 | 6 | \"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장 (이데일리) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 6 | \"341억 세금계산서·485억 대출 의혹 재수사하라\"…불법퇴치본부, 보은 미분양 아파트 공매 의혹 제기 (동방일보) |\n| 시장·지표 | 2 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 6 | [2026 대한경제 건설대상] 올해의 공기업대상 - 주택도시보증공사(HUG) (대한경제) |\n| 규제·세제 | 9 | 종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도 (리얼캐스트) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(12/24) 새 소식\n\n- **\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장** — 이데일리 05:08 · [원문](https://v.daum.net/v/20261224051030239)\n- **유품 정리 중 포켓몬 카드 발견…미개봉 상자 2개 7500만원 낙찰** — 스페셜타임스 06:03 · [원문](https://news.google.com/rss/articles/CBMickFVX3lxTFBTMWYwUXhPdTk1Sm5rb3oycHAwc2FQV0pOLWRYRGw0ZkRsQlVSaGdydDNSWGNLWXozcjc2UnVQd2lEMl9DdVd5MDRlWGRlMzRmbGYwOUhnS2taSGRfbG1PSFZHZWsyUWdIYnRia2hPU0NBZw?oc=5)\n\n## 2. 최근 7일(12/18~12/24) 꼭 볼 헤드라인\n\n- **\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장** — 이데일리 · 12/24 · [원문](https://v.daum.net/v/20261224051030239)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **감정가 반값 이하 물건 54건···캠코 강원, 23억 규모 공매** — 이뉴스투데이 · 12/18 · [원문](https://news.google.com/rss/articles/CBMicEFVX3lxTE93dExtVXJtZDFLVGs2MTduSWZrT1pUaURVR2pvcThfbzI2NFpnS3hiZzVJb2Q4NlRCaHFxelZtVVJPZmU5Z1c4ci1Pelg3Ul9fcjh5QV9TOFFYQm41VTNYczZCQzFiZHhRb2tHSlE4YXjSAXRBVV95cUxNdTFLRHZubVJuS2hveWx3UGV4YUJONlg2ak1kR3JXQmNJbzV6WjQ0ZUItOTA4QTZGXzlJd0RVVExkX3ZCbnBBQmlwUU9DempxTFl2TDkxcmhYMS1QdHhrbUU5V01mS0oyOFV1X3hLZVU4ZDZ0Uw?oc=5)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 유품 정리 중 포켓몬 카드 발견…미개봉 상자 2개 7500만원 낙찰 (스페셜타임스) |\n| 주거경매 | 6 | \"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장 (이데일리) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 6 | \"341억 세금계산서·485억 대출 의혹 재수사하라\"…불법퇴치본부, 보은 미분양 아파트 공매 의혹 제기 (동방일보) |\n| 시장·지표 | 2 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 6 | [2026 대한경제 건설대상] 올해의 공기업대상 - 주택도시보증공사(HUG) (대한경제) |\n| 규제·세제 | 9 | 종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도 (리얼캐스트) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
     {
      "label": "\"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장",
      "source": "이데일리 2026-12-24",
      "url": "https://v.daum.net/v/20261224051030239"
+    },
+    {
+     "label": "유품 정리 중 포켓몬 카드 발견…미개봉 상자 2개 7500만원 낙찰",
+     "source": "스페셜타임스 2026-12-24",
+     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBTMWYwUXhPdTk1Sm5rb3oycHAwc2FQV0pOLWRYRGw0ZkRsQlVSaGdydDNSWGNLWXozcjc2UnVQd2lEMl9DdVd5MDRlWGRlMzRmbGYwOUhnS2taSGRfbG1PSFZHZWsyUWdIYnRia2hPU0NBZw?oc=5"
     },
     {
      "label": "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각",
@@ -87,11 +92,6 @@
      "url": "http://www.bizwnews.com/news/articleView.html?idxno=155826"
     },
     {
-     "label": "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?",
-     "source": "뉴스N연합 2026-12-22",
-     "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5"
-    },
-    {
      "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
      "source": "news.google.com",
      "url": "https://news.google.com/"
@@ -100,6 +100,26 @@
    "url": "",
    "reading_minutes": 6,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261224-05a0b3a63f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-24",
+   "published": "2026-12-24T06:03:02+09:00",
+   "publisher": "스페셜타임스",
+   "title": "유품 정리 중 포켓몬 카드 발견…미개봉 상자 2개 7500만원 낙찰",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBTMWYwUXhPdTk1Sm5rb3oycHAwc2FQV0pOLWRYRGw0ZkRsQlVSaGdydDNSWGNLWXozcjc2UnVQd2lEMl9DdVd5MDRlWGRlMzRmbGYwOUhnS2taSGRfbG1PSFZHZWsyUWdIYnRia2hPU0NBZw?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBTMWYwUXhPdTk1Sm5rb3oycHAwc2FQV0pOLWRYRGw0ZkRsQlVSaGdydDNSWGNLWXozcjc2UnVQd2lEMl9DdVd5MDRlWGRlMzRmbGYwOUhnS2taSGRfbG1PSFZHZWsyUWdIYnRia2hPU0NBZw?oc=5",
+   "source_url": "http://www.specialtimes.co.kr",
+   "source_query": "아파트 경매",
+   "score": 2.9,
+   "summary_basis": "none"
   },
   {
    "id": "auc-20261224-e7d2c810be",

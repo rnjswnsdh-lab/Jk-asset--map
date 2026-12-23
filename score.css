@@ -8,10 +8,13 @@
 .scorekpis span{display:block;font-size:10.5px;color:var(--muted,#6b7c91)}
 .scorekpis b{display:block;font-size:15px;color:var(--text,#16202e);margin-top:2px;font-variant-numeric:tabular-nums}
 .scorekpis i{display:block;font-style:normal;font-size:10.5px;color:var(--muted,#6b7c91);margin-top:1px;word-break:break-word}
-.scorewrap{overflow-x:auto;border:1px solid var(--line,#dfe6ef);border-radius:6px;background:#fff}
-table.scoret{width:100%;border-collapse:collapse;font-size:11.8px}
+/* 스크롤 컨테이너(scorewrap) 안에서 thead th 를 상단에 틀고정 — 2026-12-23 잣대 v2.
+   overflow-x:auto 만으로는 window 스크롤에 sticky 가 붙지 않으므로 max-height 를 주어
+   scorewrap 자체가 세로 스크롤 컨테이너가 되게 합니다(상위 10위·전체 펼치기 표 공통). */
+.scorewrap{overflow:auto;max-height:70vh;border:1px solid var(--line,#dfe6ef);border-radius:6px;background:#fff;-webkit-overflow-scrolling:touch}
+table.scoret{width:100%;border-collapse:separate;border-spacing:0;font-size:11.8px}
 table.scoret th,table.scoret td{padding:5px 6px;border-bottom:1px solid var(--line-2,#eef2f7);text-align:left;vertical-align:top}
-table.scoret thead th{white-space:nowrap;background:#f8fafc;color:var(--text-2,#3c4b5f);font-weight:700}
+table.scoret thead th{white-space:nowrap;position:sticky;top:0;z-index:3;background:#f8fafc;color:var(--text-2,#3c4b5f);font-weight:700;box-shadow:inset 0 -1px 0 var(--line,#dfe6ef),0 1px 3px rgba(27,29,32,.08)}
 table.scoret td.num,table.scoret th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.scoret td b{display:block}
 .scoremut{display:block;color:var(--muted,#6b7c91);font-size:10.6px;line-height:1.35;white-space:normal}
@@ -94,3 +97,49 @@ table.radart tr.na{opacity:.72}
 .radar-rules li{margin-bottom:3px}
 @media(max-width:900px){.rc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-cards{grid-template-columns:1fr}}
 .radar-fresh{margin:0 0 8px;font-size:11px;color:#8b97a4}
+
+/* ── 잣대 v2 (2026-12-23 · CM f9d0daf 이식) — 소유주·권역·조정 시뮬레이션·배지·비교표 ── */
+.scoreowner{white-space:nowrap;font-size:11.5px;color:var(--text-2,#3c4b5f)}
+.scoreregion{white-space:nowrap;font-size:11.5px}
+.scoreregion b{display:block;font-weight:700;color:var(--text,#16202e)}
+.scoreregion .scoremut{white-space:nowrap}
+table.scoret td.scoreent{min-width:210px}
+.scorebasis{font-size:10px;line-height:1.35}
+.dbrtag{display:inline-block;margin-top:2px;font-size:9.5px;font-weight:700;color:#5a4a8a;background:#f1edf7;border:1px solid #dcd2ea;border-radius:2px;padding:1px 4px;cursor:help;white-space:normal;text-align:right}
+.dbrtag em{font-style:normal;font-weight:400;opacity:.85}
+.genstarref,.srcxref{margin-top:10px}
+.genstarref>summary,.srcxref>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--text-2,#3c4b5f);padding:5px 0}
+.genstart td,.xsrt td{font-size:11px}
+.xrefh{margin:12px 0 4px;font-size:12px;font-weight:700;color:var(--text,#16202e)}
+.gmgd{display:inline-block;margin-top:2px;font-size:9.5px;font-weight:700;color:#22603f;background:#e9f2ec;border:1px solid #c6ded1;border-radius:2px;padding:1px 4px;white-space:normal;text-align:right}
+.simnote{color:#8a4a12;font-weight:600}
+.sectabs{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 8px}
+.sectab{border:1px solid var(--line,#dfe6ef);background:#fff;border-radius:2px;padding:5px 12px;font-size:12px;font-weight:700;color:#4d545c;cursor:pointer;line-height:1.2}
+.sectab .n{font-weight:400;font-size:10.5px;opacity:.7;margin-left:2px}
+.sectab.on{background:var(--ink,#16202e);color:#fff;border-color:var(--ink,#16202e)}
+.simarea-row{margin-top:5px}
+.simarea-note{font-size:10.5px;color:var(--muted,#6b7c91)}
+.scorerow.simon{background:#f7f9f4}
+.scoreprice{min-width:132px}
+.simadj{display:block;margin-top:2px}
+.simadj-badge{display:inline-block;font-size:10px;font-weight:700;color:#7a5312;background:#fdf3e3;border:1px solid #efdfc0;border-radius:2px;padding:1px 5px}
+.simadj-line{display:inline;white-space:normal}
+.simrow{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:3px;white-space:nowrap}
+.simstep{height:22px;min-width:20px;padding:0 5px;border:1px solid var(--line,#dfe6ef);background:var(--paper,#faf8f4);border-radius:2px;font-size:12px;font-weight:700;line-height:1;color:var(--text,#16202e);cursor:pointer}
+.simstep:hover{background:#faf8f4}
+.simnum{width:58px;height:22px;border:1px solid var(--line,#dfe6ef);border-radius:2px;padding:0 4px;font:inherit;font-size:11.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.simunit{font-size:10.5px;color:var(--muted,#6b7c91)}
+.simrowreset{height:22px;padding:0 6px;border:1px solid var(--line,#dfe6ef);background:#fff;border-radius:2px;font-size:10.5px;font-weight:700;color:var(--text-2,#3c4b5f);cursor:pointer}
+.scoresim{border:1px solid #d8e0d4;background:#f5f8f3;border-radius:3px;padding:7px 9px;margin:6px 0 8px;font-size:11.5px}
+.scoresim-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.simtitle{font-weight:700;color:var(--text,#16202e);font-size:11.5px}
+.simqbtns{display:inline-flex;gap:3px}
+.simq{height:24px;padding:0 7px;border:1px solid var(--line,#dfe6ef);border-radius:2px;background:#fff;font-size:11px;font-weight:700;color:var(--text-2,#3c4b5f);cursor:pointer;white-space:nowrap}
+.simq.on{background:var(--ink,#16202e);border-color:var(--ink,#16202e);color:#fff}
+.simrange{width:130px;accent-color:var(--ink,#16202e)}
+.simout{font-weight:700;font-size:11.5px;min-width:40px;display:inline-block}
+.simresort{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2,#3c4b5f);cursor:pointer}
+.simresetall{height:24px;padding:0 9px;border:1px solid var(--line,#dfe6ef);border-radius:2px;background:#fff;font-size:11px;font-weight:700;color:var(--text-2,#3c4b5f);cursor:pointer}
+.simresetall:disabled{opacity:.4;cursor:default}
+.scoresim-note{margin-top:4px;font-size:10.5px;color:var(--muted,#6b7c91);line-height:1.45}
+.simprof{color:var(--muted,#6b7c91)}

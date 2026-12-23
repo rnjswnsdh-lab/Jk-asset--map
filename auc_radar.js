@@ -136,7 +136,8 @@
     var ar = areaOf(a, ai);
     if (!(ar.py > 0)) { out.reason = '평가 제외 — 연면적 미확인'; MEMO[a.id] = out; return out; }
     out.areaPy = ar.py; out.areaSrc = ar.src; out.areaGrade = ar.grade;
-    var mkProp = { id: a.id, name: a.name, sec: sec, region: a.region, where: a.address, name2: a.name };
+    /* 잣대 v2(2026-12-23) — 오피스 임대료는 RSquare 2026 Q3 권역×5규모라 규모(연면적 평)를 넘깁니다. 면적(areaPy)은 buildInp 에 그대로 넘겨 기존 계산(연면적 기준)을 유지합니다. */
+    var mkProp = { id: a.id, name: a.name, sec: sec, region: a.region, where: a.address, name2: a.name, area: ar.py };
     var mk = S.marketOf(mkProp, { allowNonSeoul: false, capKey: capKeyOf(a) });
     if (!mk) { out.reason = '평가 제외 — 시장 지표 없음'; MEMO[a.id] = out; return out; }
     out.mk = mk;

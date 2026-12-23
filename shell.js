@@ -3445,7 +3445,7 @@
     if (!window.NAI_SCORE) return '<div class="sh-page score-page"><div class="sh-empty">순위 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
     try {
       return '<div class="sh-page score-page">' + window.NAI_SCORE.rankBlockHTML() +
-        '<p class="sc-note" style="margin-top:10px">자료 기준: 딜브릿지 물건 목록(현재 불러온 데이터) · 용적률 조사본 2026-12-23 · 시장 지표 CM DA1 2026 2Q/3Q · Rsquare 25.4Q. 매입가·연면적·시장 지표가 확인되는 오피스·물류·호텔 물건만 순위에 올립니다.</p></div>';
+        '<p class="sc-note" style="margin-top:10px">자료 기준: 딜브릿지 물건 목록(현재 불러온 데이터) · 용적률 조사본 2026-12-23 · 오피스 임대료·공실 RSquare 2026 Q3 권역×5규모(T3) · Exit Cap 2026 3Q(BBD는 젠스타 서울 4.2% 대용치) · 물류 시장 대시보드(CM DA1 2026 2Q · Rsquare 25.4Q). 섹터 탭(오피스·물류·호텔)별로 매입가·연면적·시장 지표가 확인되는 물건만 순위에 올립니다.</p></div>';
     } catch (e) {
       return '<div class="sh-page score-page"><div class="sh-empty">순위를 그리지 못했습니다.<br><code>' + esc(String(e && e.message || e)) + '</code></div></div>';
     }

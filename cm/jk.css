@@ -153,8 +153,8 @@ a { color: #12507f; }
   border: 1px solid transparent; white-space: nowrap;
 }
 .cm-st.st-go { background: #e7f7ee; color: #0c6b3d; border-color: #a9dfc4; }
+/* st-rev는 판단 상태에서 빠졌지만(2026-12-24) SI·바이사이드 미팅 '예정' 배지에 그대로 씁니다 */
 .cm-st.st-rev { background: #fff7e6; color: #8a5a00; border-color: #f0cf8d; }
-.cm-st.st-me { background: #eef4fb; color: #1d4ed8; border-color: #c9d9ee; }
 .cm-st.st-pass { background: #f4f5f7; color: #6b7280; border-color: #e2e5ea; }
 .cm-st.st-none { background: #fff; color: #9aa5b1; border: 1px dashed #cfd6df; }
 .cm-memodot {
@@ -163,9 +163,8 @@ a { color: #12507f; }
 }
 .cm-stchips { margin-top: 8px; }
 .cm-stchip.st-go.is-on { background: #0c6b3d; border-color: #0c6b3d; }
-.cm-stchip.st-rev.is-on { background: #8a5a00; border-color: #8a5a00; }
-.cm-stchip.st-me.is-on { background: #1d4ed8; border-color: #1d4ed8; }
 .cm-stchip.st-pass.is-on { background: #6b7280; border-color: #6b7280; }
+.cm-stchip.st-none.is-on { background: var(--jk-navy); border-color: var(--jk-navy); }
 
 .cm-judge {
   background: #fbfdff; border: 1px solid #e3e9f2; border-radius: 12px;
@@ -182,8 +181,6 @@ a { color: #12507f; }
 }
 .cm-stbtn:hover { border-color: #b9c7d9; }
 .cm-stbtn.is-on.st-go { background: #0c6b3d; border-color: #0c6b3d; color: #fff; }
-.cm-stbtn.is-on.st-rev { background: #8a5a00; border-color: #8a5a00; color: #fff; }
-.cm-stbtn.is-on.st-me { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 .cm-stbtn.is-on.st-pass { background: #6b7280; border-color: #6b7280; color: #fff; }
 .cm-stbtn.is-on.st-none { background: var(--jk-navy); border-color: var(--jk-navy); color: #fff; }
 .cm-jmemo { display: block; margin: 8px 0 0; }

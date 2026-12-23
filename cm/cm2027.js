@@ -8,7 +8,7 @@
      ③ 기업 바이사이드 ④ 섹터별 이슈 ⑤ 딜·시장 아티클을 한 화면에서 잇는다.
 
    판단 층 (2026-12-12 지시 — 조회가 아니라 회의용)
-     · 자산별 상태 : 수임 추진 / 검토 / 내가 할 가능성 있음 / 패스 / 미정
+     · 자산별 상태 : 수임 추진 / 패스 / 미정 (2026-12-24 3개로 축소 — 옛 '검토'·'내가 할 가능성 있음'은 미정으로 읽음)
      · 자산별 메모 : 회의 전 근거·질문. 저장 시 직전 값 1건을 함께 보존
      · SI·바이사이드 : 타겟 지정 / 미팅 여부 / 메모
      · 섹터 이슈 보드 : 물류·호텔·DC·오피스·골프 (확인된 것만, 없으면 미확보)
@@ -50,19 +50,20 @@
   };
   var SECTORS = ['office', 'logistics', 'hotel', 'datacenter', 'golf'];
 
-  /* ── 팀 판단 상태 (2026-12-12 지시) ───────────────────────────────────────
-     회의에서 "이 건은 수임 추진 / 검토 / 내가 할 가능성 있음 / 패스"를 자산마다
-     바로 붙이고, 그 자리에서 집계·필터합니다.
+  /* ── 팀 판단 상태 (2026-12-12 지시 · 2026-12-24 3개로 축소) ───────────────
+     회의에서 "이 건은 수임 추진 / 패스 / 미정"을 자산마다 바로 붙이고,
+     그 자리에서 집계·필터합니다. 기본값은 미정.
+     옛 상태('검토'=rev·'내가 할 가능성 있음'=me)는 읽을 때 미정으로 정규화합니다.
      저장 위치 = assets 시트 facts 의 CM·상태 · CM·메모 · CM·메모수정 · CM·메모이전 */
   var ST = [
     { k: 'go', label: '수임 추진', hint: '이번 차수에 수임 활동을 시작' },
-    { k: 'rev', label: '검토', hint: '자료·조건을 더 볼 것' },
-    { k: 'me', label: '내가 할 가능성 있음', hint: '대표·담당이 직접 나설 여지' },
     { k: 'pass', label: '패스', hint: '이번 차수 제외 (행은 남김)' },
     { k: 'none', label: '미정', hint: '아직 정하지 않음' }
   ];
   var ST_MAP = {};
   ST.forEach(function (x) { ST_MAP[x.label] = x.k; ST_MAP[x.k] = x.k; });
+  /* 옛 값(검토·내가 할 가능성 있음)은 미정으로 읽습니다 — 2026-12-24 3개로 축소 */
+  ['rev', 'review', '검토', 'me', '내가 할 가능성 있음'].forEach(function (k) { ST_MAP[k] = 'none'; });
   function stKey(v) { return ST_MAP[String(v || '').trim()] || 'none'; }
   function stLabel(k) { for (var i = 0; i < ST.length; i++) if (ST[i].k === k) return ST[i].label; return '미정'; }
   function stOf(r) { return stKey(r && r.st); }
@@ -133,7 +134,7 @@
     onlyMain: false,
     sort: 'main',
     sel: null,
-    st: 'ALL',            // 자산 판단 상태 필터 (ALL | go | rev | me | pass | none)
+    st: 'ALL',            // 자산 판단 상태 필터 (ALL | go | pass | none)
     jd: null,             // 판단 편집 초안 {id, st, memo, who}
     jmsg: null,           // 판단 저장 결과 메시지 {ok, text}
     who: '',              // 작성자 표기 (이 브라우저 기억)
@@ -928,7 +929,7 @@
   }
   function judgeBox(r) {
     var d = judgeDraft(r);
-    var on = ST.filter(function (x) { return x.k === d.st; })[0] || ST[4];
+    var on = ST.filter(function (x) { return x.k === d.st; })[0] || ST.filter(function (x) { return x.k === 'none'; })[0] || ST[ST.length - 1];
     return '<div class="cm-judge">' +
       '<div class="cm-judge-h"><span>팀 판단</span><b class="cm-st st-' + on.k + '">' + esc(on.label) + '</b>' +
       '<em>' + (r.jupd ? '최근 수정 ' + esc(r.jupd) : '수정 기록 없음') + '</em></div>' +
@@ -1637,7 +1638,7 @@
 
   /* ─────────────── SI·바이사이드 판단 블록 — investors.notes 끝에 붙입니다 ───────────────
      investors 시트에는 새 열을 만들 수 없어(서버 화이트리스트) notes 끝에
-     `⟦CM⟧ 상태:검토 ｜ 타겟:지정 ｜ 미팅:예정 ｜ 메모:… ｜ 갱신:… ｜ 이전:…`
+     `⟦CM⟧ 상태:미정 ｜ 타겟:지정 ｜ 미팅:예정 ｜ 메모:… ｜ 갱신:… ｜ 이전:…`
      형태로 기록합니다. 읽을 때는 이 구간을 떼고 보여 줍니다. */
   var CMB = '⟦CM⟧';
   function cmBlkParse(notes) {
@@ -1863,15 +1864,15 @@
   function boardHtml() {
     var t = targets();
     var bn = boardNotes();
-    var open = t.filter(function (r) { return stOf(r) === 'go' || stOf(r) === 'rev'; });
+    var open = t.filter(function (r) { return stOf(r) === 'go'; });
     return '' +
       '<div class="cm-note">회의에서 <b>섹터별로 한 줄씩</b> 보고 넘어가는 자리입니다. <b>최근 아티클</b>은 아티클 DB에서 그 섹터 태그가 붙은 최신 기사를 그대로 붙인 것이고(섹터가 좁게 잡힌 글 우선), <b>팀 메모</b>는 시트(서버)에 저장되어 팀이 함께 봅니다 — 덮어쓰기 직전 값 1건을 보존합니다.</div>' +
       '<div class="cm-board">' + SECTORS.map(function (k) {
         var n = t.filter(function (r) { return r.sector === k; }).length;
-        var go = t.filter(function (r) { return r.sector === k && (stOf(r) === 'go' || stOf(r) === 'rev'); }).length;
+        var go = t.filter(function (r) { return r.sector === k && stOf(r) === 'go'; }).length;
         var a = latestArtOf(k);
         var note = bn[k] || null;
-        return '<section class="cm-bcard"><header><b>' + SECTOR[k].icon + ' ' + SECTOR[k].label + '</b><em>대상 ' + n + '건 · 추진·검토 ' + go + '</em></header>' +
+        return '<section class="cm-bcard"><header><b>' + SECTOR[k].icon + ' ' + SECTOR[k].label + '</b><em>대상 ' + n + '건 · 수임 추진 ' + go + '</em></header>' +
           '<div class="cm-bauto"><span>최근 아티클 (섹터 태그 포함)</span>' +
           (a ? '<button class="cm-bart" data-cmact="art" data-id="' + esc(a.id) + '"><b>' + esc(String(a.title || '').replace(/<[^>]*>/g, '')) + '</b><em>' + esc(a.date || '') + ' · 본문 보기</em></button>'
             : '<b class="cm-miss">미확보</b><em>' + (S.arts ? '이 섹터로 분류된 최근 아티클이 없습니다' : '아티클 DB를 불러오는 중…') + '</em>') +
@@ -1881,7 +1882,7 @@
           '<em class="cm-bstat" data-bstat="' + k + '">시트에 저장됩니다 — 팀 공유</em></label>' +
           '</section>';
       }).join('') + '</div>' +
-      '<div class="cm-listhead"><b>수임 추진·검토 ' + open.length + '건</b><span>회의에서 다음 행동을 정할 자산</span></div>' +
+      '<div class="cm-listhead"><b>수임 추진 ' + open.length + '건</b><span>회의에서 다음 행동을 정할 자산</span></div>' +
       (open.length ? '<table class="cm-tbl cm-tbl-st"><thead><tr><th>물건</th><th class="c-sec">섹터</th><th class="c-num">금액</th><th>판단</th><th>메모</th></tr></thead><tbody>' +
         open.map(function (r) {
           var k = stOf(r);
@@ -1890,7 +1891,7 @@
             '<td class="c-num">' + (r.price != null ? eok(r.price) : '미확보') + '</td>' +
             '<td><span class="cm-st st-' + k + '">' + esc(stLabel(k)) + '</span></td>' +
             '<td class="c-memo">' + esc(String(r.memo || '').slice(0, 90) || '—') + '</td></tr>';
-        }).join('') + '</tbody></table>' : '<p class="cm-empty">아직 수임 추진·검토로 표시한 자산이 없습니다 — 🎯 대상 탭에서 자산을 열어 판단을 남기세요.</p>');
+        }).join('') + '</tbody></table>' : '<p class="cm-empty">아직 수임 추진으로 표시한 자산이 없습니다 — 🎯 대상 탭에서 자산을 열어 판단을 남기세요.</p>');
   }
   function secHint(k) {
     return ({ logistics: '이천·용인 500↓ 코어 1건뿐 — 나머지는 호가 확인 필요',

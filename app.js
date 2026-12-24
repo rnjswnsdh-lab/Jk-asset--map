@@ -2476,6 +2476,33 @@
   }
 
   /* ────────────────────────────── 상세 패널 ────────────────────────────── */
+  /* 🏭 등록 창고업체 현황 — 국가물류통합정보센터(NLIC) 물류창고업 등록현황 주소 매칭 (2026-12-25) */
+  function nlicSectionHTML(a) {
+    var T = window.NLIC_TENANTS || {};
+    var rec = T.items && T.items[a.id];
+    if (!rec || !rec.t || !rec.t.length) return '';
+    function mf(v) { var n = Number(v) || 0; return n > 0 ? n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) : ''; }
+    var self = false;
+    rec.t.forEach(function (t) { if (t.rel === '소유·자가운영') self = true; });
+    var h = '<section class="detail-section"><h4>🏭 등록 창고업체 현황 <span style="font-weight:400;font-size:11px;color:#64748b">국가물류통합정보센터 기준</span></h4>';
+    h += '<div style="font-size:11.5px;color:#64748b;margin:-2px 0 6px;line-height:1.5">' +
+      esc(T.meta.source) + ' 물류창고업 등록현황 · 기준일 ' + esc(T.meta.as_of) + ' · 주소 ' + esc(rec.basis) + ' · 등록 ' + rec.t.length + '건<br>' +
+      (self ? '소유·자가운영 / ' : '') + '입주·임차(등록 기준, 실제 계약과 차이 가능)</div>';
+    h += '<ul style="list-style:none;margin:0;padding:0">';
+    rec.t.forEach(function (t) {
+      var area = [];
+      if (+t.gen > 0) area.push('상온 ' + mf(t.gen) + '㎡');
+      if (+t.cold > 0) area.push('저온 ' + mf(t.cold) + '㎡');
+      if (+t.other > 0) area.push((/관세/.test(t.law) ? '보세 ' : '타법률 ') + mf(t.other) + '㎡');
+      if (+t.store > 0) area.push('보관장소 ' + mf(t.store) + '㎡');
+      h += '<li style="padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:12px;line-height:1.45">' +
+        '<b>' + esc(t.name) + '</b>' + (t.rel === '소유·자가운영' ? ' <em style="font-style:normal;font-size:10.5px;color:#0b7a50;border:1px solid #a7d7c5;border-radius:3px;padding:0 3px">소유·자가운영</em>' : '') +
+        '<div style="color:#475569;font-size:11.5px">' + esc((area.join(' · ') || '면적 미기재') + (t.law ? ' · ' + t.law : '') + (t.reg ? ' · 등록 ' + t.reg : '')) + '</div></li>';
+    });
+    h += '</ul></section>';
+    return h;
+  }
+
   function renderDetail() {
     var root = $('#detailPanel');
     if (state.panelMode === 'add') { renderAddForm(root, state._addPrefill || {}); return; }
@@ -2713,6 +2740,9 @@
       html += '<div class="kv"><span class="kv-label">' + esc(r[0]) + '</span><span class="kv-value">' + vhtml + '</span></div>';
     });
     html += '</div></section>';
+
+    /* 🏭 등록 창고업체 현황 (국가물류통합정보센터) — 물류 물건 상세에만 표시 (2026-12-25) */
+    if (a.sector === 'logistics') { try { html += nlicSectionHTML(a); } catch (eNlic) { /* noop */ } }
 
     /* 🔒 담당자 연락처 — 관리자 전용 메모(시트 admin 탭)에서 비동기로 채웁니다 (2026-12-01) */
     html += ufContactSectionHTML(a);

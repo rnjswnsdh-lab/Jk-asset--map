@@ -22,6 +22,8 @@ _dev/
 !data/
 data/*
 !data/rtms_deals_*.json
+# 🏭 국가물류통합정보센터(NLIC) 물류창고업 등록현황 주소 매칭 — 공개 등록정보(업체명·면적·법률·등록일)만, 개인정보·연락처 없음 (2026-12-25)
+!data/nlic_tenants.js
 !tools/
 !tools/rtms_collect.py
 !tools/rtms_match.py

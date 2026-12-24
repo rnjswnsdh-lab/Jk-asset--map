@@ -2476,7 +2476,7 @@
   }
 
   /* ────────────────────────────── 상세 패널 ────────────────────────────── */
-  /* 🏭 등록 창고업체 현황 — 물류창고 등록현황 주소 매칭 (2026-12-25, 출처 표기 제거·사용면적 비중 추가) */
+  /* 🏭 입주업체 현황 — 물류창고 등록현황 주소 매칭 (2026-12-25, 출처 표기 제거·사용면적 비중 추가) */
   function nlicSectionHTML(a) {
     var T = window.NLIC_TENANTS || {};
     var rec = T.items && T.items[a.id];
@@ -2493,7 +2493,7 @@
     }
     var self = false;
     rec.t.forEach(function (t) { if (t.rel === '소유·자가운영') self = true; });
-    var h = '<section class="detail-section"><h4>🏭 등록 창고업체 현황 <span style="font-weight:400;font-size:11px;color:#64748b">기준일 ' + esc(T.meta.as_of) + '</span></h4>';
+    var h = '<section class="detail-section"><h4>🏭 입주업체 현황 <span style="font-weight:400;font-size:11px;color:#64748b">기준일 ' + esc(T.meta.as_of) + '</span></h4>';
 
     /* 사용면적 비중 — 연면적 대비 등록면적 합계 · 업체별 누적 막대 (2026-12-25) */
     var regM2 = 0, byCo = {};
@@ -2782,7 +2782,7 @@
     });
     html += '</div></section>';
 
-    /* 🏭 등록 창고업체 현황 — 물류 물건 상세에만 표시 (2026-12-25) */
+    /* 🏭 입주업체 현황 — 물류 물건 상세에만 표시 (2026-12-25) */
     if (a.sector === 'logistics') { try { html += nlicSectionHTML(a); } catch (eNlic) { /* noop */ } }
 
     /* 🔒 담당자 연락처 — 관리자 전용 메모(시트 admin 탭)에서 비동기로 채웁니다 (2026-12-01) */

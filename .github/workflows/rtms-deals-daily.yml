@@ -122,7 +122,7 @@ jobs:
           set -euo pipefail
           DATE=$(TZ=Asia/Seoul date +%F); YEAR=${DATE%%-*}
           ls parts
-          python3 tools/rtms_merge.py --end "$DATE" --out "$RUNNER_TEMP/deals_all.json" parts/deals-*.json
+          python3 tools/rtms_merge.py --end "$DATE" --out "$RUNNER_TEMP/deals_all.json" parts/deals_*.json
           python3 tools/rtms_sync.py --months 2 --end "$DATE" \
             --deals "$RUNNER_TEMP/deals_all.json" --assets "$RUNNER_TEMP/assets.json" \
             --out "data/rtms_deals_${YEAR}.json" > "$RUNNER_TEMP/sync_out.txt"

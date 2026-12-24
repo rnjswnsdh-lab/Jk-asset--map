@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-24T08:52:10+09:00",
+ "updated_at": "2026-12-25T07:36:24+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,12 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 67,
-  "news": 62,
-  "briefings": 5,
+  "total": 73,
+  "news": 67,
+  "briefings": 6,
   "by_date": {
-   "2026-12-24": 2,
+   "2026-12-25": 1,
+   "2026-12-24": 6,
    "2026-12-23": 6,
    "2026-12-22": 6,
    "2026-12-21": 6,
@@ -40,6 +41,88 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20261225",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-25",
+   "published": "2026-12-25T07:36:24+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 25일(금) 경·공매 데일리 — 오늘 1건 · 최근 7일 37건",
+   "summary": "오늘(12/25)까지 새로 올라온 공개 보도 1건과 최근 7일(12/19~12/25) 수집분 37건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생 (뉴스1, 12/25)",
+    "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각 (신아일보, 12/19)",
+    "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)",
+    "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까? (뉴스N연합, 12/22)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/25) 새 소식\n\n- **치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생** — 뉴스1 05:00 · [원문](https://v.daum.net/v/20261225050108630)\n\n## 2. 최근 7일(12/19~12/25) 꼭 볼 헤드라인\n\n- **치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생** — 뉴스1 · 12/25 · [원문](https://v.daum.net/v/20261225050108630)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각** — 신아일보 · 12/19 · [원문](https://v.daum.net/v/20261219123502276)\n- **주택연금·안심신탁 가입자, 지방 주택 매입 가능…종부·양도세 중과는 유지** — 뉴스핌 · 12/19 · [원문](https://www.newspim.com/news/view/20261218001043)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 8 | 치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생 (뉴스1) |\n| 주거경매 | 5 | \"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장 (이데일리) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 6 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 6 | 서울시, 청년안심주택 보증금 197억원 선지급...선순위·전세사기피해자 요건 알아보기 (데일리팝) |\n| 규제·세제 | 9 | 고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다 (투데이e코노믹) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생",
+     "source": "뉴스1 2026-12-25",
+     "url": "https://v.daum.net/v/20261225050108630"
+    },
+    {
+     "label": "[캠코 공매] 차주 서울 압구정동 '아파트' 등 압류재산 매각",
+     "source": "신아일보 2026-12-19",
+     "url": "https://v.daum.net/v/20261219123502276"
+    },
+    {
+     "label": "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰",
+     "source": "비즈월드 2026-12-20",
+     "url": "http://www.bizwnews.com/news/articleView.html?idxno=155826"
+    },
+    {
+     "label": "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?",
+     "source": "뉴스N연합 2026-12-22",
+     "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 6,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261225-8a5e61cc04",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-25",
+   "published": "2026-12-25T05:00:00+09:00",
+   "publisher": "뉴스1",
+   "title": "치매 노모 10년 모신 누나에게 \"밀린 집세 내놔\"…집 경매 넘긴 남동생",
+   "summary": "과거에 사용하던 전화번호였다. 심지어 외삼촌은 A 씨 가족이 10년 넘게 공짜로 거주했다며 자신의 지분에 해당하는 수천만 원의 집세...합의가 이뤄지지 않으면서 외할머니가 거주하는 집 전체가 경매에 넘어갔다. 치매 증상이 심해 가족조차 제대로 알아보지...",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20261225050108630",
+   "google_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5qUHFqZ2RleGswVmliaTRMekFGcTdoc2FhOWliRVNhVk9FSW95b1J2NENqVklLMGhTdlNOMThSeUxGTXVkZXh0cll0U0pLUVdONU0xMGpOdEx3ak1Kd0pJVUJB?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "아파트 경매",
+   "score": 1.9,
+   "summary_basis": "daum_news_snippet"
+  },
   {
    "id": "auc-daily-20261224",
    "kind": "briefing",
@@ -100,6 +183,90 @@
    "url": "",
    "reading_minutes": 6,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261224-0fe18d8c2a",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-24",
+   "published": "2026-12-24T17:06:25+09:00",
+   "publisher": "스페셜타임스",
+   "title": "경매레이더, 입찰 전 권리 위험을 한 장에 담은 ‘물건 안전진단서’ 무료 공개",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFAyLXNfa0JmeGllNGhjX0pnZnN5aUhUMzNVaU9BSjZPZGlDem00Wlk1dXhZOXk1SG1GYmVESk9IZF9vZ0gteV93MkZ1b0x4QmcyTjJyMF8wbjlHTDFHNGVKUEFlcmgyRHRGejdBaFo0ZFJxc0E?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFAyLXNfa0JmeGllNGhjX0pnZnN5aUhUMzNVaU9BSjZPZGlDem00Wlk1dXhZOXk1SG1GYmVESk9IZF9vZ0gteV93MkZ1b0x4QmcyTjJyMF8wbjlHTDFHNGVKUEFlcmgyRHRGejdBaFo0ZFJxc0E?oc=5",
+   "source_url": "https://www.specialtimes.co.kr",
+   "source_query": "법원경매",
+   "score": 3.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261224-cfe64ad536",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-24",
+   "published": "2026-12-24T15:20:00+09:00",
+   "publisher": "데일리팝",
+   "title": "서울시, 청년안심주택 보증금 197억원 선지급...선순위·전세사기피해자 요건 알아보기",
+   "summary": "서울시가 청년안심주택에서 보증금을 돌려받지 못한 임차인 163명에게 197억원을 선지급했다. 2025년 11월부터 2026년 12월 18일 발표까지의 누적 실적이다.시는 법원 경매에서 지급액을 얼마나 회수할 수 있는지와 별개로, 퇴거를 희망하고 지원 요건을 충족해 신청한 피해 임차인에게 보증금 전액을 먼저 지급하는 방침을 이어가겠다고 밝혔다.",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세"
+   ],
+   "url": "http://www.dailypop.kr/news/articleView.html?idxno=106165",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9KQ09kLU5sNUxZOE1MYmFsQUZMdHhpaDVxR0p6NGlsNDhGSlVrSTNZakFUb3JtS0o2dHoxemhWcXZfWjZQaEIwRnQ3R3h6Unp0bF96bW91VURuX2NHSVVSSXllQXBjWW5y?oc=5",
+   "source_url": "http://www.dailypop.kr",
+   "source_query": "법원경매",
+   "score": 5.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261224-cf3a08949b",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-24",
+   "published": "2026-12-24T13:24:34+09:00",
+   "publisher": "내외경제TV",
+   "title": "건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\"",
+   "summary": "",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5qU2F2eFVmTnl4cTY3QXdIQkYxVUIzcUl3Vmc3aHpFbkZlZGJUcDE5bjRGVm1XTE53cVROdkRnd2JJc0RJTDhwdHEwMF8xbkF4MlhGVkxvRmt4Sk1Xbzl0VHlzcHNFUERuMmFn?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5qU2F2eFVmTnl4cTY3QXdIQkYxVUIzcUl3Vmc3aHpFbkZlZGJUcDE5bjRGVm1XTE53cVROdkRnd2JJc0RJTDhwdHEwMF8xbkF4MlhGVkxvRmt4Sk1Xbzl0VHlzcHNFUERuMmFn?oc=5",
+   "source_url": "https://www.nbntv.co.kr",
+   "source_query": "신탁공매",
+   "score": 3.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261224-56b6acf0f9",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-24",
+   "published": "2026-12-24T13:19:15+09:00",
+   "publisher": "투데이e코노믹",
+   "title": "고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5",
+   "source_url": "https://www.todayeconomic.com",
+   "source_query": "주담대 규제",
+   "score": 5.9,
+   "summary_basis": "none"
   },
   {
    "id": "auc-20261224-05a0b3a63f",

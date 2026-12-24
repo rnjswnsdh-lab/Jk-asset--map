@@ -2476,17 +2476,58 @@
   }
 
   /* ────────────────────────────── 상세 패널 ────────────────────────────── */
-  /* 🏭 등록 창고업체 현황 — 국가물류통합정보센터(NLIC) 물류창고업 등록현황 주소 매칭 (2026-12-25) */
+  /* 🏭 등록 창고업체 현황 — 물류창고 등록현황 주소 매칭 (2026-12-25, 출처 표기 제거·사용면적 비중 추가) */
   function nlicSectionHTML(a) {
     var T = window.NLIC_TENANTS || {};
     var rec = T.items && T.items[a.id];
     if (!rec || !rec.t || !rec.t.length) return '';
     function mf(v) { var n = Number(v) || 0; return n > 0 ? n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) : ''; }
+    function km(v) { return Math.round(Number(v) || 0).toLocaleString('ko-KR'); }
+    function gfaOf(text) {
+      var m = String(text || '').match(/연면적\s*(?:약\s*)?([0-9][0-9,.]*(?:\s*만\s*[0-9,.]*)?)\s*(㎡|m²|평)/);
+      if (!m) return 0;
+      var ns = m[1].replace(/\s+/g, ''), v = 0;
+      if (ns.indexOf('만') >= 0) { var pp = ns.split('만'); v = (parseFloat((pp[0] || '0').replace(/,/g, '')) || 0) * 10000 + (parseFloat((pp[1] || '0').replace(/,/g, '')) || 0); }
+      else v = parseFloat(ns.replace(/,/g, '')) || 0;
+      return m[2] === '평' ? v * 3.305785 : v;
+    }
     var self = false;
     rec.t.forEach(function (t) { if (t.rel === '소유·자가운영') self = true; });
-    var h = '<section class="detail-section"><h4>🏭 등록 창고업체 현황 <span style="font-weight:400;font-size:11px;color:#64748b">국가물류통합정보센터 기준</span></h4>';
-    h += '<div style="font-size:11.5px;color:#64748b;margin:-2px 0 6px;line-height:1.5">' +
-      esc(T.meta.source) + ' 물류창고업 등록현황 · 기준일 ' + esc(T.meta.as_of) + ' · 주소 ' + esc(rec.basis) + ' · 등록 ' + rec.t.length + '건<br>' +
+    var h = '<section class="detail-section"><h4>🏭 등록 창고업체 현황 <span style="font-weight:400;font-size:11px;color:#64748b">기준일 ' + esc(T.meta.as_of) + '</span></h4>';
+
+    /* 사용면적 비중 — 연면적 대비 등록면적 합계 · 업체별 누적 막대 (2026-12-25) */
+    var regM2 = 0, byCo = {};
+    rec.t.forEach(function (t) {
+      var m2 = (Number(t.gen) || 0) + (Number(t.cold) || 0) + (Number(t.other) || 0) + (Number(t.store) || 0);
+      regM2 += m2;
+      if (m2 > 0) { var co = String(t.name || '업체 미상'); byCo[co] = (byCo[co] || 0) + m2; }
+    });
+    var gfaM2 = gfaOf(a.scale_info);
+    if (regM2 > 0) {
+      var PAL = ['#0ea5e9', '#6366f1', '#10b981', '#f59e0b', '#ef4444', '#94a3b8'];
+      var pairs = Object.keys(byCo).map(function (k) { return [k, byCo[k]]; }).sort(function (x, y) { return y[1] - x[1]; });
+      var segs = pairs.slice(0, 5);
+      if (pairs.length > 5) {
+        var restM2 = 0; pairs.slice(5).forEach(function (pr) { restM2 += pr[1]; });
+        if (restM2 > 0) segs.push(['기타 ' + (pairs.length - 5) + '곳', restM2]);
+      }
+      if (gfaM2 > 0) {
+        var pct = regM2 / gfaM2 * 100, fill = Math.max(0, Math.min(100, pct));
+        h += '<div style="margin:4px 0 8px">' +
+          '<div style="font-size:11.5px;color:#334155;margin-bottom:3px"><b style="color:#0f172a">연면적 대비 약 ' + pct.toFixed(1) + '%</b> — 등록 합계 ' + km(regM2) + '㎡ (' + km(regM2 / 3.305785) + '평) / 연면적 ' + km(gfaM2) + '㎡ (' + km(gfaM2 / 3.305785) + '평)</div>' +
+          '<div style="display:flex;height:11px;border-radius:6px;background:#e2e8f0;overflow:hidden"><div style="display:flex;height:100%;width:' + fill.toFixed(1) + '%">' +
+          segs.map(function (sg, i) { return '<div title="' + esc(sg[0] + ' ' + km(sg[1]) + '㎡') + '" style="width:' + (sg[1] / regM2 * 100).toFixed(1) + '%;background:' + PAL[Math.min(i, PAL.length - 1)] + '"></div>'; }).join('') +
+          '</div></div>' +
+          '<div style="font-size:10.5px;color:#64748b;margin-top:4px;line-height:1.6">' +
+          segs.map(function (sg, i) { return '<span style="display:inline-block;margin-right:9px"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + PAL[Math.min(i, PAL.length - 1)] + ';margin-right:3px"></i>' + esc(sg[0]) + ' ' + km(sg[1]) + '㎡ (' + (sg[1] / regM2 * 100).toFixed(1) + '%)</span>'; }).join('') +
+          '</div>' +
+          '<div style="font-size:10.5px;color:#94a3b8;margin-top:3px">' + (pct > 100 ? '복수 인허가 중복 등록 가능 · 실제 임대율과 다를 수 있음' : '등록 면적 기준 · 실제 임대율과 다를 수 있음') + '</div></div>';
+      } else {
+        h += '<div style="margin:4px 0 8px;font-size:11.5px;color:#475569"><b style="color:#0f172a">등록 합계 ' + km(regM2) + '㎡ (' + km(regM2 / 3.305785) + '평)</b> · 연면적 미확인</div>';
+      }
+    }
+
+    h += '<div style="font-size:11.5px;color:#64748b;margin:-2px 0 6px;line-height:1.5">주소 ' + esc(rec.basis) + ' · 등록 ' + rec.t.length + '건 · ' +
       (self ? '소유·자가운영 / ' : '') + '입주·임차(등록 기준, 실제 계약과 차이 가능)</div>';
     h += '<ul style="list-style:none;margin:0;padding:0">';
     rec.t.forEach(function (t) {

@@ -271,7 +271,25 @@ def load_service_key():
 
 
 # ─────────────────────── ① 공공데이터포털 API ───────────────────────
-def _api_get(api_url, params, timeout=40, retries=3):
+API_TIMEOUT = 25      # 요청 1회 소켓 타임아웃(초) — 정상 응답은 0.5~3초
+API_RETRIES = 3       # 타임아웃·네트워크 오류 시 재시도 횟수(백오프 1.5·3초)
+
+
+class QuotaError(RuntimeError):
+    """공공데이터포털 일일 호출 한도 초과(HTTP 429 · resultCode 22) — 그날 안에는 다시 시도해도 풀리지 않는다."""
+
+
+class CollectAbort(RuntimeError):
+    """한도 초과 · 연속 오류 · 시간 예산 초과 — 남은 시군구를 계속 부르지 않고 수집을 멈춘다."""
+
+    def __init__(self, code, message, errors=None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.errors = list(errors or [])
+
+
+def _api_get(api_url, params, timeout=API_TIMEOUT, retries=API_RETRIES):
     qs = urllib.parse.urlencode(params, safe="")
     url = api_url + "?" + qs
     last = None
@@ -291,9 +309,13 @@ def _api_get(api_url, params, timeout=40, retries=3):
             # 401/403: 키 문제는 재시도하지 않는다 (오류 봉투 본문을 그대로 돌려 _xml_items 가 코드를 읽는다)
             if e.code in (401, 403, 400):
                 return body or last
-        except Exception as e:  # 네트워크 오류는 백오프 후 재시도
+            # 429: 일일 호출 한도 초과 — 기다려도 그날 안에 풀리지 않으므로 재시도하지 않고 바로 알린다
+            if e.code == 429:
+                raise QuotaError(last)
+        except Exception as e:  # 네트워크 오류·타임아웃은 백오프 후 재시도
             last = "%s: %s" % (type(e).__name__, e)
-        time.sleep(1.5 * (i + 1))
+        if i + 1 < retries:
+            time.sleep(1.5 * (i + 1))
     raise RuntimeError("API 요청 실패: " + str(last))
 
 
@@ -422,19 +444,41 @@ def api_item_to_rec(api_key, d, lawd=""):
     return normalize_record(base)
 
 
-def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False, pause=0.08):
+def _is_quota_msg(msg):
+    """본문이 HTTP 200 으로 오는 한도 초과 봉투(returnReasonCode 22 · LIMITED_NUMBER…)인지."""
+    m = str(msg or "")
+    return "LIMITED_NUMBER" in m or "공공데이터포털 오류 22 " in m
+
+
+def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False, pause=0.08,
+                max_consecutive_errors=8, deadline=None, progress_every=25, progress=None):
     """유형 × LAWD_CD × 월별로 API를 호출(페이지네이션)해 표준 레코드를 모은다.
 
     캐시: 상업업무용(nrg)은 기존 flat 캐시(cache_dir/<lawd>_<ym>.json)를 그대로 쓰고,
           다른 유형은 cache_dir/<API id>/<lawd>_<ym>.json 에 둔다(기존 캐시와 충돌 없음).
+
+    진행 상황은 stderr 로 조금씩 찍는다(파이프로 감춰져 있어도 바로 보이게 flush).
+    120분 직업 타임아웃까지 매달리지 않도록, 아래에 걸리면 CollectAbort 로 멈춘다.
+      · 한도 초과(HTTP 429 · 코드 22)      → 재시도 없음, 그 유형 즉시 중단
+      · 연속 실패 max_consecutive_errors건  → API·네트워크 장애로 보고 중단
+      · deadline(epoch 초) 도달              → 시간 예산 초과로 중단
     """
     types = list(types or ["nrg"])
     out, calls, errors = [], 0, []
+    t0 = time.time()
+    emit = progress or (lambda s: print(s, file=sys.stderr, flush=True))
     for tk in types:
         info = API_TYPES[tk]
         api_id = info["id"]
         tdir = cache_dir if tk == "nrg" else os.path.join(cache_dir, api_id)
         os.makedirs(tdir, exist_ok=True)
+        total_units = len(lawds) * len(months)
+        done_units = 0
+        n_deals = 0
+        consec_errors = 0
+        emit("[%s] 수집 시작 — 시군구 %d × 월 %d = %d건 · timeout=%ds×%d회 · 시간예산 %s" % (
+            tk, len(lawds), len(months), total_units, API_TIMEOUT, API_RETRIES,
+            ("%d초" % max(0, int(deadline - time.time()))) if deadline else "없음"))
         for lawd in lawds:
             for ym in months:
                 cf = os.path.join(tdir, "%s_%s.json" % (lawd, ym))
@@ -452,9 +496,15 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
                                 if not r.get("api"):
                                     r["api"] = api_id      # 구버전 캐시 보정(NrgTrade 는 키에 api 미포함)
                             out.extend(deals)
+                            n_deals += len(deals)
+                            done_units += 1
                             continue
                     except Exception:
                         pass
+                if deadline and time.time() > deadline:
+                    raise CollectAbort("time_budget_exceeded",
+                                       "[%s] 시간 예산 초과 — %d/%d건 처리 후 중단 (경과 %.0f초, calls=%d, errors=%d)" % (
+                                           tk, done_units, total_units, time.time() - t0, calls, len(errors)), errors)
                 page, total, recs, failed = 1, None, [], False
                 while True:
                     try:
@@ -464,9 +514,25 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
                         })
                         calls += 1
                         items, total = _xml_items(body)
+                    except QuotaError as e:
+                        err = {"type": tk, "lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]}
+                        errors.append(err)
+                        emit("[%s] 한도 초과 %s/%s: %s" % (tk, lawd, ym, str(e)[:200]))
+                        raise CollectAbort(
+                            "api_quota_exceeded",
+                            "[%s] 공공데이터포털 일일 호출 한도 초과(HTTP 429 · 코드 22) — %d/%d건 처리 후 중단. "
+                            "이 API 는 하루 한도가 정해져 있어 같은 날 다시 돌려도 풀리지 않는다." % (
+                                tk, done_units, total_units), errors)
                     except Exception as e:
-                        errors.append({"type": tk, "lawd": lawd, "ym": ym, "page": page,
-                                       "error": str(e)[:300]})
+                        err = {"type": tk, "lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]}
+                        errors.append(err)
+                        emit("[%s] 오류 %s/%s p%d: %s" % (tk, lawd, ym, page, str(e)[:200]))
+                        if _is_quota_msg(e):
+                            raise CollectAbort(
+                                "api_quota_exceeded",
+                                "[%s] 공공데이터포털 일일 호출 한도 초과(코드 22) — %d/%d건 처리 후 중단. "
+                                "이 API 는 하루 한도가 정해져 있어 같은 날 다시 돌려도 풀리지 않는다." % (
+                                    tk, done_units, total_units), errors)
                         failed = True
                         break
                     recs.extend(api_item_to_rec(tk, x, lawd) for x in items)
@@ -474,11 +540,26 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
                         break
                     page += 1
                     time.sleep(pause)
+                done_units += 1
                 if not failed:
+                    consec_errors = 0
                     json.dump({"api": api_id, "lawd": lawd, "ym": ym, "total": total,
                                "fetchedAt": dt.datetime.now().isoformat(timespec="seconds"),
                                "deals": recs}, open(cf, "w", encoding="utf-8"), ensure_ascii=False)
                     out.extend(recs)
+                    n_deals += len(recs)
+                else:
+                    consec_errors += 1
+                    if consec_errors >= max_consecutive_errors:
+                        raise CollectAbort(
+                            "api_failed",
+                            "[%s] 연속 %d건 실패 — 응답 없음·타임아웃이 이어져 수집을 멈춘다 "
+                            "(%d/%d건 처리, calls=%d, 경과 %.0f초)" % (
+                                tk, consec_errors, done_units, total_units, calls, time.time() - t0), errors)
+                if progress_every and (done_units % progress_every == 0 or done_units == total_units):
+                    emit("[%s] %d/%d건 완료 — deals=%d calls=%d err=%d 경과 %.0fs%s" % (
+                        tk, done_units, total_units, n_deals, calls, len(errors), time.time() - t0,
+                        (" 남은예산 %d초" % max(0, int(deadline - time.time()))) if deadline else ""))
                 time.sleep(pause)
     return out, {"calls": calls, "errors": errors}
 
@@ -572,6 +653,8 @@ def main():
     ap.add_argument("--sido", nargs="*", default=None, help="--source csv 시도 이름")
     ap.add_argument("--from", dest="date_from", default="")
     ap.add_argument("--to", dest="date_to", default="")
+    ap.add_argument("--max-seconds", type=int, default=0,
+                    help="수집 전체 시간 예산(초). 0=제한 없음. 넘으면 멈추고 ok:false(time_budget_exceeded) 로 끝낸다")
     a = ap.parse_args()
 
     types = resolve_types(a.types)
@@ -593,7 +676,16 @@ def main():
             return 2
         lawds = a.lawd or [k for k, v in LAWD.items()
                            if not a.only or any(v.startswith(s) for s in a.only)]
-        recs, info = collect_api(key, lawds, months, a.cache, types=types, refresh=a.refresh)
+        deadline = (time.time() + a.max_seconds) if a.max_seconds else None
+        t0 = time.time()
+        try:
+            recs, info = collect_api(key, lawds, months, a.cache, types=types, refresh=a.refresh,
+                                     deadline=deadline)
+        except CollectAbort as e:
+            print(json.dumps({"ok": False, "code": e.code, "message": e.message,
+                              "errorCount": len(e.errors), "errors": e.errors[:5],
+                              "elapsedSec": round(time.time() - t0)}, ensure_ascii=False))
+            return 3
         meta.update({"keySource": key_src, "lawdCount": len(lawds), "calls": info["calls"],
                      "errors": info["errors"][:20], "errorCount": len(info["errors"])})
         if not recs and info["errors"]:
@@ -647,7 +739,10 @@ def main():
     json.dump({"meta": meta, "deals": uniq}, open(a.out, "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps({"ok": True, "source": a.source, "types": types, "months": months,
                       "count": len(uniq), "canceled": meta["canceled"],
-                      "errors": len(meta.get("errors", [])), "byType": by_type, "byCategory": by_cat},
+                      "errors": len(meta.get("errors", [])), "byType": by_type, "byCategory": by_cat,
+                      "calls": meta.get("calls"),
+                      "errorSamples":(meta.get("errors") or [])[:3],
+                      "elapsedSec": round(time.time() - t0) if a.source == "api" else None},
                      ensure_ascii=False))
     return 0
 

@@ -22,7 +22,7 @@
 | 응답 | XML. 정상 `resultCode` 000. 목록 `<item>`: `sggCd`(지역코드) `sggNm`(시군구) `umdNm`(법정동) `buildingType`(일반/집합) `jibun`(지번) `buildingUse`(건물주용도) `landUse`(용도지역) `dealYear` `dealMonth` `dealDay` `floor` `buildYear` `dealAmount`(만원) `shareDealingType`(지분거래구분) `plottageAr`(대지면적) `buildingAr`(건물면적) `cdealType`(해제여부) `cdealDay`(해제사유발생일) `dealingGbn`(중개/직거래) `estateAgentSggNm`(중개사소재지 시군구) `slerGbn`(매도자 개인/법인/공공기관/기타) `buyerGbn`(매수자 개인/법인/공공기관/기타) + `totalCount` `numOfRows` `pageNo` |
 | 비용·허락 | 무료 · 이용허락범위 제한 없음(공공누리 1유형 상당) · 업데이트 실시간 |
 | 신청·승인 | 개발단계 자동승인 / 운영단계 자동승인 |
-| 트래픽 | **개발계정 일 10,000회**. 운영계정은 활용사례 등록 후 신청하면 증설. 초과 시 에러코드 22 |
+| 트래픽 | **개발계정 일 10,000회**. 운영계정은 활용사례 등록 후 신청하면 증설. 초과 시 에러코드 22 · HTTP 429. **2026-12-25 실측: 토지(`LandTrade`, 15126466)만 일 1,000회** (응답 헤더 `X-RateLimit-Limit: 1000`). 한 번 수집에 512콜(시군구 256×월 2)이라 토지는 하루 두 번 돌리면 한도 초과 — 같은 날 재실행 반복 금지 |
 | 개인정보 | "상업업무용 부동산 중 **일반건축물의 지번정보는 일부만 제공**"(화면 설명 그대로) — 지번이 `1**`처럼 마스킹된다. 매수·매도는 실명이 아니라 개인/법인/공공기관/기타 **구분**만 온다 |
 
 **같은 계열(2차 신청 후보)**: 국토교통부_공장 및 창고 등 부동산 매매 실거래가 자료 — https://www.data.go.kr/data/15126470/openapi.do · `https://apis.data.go.kr/1613000/RTMSDataSvcInduTrade/getRTMSDataSvcInduTrade` (동일 조건: 키 필요·개발 10,000/일·자동승인). 물류센터·공장·창고 물건엔 이쪽이 맞다.

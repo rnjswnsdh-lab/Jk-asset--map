@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-26T07:28:39+09:00",
+ "updated_at": "2026-12-26T08:34:44+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,10 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 79,
-  "news": 72,
+  "total": 80,
+  "news": 73,
   "briefings": 7,
   "by_date": {
+   "2026-12-26": 1,
    "2026-12-25": 6,
    "2026-12-24": 6,
    "2026-12-23": 6,
@@ -46,11 +47,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2026-12-26",
-   "published": "2026-12-26T07:28:39+09:00",
+   "published": "2026-12-26T08:34:44+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "12월 26일(토) 경·공매 데일리 — 오늘 0건 · 최근 7일 36건",
-   "summary": "오늘(12/26)까지 새로 올라온 공개 보도 0건과 최근 7일(12/20~12/26) 수집분 36건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "12월 26일(토) 경·공매 데일리 — 오늘 1건 · 최근 7일 37건",
+   "summary": "오늘(12/26)까지 새로 올라온 공개 보도 1건과 최근 7일(12/20~12/26) 수집분 37건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -60,18 +61,23 @@
     "상업경매"
    ],
    "summary_bullets": [
+    "\"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨 (땅집고, 12/26)",
     "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰 (비즈월드, 12/20)",
     "[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까? (뉴스N연합, 12/22)",
-    "감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤 (뉴스1, 12/20)",
-    "종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도 (리얼캐스트, 12/23)"
+    "감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤 (뉴스1, 12/20)"
    ],
    "key_points": [
     "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(12/26) 새 소식\n\n- 오늘(12/26) 새로 수집된 공개 보도는 아직 없습니다. 아래 이번 주 핵심 헤드라인을 참고하세요.\n\n## 2. 최근 7일(12/20~12/26) 꼭 볼 헤드라인\n\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤** — 뉴스1 · 12/20 · [원문](https://v.daum.net/v/20261220061204026)\n- **캠코, 압류자산 공매 ‘1136억원’** — 메트로신문 · 12/20 · [원문](https://v.daum.net/v/20261220092225927)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 9 | [천살의 부동산 칼럼] 점유가 빨라도 깨지는 유치권? 2026 연말 경매 역대급 물건 속 낙찰자가 꼭 알아야 할 권리분석·명도 실전 공식 (시사매거진) |\n| 주거경매 | 4 | \"낙찰 받았는데 비싸네\".. 시들해진 아파트 경매시장 (이데일리) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 5 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 6 | 주택연금 · 전월세 안심신탁 합쳐 월 463만 원…실제 증가액은? (창원특례신문) |\n| 규제·세제 | 9 | 다주택자 양도세 중과 부활에 조정대상지역 매물 움직임 (AMEET MEDIA) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(12/26) 새 소식\n\n- **\"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/24/2026122401797.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n\n## 2. 최근 7일(12/20~12/26) 꼭 볼 헤드라인\n\n- **\"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨** — 땅집고 · 12/26 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/24/2026122401797.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **부동산 세제개편에 종부세 부담 5년간 5조원 증가 전망… 양도세도 실거주 중심 개편** — 비즈트리뷴 · 12/21 · [원문](http://www.biztribune.co.kr/news/articleView.html?idxno=364763)\n- **캠코, 압류재산 922건 공매…21~23일 온비드서 입찰** — 비즈월드 · 12/20 · [원문](http://www.bizwnews.com/news/articleView.html?idxno=155826)\n- **감정가 51억 대치 아파트, 두 번 유찰 끝 33억 낙찰…강남 경매 주춤** — 뉴스1 · 12/20 · [원문](https://v.daum.net/v/20261220061204026)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 9 | [천살의 부동산 칼럼] 점유가 빨라도 깨지는 유치권? 2026 연말 경매 역대급 물건 속 낙찰자가 꼭 알아야 할 권리분석·명도 실전 공식 (시사매거진) |\n| 주거경매 | 5 | \"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨 (땅집고) |\n| 상업경매 | 1 | 영등포1-2구역 재개발 상가주택, 내년 1월 2차 경매 (서울경제TV) |\n| 공매·온비드 | 5 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 6 | 주택연금 · 전월세 안심신탁 합쳐 월 463만 원…실제 증가액은? (창원특례신문) |\n| 규제·세제 | 9 | 다주택자 양도세 중과 부활에 조정대상지역 매물 움직임 (AMEET MEDIA) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
+    {
+     "label": "\"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨",
+     "source": "땅집고 2026-12-26",
+     "url": "https://realty.chosun.com/site/data/html_dir/2026/12/24/2026122401797.html?utm_source=daum&utm_medium=original&utm_campaign=realty"
+    },
     {
      "label": "캠코, 압류재산 922건 공매…21~23일 온비드서 입찰",
      "source": "비즈월드 2026-12-20",
@@ -88,11 +94,6 @@
      "url": "https://v.daum.net/v/20261220061204026"
     },
     {
-     "label": "종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도",
-     "source": "리얼캐스트 2026-12-23",
-     "url": "https://www.rcast.co.kr/news/articleView.html?idxno=32377"
-    },
-    {
      "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
      "source": "news.google.com",
      "url": "https://news.google.com/"
@@ -101,6 +102,28 @@
    "url": "",
    "reading_minutes": 6,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261226-03039dacc1",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-26",
+   "published": "2026-12-26T06:00:00+09:00",
+   "publisher": "땅집고",
+   "title": "\"당신도 '상속 사냥' 당할 수 있다\"…상속 지분 사서 아파트 통째로 경매로 넘겨",
+   "summary": "[땅집고] 가족이 공동으로 물려받은 부동산의 지분 일부를 헐값에 사들인 뒤 집 전체를 경매에 넘겨 차익을 노리는 이른바 ‘상속 사냥’이 기승을 부리고 있다. 소수 지분만 확보해도 나머지 상속인을 상대로 공유물 분할을 요구할 수 있는 현행법의 허점을 파고든...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "아파트"
+   ],
+   "url": "https://realty.chosun.com/site/data/html_dir/2026/12/24/2026122401797.html?utm_source=daum&utm_medium=original&utm_campaign=realty",
+   "google_url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5RYzRlcFJpeUw4SzNEdUs2NHJQLVpoWTh1OHBrVGhLWGpTN1NqY2dmZzYyQ0g0TnB5SXMwd3FOVG9OUlFhRjJoaEY1djROU09zSkFQOS13dFhoM0dvbXE2VEdwTWt2QzM2cTgzT1pRNzUxVWfSAXNBVV95cUxOUWM0ZXBSaXlMOEszRHVLNjRyUC1aaFk4dThwa1RoS1hqUzdTamNnZmc2MkNINE5weUlzMHdxTlRvTlJRYUYyaGhGNXY0TlNPc0pBUDktd3RYaDNHb21xNlRHcE1rdkMzNnE4M09aUTc1MVVn?oc=5",
+   "source_url": "https://realty.chosun.com",
+   "source_query": "부동산 경매",
+   "score": 3.0,
+   "summary_basis": "daum_news_snippet"
   },
   {
    "id": "auc-daily-20261225",

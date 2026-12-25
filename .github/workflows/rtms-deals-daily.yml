@@ -3,6 +3,9 @@ name: 📡 국토부 실거래 자동 반영 (매매 7종 + 전월세 2종)
 # 기존 픽클 스케줄 액션(📡-국토부-실거래-자동-반영, 매일 06:45 KST)이 하던 일을 GitHub Actions 로 옮긴 것.
 #   - 9개 유형을 매트릭스로 나눠 동시에 수집(기존 rtms_collect.py 그대로) → 합쳐서 매칭(rtms_match.py 그대로)
 #   - 픽클이 아침 06:45 에 결과를 읽을 수 있게 05:00 KST 에 시작한다.  05:00 KST = 20:00 UTC (전날)
+#   - 일일 호출 한도: 8개 API 는 10,000회/일 이지만 **토지(LandTrade)는 1,000회/일** (응답 헤더 X-RateLimit-Limit 실측, 2026-12-25).
+#     한 번 돌면 유형당 512콜(시군구 256×월 2)이라 **토지는 하루 두 번 돌리면 한도 초과(HTTP 429·코드 22)** — 같은 날 재실행을 반복하지 말 것.
+#     한도 초과는 재시도하지 않고 그 유형만 빠르게 실패하며, match 는 나머지 유형 산출물로 계속 돕는다.
 #
 # 필요한 저장소 시크릿 (Settings → Secrets and variables → Actions):
 #   RTMS_SERVICE_KEY           공공데이터포털 국토교통부 실거래 serviceKey (15126463·…·15126475 공통)
@@ -61,13 +64,17 @@ jobs:
           python-version: '3.12'
 
       - name: 실거래 수집 — ${{ matrix.type }} (기존 rtms_collect.py 그대로)
+        timeout-minutes: 105
         env:
           RTMS_SERVICE_KEY: ${{ secrets.RTMS_SERVICE_KEY }}
         run: |
           set -euo pipefail
           DATE=$(TZ=Asia/Seoul date +%F)
+          # 진행 상황은 stderr 로 한 줄씩 바로 찍힌다(tail 버퍼링 없음). 시간 예산 90분을 넘거나 한도 초과(429)·
+          # 연속 실패가 이어지면 스스로 멈추고 ok:false 로 끝나 120분 취소를 기다리지 않는다.
           python3 tools/rtms_collect.py --source api --types ${{ matrix.type }} --months 2 --end "$DATE" --refresh \
-            --cache "$RUNNER_TEMP/raw_api" --out "$RUNNER_TEMP/deals_${{ matrix.type }}.json" | tail -c 1000
+            --max-seconds 5400 \
+            --cache "$RUNNER_TEMP/raw_api" --out "$RUNNER_TEMP/deals_${{ matrix.type }}.json"
 
       - name: 수집 결과 첨부
         if: success()
@@ -80,6 +87,9 @@ jobs:
 
   match:
     needs: collect
+    # 한 유형이 한도·장애로 실패해도 나머지 산출물로 매칭·반영을 마친다(매칭은 upsert 라 모자란 유형은 기존 기록 유지).
+    # preflight 실패로 collect 가 통째로 건너뛰어진 경우만 실행하지 않는다.
+    if: ${{ !cancelled() && needs.collect.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -126,7 +136,7 @@ jobs:
           python3 tools/rtms_sync.py --months 2 --end "$DATE" \
             --deals "$RUNNER_TEMP/deals_all.json" --assets "$RUNNER_TEMP/assets.json" \
             --out "data/rtms_deals_${YEAR}.json" > "$RUNNER_TEMP/sync_out.txt"
-          tail -c 1500 "$RUNNER_TEMP/sync_out.txt" || true
+          cat "$RUNNER_TEMP/sync_out.txt" || true
           python3 - "$RUNNER_TEMP/sync_out.txt" "$RUNNER_TEMP/commit_msg.txt" "$DATE" <<'PY' >> "$GITHUB_OUTPUT"
           import json, sys
           raw = open(sys.argv[1], encoding='utf-8').read().strip().splitlines()[-1]
@@ -147,12 +157,16 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "data/rtms_deals_${YEAR}.json"
+          # rtms_sync ⑤ 단계가 같은 배치에서 재생성하는 외관 캐시 — 안 챙기면 남은 변경 때문에 pull --rebase 가 막힌다
+          if ! git diff --quiet -- data/mass_appearance.json 2>/dev/null; then
+            git add data/mass_appearance.json
+          fi
           echo "--- staged:"; git diff --cached --name-only
           if git diff --cached --quiet; then
             echo "커밋할 변경 없음"; exit 0
           fi
           git commit -F "${{ runner.temp }}/commit_msg.txt"
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
           echo "pushed: $(git rev-parse --short HEAD)"
 

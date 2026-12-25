@@ -92,7 +92,7 @@
     var html = '';
     html += '<div class="tr-head">';
     html += '<div><h3>📋 TR 임차의뢰 등록</h3>';
-    html += '<p>희망 조건을 남겨 주시면 NAI Korea 가 보유 물건 · NAI 매각·LM 물건 · 외부 매물 중에서 부합하는 후보를 찾아 회신드립니다. (Tenant Request)</p></div>';
+    html += '<p>희망 조건을 남겨 주시면 보유 물건 · 매각·임대 딜 물건 · 외부 매물 중에서 부합하는 후보를 찾아 회신드립니다. (Tenant Request)</p></div>';
     html += '<button type="button" class="tr-x" data-tr="close" aria-label="닫기">×</button>';
     html += '</div>';
     html += '<div class="tr-scroll">';
@@ -116,7 +116,7 @@
     html += field('이메일', 'email', { type: 'email', ph: 'name@company.com', wide: true });
     html += field('메모', 'memo', { type: 'textarea', wide: true, rows: 2, ph: '후보 물건 조건 · 기타 요청사항', value: prefill.memo || '' });
     html += '</div></div>';
-    html += '<p class="tr-note">접수 내용은 NAI Korea 비공개 시트(lois)에 <b>TR 임차의뢰</b>로 기록되며, 담당자만 확인합니다. ' +
+    html += '<p class="tr-note">접수 내용은 비공개 시트(lois)에 <b>TR 임차의뢰</b>로 기록되며, 담당자만 확인합니다. ' +
       '허위·중복 접수는 별도 안내 없이 정리될 수 있습니다.</p>';
     html += '<div class="tr-err hidden" id="trErr"></div>';
     html += '</div>';

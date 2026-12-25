@@ -252,7 +252,7 @@
       { t: 'IM·재무모델 정합성 검토', p: '제공된 자료(IM·렌트롤·OPEX·CAPEX)의 숫자가 서로 맞는지 항목별로 검증하는 표를 만들고, 괴리 항목과 확인 필요 사항을 정리하시오.' }
     ],
     IM: [
-      { t: '표준 목차(Ⅰ~Ⅵ)', p: 'NAI형 IM 초안을 작성하시오. Investment Highlights 3~4개 메시지 → Property Overview 표 → Location → Market → Process & Schedule → Disclaimer 순서로 구성하시오.' },
+      { t: '표준 목차(Ⅰ~Ⅵ)', p: '표준 IM 초안을 작성하시오. Investment Highlights 3~4개 메시지 → Property Overview 표 → Location → Market → Process & Schedule → Disclaimer 순서로 구성하시오.' },
       { t: '투자 하이라이트 중심', p: 'IM 중 Investment Highlights를 4개 메시지로 완성하시오. 각 메시지는 헤드라인 1줄 + 근거 불릿 2~3개(수치 포함)로 쓰고, 각 메시지마다 근거 수치의 출처를 표기하시오.' },
       { t: '리츠·펀드 IC 요약', p: '리츠·펀드 투자위원회(IC) 상정용 요약을 작성하시오. KPI(매입가·LTV·Cap Rate·IRR·CoC·E.Multiple) 요약표, 투자 논리 4개 축, Key Risks & Mitigants 표를 담으시오.' }
     ],

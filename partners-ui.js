@@ -287,7 +287,7 @@
     } else {
       h += '<div class="sh-list pw-players">' + arr.map(function (p) { return playerRow(p, admin); }).join('') + '</div>';
     }
-    h += '<p class="sh-sub2">업권 예시입니다 — NAI Korea와의 제휴·수임 관계를 뜻하지 않습니다. 개인 직통번호·이메일 등 연락처는 관리자만 보고, 그 밖에는 "관리자 전용 · 연결 요청 시 배정"으로 표시합니다.' +
+    h += '<p class="sh-sub2">업권 예시입니다 — 딜브릿지와의 제휴·수임 관계를 뜻하지 않습니다. 개인 직통번호·이메일 등 연락처는 관리자만 보고, 그 밖에는 "관리자 전용 · 연결 요청 시 배정"으로 표시합니다.' +
       (admin ? ' 추가·수정 내용은 이 브라우저에 저장됩니다.' : ' 실제 접촉은 제공 글이 등록된 뒤 매칭으로 이어집니다.') + '</p>';
     return h;
   }
@@ -681,7 +681,7 @@
     rerender();
   }
 
-  /* 🔒 2026-12-15 — 외부 회원(사내 제외)에게는 연결된 상대의 이름·전화·이메일도 코드로.
+  /* 🔒 2026-12-15 — 외부 회원(내부 제외)에게는 연결된 상대의 이름·전화·이메일도 코드로.
      연결은 플랫폼(관리자)이 중간에서 잡아 줍니다. */
   function ctRaw_() {
     try { return !!(window.DealBridgeContact && window.DealBridgeContact.canSeeRaw && window.DealBridgeContact.canSeeRaw()); } catch (e) { return true; }

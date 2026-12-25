@@ -30,7 +30,7 @@ import time
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(BASE_DIR)
 WORK_DIR = os.environ.get("RTMS_WORK", "/workspace/work/rtms_pipeline")
-SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # NAI Korea 통합 물건 DB (비공개 시트, 읽기만)
+SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # 통합 물건 DB (비공개 시트, 읽기만)
 ASSET_RANGE_COLS = "A:W"   # id..facts 23열 — A:F(기본정보) + L(scale_info)·R(notes)·W(facts) 를 추정 매칭에 쓴다
 ASSET_COLS = ["id", "sector", "sub_type", "name", "address", "region", "lat", "lng", "coord_precision",
               "owner_amc", "fund_vehicle", "scale_info", "price_info", "status", "status_group", "tenants",

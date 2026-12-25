@@ -178,7 +178,7 @@
           '<span class="bc-kind' + (x.kind === '자문RFP' ? ' is-rfp' : '') + '">' + esc(kind) + '</span>' +
           (when ? '<span class="bc-when">' + esc(when) + '</span>' : '') +
         '</span>' +
-        '<strong class="bc-name">' + esc(x.name) + (x.nai ? '<em class="bid-nai">NAI</em>' : '') + '</strong>' +
+        '<strong class="bc-name">' + esc(x.name) + (x.nai && role() === 'admin' ? '<em class="bid-nai">NAI</em>' : '') + '</strong>' +
         '<span class="bc-meta">' + [sectorLabel(x.sector), x.region].filter(Boolean).map(esc).join(' <i>·</i> ') + '</span>' +
         '<span class="bc-stage bid-stage ' + (STAGE_CLS[x.stage] || '') + '">' + esc(STAGE[x.stage] || x.stage || '') + '</span>' +
       '</button>' +

@@ -838,7 +838,7 @@
   var CA_TEMPLATE = {
     ver: 'v0-임시',
     name: 'CA_표준양식_임시.doc',
-    /* 실제 NAI 표준 CA 양식을 받으면 아래 URL 만 채우면 됩니다(파일 교체 지점).
+    /* 실제 표준 CA 양식을 받으면 아래 URL 만 채우면 됩니다(파일 교체 지점).
        예: 'assets/CA_NAI_표준양식_2026.docx'  — docs/CA_양식_교체_지점.md 참고 */
     url: (CFG.CA_TEMPLATE_URL || ''),
     note: '표준 CA 양식 교체 예정 — 지금 파일은 자리 표시용(임시)이며 법무 확정본이 아닙니다.'
@@ -1255,7 +1255,7 @@
       '<tr><th>서명일</th><td></td><th>서명·날인</th><td></td></tr>' +
       '</tbody></table></section>' +
       '<section><h3>2. 첨부</h3><ul class="rfp-doc-list"><li>사업자등록증 사본</li><li>법인인감증명서(필요 시)</li><li>서명·날인 완료된 CA 원본 스캔본</li></ul></section>' +
-      '<p class="rfp-doc-foot">표준 NAI CA 양식으로 교체 예정 · 교체 지점: docs/CA_양식_교체_지점.md (' + esc(CA_TEMPLATE.url || '미설정') + ')</p></div>';
+      '<p class="rfp-doc-foot">표준 CA 양식으로 교체 예정 · 교체 지점: docs/CA_양식_교체_지점.md (' + esc(CA_TEMPLATE.url || '미설정') + ')</p></div>';
   }
   function caTemplateDownload(rfp) {
     /* 딜에 발주처 원 양식(rfp.ca_form_id)이 연결돼 있으면 그 파일을 그대로 내려줍니다. */
@@ -1550,7 +1550,7 @@
     return false;
   }
   function csv(name, header, rows) {
-    /* 🔒 외부 회원(사내 제외)의 내보내기에는 연락처 원문을 넣지 않습니다 (2026-12-15) */
+    /* 🔒 외부 회원(내부 제외)의 내보내기에는 연락처 원문을 넣지 않습니다 (2026-12-15) */
     var C = window.DealBridgeContact;
     var raw = function () { try { return !!(C && C.canSeeRaw && C.canSeeRaw()); } catch (e) { return true; } };
     var q = function (v) {

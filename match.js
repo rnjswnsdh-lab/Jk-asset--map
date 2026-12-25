@@ -458,7 +458,7 @@
   function evidenceOf(a) {
     var D = window.NAI_DEALSTEPS, E = window.NAI_INV_EVIDENCE;
     if (!D || !D.byAssetId || !a) return null;
-    if (D.canSee && !D.canSee()) return null;   /* 사내만 */
+    if (D.canSee && !D.canSee()) return null;   /* 내부만 */
     var hit = null;
     try { hit = D.byAssetId(a.id); } catch (e) { return null; }
     if (!hit) return null;

@@ -795,7 +795,7 @@
       ['보유 구조', si.structure], ['운용사', si.manager], ['지분·투자', si.stake_amount],
       ['취득·매각', si.acq_disposal], ['펀드 만기', si.fund_maturity], ['임차 만기', si.lease_maturity],
       ['본사', si.hq], ['동향', si.trend], ['가능성', si.probability], ['이벤트 연도', si.event_year],
-      ['NAI 포인트', si.nai_point], ['확신도', si.confidence]
+      ['관계 포인트', si.nai_point], ['확신도', si.confidence]
     ].filter(function (x) { return String(x[1] || '').trim(); });
     return '<div class="dc-sec dc-si"><h4>🏢 사옥 이벤트 <span class="dc-si-lock">관리자 전용</span></h4>' +
       '<div class="dc-kv">' + kv.map(function (x) {
@@ -982,7 +982,7 @@
   function tierInfo_(r) {
     var E = ev_();
     if (!E || !E.tierOf || !r || !r.id) return null;
-    /* 판정·사유는 사내 판단값 — 사내(관리자·CM팀·물류TF)에게만 보입니다 */
+    /* 판정·사유는 내부 판단값 — 내부(관리자·CM팀·물류TF)에게만 보입니다 */
     if (!isSa_()) return null;
     try { return E.tierOf(EV_DEAL, r.id); } catch (e) { return null; }
   }
@@ -1029,7 +1029,7 @@
     var E = ev_();
     if (!E || !r || !r.id) return '';
     if (!E.get) return '';
-    if (!isSa_()) return '';      /* 판정·근거는 사내 전용 (외부 회원에게는 그리지 않음) */
+    if (!isSa_()) return '';      /* 판정·근거는 내부 전용 (외부 회원에게는 그리지 않음) */
     var rec = null, t = null;
     try { rec = E.get(r.id); t = E.tierOf(EV_DEAL, r.id); } catch (e) { return ''; }
     if (!rec && !t) return '';
@@ -1195,7 +1195,7 @@
     renderSiEventSel_();
   }
 
-  /** NAI 담당자 필터 — 현재 탭의 담당자 목록 */
+  /** 담당자 필터 — 현재 탭의 담당자 목록 */
   function renderOwnerSel() {
     var sel = $('#poolOwnerSel');
     if (!sel) return;
@@ -1255,19 +1255,19 @@
     var mode = state.mode;
     var m = {
       si: {
-        name: 'SI', head: ['분류', 'SI 구분', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '사례·비고', '확장·수요', '금액(억)', '출처', '판정', '판정 사유'],
+        name: 'SI', head: ['분류', 'SI 구분', '권역', '회사·기관', '업종·섹터', '성격·역할', '담당자', '직함', '이메일', '전화', '담당자', '사례·비고', '확장·수요', '금액(억)', '출처', '판정', '판정 사유'],
         map: function (r) { var c = exportContactView(r); var sk = siClassOf(r); return [catLabel(catOf(r)), sk ? siDef_(sk).label : '', r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info || r.notes, r.expansion, r.amount, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
       },
       ship: {
-        name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처', '판정', '판정 사유'],
+        name: '물류화주', head: ['분류', '권역', '화주사', '업종', '담당자', '직함', '이메일', '전화', '담당자', '온도대', '확인 센터수', '확장·수요 권역', '비고', '출처', '판정', '판정 사유'],
         map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, c.contact, c.title, c.email, c.phone, r.owner, r.temp, r.centers, r.expansion, r.notes, tftSrc_(r.source), tierCell_(r), tierReason_(r)]; }
       },
       fi: {
-        name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', 'NAI 담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고', '판정', '판정 사유'],
+        name: 'FI풀', head: ['분류', '권역', '운용사·기관', '전략·업종', '성격·역할', '담당자', '직함', '이메일', '전화', '담당자', '펀드·전략 상세', '금액(억)', '연도', '출처', '비고', '판정', '판정 사유'],
         map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.region, r.company, r.industry, r.role, c.contact, c.title, c.email, c.phone, r.owner, r.case_info, r.amount, r.year, tftSrc_(r.source), r.notes, tierCell_(r), tierReason_(r)]; }
       },
       partner: {
-        name: '파트너', head: ['분류', '회사·기관', '직함·부서', '담당자', '이메일', '전화', 'NAI 담당자', '비고', '분류근거', '출처'],
+        name: '파트너', head: ['분류', '회사·기관', '직함·부서', '담당자', '이메일', '전화', '담당자', '비고', '분류근거', '출처'],
         map: function (r) { var c = exportContactView(r); return [catLabel(catOf(r)), r.company, r.role, c.contact, c.title || r.title, c.email, c.phone, r.owner, r.notes, r.category_basis || '', tftSrc_(r.source)]; }
       }
     }[mode] || null;
@@ -1378,8 +1378,8 @@
 
   function ownerBadge(r) {
     var o = String((r && r.owner) || '').trim();
-    if (!o) return '<span class="pr-owner none" title="NAI 담당자 미지정">👤 담당 미지정</span>';
-    return '<span class="pr-owner" title="NAI 담당자">👤 ' + esc(o) + '</span>';
+    if (!o) return '<span class="pr-owner none" title="담당자 미지정">👤 담당 미지정</span>';
+    return '<span class="pr-owner" title="담당자">👤 ' + esc(o) + '</span>';
   }
 
   function kindBadge(r) {
@@ -1395,7 +1395,7 @@
     if (r && r.contact_private) {
       return '<div class="pr-contact pr-masked">🔒 다른 담당자가 등록한 컨택포인트입니다 — 등록자와 관리자만 볼 수 있습니다</div>';
     }
-    /* 🔒 2026-12-15 — 외부 회원(사내 제외)에게는 담당자·이메일·전화를 코드로만 */
+    /* 🔒 2026-12-15 — 외부 회원(내부 제외)에게는 담당자·이메일·전화를 코드로만 */
     if (!isSa_()) {
       var phone0 = String(r.phone || '');
       return '<div class="pr-contact pr-masked">' +
@@ -1426,7 +1426,7 @@
   function rowActions(r) {
     return '<div class="pr-actions">' +
       '<button type="button" class="mini-btn" data-open="' + esc(r.id) + '" title="상세 보기">🔎</button>' +
-      (canEditRow(r) ? '<button type="button" class="mini-btn" data-edit="' + esc(r.id) + '" title="컨택포인트·NAI 담당자 수정">✏️</button>' : '') +
+      (canEditRow(r) ? '<button type="button" class="mini-btn" data-edit="' + esc(r.id) + '" title="컨택포인트·담당자 수정">✏️</button>' : '') +
       (canDelete() ? '<button type="button" class="mini-btn danger" data-del="' + esc(r.id) + '">🗑</button>' : '') +
       '</div>';
   }
@@ -1434,7 +1434,7 @@
   /* ─────────────── 한 회사 = 여러 컨택포인트 (2026-11-28) ───────────────
      시트 구조는 '행 1개 = 컨택포인트 1개'입니다(같은 회사가 여러 행 — 예: 롯데건설 3행).
      목록에서는 같은 회사(정규화 이름 + 분류)의 행을 한 카드로 묶고,
-     회사 정보(권역·업종·센터·NAI 담당자)는 값이 있는 행에서, 담당자·공개 여부는 행마다 그대로 보여 줍니다. */
+     회사 정보(권역·업종·센터·담당자)는 값이 있는 행에서, 담당자·공개 여부는 행마다 그대로 보여 줍니다. */
   var CO_FIELDS = ['region', 'industry', 'role', 'temp', 'centers', 'expansion', 'case_info', 'amount', 'year', 'notes', 'owner'];
 
   function companyKeyOf(r) { return normCo_(r && r.company) + '|' + ((r && r.kind) || ''); }
@@ -1957,7 +1957,7 @@
     return '<label class="mf"><span>' + esc(label) + '</span><input data-k="' + key + '" type="text" value="' + v + '"></label>';
   }
 
-  /** NAI 담당자 후보 — 시트에 이미 지정된 이름 + 기본 팀원 */
+  /** 담당자 후보 — 시트에 이미 지정된 이름 + 기본 팀원 */
   var OWNER_BASE = [];   /* 담당자 표기는 개인 실명을 쓰지 않습니다(2026-11-28). 필요하면 화면에서 직접 추가합니다. */
   function ownerOptions() {
     var set = {};
@@ -1967,9 +1967,9 @@
   }
 
   /** 컨택포인트 편집 — opt.base 를 주면 "기존 기업에 담당자만 추가"(회사 정보는 잠금). */
-  /** 🔒 외부 회원이 컨택포인트를 고칠 때는 쓰기 전용 칸(기존 값 미표시) — 사내는 종전대로 */
+  /** 🔒 외부 회원이 컨택포인트를 고칠 때는 쓰기 전용 칸(기존 값 미표시) — 내부는 종전대로 */
   function ctcOpt_() { return isSa_() ? null : { keep: true }; }
-  /** 폼 값 모으기 — data-cm-keep 칸이 비어 있으면 기존 행 값 유지(외부 회원이 사내 연락처를 지우지 않게) */
+  /** 폼 값 모으기 — data-cm-keep 칸이 비어 있으면 기존 행 값 유지(외부 회원이 내부 연락처를 지우지 않게) */
   function collectForm_(base, into) {
     into = into || {};
     $$('#poolModal [data-k]').forEach(function (el) {
@@ -2056,9 +2056,9 @@
         fieldRow('이메일', 'email', row.email, ctcOpt_()) +
       '</div>' +
       (lockCo
-        ? ('<div class="mf-sec">③ 메모·NAI 담당자</div>' +
+        ? ('<div class="mf-sec">③ 메모·담당자</div>' +
             '<div class="mf-grid">' +
-              '<label class="mf"><span>NAI 담당자</span>' +
+              '<label class="mf"><span>담당자</span>' +
                 '<input data-k="owner" list="mfOwnerList" type="text" value="' + esc(row.owner || '') + '" placeholder="예) 담당자 구분명 — 비우면 담당 미지정">' +
                 '<datalist id="mfOwnerList">' + ownerOptions() + '</datalist></label>' +
               '<label class="mf mf-wide"><span>메모·근거(선택)</span><textarea data-k="notes" rows="3" placeholder="통화·미팅 내용, 추가 사유 등">' + esc(row.notes || '') + '</textarea></label>' +
@@ -2068,7 +2068,7 @@
               fieldRow('관심도·온도', 'temp', row.temp) +
               fieldRow('확인 센터수', 'centers', row.centers) +
               fieldRow('확장·수요 권역', 'expansion', row.expansion) +
-              '<label class="mf"><span>NAI 담당자</span>' +
+              '<label class="mf"><span>담당자</span>' +
                 '<input data-k="owner" list="mfOwnerList" type="text" value="' + esc(row.owner || '') + '" placeholder="예) 담당자 구분명 — 비우면 담당 미지정">' +
                 '<datalist id="mfOwnerList">' + ownerOptions() + '</datalist></label>' +
             '</div>' +
@@ -2097,7 +2097,7 @@
         ' / ' + kindLabel(o.kind) + ' / ' + (o.region || '') +
         '\n담당자: ' + (o.contact ? (sa ? o.contact : maskPerson(o.contact)) : '-') + ' ' + (o.title ? (sa ? o.title : '담당자') : '') +
         '\n연락처: ' + (o.phone ? (sa ? o.phone : maskPhone(o.phone)) : '-') + ' / 이메일: ' + (o.email ? (sa ? o.email : maskEmail(o.email)) : '-') +
-        '\n관심도: ' + (o.temp || '-') + ' / NAI 담당: ' + (o.owner || '-') +
+        '\n관심도: ' + (o.temp || '-') + ' / 담당: ' + (o.owner || '-') +
         (o.notes ? '\n메모: ' + o.notes : '') +
         '\n(id: ' + o.id + ') — 변경자: ' + roleName_();
     }
@@ -2325,7 +2325,7 @@
     /* 🛡️ 역할별 공개 범위의 단일 판정은 app.js 의 canView 입니다 (2026-12-02).
        일반 접속자(비로그인·외부)는 홈·물건 지도만 열립니다 — 그 밖 화면은 탭에도 없고, 주소로 들어와도 막힙니다. */
     if (view !== 'home' && window.naiMap && window.naiMap.canView && !window.naiMap.canView(view)) {
-      if (window.naiToast) window.naiToast('이 화면은 사용 제한 권한(NAI 아이디)으로 로그인해야 볼 수 있습니다.', true);
+      if (window.naiToast) window.naiToast('이 화면은 사용 제한 권한(제한 아이디)으로 로그인해야 볼 수 있습니다.', true);
       view = 'home';
     }
     var home = view === 'home';
@@ -2343,7 +2343,7 @@
     var insView = view === 'insurance';  /* 🛡️ 보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (2026-12-06) */
     var match = view === 'match';
     var adminView = view === 'admin';    /* 관리자 탭은 관리자만 — 아니면 홈으로 되돌립니다 */
-    var hqView = view === 'adminhq';     /* 🗂️ NAI 행정(회의록) — 관리자/권한 부여자만 */
+    var hqView = view === 'adminhq';     /* 🗂️ 행정(회의록) — 관리자/권한 부여자만 */
     var shellView = !!SHELL_VIEWS[view]; /* 🧭 새 대분류 화면 — shell.js 가 #shellView 에 그립니다 */
     if (adminView || hqView) {
       var r0 = (window.naiMap && window.naiMap.role) ? window.naiMap.role() : 'external';
@@ -2473,9 +2473,9 @@
     if (view === 'finance' && window.NAI_FIN && window.NAI_FIN.show) window.NAI_FIN.show();
     if (shellView && window.NAI_SHELL && window.NAI_SHELL.render) { try { window.NAI_SHELL.render(view); } catch (eSh) { /* noop */ } }
     if (window.naiLog) {
-      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: 'NAI 매각', lm: 'NAI 임대(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', partner: '투자자 Pool · 전문·파트너', valuation: '밸류에이션', admin: '관리자', adminhq: 'NAI 행정',
+      var VIEW_LABEL = { home: '홈', map: '물건 지도', dc: 'DC 스크리닝', demand: '화주 수요', insurance: '보험 견적', nai: '매각 딜', lm: '임대 딜(LM)', rfp: 'RFP 발주', vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', match: 'AI 매물 매칭', pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', partner: '투자자 Pool · 전문·파트너', valuation: '밸류에이션', admin: '관리자', adminhq: '행정',
         sector: '물건검색 · 섹터별', sectorlist: '물건검색 · 섹터 물건목록', occupy: '물건검색 · 화주 입주현황', pipeline: '물건검색 · 연도별 딜현황', 'owner-holdings': '매도인 · 보유 리스트', 'owner-lease': '매도인 · 임대차 현황', 'owner-docs': '매도인 · 서류 제출함', partners: '파트너 매칭 · 전문가', bidroom: '자문사 딜룸 · 입찰·평가',
-        contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · NAI 진행 딜',
+        contracts: '본계약·법무검토', dealcycle: '3주체 딜 사이클', 'dealroom-nai': '딜룸 · 진행 딜',
         'analysis-rights': '물건분석 · 권리분석', 'analysis-tenant': '물건분석 · 임차인', 'analysis-market': '물건분석 · 시장분석', 'analysis-design': '물건분석 · 개략설계',
         'auc-home': '경·공매 홈', 'auc-court': '경·공매 경매검색', 'auc-onbid': '경·공매 공매검색', 'auc-new': '경·공매 신건·예정', 'auc-cal': '경·공매 매각·공매일정', 'auc-fav': '경·공매 관심물건', 'auc-rights': '경·공매 권리분석기', 'auc-board': '경·공매 아티클·지표',
         'gangnam18': '물건검색 · 강남 18개 블록', 'govmove': '물건검색 · 종전 부동산', cm: '캐피탈마켓 · 사전 마케팅' };

@@ -295,8 +295,8 @@
       },
       {
         id: 'admin', label: '🛰️ 관리자', view: 'admin', subs: [
-          { id: 'nai', label: '🏷️ NAI 매각', view: 'nai' },
-          { id: 'lm', label: '🔑 NAI 임대', view: 'lm' },
+          { id: 'nai', label: '🏷️ 매각 딜', view: 'nai' },
+          { id: 'lm', label: '🔑 임대 딜', view: 'lm' },
           { id: 'hq', label: '🗂️ 행정', view: 'adminhq' },
           { id: 'demand', label: '📦 화주 수요', view: 'demand' },
           { id: 'cm', label: '🏙️ 캐피탈마켓', view: 'cm' },
@@ -319,7 +319,7 @@
       { id: 'rights', label: '🧾 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       /* 2026-12-20 — 상단 '📰 아티클·지표' 탭 제거(준오님 지시). 아티클 전체 검색·분기 리포트·섹터 지표는 홈 안에서 엽니다. */
-      /* 2026-12-20 — 경·공매 모드 관리자 탭은 시스템·권한만. 상업용 관리 메뉴(NAI 매각·임대·행정·화주 수요·캐피탈마켓)는
+      /* 2026-12-20 — 경·공매 모드 관리자 탭은 시스템·권한만. 상업용 관리 메뉴(매각·임대 딜·행정·화주 수요·캐피탈마켓)는
          경·공매 모드에 두지 않습니다 (상업용 전용 메뉴 제거 지시). */
       {
         id: 'admin', label: '🛰️ 관리자', view: 'admin', subs: [
@@ -1010,6 +1010,8 @@
       }).join('') + '</table>';
     var facts = (a.facts || []).filter(function (f) {
       if (!f || !String(f.value || '').trim()) return false;
+      var fl = String(f.label || '');
+      if (fl === 'NAI 구분' || fl === 'NAI 상태') return false;
       return true;
     });
     if (facts.length) {
@@ -1975,25 +1977,25 @@
     return pageHead('📝 본계약·법무 검토', '매매·임대차 본계약 단계 · 법무법인 검토 — 매도인 ↔ 딜룸 쌍방 연동', '') + body;
   }
 
-  /* 8-9. 딜룸 — NAI 진행 딜 (관리자 탭 NAI 매각·임대와 같은 레코드, 외부 홍보 풀 없음) */
+  /* 8-9. 딜룸 — 진행 딜 (관리자 탭 매각·임대 딜과 같은 레코드, 외부 홍보 풀 없음) */
   function viewDealroomNai() {
     var base = ((st() && st().base) || []);
     var all = base.filter(function (a) { return isNai(a); });
     var live = all.filter(function (a) { return tradeStates(a).length > 0; });
     var sale = live.filter(function (a) { return tradeStates(a).indexOf('sale') >= 0; });
     var lease = live.filter(function (a) { return tradeStates(a).indexOf('lease') >= 0; });
-    var body = '<div class="sh-note">NAI 매각·임대 <b>진행 중인 딜</b>은 <b>관리자 › NAI 매각 · NAI 임대</b>에서 관리하고, 같은 레코드를 여기 딜룸에도 보여 줍니다(단일 소스). <b>외부 홍보용으로 따로 풀지 않습니다</b> — 이 화면은 딜룸 권한자만 봅니다.</div>';
-    body += '<div class="sh-kpis">' + kpiCard('NAI 진행 딜', cnt(live.length) + '건', '매각중·임대중') +
+    var body = '<div class="sh-note">매각·임대 딜 <b>진행 중인 딜</b>은 <b>관리자 › 매각 딜 · 임대 딜</b>에서 관리하고, 같은 레코드를 여기 딜룸에도 보여 줍니다(단일 소스). <b>외부 홍보용으로 따로 풀지 않습니다</b> — 이 화면은 딜룸 권한자만 봅니다.</div>';
+    body += '<div class="sh-kpis">' + kpiCard('진행 딜', cnt(live.length) + '건', '매각중·임대중') +
       kpiCard('매각', cnt(sale.length) + '건', '🏷️') +
       kpiCard('임대', cnt(lease.length) + '건', '🔑') + '</div>';
-    if (!live.length) return pageHead('🏷️ 자문사 딜룸 · NAI 진행 딜', '관리자 탭 NAI 매각·임대와 연동', '') + body + emptyBox('진행 중인 NAI 매각·임대 딜이 없습니다.');
+    if (!live.length) return pageHead('🏷️ 자문사 딜룸 · 진행 딜', '관리자 탭 매각·임대 딜과 연동', '') + body + emptyBox('진행 중인 매각·임대 딜이 없습니다.');
     body += '<div class="sh-list">';
     live.slice(0, 80).forEach(function (a) {
       var ts = tradeStates(a);
       body += assetRow(a, ts.indexOf('sale') >= 0 ? '<span class="sh-chip">🏷️ 매각중</span>' : '<span class="sh-chip">🔑 임대중</span>');
     });
     body += '</div>';
-    return pageHead('🏷️ 자문사 딜룸 · NAI 진행 딜', '관리자 탭 NAI 매각·임대와 연동 (외부 홍보 없음)', '') + body;
+    return pageHead('🏷️ 자문사 딜룸 · 진행 딜', '관리자 탭 매각·임대 딜과 연동 (외부 홍보 없음)', '') + body;
   }
 
   /* ─────────── 8-10. 물건분석 — 시장분석·사례 (섹터 대시보드) ─────────── */
@@ -2362,7 +2364,7 @@
     var base = ((st() && st().base) || []);
     var id = CYCLE.assetId;
     if (!id) {
-      /* 기본값 — 자문사 딜이 연결된 물건, 없으면 NAI 진행 딜 */
+      /* 기본값 — 자문사 딜이 연결된 물건, 없으면 진행 딜 */
       var D = window.NAI_ADVISOR_DATA || {};
       var withDeal = (D.deals || []).filter(function (d) { return d.asset_id; })[0];
       if (withDeal) id = withDeal.asset_id;
@@ -2390,7 +2392,7 @@
     var body = head;
     body += '<div class="cyc-asset"><b>' + esc(a.name) + '</b>' +
       '<span>' + esc([sectorLabel(a.sector), a.region, a.id].filter(Boolean).join(' · ')) + '</span>' +
-      '<span class="cyc-badges">' + (isNai(a) ? '<span class="sh-chip">NAI 딜</span>' : '') +
+      '<span class="cyc-badges">' + (isNai(a) ? '<span class="sh-chip">진행 딜</span>' : '') +
       (ts.indexOf('sale') >= 0 ? '<span class="sh-chip">🏷️ 매각중</span>' : '') +
       (ts.indexOf('lease') >= 0 ? '<span class="sh-chip">🔑 임대중</span>' : '') +
       (deal ? '<span class="sh-chip on">자문사 딜 연결</span>' : '') + '</span></div>';

@@ -54,13 +54,17 @@
     if (da !== db) return db - da;
     return (parseEok(b.price_info) || 0) - (parseEok(a.price_info) || 0);
   }
-  /** 출처·본문에 남은 NAI 흔적 정리 — 실제 매각·임대 실행 표기(NAI 매각/임대 탭·딜 데이터)는 그대로 둡니다 */
+  /** 출처·본문에 남은 운영 주체 표기 정리 — 플랫폼 표기로 바꿉니다 */
   function noNai(s) {
     return String(s == null ? '' : s)
-      .replace(/NAI\s*Korea\s*리서치/g, '리서치')
-      .replace(/NAI\s*Korea\s*(Research|MarketReview)/gi, '마켓 리포트')
+      .replace(/NAI\s*Korea\s*리서치/g, '딜브릿지 리서치')
+      .replace(/NAI\s*Korea\s*(Research|MarketReview)/gi, '딜브릿지 리서치')
       .replace(/NAIKorea/gi, '딜브릿지')
-      .replace(/NAI\s*Korea/gi, '당사')
+      .replace(/NAI\s*Korea/gi, '딜브릿지')
+      .replace(/NAI\s*Research/gi, '딜브릿지 리서치')
+      .replace(/NAI\s*코리아/g, '딜브릿지')
+      .replace(/엔에이아이/g, '딜브릿지')
+      .replace(/\bNAI\b/g, '딜브릿지')
       .replace(/\s{2,}/g, ' ')
       .trim();
   }
@@ -1499,7 +1503,7 @@
         '운용사/소유주': a.owner_amc || '', '임차인': a.tenants || '', '만기·일정': a.maturity_schedule || ''
       };
       /* 출처는 관리자 세션에서만 내보냅니다 (2026-12-06) */
-      if (canSeeSource()) row['출처'] = a.source || '';
+      if (canSeeSource()) row['출처'] = noNai(a.source || '');
       row['기준일'] = a.updated_at || '';
       return row;
     });
@@ -1581,7 +1585,7 @@
       var artRes = res[0], notiRes = res[1];
       if (artRes && artRes.ok !== false) {
         BOOT.articles = sortArticles(((artRes.items) || []).filter(function (a) {
-          /* 🔒 팀장회의·월요회의 자료는 NAI 탭에서만 본다 (관리자에게만 내려오는 비공개 글) */
+          /* 🔒 팀장회의·월요회의 자료는 매각·임대 딜 탭에서만 본다 (관리자에게만 내려오는 비공개 글) */
           var t = String(a.tags || '');
           if (t.indexOf('팀장회의') >= 0 || t.indexOf('월요회의') >= 0) return false;
           if (String(a.status || '') === '비공개') return false;
@@ -1888,7 +1892,7 @@
 
   /* ─────────────────── TM / IM 브리프 (인쇄·PDF 저장) ─────────────────── */
   function naipHeader() {
-    return '<div class="naip-brand"><span class="naip-logo">NAI<span>KOREA</span></span>' +
+    return '<div class="naip-brand"><span class="naip-logo">DEAL<span>BRIDGE</span></span>' +
       '<span class="naip-conf">CONFIDENTIAL · 검토용</span></div>';
   }
 
@@ -1913,7 +1917,7 @@
     var n = Number(String(m[1]).replace(/,/g, ''));
     return isFinite(n) ? n : 0;
   }
-  function factsOf(a) { return (a.facts || []).filter(function (f) { return String(f.label || '') !== '§DISC'; }); }
+  function factsOf(a) { return (a.facts || []).filter(function (f) { var l = String(f.label || ''); return l !== '§DISC' && l !== 'NAI 구분' && l !== 'NAI 상태'; }); }
   function factBy(a, re) {
     var fs = factsOf(a);
     for (var i = 0; i < fs.length; i++) if (re.test(String(fs[i].label))) return fs[i].value;
@@ -1943,7 +1947,7 @@
 
   function slide(title, no, inner, cls) {
     return '<section class="im-slide' + (cls ? ' ' + cls : '') + '">' +
-      '<div class="ims-head"><span class="ims-logo">NAI<span>KOREA</span></span>' +
+      '<div class="ims-head"><span class="ims-logo">DEAL<span>BRIDGE</span></span>' +
       '<span class="ims-no">' + (no || '') + '</span></div>' +
       '<div class="ims-body">' + inner + '</div>' +
       '<div class="ims-foot"><span>' + esc(title || '') + '</span><span>CONFIDENTIAL · ' + esc(todayStr()) + '</span></div></section>';
@@ -1965,7 +1969,7 @@
     var u = realImOf(a);
     if (u && canImDoc()) {
       return '<div class="im-real"><div><b>📘 실제 IM·티저 원문이 있습니다</b>' +
-        '<span>' + esc(a.im_label || 'NAI 양식 원문 자료') + '</span></div>' +
+        '<span>' + esc(a.im_label || '딜브릿지 양식 원문 자료') + '</span></div>' +
         '<a class="btn btn-primary" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">원문 열람 ↗</a></div>';
     }
     if (hasImLabel(a) || u) {
@@ -1974,7 +1978,7 @@
         '<button type="button" class="btn btn-ghost" data-home="im-source" data-id="' + esc(a.id) + '">📩 원문 열람 요청</button></div>';
     }
     return '<div class="im-real none"><div><b>이 물건은 원문 IM 링크가 등록되어 있지 않습니다</b>' +
-      '<span>아래는 assets 시트의 확인된 값만으로 만든 <b>자동 생성 프리뷰</b>입니다. 제출용 IM 은 NAI 양식으로 별도 제작됩니다.</span></div></div>';
+      '<span>아래는 assets 시트의 확인된 값만으로 만든 <b>자동 생성 프리뷰</b>입니다. 제출용 IM 은 딜브릿지 양식으로 별도 제작됩니다.</span></div></div>';
   }
 
   /** 값이 있는 항목만 표로 — 빈 칸·'-' 행이 남지 않게 */
@@ -2132,7 +2136,7 @@
       '<div class="ims-contact"><div><b>' + esc(platName()) + '</b><p>본 브리프는 ' + esc(platName()) + ' 자동 생성본입니다.</p></div>' +
       '<div><b>문의</b><p>' + esc(platContact() || '플랫폼 접수 화면을 통해 문의해 주세요') + '</p>' +
       '<p>본 자료는 잠재 매수자 검토용이며, 매도인·매각자문사의 서면 동의 없이 복사·배포할 수 없습니다.</p></div></div>' +
-      '<p class="ims-note">자동 생성 프리뷰 · ' + esc(todayStr()) + ' — 제출용 IM 은 NAI 양식 .pptx/.pdf 로 제작됩니다.</p>');
+      '<p class="ims-note">자동 생성 프리뷰 · ' + esc(todayStr()) + ' — 제출용 IM 은 딜브릿지 양식 .pptx/.pdf 로 제작됩니다.</p>');
 
     html += '</div>';
     return html;
@@ -2148,7 +2152,7 @@
   function briefHTML(a, kind) {
     var isTM = kind === 'TM';
     var title = isTM ? 'TEASER MEMORANDUM' : 'INFORMATION MEMORANDUM';
-    var facts = (a.facts || []).filter(function (f) { return String(f.label || '') !== '§DISC'; });
+    var facts = (a.facts || []).filter(function (f) { var l = String(f.label || ''); return l !== '§DISC' && l !== 'NAI 구분' && l !== 'NAI 상태'; });
     var rows = [
       ['섹터', sectorLabel(a.sector)],
       ['구분', a.sub_type],
@@ -2226,7 +2230,7 @@
       (isTM ? '' : '<button type="button" class="btn btn-ghost" data-home="brief-pptx" data-id="' + esc(a.id) + '">📊 .pptx 제작 요청</button>' +
         '<button type="button" class="btn btn-ghost" data-home="brief-pdf" data-id="' + esc(a.id) + '">📄 .pdf 제작 요청</button>') +
       '<button type="button" class="btn btn-ghost" data-home="brief-request" data-id="' + esc(a.id) + '" data-kind="' + kind + '">제작 요청</button></span></div>' +
-      '<div class="im-request-note">ℹ️ <b>제작 요청</b>은 접수 후 담당자가 확인해 <b>NAI 양식 .pptx/.pdf</b>로 제작해 전달합니다(통상 1~2영업일). ' +
+      '<div class="im-request-note">ℹ️ <b>제작 요청</b>은 접수 후 담당자가 확인해 <b>딜브릿지 양식 .pptx/.pdf</b>로 제작해 전달합니다(통상 1~2영업일). ' +
       '아래 미리보기는 그 제작을 위한 <b>자동 초안</b>이며 최종 제출본이 아닙니다.</div>' +
       (isTM ? '' : realImBanner(a)) +
       (isTM ? '<div class="brief-sheet" id="briefSheet">' + briefHTML(a, kind) + '</div>'
@@ -2242,7 +2246,7 @@
     apiPost({
       action: 'request_doc', doc_type: kind === 'TM' ? 'TM' : 'IM', asset_id: a.id, asset_name: a.name,
       requester: (me() && me().name) || '', company: (me() && me().company) || '',
-      note: fmtLabel + ' 제작 요청 — 자동 프리뷰 기준, NAI 양식 제작 후 전달'
+      note: fmtLabel + ' 제작 요청 — 자동 프리뷰 기준, 딜브릿지 양식 제작 후 전달'
     }).then(function (j) {
       if (j && j.ok) {
         var bar = $('.brief-bar');
@@ -2255,10 +2259,10 @@
         var note = $('.im-request-note');
         if (note) {
           note.className = 'im-request-note ok';
-          note.innerHTML = '✅ <b>제작 요청이 접수되었습니다</b> — 담당자가 확인 후 <b>NAI 양식 ' +
+          note.innerHTML = '✅ <b>제작 요청이 접수되었습니다</b> — 담당자가 확인 후 <b>딜브릿지 양식 ' +
             (kind === 'TM' ? 'TM(티저)' : 'IM') + ' .pptx/.pdf</b>를 제작해 이메일·링크로 전달합니다(통상 1~2영업일).';
         }
-        toast(fmtLabel + ' 제작 요청을 접수했습니다. NAI 양식으로 제작해 전달드립니다.');
+        toast(fmtLabel + ' 제작 요청을 접수했습니다. 딜브릿지 양식으로 제작해 전달드립니다.');
         if (isAdmin()) renderSubs();
       } else toast('요청 접수에 실패했습니다: ' + ((j && j.error) || ''), true);
     }).catch(function () { toast('네트워크 오류로 요청하지 못했습니다.', true); });

@@ -478,7 +478,7 @@
       '<button type="button" class="mini-btn" id="bcPickClear">선택 비우기</button></div>' +
       '<div id="bcPickList" class="bc-hits"></div>' +
       '<div id="bcPickChips" class="bc-chips"></div>' +
-      '<div class="bc-row" style="margin-top:6px"><input id="bcExtraMail" type="email" class="bc-search" placeholder="명단에 없는 주소 직접 추가 (name@naikorea.com)" autocomplete="off">' +
+      '<div class="bc-row" style="margin-top:6px"><input id="bcExtraMail" type="email" class="bc-search" placeholder="명단에 없는 주소 직접 추가 (name@example.com)" autocomplete="off">' +
       '<button type="button" class="mini-btn" id="bcExtraAdd">추가</button></div>';
   }
 

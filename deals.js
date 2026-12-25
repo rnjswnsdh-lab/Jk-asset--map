@@ -370,7 +370,7 @@
     var by = { '인증완료': 0, '진행': 0, '미등록': 0, '반려': 0, '재확인 필요': 0 };
     rows.forEach(function (x) { by[x.status] = (by[x.status] || 0) + 1; });
     var h = '<div class="deal-board"><div class="deal-board-head"><div><h3>✅ 자문사 진위 현황</h3>' +
-      '<p>금융기관 실체 진위확인과 같은 대장 구조입니다. 판정은 운영자(NAI)만 하며, 참여자는 자기 상태만 봅니다. ' +
+      '<p>금융기관 실체 진위확인과 같은 대장 구조입니다. 판정은 운영자만 하며, 참여자는 자기 상태만 봅니다. ' +
       '확인일이 12개월을 넘으면 재확인 대상입니다.</p></div>' +
       '<div class="deal-board-tools">' +
       '<button type="button" class="mini-btn" data-ck="seed">＋ 누락 자문사 추가(부동산플랜·에이커트리·뉴마크)</button>' +

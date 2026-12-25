@@ -8,7 +8,7 @@
    ========================================================================= */
 window.NAI_PIPELINE_SYNC = {
   "asOf": "2026-12-19",
-  "source": "사내 2027 만기·예정 리스트(CM 동기화) — 공개 가능한 일정만",
+  "source": "2027 만기·예정 리스트(CM 동기화) — 공개 가능한 일정만",
   "matchedCount": 51,
   "missingIds": ["exp-exp-30", "exp-exp-57", "exp-exp-62", "exp-exp-68", "exp-exp-71"],
   "schedules": {

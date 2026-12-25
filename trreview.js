@@ -47,9 +47,9 @@
      }
 
    개인정보·브랜딩 원칙 (2026-11-28)
-     · 화면·발신 문구에 개인 실명·직함·연락처, 개인 초대 링크, NAI Korea 운영자 표기를 쓰지 않습니다.
+     · 화면·발신 문구에 개인 실명·직함·연락처, 개인 초대 링크, 운영 주체 표기를 쓰지 않습니다.
      · 운영자 표기는 '관리자', 플랫폼 표기는 config.js PLATFORM(기본 '딜브릿지').
-     · NAI Korea 는 자산 '출처' 열에만, 실제 출처가 NAI 인 건에 한해 남깁니다.
+     · 자산 '출처' 열은 공개 자료 표기만 남기고 운영 주체명은 쓰지 않습니다.
    ========================================================================= */
 (function () {
   'use strict';
@@ -77,7 +77,7 @@
   }
   function platName() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.name) ? window.NAI_PLATFORM.name() : '딜브릿지'; }
   function platContact() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.contact) ? window.NAI_PLATFORM.contact() : ''; }
-  function nai() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.sourceOf) ? (window.NAI_PLATFORM.sourceOf('nai') || 'NAI Korea') : 'NAI Korea'; }
+  function nai() { return (window.NAI_PLATFORM && window.NAI_PLATFORM.sourceOf) ? (window.NAI_PLATFORM.sourceOf('nai') || '딜브릿지 리서치') : '딜브릿지 리서치'; }
 
   function toast(msg, err) {
     if (window.naiToast) { try { window.naiToast(msg, err); return; } catch (e) { /* noop */ } }
@@ -457,7 +457,8 @@
   function srcOf(a) {
     var s = String(a.source || '').trim();
     if (!s) return '';
-    /* 출처 문자열에 NAI 협업·자문 사실이 있으면 그대로 출처로 표기 */
+    if (window.NAI_PLATFORM && window.NAI_PLATFORM.cleanText) s = String(window.NAI_PLATFORM.cleanText(s)).trim();
+    /* 출처 문자열은 120자까지 그대로 표기 */
     return s.length > 120 ? s.slice(0, 120) + '…' : s;
   }
   function naiSourced(a) {

@@ -1,6 +1,6 @@
 /* =========================================================================
    딜브릿지 — app.js
-   - NAI Korea 상업용 부동산 통합 지도 (프로토타입)
+   - 딜브릿지 상업용 부동산 통합 지도 (프로토타입)
    - 상단 탭: 🗺️ 물건 지도 | 🤝 SI·화주 풀 | 🏦 FI 풀 | 📊 밸류에이션
    - 카카오맵 JavaScript API 기반 (키 없으면 좌표 미리보기 모드)
    - 7개 섹터(호텔·물류·오피스·데이터센터·화주·임차수요·리테일·멀티패밀리·임대·코리빙) 통합 조회
@@ -140,11 +140,11 @@
   /* ─────────── 일반 자산 ↔ 경·공매 구분 (2026-11-22 신설) ───────────
      경·공매 물건은 시트에 별도 컬럼이 없어 ① id 접두 'auc-'(온비드 수집분)
      ② facts 의 '경매구분' ③ status_group '경·공매' 셋 중 하나로 판별합니다. */
-  /* ─────────── 🏢 NAI 매각·LM 물건 판별 (2026-11-24 신설) ───────────
-     assets 시트의 source 가 'NAI 매각·LM' 으로 시작하면 NAI 주관 물건으로 봅니다.
+  /* ─────────── 🏢 매각·임대 딜 물건 판별 (2026-11-24 신설) ───────────
+     assets 시트의 source 가 매각·임대 딜 접두어로 시작하면 자체 주관 물건으로 봅니다.
      (source 컬럼을 쓰므로 시트 스키마·서버 코드를 바꾸지 않습니다)
      🔐 2026-12-06 — 출처 표기가 관리자 전용이 되면서, 서버가 비관리자 응답에서 source 키를 지우고
-     NAI 자체 딜 여부만 불리언 a.nai 로 내려 줍니다. 그래서 판별은 nai 우선, 없으면 종전처럼 source. */
+     자체 딜 여부만 불리언 a.nai 로 내려 줍니다. 그래서 판별은 nai 우선, 없으면 종전처럼 source. */
   var NAI_TAG = 'NAI 매각·LM';
   function isNaiDeal(a) {
     return !!(a && (a.nai === true || String(a.source || '').indexOf(NAI_TAG) === 0));
@@ -161,12 +161,12 @@
     if (+mm < 1 || +mm > 12 || +dd < 1 || +dd > 31) return '';
     return '2026-' + mm + '-' + dd;
   }
-  /** NAI 구분(사실값) — 매각 / LM / 매각·LM / 개발 / 참고. (2026-11-24 매각·임대 분리) */
+  /** 구분(사실값) — 매각 / LM / 매각·LM / 개발 / 참고. (2026-11-24 매각·임대 분리) */
   function naiKindOf(a) {
     if (!isNaiDeal(a)) return '';
     var k = String(factValue(a, 'NAI 구분') || '');
-    /* 판정 기준 (2026-11-27): sub_type · status · NAI 구분 에 '참고'가 있으면 참고자료(벤치마크).
-       해운대 L7 · 판교 호텔스카이파크 같은 참고 IM 은 NAI 매각 목록에서 분리합니다. */
+    /* 판정 기준 (2026-11-27): sub_type · status · 구분 값에 '참고'가 있으면 참고자료(벤치마크).
+       해운대 L7 · 판교 호텔스카이파크 같은 참고 IM 은 매각 딜 목록에서 분리합니다. */
     var txt = k + ' ' + String(a.sub_type || '') + ' ' + String(a.status || '');
     if (/참고/.test(txt)) return '참고';
     if (!k) {
@@ -183,12 +183,12 @@
   function isNaiSale(a) { var k = naiKindOf(a); return k === '매각' || k === '매각·LM' || k === '개발'; }
 
   /* ── 임대 트랙 판별 (2026-11-27) ──
-     assets 시트에서 status 에 '임대'가 들어간 188건은 모두 NAI 임대(LM) 건입니다
-     (source 'NAI 매각·LM …', owner_amc '… NAI Korea 임대자문'). 그래서 'NAI 임대'는
-     임대 진행 건 전체를 담고, NAI 매각은 NAI 표기 건 중 임대가 아닌 건입니다. */
+     assets 시트에서 status 에 '임대'가 들어간 188건은 모두 임대(LM) 딜 건입니다
+     (source '매각·임대 딜 …', owner_amc '… 임대자문'). 그래서 '임대 딜'은
+     임대 진행 건 전체를 담고, '매각 딜'은 표기 건 중 임대가 아닌 건입니다. */
   function isLeaseTrack(a) {
     if (!a || a._tr || a.sector === 'tr' || a.sector === 'si') return false;
-    /* status 에 '임대'가 들어간 건 = NAI 임대(LM) 트랙 (2026-11-27 기준 188건, 전부 NAI 임대자문 건) */
+    /* status 에 '임대'가 들어간 건 = 임대(LM) 딜 트랙 (2026-11-27 기준 188건, 전부 임대자문 건) */
     return /임대/.test(String(a.status || ''));
   }
   /** 임대(LM) 물건은 매각과 다른 진행상태로 표시합니다 — '거래진행중' 대신 임차인 모집/임대 진행/임대 완료 */
@@ -299,7 +299,7 @@
     return '';
   }
   /* ─────────── 매각·임대 병행 물건 (2026-11-28) ───────────
-     NAI 구분이 '매각·LM' 이고 상태에 임대·매각이 함께 적힌 건(예: 수연타워)은
+     구분이 '매각·LM' 이고 상태에 임대·매각이 함께 적힌 건(예: 수연타워)은
      한 물건이지만 매각중·임대중 두 단계를 함께 표시합니다. 상태 한 칸만으로는
      한쪽만 잡히므로, 단계 배열(tradeStatesOf)로 판단합니다. */
   function isDualTrade(a) {
@@ -987,6 +987,7 @@
   function canEdit() { return curRole() === 'admin'; }
   /* 출처·근거 표기는 관리자(준오 님) 세션에만 보입니다 (2026-12-06) */
   function canSeeSource() { return curRole() === 'admin'; }
+  function platClean(s) { return (window.NAI_PLATFORM && window.NAI_PLATFORM.cleanText) ? window.NAI_PLATFORM.cleanText(s) : s; }
 
   function isExternal() { return curRole() === 'external'; }  /** 화면에 표시할 역할 — 👁️ 공개 화면 미리보기 중에는 외부 방문자로 봅니다 */
   function curRole() {
@@ -1007,7 +1008,7 @@
   var RE_PII_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
   var RE_PII_PERSON = /[가-힣]{2,4}\s?(상무|이사|팀장|본부장|전무|대표|차장|과장|부장|실장|센터장|사원|대리)/g;
   /* 🔒 2026-12-15 — 표시를 코드로 통일(contactmask.js). 이 자리는 종전에 내부까지
-     가리던 곳이라 관리자 외 전부 코드(textStrict) — 사내에게 새로 보여 주지 않습니다. */
+     가리던 곳이라 관리자 외 전부 코드(textStrict) — 내부에게 새로 보여 주지 않습니다. */
   function piiRedact(s) {
     if (curRole() === 'admin') return s;
     var C = window.DealBridgeContact;
@@ -1074,7 +1075,7 @@
   /* 🌐 일반 접속자(비로그인·외부 방문자) 공개 범위 (2026-12-02 확정)
      홈·물건 지도만 공개합니다. TR 은 이 화면에서 '작성'과 '본인이 제출한 것'만 확인합니다.
      밸류에이션·딜 매칭·RFP·자문사 딜 현황·VDR·문서작성·SI/화주/FI/투자자 풀·사용 제한 자료(팀장 회의록 등)·관리자는
-     사용 제한 권한(NAI 아이디) 로그인 후에만 열립니다. */
+     사용 제한 권한(제한 아이디) 로그인 후에만 열립니다. */
   var PUBLIC_VIEWS = ['home', 'map', 'auc-home', 'auc-rights', 'auc-board',
     /* 2026-12-20 경매마당 벤치마킹 경·공매 검색 탭 — 비회원도 조회 (경매검색·공매검색·신건·예정·매각·공매일정·관심물건) */
     'auc-court', 'auc-onbid', 'auc-new', 'auc-cal', 'auc-fav',
@@ -1118,7 +1119,7 @@
     var role = curRole();
     var admin = role === 'admin';
     var ext = role === 'external';
-    /* 권한이 바뀌면 NAI 탭의 🔒 팀장회의 데이터를 즉시 버린다 (관리자 외에는 받지 않음) */
+    /* 권한이 바뀌면 매각·임대 딜 탭의 🔒 팀장회의 데이터를 즉시 버린다 (관리자 외에는 받지 않음) */
     if (window.NAI_NAI && window.NAI_NAI.reset) {
       try { window.NAI_NAI.reset(); } catch (e) { /* noop */ }
       if (state.selectedId) { try { renderDetail(); renderList(); } catch (e2) { /* noop */ } }
@@ -1248,7 +1249,7 @@
       adTab.classList.toggle('hidden', !admin);
       adTab.disabled = !admin;
     }
-    /* 🗂️ NAI 행정 탭 — 회의록 열람 권한(관리자 + 시트 admin_access 명단)에게만 노출합니다.
+    /* 🗂️ 행정 탭 — 회의록 열람 권한(관리자 + 시트 admin_access 명단)에게만 노출합니다.
        서버가 권한 없는 요청에는 회의록을 내려주지 않으므로, 화면 숨김은 보조 수단입니다. */
     var hqTab = $('#btnAdminHqTab');
     if (hqTab) {
@@ -1504,7 +1505,7 @@
       if (a.region) regions[a.region] = (regions[a.region] || 0) + 1;
       if (a.sub_type) subTypes[a.sub_type] = (subTypes[a.sub_type] || 0) + 1;
       tradeStatesOf(a).forEach(function (ts) { tradeCount[ts]++; });
-      /* 매각·임대 병행 건은 NAI 매각 집계에도 한 건 잡히게(상태에 '임대'가 있어 임대 트랙으로만 세지 않도록 보정) */
+      /* 매각·임대 병행 건은 매각 딜 집계에도 한 건 잡히게(상태에 '임대'가 있어 임대 트랙으로만 세지 않도록 보정) */
       if (isDualTrade(a)) dealCount.naiSale++;
       /* TR·매입 수요 핀은 '자산(일반 자산)'이 아니라 실수요자 집계로 잡습니다 (2026-11-27) */
       if (a._tr) {
@@ -1513,7 +1514,7 @@
         return;
       }
       if (isLeaseTrack(a)) { dealCount.naiLm++; }
-      else if (isNaiDeal(a) && !meetingRefOf(a)) {   /* 회의록 유입 건은 NAI 매각 집계에서 제외 (2026-12-20) */
+      else if (isNaiDeal(a) && !meetingRefOf(a)) {   /* 회의록 유입 건은 매각 딜 집계에서 제외 (2026-12-20) */
         dealCount.nai++;
         if (isNaiSale(a)) dealCount.naiSale++;
       } else if (isAuction(a)) {
@@ -1529,7 +1530,7 @@
 
     /* 물건 구분 칩 — 🏢 일반자산 / 🏛️ 경·공매 2분류 (2026-12-19 개편)
        · 전체 / 일반자산 / 경·공매 — 클릭하면 해당하는 모드로도 함께 바뀝니다(shell.js).
-       · NAI 실행 딜(naiSale · naiLm)은 좌측 검색 탭에서 빼고 관리자(행정) 탭에서 따로 봅니다. */
+       · 실행 딜(naiSale · naiLm)은 좌측 검색 탭에서 빼고 관리자(행정) 탭에서 따로 봅니다. */
     var dhost = $('#dealTypeFilters');
     if (dhost) {
       var cur = state.filters.dealType || 'ALL';
@@ -1993,7 +1994,7 @@
         '<button type="button" class="asset-row' + (a.id === state.selectedId ? ' is-selected' : '') + (auc ? ' is-auction' : '') + '" data-id="' + esc(a.id) + '" role="listitem">' +
         '<span class="bar" style="background:' + color + '"></span>' +
         '<span class="row-main">' +
-        '<span class="row-name">' + (auc ? '<span class="auc-tag">🏛️ 경공매</span> ' : '') + (isNaiDeal(a) ? '<span class="nai-tag">' + (isDualTrade(a) ? '🏷️ NAI' : (isNaiLm(a) ? '🔑 LM' : '🏷️ NAI')) + '</span> ' : '') + tradeBadgeHTML(a, true) + esc(a.name) + (hasDiscFact(a) ? ' <span class="disc-mini" title="공시자료 연동됨">📋</span>' : '') + (teamCount(a.id) ? ' <span class="team-mini" title="팀장회의 안건 있음(관리자)">🔒</span>' : '') + '</span>' +
+        '<span class="row-name">' + (auc ? '<span class="auc-tag">🏛️ 경공매</span> ' : '') + (isNaiDeal(a) ? '<span class="nai-tag">' + (isDualTrade(a) ? '🏷️ 매각' : (isNaiLm(a) ? '🔑 LM' : '🏷️ 매각')) + '</span> ' : '') + tradeBadgeHTML(a, true) + esc(a.name) + (hasDiscFact(a) ? ' <span class="disc-mini" title="공시자료 연동됨">📋</span>' : '') + (teamCount(a.id) ? ' <span class="team-mini" title="팀장회의 안건 있음(관리자)">🔒</span>' : '') + '</span>' +
         '<span class="row-sub">' + rowSubHTML + '</span>' +
         (pcChips ? '<span class="row-pc">' + pcChips + '</span>' : '') +
         '</span>' +
@@ -2594,7 +2595,7 @@
     if (a.sub_type && a.sub_type !== a.status_group) badges.push('<span class="badge type">' + esc(a.sub_type) + '</span>');
     var disc = discGroups(a);
     if (disc.length) badges.push('<span class="badge disc">📋 공시 ' + disc.length + '</span>');
-    /* 회의록 자동 유입(mtg-) 물건은 'NAI 매각'이 아니라 근거 회의로 표시합니다 (2026-12-20) */
+    /* 회의록 자동 유입(mtg-) 물건은 '매각 딜'이 아니라 근거 회의로 표시합니다 (2026-12-20) */
     var mtgDate = meetingRefOf(a);
     if (mtgDate) {
       /* 회의 종류는 물건 sub_type 의 '(월요회의)' / '(팀장회의)' 표기를 따릅니다 (2026-12-20) */
@@ -2603,8 +2604,8 @@
     }
     if (!mtgDate && isNaiDeal(a)) {
       var nk = naiKindOf(a);
-      if (nk === '매각·LM') badges.push('<span class="badge nai">🏷️ NAI 매각</span> <span class="badge nai">🔑 NAI 임대(LM)</span>');
-      else badges.push('<span class="badge nai">' + (isNaiLm(a) ? '🔑 NAI 임대(LM)' : '🏷️ NAI 매각') + '</span>');
+      if (nk === '매각·LM') badges.push('<span class="badge nai">🏷️ 매각 딜</span> <span class="badge nai">🔑 임대 딜(LM)</span>');
+      else badges.push('<span class="badge nai">' + (isNaiLm(a) ? '🔑 임대 딜(LM)' : '🏷️ 매각 딜') + '</span>');
     }
     tradeStatesOf(a).forEach(function (tst) {
       var TT = (CFG.TRADE_STATES || {})[tst] || {};
@@ -2872,7 +2873,7 @@
 
     if (a.facts && a.facts.length) {
       var aucLabels = aucInfo ? ['경매구분', '감정가', '최저입찰가', '할인율', '유찰횟수', '입찰일·방식', '진행기관', '물건용도'] : [];
-      var restFacts = a.facts.filter(function (f) { return aucLabels.indexOf(String(f.label || '')) === -1 && String(f.label || '') !== DISC_LABEL && String(f.label || '').indexOf('CM·') !== 0; });
+      var restFacts = a.facts.filter(function (f) { var l = String(f.label || ''); return aucLabels.indexOf(l) === -1 && l !== DISC_LABEL && l.indexOf('CM·') !== 0 && l !== 'NAI 구분' && l !== 'NAI 상태'; });
       if (restFacts.length) {
         html += '<section class="detail-section"><h4>상세 스펙</h4><table class="facts">';
         restFacts.forEach(function (f) {
@@ -2939,7 +2940,7 @@
       html += '</div></section>';
     }
     if (a.source && canSeeSource()) {
-      html += '<section class="detail-section"><h4>출처</h4><div class="detail-source">' + esc(a.source) + '</div></section>';
+      html += '<section class="detail-section"><h4>출처</h4><div class="detail-source">' + esc(platClean(a.source)) + '</div></section>';
     }
     /* 🧾 관련 자문사 딜 역링크 — advisordata.js 의 asset_id 기준(2026-11-29). 없으면 그리지 않습니다. */
     if (!aucInfo && window.NAI_ADVISE_LINKS && window.NAI_ADVISE_LINKS.section) {
@@ -5302,7 +5303,7 @@
     if (r === 'person') return 'person';
     if (r === 'guest') return 'guest';
     /* 레거시 공용 코드(internal·readonly·logi·logistics_tft·logi_tft·logisticsTFT·logi_tft_person)는
-       모두 일반 접속자로 차단합니다 (2026-12-20 — 캐피탈마켓·NBL 분리로 사내·물류TF 권한 폐지) */
+       모두 일반 접속자로 차단합니다 (2026-12-20 — 캐피탈마켓·NBL 분리로 내부·물류TF 권한 폐지) */
     return 'external';
   }
 
@@ -5671,7 +5672,7 @@
     },
     setDealType: function (k) {
       /* 'auction'|'auc' → 경·공매 모드(소액·중소형)로 전환, 'sale'|'lease' → 상업용 + 거래상태 (home.js 스트립)
-         'general' → 상업용 일반자산 · 'naiSale'|'naiLm' → NAI 실행 딜 (관리자 탭 전용, 2026-12-19) */
+         'general' → 상업용 일반자산 · 'naiSale'|'naiLm' → 실행 딜 (관리자 탭 전용, 2026-12-19) */
       if (k === 'auction' || k === 'auc') {
         if (window.NAI_SHELL && window.NAI_SHELL.mode && window.NAI_SHELL.mode() !== 'auction' && window.NAI_SHELL.setMode) {
           window.NAI_SHELL.setMode('auction');
@@ -5706,7 +5707,7 @@
     lmStatus: lmStatusOf,
     displayStatus: displayStatus,
     displayStatusColor: displayStatusColor,
-    /* 진행상태 2분류(개발중/운용중) · NAI 실행 딜 카운트 — shell.js · adminhq.js 가 같은 기준을 씁니다 (2026-12-19) */
+    /* 진행상태 2분류(개발중/운용중) · 실행 딜 카운트 — shell.js · adminhq.js 가 같은 기준을 씁니다 (2026-12-19) */
     statusCategory: statusCategoryOf,
     statusCategoryLabel: function (a) { return STATUS_CAT_LABEL[statusCategoryOf(a)] || ''; },
     statusCategories: function () { return STATUS_CAT_ORDER.slice(); },

@@ -355,7 +355,7 @@
     var rv = (sel && sel.review) || {};
     var h = '<div class="rfp-reviewgrid"><div class="rfp-reviewcard">' +
       '<b>운용사 담당자 확인</b>' +
-      '<p class="rfp-hint">보고서를 담당자에게 보내고, 받은 확인(승인/조건부/보류)을 기록합니다. NAI 관리자만 기록할 수 있습니다.</p>' +
+      '<p class="rfp-hint">보고서를 담당자에게 보내고, 받은 확인(승인/조건부/보류)을 기록합니다. 관리자만 기록할 수 있습니다.</p>' +
       '<div class="rfp-cainfo"><span>' + (rv.at ? badge(rv.result, rv.result === '승인' ? 'ok' : (rv.result === '보류' ? 'over' : 'soon')) + ' ' + esc([rv.client_name, rv.client_title, rv.method].filter(Boolean).join(' · ')) + ' · ' + esc(C.when(rv.at)) : '<em class="rfp-muted">확인 기록 없음</em>') + '</span></div>' +
       (rv.memo ? '<p class="rfp-hint">의견: ' + esc(rv.memo) + '</p>' : '') +
       '<div class="rfp-matactions"><button type="button" class="mini-btn" data-fl="review">✍️ 확인 결과 기록</button>' +
@@ -735,7 +735,7 @@
     var h = '<div class="rfp-doc"><div class="rfp-doc-head"><span class="rfp-doc-kicker">RFP EVALUATION REPORT · 외부 보고용</span>' +
       '<h1>' + esc(rfp.title) + ' — 제안 비교·평가 결과</h1>' +
       '<p>' + esc([rfp.client, rfp.asset_name, '기준일 ' + C.today()].filter(Boolean).join(' · ')) + '</p></div>' +
-      '<p class="rfp-doc-note">이 보고서의 점수·의견 초안은 플랫폼이 제출 제안서를 평가항목과 대조해 만든 것이며, NAI 담당자 검토를 거쳐 확정된 내용입니다. ' +
+      '<p class="rfp-doc-note">이 보고서의 점수·의견 초안은 플랫폼이 제출 제안서를 평가항목과 대조해 만든 것이며, 담당자 검토를 거쳐 확정된 내용입니다. ' +
       '출처: 딜브릿지 · 제출 제안서(버전 표기) · 기준일 ' + esc(C.today()) + '.</p>' +
       '<table class="rfp-doc-meta"><tbody><tr><th>대상 물건</th><td>' + esc(rfp.asset_name) + '</td><th>소재지</th><td>' + esc(C.locLine(loc)) + '</td></tr>' +
       '<tr><th>제출 마감</th><td>' + esc(rfp.due_date || '-') + '</td><th>제출</th><td>' + subs.length + '건 / 초청 ' + (rfp.invites || []).length + '명</td></tr></tbody></table>';

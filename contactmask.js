@@ -5,10 +5,10 @@
    익명 코드만 띄우고, 매칭되면 중간에서 연결" / "관리자는 다 볼 수 있어도
    상관없다. 내 건데." → **관리자(admin) 화면은 원본 그대로**, 그 밖의 모든
    역할(범위 계정·게스트·일반 방문자)은 **원문 대신 담당자 코드**만 봅니다.
-   (2026-12-20 — 사내 CM팀 internal·물류TF logi/logistics_tft 권한 폐지)
+   (2026-12-20 — 내부 CM팀 internal·물류TF logi/logistics_tft 권한 폐지)
 
    원칙  (2026-12-15 08:0x 확인 반영)
-     ① 사내(admin) = 원본 그대로
+     ① 내부(admin) = 원본 그대로
         — 준오 님: "내부에서만 보면 공개 문제는 없습니다" / "관리자 화면은 그대로 두고 외부 회원 쪽만 가리면 됩니다"
      ② 그 밖의 모든 역할(범위 지정 person·게스트 guest·외부 external·비로그인·미지정)
         = 전화·이메일·개인명+직함 → `연락처 코드 JK-A-7K2M` 형태
@@ -16,8 +16,8 @@
      ④ 검색·정렬·엑셀 내보내기에서도 같은 규칙(각 모듈이 text()/cell() 을 거칩니다)
      ⑤ 화면 후처리 안전망(sweep) — 새로 그려진 화면에서도 남은 패턴을 코드로 바꿉니다.
 
-   ⚠️ 사내 화면의 **기존** 가림(예: 비고·스펙의 전화 가림)은 그대로 둡니다 —
-      이 파일은 "새로 더 가리는" 일만 하고, 사내에게 새로 보여 주는 일은 하지 않습니다.
+   ⚠️ 내부 화면의 **기존** 가림(예: 비고·스펙의 전화 가림)은 그대로 둡니다 —
+      이 파일은 "새로 더 가리는" 일만 하고, 내부에게 새로 보여 주는 일은 하지 않습니다.
       (그래서 app.js 처럼 종전에 내부까지 가리던 자리는 textStrict() 를 씁니다)
 
    ⚠️ 이 파일은 **화면 표시**를 바꿉니다. 서버(Apps Script) 응답 자체를 줄이는
@@ -78,7 +78,7 @@ window.DealBridgeContact = (function () {
     } catch (e) { /* noop */ }
     return role() === 'admin';
   }
-  /* 사내 역할 — 원본을 볼 수 있는 사람들(2026-12-15 지시). 공개 미리보기면 외부로 취급. */
+  /* 내부 역할 — 원본을 볼 수 있는 사람들(2026-12-15 지시). 공개 미리보기면 외부로 취급. */
   var SA_ROLES = { admin: 1 };
   function canSeeRaw() {
     try {
@@ -100,7 +100,7 @@ window.DealBridgeContact = (function () {
     return PERSON_STOP[String(name || '').trim()] ? m : personText(m, 'A');
   }
 
-  /** 자유 텍스트 — 사내가 아니면 코드로 (외부 회원·게스트·미지정) */
+  /** 자유 텍스트 — 내부가 아니면 코드로 (외부 회원·게스트·미지정) */
   function text(s, kind) {
     if (s === null || s === undefined) return s;
     if (canSeeRaw()) return s;
@@ -123,7 +123,7 @@ window.DealBridgeContact = (function () {
       });
   }
 
-  /** 담당자 이름 — 사내가 아니면 '담당자 JK-I-7K2M' */
+  /** 담당자 이름 — 내부가 아니면 '담당자 JK-I-7K2M' */
   function person(name, kind) {
     var s = String(name == null ? '' : name).trim();
     if (!s) return '';
@@ -131,7 +131,7 @@ window.DealBridgeContact = (function () {
     return '담당자 ' + code(kind || 'I', s);
   }
 
-  /** 전화 한 칸 — 사내가 아니면 '연락처 코드 …' (값이 '비공개'/빈값이면 그대로) */
+  /** 전화 한 칸 — 내부가 아니면 '연락처 코드 …' (값이 '비공개'/빈값이면 그대로) */
   function phone(v, kind) {
     var s = String(v == null ? '' : v).trim();
     if (!s) return '';
@@ -164,7 +164,7 @@ window.DealBridgeContact = (function () {
     };
   }
 
-  /** 엑셀·CSV 셀 하나 — 사내가 아니면 같은 규칙으로 */
+  /** 엑셀·CSV 셀 하나 — 내부가 아니면 같은 규칙으로 */
   function cell(v, kind) {
     if (v === null || v === undefined) return '';
     if (canSeeRaw()) return v;

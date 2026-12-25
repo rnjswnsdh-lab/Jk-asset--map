@@ -1,15 +1,15 @@
-/* 2026 3Q 마켓 리포트 데이터 — NAI Korea Research 「2026년 3분기 상업용 부동산 시장 보고서」 구조화 (2026-11-24)
+/* 2026 3Q 마켓 리포트 데이터 — 딜브릿지 리서치 「2026년 3분기 상업용 부동산 시장 보고서」 구조화 (2026-11-24)
    ※ assets/investors 등 비공개 데이터와 무관한 공개 리서치 자료만 담았습니다. */
 window.NAI_MARKET_REVIEW_2026Q3 = {
  "meta": {
   "title": "2026년 3분기 상업용 부동산 시장 보고서 (2026 Q3 Market Review)",
-  "publisher": "NAI Korea Research",
-  "source_file": "NAIKorea MarketReview 2026_Q3_발표용.pdf",
+  "publisher": "딜브릿지 리서치",
+  "source_file": "딜브릿지리서치 MarketReview 2026_Q3_발표용.pdf",
   "pages": 9,
   "as_of": "2026-09-30",
-  "presented": "2026-11-23 NAI Korea 월요회의 — 임예빈 매니저 「2026년 3분기 시장동향」 발표",
+  "presented": "2026-11-23 딜브릿지 리서치 시장동향 발표",
   "collected_at": "2026-11-24",
-  "note": "NAI Korea Research 「2026년 3분기 상업용 부동산 시장 보고서」 발표자료를 웹 조회용으로 정리한 데이터입니다."
+  "note": "딜브릿지 리서치 「2026년 3분기 상업용 부동산 시장 보고서」 발표자료를 웹 조회용으로 정리한 데이터입니다."
  },
  "message": "오피스 임대시장 개선과 선별적 투자 지속, 리테일 공실 부담 속 개발형 거래 확대",
  "headline": {
@@ -144,7 +144,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
  "deals": [
   {
    "rank": 1,
-   "note": "비신고거래(NAI Research 조사)",
+   "note": "비신고거래(딜브릿지 리서치 조사)",
    "name": "동대문 두산타워",
    "address": "중구 을지로6가 18-12",
    "gfa_sqm": 122588,
@@ -264,7 +264,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
   },
   {
    "rank": 9,
-   "note": "비신고거래(NAI Research 조사)",
+   "note": "비신고거래(딜브릿지 리서치 조사)",
    "name": "더피크도산 개발부지",
    "address": "강남구 신사동 633-3",
    "gfa_sqm": null,
@@ -279,7 +279,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
   },
   {
    "rank": 10,
-   "note": "비신고거래(NAI Research 조사)",
+   "note": "비신고거래(딜브릿지 리서치 조사)",
    "name": "순화빌딩",
    "address": "중구 순화동 5-2",
    "gfa_sqm": 27786,
@@ -339,7 +339,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
   },
   {
    "rank": 14,
-   "note": "비신고거래(NAI Research 조사)",
+   "note": "비신고거래(딜브릿지 리서치 조사)",
    "name": "청휘빌딩",
    "address": "중구 명동2가 33-1",
    "gfa_sqm": 5944,
@@ -429,7 +429,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
   },
   {
    "rank": 20,
-   "note": "비신고거래(NAI Research 조사)",
+   "note": "비신고거래(딜브릿지 리서치 조사)",
    "name": "신라스테이 구로",
    "address": "동작구 신대방동 698",
    "gfa_sqm": 17339,
@@ -448,8 +448,8 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
   "items": [
    {
     "title": "SALE OF DEVELOPMENT SITE — 서초동 개발부지 매각, 새로운 가능성을 찾다",
-    "subtitle": "시장 분석부터 개발 콘센트 전환, 협상까지 — 성공적인 거래를 이끈 NAI Korea의 전략 협업",
-    "format": "Q&A 8문항(대지 소개·경쟁력·NAI 선정 이유·거래 성사 요인·매도인/매수인·가격·협상·향후 계획)",
+    "subtitle": "시장 분석부터 개발 콘센트 전환, 협상까지 — 성공적인 거래를 이끈 자문사의 전략 협업",
+    "format": "Q&A 8문항(대지 소개·경쟁력·자문사 선정 이유·거래 성사 요인·매도인/매수인·가격·협상·향후 계획)",
     "key_facts": [
      "4~5년 전부터 매각을 준비한 자산으로, 시장·입지 분석과 개발 콘텐츠 제시로 매수자를 설득",
      "지하철·대로변 접도, 개발 잠재력 중심의 마케팅으로 3개월 내 거래 성사",
@@ -459,7 +459,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
    },
    {
     "title": "빅블러(Big Blur) 시대, 새로운 기회는 산업의 경계에서 시작된다",
-    "author": "최현준 대리 (NAI Korea 오피스팀)",
+    "author": "최현준 대리 (오피스팀)",
     "format": "인터뷰(오피스 섹터)",
     "themes": [
      "오프라인 기업·산업의 경계 붕괴와 대표적 사례(아마존)",
@@ -469,7 +469,7 @@ window.NAI_MARKET_REVIEW_2026Q3 = {
    },
    {
     "title": "안 팔린 건물은 어떻게 다시 팔렸나 — 2026년 3분기 주요 거래로 본 유휴·매각부진 자산의 거래 성사 조건",
-    "author": "임예빈 매니저 (NAI Korea 리서치팀)",
+    "author": "임예빈 매니저 (리서치팀)",
     "format": "인터뷰(오피스·거래사례 분석)",
     "themes": [
      "1. 가격 조정으로 시장의 눈높이 낮추기",

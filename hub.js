@@ -90,7 +90,7 @@
 
   /* 🔒 TR 요청자·연락처 비공개 (2026-11-28)
      서버가 관리자·등록자 본인이 아닌 조회자의 요청자 필드를 '비공개'로 내려보냅니다.
-     화면에서는 🔒 안내로 보여 주고, 담당자(owner, NAI)는 그대로 공개합니다. */
+     화면에서는 🔒 안내로 보여 주고, 담당자(owner, 운영자)는 그대로 공개합니다. */
   function requesterMasked(row) {
     if (!row) return false;
     /* 🏭 물류TFT — 요청자·연락처는 서버 응답과 무관하게 화면에서도 감춥니다 (2026-12-08) */
@@ -122,7 +122,7 @@
     var who = [personOf(row), (row && row.title) || ''].filter(Boolean).join(' ');
     return esc(who || '-') + own;
   }
-  /** 🔒 사내(관리자·CM팀·물류TF)인가 — 외부 회원만 코드로 바꿉니다 (2026-12-15) */
+  /** 🔒 내부(관리자·CM팀·물류TF)인가 — 외부 회원만 코드로 바꿉니다 (2026-12-15) */
   function ctcRaw_() {
     try {
       if (window.DealBridgeContact && window.DealBridgeContact.canSeeRaw) return !!window.DealBridgeContact.canSeeRaw();
@@ -134,7 +134,7 @@
     var p = String((row && row.phone) || '');
     if (!p) return '';
     if (p === '비공개') return '<span class="hub-blind">비공개</span>';
-    /* 🔒 2026-12-15 — 사내(관리자·CM팀·물류TF)가 아니면 남의 접수 건 연락처는 코드로 */
+    /* 🔒 2026-12-15 — 내부(관리자·CM팀·물류TF)가 아니면 남의 접수 건 연락처는 코드로 */
     if (!ctcRaw_() && !isMyRequest(row)) {
       var C = window.DealBridgeContact;
       if (C && C.phone) { try { return '<span class="hub-blind">' + esc(C.phone(p, 'R')) + '</span>'; } catch (e) { /* noop */ } }
@@ -228,7 +228,7 @@
   var TYPES = [
     {
       code: 'sale', short: '매각', icon: '🏷️', label: '매각 · 매물 등록',
-      desc: '매각을 검토하는 물건을 등록합니다. NAI 매각자문·LM 후보로 검토하고, 필요 시 투자자 풀과 교차 매칭합니다.',
+      desc: '매각을 검토하는 물건을 등록합니다. 매각자문·LM 후보로 검토하고, 필요 시 투자자 풀과 교차 매칭합니다.',
       deal: '매입',
       fields: [
         { k: 'asset', l: '물건명', req: true, wide: true, ph: '예) 서울 중구 OO타워 (목록에서 선택하거나 직접 입력)' },
@@ -248,7 +248,7 @@
     },
     {
       code: 'buy', short: '매입', icon: '🎯', label: '매입 / 투자 (사옥·투자 의향)',
-      desc: '매입·투자 의향을 남깁니다. 예산·권역·목적에 맞는 매물을 NAI DB·오프마켓에서 찾아 제안합니다.',
+      desc: '매입·투자 의향을 남깁니다. 예산·권역·목적에 맞는 매물을 보유 DB·오프마켓에서 찾아 제안합니다.',
       deal: '매입',
       fields: [
         { k: 'asset', l: '관심 물건 · 권역', wide: true, ph: '예) 서울 CBD 3,000평 사옥 / 특정 물건명' },
@@ -268,7 +268,7 @@
     },
     {
       code: 'lease', short: '임대·LM', icon: '🔑', label: '임대 / LM (임대 물건 등록)',
-      desc: '임대할 물건(또는 공실)을 등록합니다. NAI LM·임차인 풀과 연결해 임차 수요를 매칭합니다.',
+      desc: '임대할 물건(또는 공실)을 등록합니다. LM·임차인 풀과 연결해 임차 수요를 매칭합니다.',
       deal: '임차',
       fields: [
         { k: 'asset', l: '물건명', req: true, wide: true, ph: '예) 성수동 OO타워 5~7층' },
@@ -301,7 +301,7 @@
     },
     {
       code: 'hotel', short: '호텔운영', icon: '🏨', label: '호텔 운영 참여 (운영사)',
-      desc: '호텔·리조트 운영사(위탁·직영·브랜드)의 참여 의향을 등록합니다. NAI 호텔 컨버전·개발 딜과 매칭합니다.',
+      desc: '호텔·리조트 운영사(위탁·직영·브랜드)의 참여 의향을 등록합니다. 호텔 컨버전·개발 딜과 매칭합니다.',
       deal: '임차',
       fields: [
         { k: 'asset', l: '관심 호텔 · 사업장', wide: true, ph: '예) 부산 중구 OO호텔 컨버전 / 특정 사업장' },

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Google Sheets 'NAI Korea 통합 물건 DB' assets!A:W 스냅샷 읽기 — GitHub Actions 용 (gog 대체)
+"""Google Sheets '통합 물건 DB' assets!A:W 스냅샷 읽기 — GitHub Actions 용 (gog 대체)
 
   python3 tools/rtms_assets_fetch.py --sa <service_account.json> --out <assets.json>
 
@@ -17,7 +17,7 @@ import time
 import urllib.parse
 import urllib.request
 
-SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # NAI Korea 통합 물건 DB (비공개 시트, 읽기만)
+SHEET_ID = "15Uj21xebFdcnvlRK9dZYCFq7fsD70YCXmWepSzOtPX4"   # 통합 물건 DB (비공개 시트, 읽기만)
 ASSET_COLS = ["id", "sector", "sub_type", "name", "address", "region", "lat", "lng", "coord_precision",
               "owner_amc", "fund_vehicle", "scale_info", "price_info", "status", "status_group", "tenants",
               "maturity_schedule", "notes", "source", "updated_at", "im_url", "im_label", "facts"]

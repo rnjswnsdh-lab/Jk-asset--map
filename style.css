@@ -1,5 +1,5 @@
 /* =========================================================================
-   NAI Korea 상업용 부동산 통합 지도 — style.css
+   딜브릿지 상업용 부동산 통합 지도 — style.css
    ========================================================================= */
 
 :root {
@@ -2089,7 +2089,7 @@ body.role-external .pf-toggle { display: none; }
 }
 
 /* =========================================================================
-   2026-11-24 추가 — 🏢 NAI 매각·LM 탭 · 🔒 팀장회의 · 섹터 밸류에이션 · IM 슬라이드
+   2026-11-24 추가 — 🏢 매각·임대 딜 탭 · 🔒 팀장회의 · 섹터 밸류에이션 · IM 슬라이드
    ========================================================================= */
 
 /* ── 탭 배지 ── */
@@ -3005,7 +3005,7 @@ body.hub-full { overflow: hidden; }
 .im-steps-h .ims-step em { font-style: normal; font-size: 9.4px; color: var(--muted); }
 .im-va-table td { font-size: 10.8px; }
 
-/* ── 🔑 NAI 임대(LM) 카드·상태 · TR 지도 레이어 ────────────────────── */
+/* ── 🔑 임대 딜(LM) 카드·상태 · TR 지도 레이어 ────────────────────── */
 .nc-lm { font-size: 9.6px; font-weight: 800; border-radius: 5px; padding: 2px 6px; background: #e6f6f4; color: #0f766e; }
 .nc-lm.lm-임대진행중 { background: #e0f2fe; color: #0369a1; }
 .nc-lm.lm-임대완료 { background: #eef2f7; color: #4b5563; }
@@ -3106,7 +3106,7 @@ body.hub-full { overflow: hidden; }
 .action-btn.share { background: #eef4ff; color: #0b4a8f; border-color: #cfe0fa; }
 .hub-share { padding: 2px 7px; font-size: 12px; }
 
-/* ── 📇 SI·화주·FI 컨택포인트 · NAI 담당자 (2026-11-25) ─────────── */
+/* ── 📇 SI·화주·FI 컨택포인트 · 담당자 (2026-11-25) ─────────── */
 .pr-owner { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 800;
   color: #0b4a8f; background: #eaf2ff; border: 1px solid #d3e2fb; border-radius: 20px; padding: 1px 7px; }
 .pr-owner.none { color: #8a97a6; background: #f4f6f9; border-color: #e6ebf1; font-weight: 700; }
@@ -3127,7 +3127,7 @@ body.hub-full { overflow: hidden; }
 
 /* ═════════════ 2026-11-27 홈 재배치 · 거래상태 · 실수요자 · 자문사 딜 시트 ═════════════ */
 
-/* 물건 구분 — '자산 구분'과 'NAI 실행 딜' 두 그룹으로 정리 (2026-11-27 재디자인) */
+/* 물건 구분 — '자산 구분'과 '실행 딜' 두 그룹으로 정리 (2026-11-27 재디자인) */
 .deal-group .dg-head {
   display: flex; align-items: center; gap: 7px;
   font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: .02em;
@@ -3328,7 +3328,7 @@ body.hub-full { overflow: hidden; }
 .val-assume-note { margin: 4px 0 0; font-size: 10.8px; color: var(--muted); line-height: 1.5; }
 .val-assume-note b { color: var(--text-2); }
 
-/* ───────────── 🗂️ NAI 행정 — 팀장·월간 회의록 (2026-11-27) ───────────── */
+/* ───────────── 🗂️ 행정 — 팀장·월간 회의록 (2026-11-27) ───────────── */
 .admin-hq-view { height: calc(100vh - var(--header-h) - var(--tabs-h)); overflow-y: auto; background: var(--bg); }
 .hq-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .hq-body { margin-top: 10px; }
@@ -3816,7 +3816,7 @@ label.rfp-pick span { flex: 1; }
 .rfp-view .btn-ghost:hover, .portal-view .btn-ghost:hover, .rfp-card .btn-ghost:hover { background: var(--panel-2); }
 .rfp-view .btn-ghost[disabled], .portal-view .btn-ghost[disabled] { opacity: .5; }
 
-/* 📰 아티클 배포 대상 선택 (2026-11-27) — 🗂️ NAI 행정 안의 관리자 도구 */
+/* 📰 아티클 배포 대상 선택 (2026-11-27) — 🗂️ 행정 안의 관리자 도구 */
 .bc-card { width: min(880px, 96vw); }
 .bc-body { max-height: 74vh; overflow-y: auto; }
 .bc-sec { border: 1px solid var(--line); border-radius: 11px; background: #fff; padding: 10px 12px; margin: 10px 0; }
@@ -4044,7 +4044,7 @@ label.rfp-pick span { flex: 1; }
 .adx-src { color: #1d6fb8; text-decoration: none; }
 .adx-src:hover { text-decoration: underline; }
 
-/* ── 물건 DB 연결·NAI 배지·역링크 (2026-11-29) ──────────────────────────── */
+/* ── 물건 DB 연결·배지·역링크 (2026-11-29) ──────────────────────────── */
 .adx-flags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 7px 0 0; }
 .adx-flag { display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
   border: 1px solid var(--line); background: #fff; color: var(--text-2);
@@ -5430,7 +5430,7 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .sto-agree { display: flex; gap: 7px; align-items: flex-start; margin-top: 10px; font-size: 11.8px; line-height: 1.5; color: #334155; }
 .sto-disc { margin: 8px 0 0; font-size: 10.6px; color: #94a3b8; line-height: 1.5; }
 
-/* 🗂️ 행정(관리자) — NAI 실행 딜 그룹 (좌측 검색 탭에서 이동 · 2026-12-19) */
+/* 🗂️ 행정(관리자) — 실행 딜 그룹 (좌측 검색 탭에서 이동 · 2026-12-19) */
 .hq-naideal { background: #fff; border: 1px solid var(--line-2, #eef2f7); border-radius: 12px; padding: 10px 12px; margin: 8px 0 12px; }
 .hq-nai-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .hq-nai-h b { font-size: 13px; color: #0b2a4a; }

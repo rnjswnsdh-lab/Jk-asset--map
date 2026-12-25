@@ -121,6 +121,7 @@
     (a.facts || []).forEach(function (f) {
       var l = txt(f && f.label), v = txt(f && f.value);
       if (!l || !v || l === '공시·공공 데이터') return;
+      if (l === 'NAI 구분' || l === 'NAI 상태') return;
       if (out.length >= (limit || 10)) return;
       out.push(l + ': ' + v);
     });

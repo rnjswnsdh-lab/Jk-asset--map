@@ -9,7 +9,7 @@
      규모(RSquare 정의, props.area 평 기준): 초대형 ≥20,000 · 대형 10,000~19,999 ·
      중대형 5,000~9,999 · 중형 3,000~4,999 · 소형 <3,000.
      원문: https://research.rsquare.co.kr/research/reports/rsquare-2026q3 (T3)
-   · bbdCapProxy — BBD 는 CM DA1 원본 공란(옛 2023 3Q 3.5% 고정)을 폐기하고
+   · bbdCapProxy — BBD 는 딜브릿지 리서치 원본 공란(옛 2023 3Q 3.5% 고정)을 폐기하고
      젠스타메이트 2026 Q3 서울 Cap 4.2% 를 'BBD 대용치(젠스타 서울 2026 Q3)'로 적용.
    · dbritz — DBRITZ R-LEASE 2026.07 개별 참고값(원/평·월, 임대료+관리비 합계 '고정비'
      범위). 공식 리포트가 아닌 참고 가공값 → 등급 C · 표시·비교용, 순위 산식 미반영.
@@ -104,12 +104,12 @@ window.NAI_RENT_2026Q3 = {
      주의: 소스마다 표본·기준이 다릅니다(프라임/A급 vs 전 빌딩 평균 · 명목 vs 실질/Net Effective · 고정비). 섞어 곱하지 말 것.
      순위 산식 기본값은 rsquare(권역×5규모 명목) + bbdCapProxy 뿐입니다. */
   sourceCompare: [
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "서울 전체", rentNominal: 103380, mgmt: 41440, noc: null, effective: null, vac: 6.9, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "CBD", rentNominal: 118110, mgmt: 46700, noc: null, effective: null, vac: 6.8, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "GBD", rentNominal: 118660, mgmt: 42110, noc: null, effective: null, vac: 3.5, cap: 4.1, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "YBD", rentNominal: 99490, mgmt: 41650, noc: null, effective: null, vac: 2.8, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "Others", rentNominal: 72030, mgmt: 34840, noc: null, effective: null, vac: 13.3, cap: 4.4, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
-    { "source": "CM DA1 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "BBD", rentNominal: 89700, mgmt: 33000, noc: null, effective: null, vac: 3.7, cap: 3.5, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "서울 전체", rentNominal: 103380, mgmt: 41440, noc: null, effective: null, vac: 6.9, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "CBD", rentNominal: 118110, mgmt: 46700, noc: null, effective: null, vac: 6.8, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "GBD", rentNominal: 118660, mgmt: 42110, noc: null, effective: null, vac: 3.5, cap: 4.1, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "YBD", rentNominal: 99490, mgmt: 41650, noc: null, effective: null, vac: 2.8, cap: 4.2, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "Others", rentNominal: 72030, mgmt: 34840, noc: null, effective: null, vac: 13.3, cap: 4.4, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
+    { "source": "딜브릿지 리서치 Market Data (딜브릿지 market_dash_2026q3.js)", "asof": "2026Q2", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "BBD", rentNominal: 89700, mgmt: 33000, noc: null, effective: null, vac: 3.7, cap: 3.5, yoy: null, note: "구 잣대 v1 입력값 · BBD Cap은 2023 3Q(3.5%) 이후 원본 공란", url: "" },
     { "source": "Genstarmate 2026 Q3 Korea Office Market Report", "asof": "2026Q3", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "서울 전체", rentNominal: 103785, mgmt: 41512, noc: null, effective: null, vac: 6.7, cap: 4.2, yoy: 4.9, note: "공실률 신축제외 5.3%", url: "https://www.genstarmate.com/insights/research/214" },
     { "source": "Genstarmate 2026 Q3 Korea Office Market Report", "asof": "2026Q3", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "CBD", rentNominal: 118178, mgmt: 46702, noc: null, effective: null, vac: 6.3, cap: 4.2, yoy: 4.3, note: "공실률 신축제외 4.0%", url: "https://www.genstarmate.com/insights/research/214" },
     { "source": "Genstarmate 2026 Q3 Korea Office Market Report", "asof": "2026Q3", "basis": "전체빌딩 평균·신축제외(임대면적 평)", "region": "GBD", rentNominal: 119037, mgmt: 42166, noc: null, effective: null, vac: 3.4, cap: 4.1, yoy: 5, note: "공실률 신축제외 2.9%", url: "https://www.genstarmate.com/insights/research/214" },

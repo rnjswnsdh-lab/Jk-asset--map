@@ -883,7 +883,7 @@
         '<button type="button" class="mini-btn" data-vdr="ca-terms">표준 조항 전문 보기</button></div>' +
         (st === '반려' && c && c.reason ? '<p class="jkv-reject">반려 사유 : ' + esc(c.reason) + '</p>' : '');
     } else if (st === '심사중') {
-      h += '<div class="jkv-wait">⏳ <b>JK Value 검토중</b>입니다. 승인되면 이 화면과 VDR 자료가 자동으로 열립니다. 문의 : JK Value 자문팀 (jk@naikorea.com)</div>';
+      h += '<div class="jkv-wait">⏳ <b>JK Value 검토중</b>입니다. 승인되면 이 화면과 VDR 자료가 자동으로 열립니다. 문의 : JK Value 자문팀</div>';
     } else {
       h += '<div class="jkv-approved">✅ <b>CA 승인 완료</b> — 상세자료 열람 권한이 부여되었습니다.' + wmBadge(room.id) + '</div>';
     }

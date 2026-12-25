@@ -1,5 +1,5 @@
 /* =========================================================================
-   딜브릿지 — adminhq.js  (🗂️ NAI 행정 — 팀장·월간 회의록 + 일정, 2026-11-27 / 일정 2026-12-01)
+   딜브릿지 — adminhq.js  (🗂️ 행정 — 팀장·월간 회의록 + 일정, 2026-11-27 / 일정 2026-12-01)
    -------------------------------------------------------------------------
    팀장회의·월간(월요)회의 기록과 관리자 일정(폰 캘린더 이전분)을 매각·임대(딜) 화면에서
    떼어 내 별도 화면으로 둡니다. 일정은 같은 `admin` 탭의 `kind='일정'` 행을 읽고,
@@ -330,15 +330,15 @@
     slots: function () { return NBL_SLOTS.slice(); }
   };
 
-  /* 🏷️ NAI 실행 딜 — 좌측 검색 탭에서 관리자(행정) 탭으로 옮긴 그룹 (2026-12-19 지시).
+  /* 🏷️ 실행 딜 — 좌측 검색 탭에서 관리자(행정) 탭으로 옮긴 그룹 (2026-12-19 지시).
      기존 dealType 필터(naiSale · naiLm)와 카운트 로직을 그대로 씁니다. 누르면 지도 목록으로 이동합니다. */
   function naiDealHTML() {
     var c = (window.naiMap && window.naiMap.naiDealCounts) ? window.naiMap.naiDealCounts() : { naiSale: 0, naiLm: 0, nai: 0 };
-    return '<div class="hq-nai-h"><b>🏷️ NAI 실행 딜</b>' +
-      '<span>좌측 검색 탭에서 옮긴 NAI 매각 · 임대(LM) 그룹 — 기존 필터·건수 그대로 동작합니다. 누르면 지도 목록이 그 조건으로 열립니다.</span></div>' +
+    return '<div class="hq-nai-h"><b>🏷️ 실행 딜</b>' +
+      '<span>좌측 검색 탭에서 옮긴 매각 · 임대(LM) 딜 그룹 — 기존 필터·건수 그대로 동작합니다. 누르면 지도 목록이 그 조건으로 열립니다.</span></div>' +
       '<div class="hq-nai-btns">' +
-        '<button type="button" class="hq-nai-btn t-sale" data-hq-naideal="naiSale">🏷️ NAI 매각 <b>' + (c.naiSale || 0) + '</b></button>' +
-        '<button type="button" class="hq-nai-btn t-lm" data-hq-naideal="naiLm">🔑 NAI 임대(LM) <b>' + (c.naiLm || 0) + '</b></button>' +
+        '<button type="button" class="hq-nai-btn t-sale" data-hq-naideal="naiSale">🏷️ 매각 딜 <b>' + (c.naiSale || 0) + '</b></button>' +
+        '<button type="button" class="hq-nai-btn t-lm" data-hq-naideal="naiLm">🔑 임대 딜(LM) <b>' + (c.naiLm || 0) + '</b></button>' +
         '<span class="hq-nai-note">합계 ' + ((c.naiSale || 0) + (c.naiLm || 0)) + '건 · 매각·임대 병행 ' + (c.dual || 0) + '건</span>' +
       '</div>';
   }
@@ -348,7 +348,7 @@
       : '';
     return '<div class="ad-wrap hq-wrap">' +
       '<div class="ad-head">' +
-      '<div class="ad-title"><h1 id="hqTitle">' + (S.tab === 'settle' ? '🧮 NAI 행정 — 자문 보수 정산' : '🗂️ NAI 행정 — 회의록 · 일정') + '</h1>' +
+      '<div class="ad-title"><h1 id="hqTitle">' + (S.tab === 'settle' ? '🧮 행정 — 자문 보수 정산' : '🗂️ 행정 — 회의록 · 일정') + '</h1>' +
       '<p id="hqDesc">' + (S.tab === 'settle'
         ? '자문 보수를 한 풀로 합쳐 <b>비율(1차) · 기여도(2차)</b>로 나누고 A안/B안 유불리를 비교합니다. 관리자 전용이며 값은 브라우저에만 저장됩니다.'
         : '팀장회의(화 08:31)·월간회의 기록과 <b>관리자 일정(폰 캘린더 이전분)</b>을 <b>매각·임대(딜) 화면과 분리</b>해 두는 자리입니다. 관리자만 열람·수정할 수 있고, 수정할 때마다 누가·언제·무엇을 고쳤는지 기록이 남습니다.') + '</p></div>' +
@@ -398,7 +398,7 @@
       var b = document.getElementById(id);
       if (b) b.classList.toggle('hidden', S.tab === 'settle');
     });
-    if (h1) h1.textContent = S.tab === 'settle' ? '🧮 NAI 행정 — 자문 보수 정산' : '🗂️ NAI 행정 — 회의록 · 일정';
+    if (h1) h1.textContent = S.tab === 'settle' ? '🧮 행정 — 자문 보수 정산' : '🗂️ 행정 — 회의록 · 일정';
     if (desc) desc.innerHTML = S.tab === 'settle'
       ? '자문 보수를 한 풀로 합쳐 <b>비율(1차) · 기여도(2차)</b>로 나누고 A안/B안 유불리를 비교합니다. 관리자 전용이며 값은 브라우저에만 저장됩니다.'
       : '팀장회의(화 08:31)·월간회의 기록과 <b>관리자 일정(폰 캘린더 이전분)</b>을 <b>매각·임대(딜) 화면과 분리</b>해 두는 자리입니다. 관리자만 열람·수정할 수 있고, 수정할 때마다 누가·언제·무엇을 고쳤는지 기록이 남습니다.';
@@ -801,7 +801,7 @@
           return '<option value="' + o[0] + '"' + (String(item.shareScope || 'all') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
         }).join('') + '</select></label>' +
         '<label class="fm-row wide"><span>공유 대상 (이메일·쉼표 구분 — 지정 인원만 선택 시)</span>' +
-        '<input id="hqShareWith" type="text" value="' + esc(item.shareWith || '') + '" placeholder="예) lead@naikorea.com, acl-20261128-120000"></label>' : '') +
+        '<input id="hqShareWith" type="text" value="' + esc(item.shareWith || '') + '" placeholder="예) lead@example.com, acl-20261128-120000"></label>' : '') +
       '</div>' +
       '<p class="hq-meta">저장하면 이 회의록의 시트 행이 갱신되고, 누가·언제·무엇을 고쳤는지가 접속 로그(access_logs)에 수정 이력으로 남습니다. 다른 글은 건드리지 않습니다.</p>' +
       '<div class="fm-actions"><button type="button" class="btn btn-solid" id="hqSave">저장</button></div>' +
@@ -855,7 +855,7 @@
       state: val('hqState'), asset: val('hqAsset'),
       deal_tags: deal.join(','),
       tags: tags.join(','),
-      source: orig ? '' : ('NAI 웹앱 직접 등록 ' + todayStr()),
+      source: orig ? '' : ('딜브릿지 직접 등록 ' + todayStr()),
       status: '비공개',
       updated_by: (window.naiMap && window.naiMap.state && window.naiMap.state.me && window.naiMap.state.me.name) || '관리자',
       updated_at: new Date().toISOString()
@@ -878,7 +878,7 @@
         action: 'article_save',
         item: {
           id: item.id, title: item.title, date: item.date, status: '비공개',
-          summary: item.summary, body: item.body, tags: item.tags, source: item.source || 'NAI 웹앱 직접 등록'
+          summary: item.summary, body: item.body, tags: item.tags, source: item.source || '딜브릿지 직접 등록'
         }
       }).then(function (k) {
         if (k && k.ok) { k.via = 'articles'; return k; }
@@ -984,7 +984,7 @@
   }
 
   function openAcl() {
-    var body = '<div class="read-meta">NAI 주소록 · 행정 탭 접근 명단 · 관리자 전용</div>' +
+    var body = '<div class="read-meta">내부 주소록 · 행정 탭 접근 명단 · 관리자 전용</div>' +
       '<p class="hq-meta">이름을 말씀하시면 여기에 등록합니다. <b>실제 접근 판정은 명함 이메일</b>로 하고, 이름은 표시용입니다(동명이인 구분). ' +
       '등록·해제는 누가·언제 했는지 이력으로 남습니다.</p>' +
       '<div class="hq-acl-pick">' +
@@ -998,12 +998,12 @@
       '<div class="hq-acl-form">' +
       '<label><span>이름 *</span><input id="aclName" type="text" placeholder="예) 김광연"></label>' +
       '<label><span>소속</span><input id="aclOrg" type="text" placeholder="예) CM팀"></label>' +
-      '<label><span>명함 이메일 *</span><input id="aclEmail" type="email" placeholder="name@naikorea.com"></label>' +
+      '<label><span>명함 이메일 *</span><input id="aclEmail" type="email" placeholder="name@example.com"></label>' +
       '<label><span>권한</span><select id="aclAccess"><option value="VIEW">열람만</option><option value="EDIT">열람 + 수정</option></select></label>' +
       '<button type="button" class="btn btn-solid" id="aclAdd">등록</button></div>' +
       '<div id="aclBody">' + aclTableHTML() + '</div>' +
       '<div class="fm-err hidden" id="aclErr"></div>';
-    modalOpen('🔐 NAI 주소록 · 권한 명단', body);
+    modalOpen('🔐 내부 주소록 · 권한 명단', body);
     loadAcl(true).then(function () {
       var host = $('#aclBody');
       if (host) host.innerHTML = aclTableHTML();
@@ -1043,7 +1043,7 @@
   }
 
   /* ── 직원 목록(후보) — 네이버웍스 조직도 수집본 ─────────────────
-     이 목록은 사내 직원 이름·이메일이라 공개 저장소(GitHub Pages)에 넣지 않습니다.
+     이 목록은 내부 직원 이름·이메일이라 공개 저장소(GitHub Pages)에 넣지 않습니다.
      ① 서버가 type=admin_directory 로 내려주면 그것을, ② 아니면 관리자가 한 번
      불러온 파일(JSON/CSV)을 이 브라우저(localStorage)에 저장해 썼니다. */
   var DIR_KEY = (CFG.STORAGE_PREFIX || 'nai-map') + ':admin-dir:v1';
@@ -1075,7 +1075,7 @@
     var when = d.collected_at || d.saved_at || '';
     return '직원 ' + d.people.length + '명' + (when ? ' · ' + esc(String(when).slice(0, 10)) + ' 수집' : '') +
       (S.dirSrc === 'server' ? ' · 서버' : ' · 이 브라우저 저장본') +
-      ' <span style="opacity:.7">— 사내 전용, 외부 공개 금지</span>';
+      ' <span style="opacity:.7">— 내부 전용, 외부 공개 금지</span>';
   }
 
   function dirFilter(q) {

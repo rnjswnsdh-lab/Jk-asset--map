@@ -7,7 +7,7 @@
 
    데이터 원칙 — 지어내지 않습니다:
      · 확인된 층별 자료가 있는 물건만 상태를 칠합니다.
-        ① NAI 임대 Flyer '임대가능 층' facts (공실 층·면적·일부/전체)
+        ① 임대 Flyer '임대가능 층' facts (공실 층·면적·일부/전체)
         ② BSKit 공실 상세 facts (2026-11-30 수집 — 태광타워·섬유센터·동훈타워 등)
         ③ 종로플레이스(off-008) — 매도측 Rent roll(2026.10.31 체결 기준)·
            Teaser Memorandum(Nov.2026)·Q&A(2026-12-04)에 적힌 층별 임차인·만기만.
@@ -157,7 +157,7 @@
     return NaN;
   }
 
-  /* ── NAI 임대 Flyer '임대가능 층' facts 파싱 ─────────────────────────── */
+  /* ── 임대 Flyer '임대가능 층' facts 파싱 ─────────────────────────── */
   function parseFloorToken(tok) {
     var t = String(tok == null ? '' : tok).trim();
     if (!t) return null;
@@ -380,7 +380,7 @@
       if (hasFloorData) {
         confirmed = true;
         var srcs = [];
-        if (Object.keys(fly.vac).length || fly.all || fly.none) srcs.push('NAI 임대 Flyer 임대가능 층');
+        if (Object.keys(fly.vac).length || fly.all || fly.none) srcs.push('임대 Flyer 임대가능 층');
         if (bk.source) srcs.push('BSKit 공실 상세 2026-11-30');
         source = srcs.join(' · ');
         if (bk.belowNote) notes.push(bk.belowNote + ' (지하층은 3D 블록 제외)');

@@ -323,7 +323,7 @@
       '<li><b>유찰 감액</b> — ' + esc(RULES.court.label) + ': ' + esc(RULES.court.law) + ' · ' + esc(RULES.public.label) + ': ' + esc(RULES.public.law) + '</li>' +
       '<li><b>다음 회차 예상 최저가</b> = 현재 최저입찰가 × (1 − 감액률) — 경매 20%, 공매 10%(최초 공매예정가격의 50% 하한을 감정가 기준으로 적용).</li>' +
       '<li><b>밸류에이션</b> — 딜브릿지 밸류에이션 엔진(NAI_VAL_CORE.calc)을 다음 회차 최저가에 매입·보유 3년·매각 가정으로 돌린 레버리지 IRR. 가정 상수는 CM 잣대 v1과 같습니다: 운영비 25% · 임대료 상승 2%/년 · 보취득 부대비 6.4%(오피스)/4.6%(물류) · 매각 부대비 0.5% · Exit Cap = 권역 시장 Cap · LTV 60% · 금리 오피스 4.6%/물류 5.0%(가정).</li>' +
-      '<li><b>요구수익률</b> — ' + esc('코어 앤 코어플러스 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().core : 7) + '% · 밸류애드 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().va : 12) + '% · 오퍼튜닉 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().opp : 18) + '% (사내 기준)') + '. 역산 매수가 = 코어 요구수익률을 맞추는 최대 지불 가능 가격.</li>' +
+      '<li><b>요구수익률</b> — ' + esc('코어 앤 코어플러스 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().core : 7) + '% · 밸류애드 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().va : 12) + '% · 오퍼튜닉 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().opp : 18) + '% (운영 기준)') + '. 역산 매수가 = 코어 요구수익률을 맞추는 최대 지불 가능 가격.</li>' +
       '<li><b>평가 대상</b> — 서울 오피스(업무시설)·물류(창고) 경·공매 가운데 연면적이 공고에서 확인되는 건. 그 밖의 용도(토지·주택·상가·숙박 등)는 수익환원 지표가 없어 추정하지 않고 「평가 제외 — 사유」로 전수 표에 남깁니다.</li>' +
       '<li><b>밸류애드 여지</b> — 용적률 조사본(토지이음 2026-12-23, NAI_FAR)에 있는 건만 잔여 %p를 반영하고 없으면 「용적률 미조회」로 둡니다.</li>' +
       '<li><b>갱신</b> — 경·공매 일일 수집 파이프라인(법원경매정보 기일 인덱스·온비드 공고·국토부 실거래)이 회차·기일·최저가를 갱신하면 이 화면은 열 때마다 같은 함수로 다시 계산합니다. 별도 저장·하드코딩 없음.</li>' +

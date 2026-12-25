@@ -7,7 +7,7 @@
    · 잣대 v2 — 모든 물건에 같은 함수(scoreOf)를 적용. 순위는 하드코딩이 아니라 계산 결과.
    · 구성(100점): 수익성 40 · 밸류애드 25 · 만기·매각 진행도 20 · 자본구조 신뢰도 15.
        수익성  = 매입 원본가(없으면 기준가)로 매수했을 때 레버리지 IRR을 요구수익률
-                 (코어 앤 코어플러스 7.0 / 밸류애드 12.0 / 오퍼튜닉 18.0 — 사내 기준)과 비교
+                 (코어 앤 코어플러스 7.0 / 밸류애드 12.0 / 오퍼튜닉 18.0 — 운영 기준)과 비교
        밸류애드 = 허용 용적률(NAI_FAR) − 현황 용적률(NAI_FAR bld)
        진행도  = 상태(우협·RFP·매각 추진·출현 예상…) + 만기 시점
        자본구조 = 자본구조 신뢰도 등급(A/B/C — facts에 있을 때만)
@@ -26,7 +26,7 @@
        ⑧ 행별 산정 근거 · 젠스타 관리빌딩 7건 배지 · DBRITZ 3건 참고 배지(임대료+관리비 합계, 산식 미반영)
           · 오매칭 방지(센트럴플레이스 ≠ 딜브릿지 센터플레이스)
        ⑨ 하단 <details> 2종 — 젠스타메이트 2026 Q3 주요 빌딩 임대료 12개 동 · 2026 Q3 기관별 비교표 40행 + DBRITZ
-   · 시장 지표: OAAB_MKT_DASH (CM DA1 2026 2Q · 2026 3Q Cap · Rsquare 25.4Q 물류) — 딜브릿지 시장데이터 원본.
+   · 시장 지표: OAAB_MKT_DASH (딜브릿지 리서치 2026 2Q · 2026 3Q Cap · Rsquare 25.4Q 물류) — 딜브릿지 시장데이터 원본.
      오피스 임대료·공실은 rent_2026q3.js (window.NAI_RENT_2026Q3) 를 씁니다.
    · 용적률 조사본: far_data.js (window.NAI_FAR, 2026-12-23 토지이음·조례·건축물대장 조회).
    · 권한 경계: 딜브릿지는 화면 단위 가드(VIEW_SCOPE.score = 'valuation', app.js)를 그대로 씁니다.
@@ -62,12 +62,12 @@
     '취득 부대비 6.4%(오피스)/4.6%(물류) · 매각 부대비 0.5% · ' +
     '오피스 임대료·공실 = RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 임대면적 평)·공실률(T3) · ' +
     'Exit Cap = 2026 Q3 권역 Cap(BBD는 젠스타 서울 4.2% — BBD 대용치(젠스타 서울 2026 Q3)) · ' +
-    '물류 임대료·공실·Cap = 딜브릿지 시장 대시보드(CM DA1 2026 2Q · Rsquare 25.4Q · 2026 3Q Cap) · ' +
+    '물류 임대료·공실·Cap = 딜브릿지 시장 대시보드(딜브릿지 리서치 2026 2Q · Rsquare 25.4Q · 2026 3Q Cap) · ' +
     '임대면적 = 물건 연면적(area, 평) × 70% 환산(기본, 토글 100%) · ' +
     'LTV·금리 = 물건 기록(facts, 없으면 LTV 60% · 금리 오피스 4.6%/물류 5.0%) · ' +
     'NOI = 임대면적 × 명목임대료 × (1−공실) × 75%';
 
-  /* 요구수익률 — valuation.js 의 VA_PROFILE 을 그대로 읽습니다(사내 기준, 2026-12-23 대표 확정). */
+  /* 요구수익률 — valuation.js 의 VA_PROFILE 을 그대로 읽습니다(운영 기준, 2026-12-23 대표 확정). */
   function reqProfiles() {
     var P = window.NAI_VAL_CORE && window.NAI_VAL_CORE.VA_PROFILE;
     if (P && P['코어 앤 코어플러스'] && P['밸류애드'] && P['오퍼튜닉']) {
@@ -334,7 +334,7 @@
       return { rentWon: rent * 1000, vacPct: vac, capPct: cp.cap, regionLabel: reg, sizeClass: sc,
         rentBasis: 'T3(대체) · 시장 대시보드 26.2Q · ' + reg + ' 평균 ' + manwon(rent * 1000), vacBasis: '공실 ' + n1(vac) + '%',
         capBasis: cp.basis, capSrc: cp.src,
-        src: '딜브릿지 시장 대시보드(CM DA1 2026 2Q) 임대료·공실 · 2026 3Q Cap · ' + reg };
+        src: '딜브릿지 시장 대시보드(딜브릿지 리서치 2026 2Q) 임대료·공실 · 2026 3Q Cap · ' + reg };
     }
     if (p.sec === '물류') {
       var lr = latestOf('logistics', 'rent', '상온'), lv = latestOf('logistics', 'vac', '상온');
@@ -344,7 +344,7 @@
       return { rentWon: lr * 10000, vacPct: lv, capPct: lc, regionLabel: '상온 · ' + capKey, sizeClass: '',
         rentBasis: '시장 대시보드 · 물류 상온 26.2Q ' + manwon(lr * 10000), vacBasis: '공실 ' + n1(lv) + '%',
         capBasis: 'Exit Cap ' + n1(lc) + '% · 물류 ' + capKey + ' 26.3Q', capSrc: '2026 3Q 물류 ' + capKey + ' Cap',
-        src: '딜브릿지 시장 대시보드(CM DA1 2026 2Q·Rsquare 25.4Q) 임대료·공실 · 2026 3Q Cap · 물류 상온/' + capKey };
+        src: '딜브릿지 시장 대시보드(딜브릿지 리서치 2026 2Q·Rsquare 25.4Q) 임대료·공실 · 2026 3Q Cap · 물류 상온/' + capKey };
     }
     return null;
   }

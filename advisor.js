@@ -12,7 +12,7 @@
    [2026-11-29 추가 — 물건 DB 연결]
    - advisordata.js 의 asset_id 로 카드·행 → 물건 상세(지도) 이동
    - 물건 상세(app.js) → '관련 자문사 딜' 역링크(NAI_ADVISE_LINKS.section → focus)
-   - NAI Korea 참여 딜 배지 + 'NAI 참여' 필터
+   - NAI Korea 참여 딜 배지 + '참여' 필터
    ========================================================================= */
 (function () {
   'use strict';
@@ -281,11 +281,11 @@
     });
     h += '</div>';
 
-    /* NAI 참여 딜만 보기 — 타사 자문 딜과 섞여 보이지 않도록 (2026-11-29) */
+    /* 참여 딜만 보기 — 타사 자문 딜과 섞여 보이지 않도록 (2026-11-29) */
     h += '<div class="adx-flags">' +
       '<button type="button" class="adx-flag' + (S.nai ? ' is-on' : '') + '" data-adx-nai="1" title="NAI Korea 가 자문·공동 수임으로 참여한 딜만 봅니다">' +
       '🏷️ NAI 참여 딜 <b>' + naiCount() + '</b></button>' +
-      '<span class="adx-flag-help">우리(NAI) 수임·공동 수임 · RFP 제안 참여 건만 골라 봅니다. 타사 자문 딜은 🏢 NAI 매각·임대 탭과 별개로 이 화면에 그대로 남습니다.</span></div>';
+      '<span class="adx-flag-help">NAI Korea 가 자문·공동 수임·RFP 제안으로 참여한 건만 골라 봅니다. 타사 자문 딜은 🏢 매각·임대 딜 탭과 별개로 이 화면에 그대로 남습니다.</span></div>';
 
     /* 섹터·권역 필터 — 만기 예상 물건 화면과 같은 기준 (2026-12-06) */
     h += '<div class="adx-groups adx-dsectors" id="adxSectors">' + dealSectorChipsHTML() + '</div>';

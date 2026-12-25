@@ -1,7 +1,7 @@
 /* =========================================================================
    딜브릿지 — acl.js  (🔐 사람별·범위별 접근권한, 2026-11-28)
    -------------------------------------------------------------------------
-   관리자 화면(🛰️ 관리자 → 🔐 사람별 권한 · 주소록, 🗂️ NAI 행정 → 🔐 접근 권한)에서
+   관리자 화면(🛰️ 관리자 → 🔐 사람별 권한 · 주소록, 🗂️ 행정 → 🔐 접근 권한)에서
    사람마다 **탭·데이터 범위**를 골라 권한을 주고, 개인 접속코드와 게스트 초대 링크를
    발급합니다. 실제 강제는 서버(Acl.gs)가 합니다 — 이 화면은 지정 도구입니다.
 
@@ -10,7 +10,7 @@
      GET  ?type=acl_guests        게스트 초대 목록
      GET  ?type=acl_audit         부여·회수 이력
      GET  ?type=acl_flags         공용 계정 상태 등
-     GET  ?type=admin_directory   사내 직원 목록(권한 부여 후보)
+     GET  ?type=admin_directory   내부 직원 목록(권한 부여 후보)
      POST action=acl_person_save | acl_person_code | acl_person_revoke
      POST action=guest_invite_save | guest_invite_revoke
      POST action=acl_flag_save | admin_dir_save
@@ -78,10 +78,10 @@
 
   /* 서버가 라벨을 주기 전(구버전 서버)에도 한국어로 보이게 하는 기본 라벨 */
   var DEF_LABELS = {
-    map: '물건 지도', nai_sale: 'NAI 매각', nai_lease: 'NAI 임대(LM)', match: 'AI 매물 매칭',
+    map: '물건 지도', nai_sale: '매각 딜', nai_lease: '임대 딜(LM)', match: 'AI 매물 매칭',
     pool: '투자자 Pool · SI', ship: '투자자 Pool · 물류·화주', fi: '투자자 Pool · FI', rfp: 'RFP 발주',
     vdr: '자문사 VDR', advise: '자문사 딜 현황', portal: '자문사 포털', finance: '매칭 마켓',
-    valuation: '밸류에이션', adminhq: 'NAI 행정(회의록)', crm: '미팅·의향 로그',
+    valuation: '밸류에이션', adminhq: '행정(회의록)', crm: '미팅·의향 로그',
     requests: '참여·접수 내역(TR)', admin: '관리자 화면', demand: '화주 수요'
   };
   function labelOf(k) { return S.labels[k] || DEF_LABELS[k] || k; }
@@ -227,10 +227,10 @@
   function personForm(r, nameHint) {
     var item = r || { name: '', org: '', email: '', scopes_list: ['map'], can_edit: 'N', expires_at: '', sector_scope: '', note: '' };
     var sc = item.scopes_list || [];
-    if (!r && nameHint) item = Object.assign({}, item, { name: nameHint, org: 'NAI Korea' });
+    if (!r && nameHint) item = Object.assign({}, item, { name: nameHint, org: '딜브릿지' });
     return '<div class="read-meta">' + (r ? '권한 수정 — ' + esc(r.name || r.email) : '새 권한 부여') + '</div>' +
       '<div class="hq-acl-pick">' +
-      '<label style="display:block;font-size:12px;opacity:.75;margin-bottom:4px">직원 찾기 (사내 주소록)</label>' +
+      '<label style="display:block;font-size:12px;opacity:.75;margin-bottom:4px">직원 찾기 (내부 주소록)</label>' +
       '<input id="aclSearch" type="search" autocomplete="off" placeholder="이름 또는 이메일 — 예) 김광연, noah@" style="width:100%;padding:8px 10px;border:1px solid rgba(11,43,74,.18);border-radius:8px;font-size:13px">' +
       '<div id="aclHits" class="hq-acl-hits"></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span id="aclDirInfo" class="hq-meta" style="flex:1;min-width:180px"></span>' +
@@ -268,9 +268,9 @@
   }
 
   function dirInfoHTML() {
-    if (S.dir && S.dir.length) return '직원 ' + S.dir.length + '명 — 이름·이메일로 찾을 수 있습니다. <span style="opacity:.7">사내 전용</span>';
+    if (S.dir && S.dir.length) return '직원 ' + S.dir.length + '명 — 이름·이메일로 찾을 수 있습니다. <span style="opacity:.7">내부 전용</span>';
     return S.dirErr === 'net' ? '주소록을 서버에서 읽지 못했습니다. 파일로 불러와 주세요.'
-      : '사내 주소록이 아직 서버에 없습니다. 아래 <b>직원 목록 파일</b>(JSON/CSV)을 한 번 올리면 서버에 저장돼 다음부터 자동으로 뜹니다.';
+      : '내부 주소록이 아직 서버에 없습니다. 아래 <b>직원 목록 파일</b>(JSON/CSV)을 한 번 올리면 서버에 저장돼 다음부터 자동으로 뜹니다.';
   }
 
   function renderHits() {
@@ -571,7 +571,7 @@
   }
 
   /* ───────────────── 👥 회원 등급 (4단계, 2026-12-03) ─────────────────
-     지정회원 = NAI 주소록 매칭 + 관리자 승인 → 사람별 권한에서 개인코드·범위 발급.
+     지정회원 = 내부 주소록 매칭 + 관리자 승인 → 사람별 권한에서 개인코드·범위 발급.
      서버: Public.gs  ?type=public_member_list / public_member_decide (관리자 토큰) */
 
   function loadMembers() {
@@ -582,7 +582,7 @@
   }
 
   function cardLabel(c) {
-    if (c === 'nai') return 'NAI 명함';
+    if (c === 'nai') return '운영자 명함';
     if (c === 'jk') return 'JK 명함';
     return '리멤버 명함';
   }
@@ -596,7 +596,7 @@
   function membersHTML() {
     var head = '<div class="ad-filters" style="margin-bottom:8px">' +
       '<button type="button" class="btn btn-ghost" id="memRefresh">↻ 새로고침</button>' +
-      '<span class="hq-meta">리멤버 명함 등록 → <b>지정회원(CM팀·물류TF·일반)</b>은 NAI 주소록 매칭 후 <b>관리자 승인</b>, 그 외는 <b>멤버쉽</b>, 제이케이딜브릿지 명함은 <b>일반고객</b></span></div>';
+      '<span class="hq-meta">리멤버 명함 등록 → <b>지정회원(CM팀·물류TF·일반)</b>은 내부 주소록 매칭 후 <b>관리자 승인</b>, 그 외는 <b>멤버쉽</b>, 제이케이딜브릿지 명함은 <b>일반고객</b></span></div>';
     var rows = S.members;
     if (!rows) return head + '<p class="hs-empty">불러오는 중…</p>';
     if (!rows.length) return head + '<p class="hs-empty">아직 명함 등록 회원이 없습니다. 접속 화면에서 리멤버 명함 인증을 하면 여기에 쌓입니다.</p>';

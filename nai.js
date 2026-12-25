@@ -1,8 +1,8 @@
 /* =========================================================================
-   딜브릿지 — 🏢 NAI 매각·LM 탭 (2026-11-24 신설)
+   딜브릿지 — 🏢 매각·임대 딜 탭 (2026-11-24 신설)
    -------------------------------------------------------------------------
-   · assets 시트에서 source 가 'NAI 매각·LM' 으로 시작하는 물건만 모아 보여 줍니다.
-     (지도 탭의 '물건 구분 → 🏢 NAI 매각·LM' 칩과 같은 기준)
+   · source 가 매각·임대 딜 접두어로 시작하는 물건만 모아 보여 줍니다.
+     (지도 탭의 '물건 구분 → 🏢 매각·임대 딜' 칩과 같은 기준)
    · 매각 IM/Flyer·LM Flyer 로 확보한 물건 + 월요회의·팀장회의 자료를 연결합니다.
    · 🔒 팀장회의·월간회의 기록은 이 화면에 넣지 않습니다 (2026-11-27 분리).
      매각·임대 목록에 회의록이 섞이지 않도록, 회의록은 별도 행정 탭(adminhq.js, `admin` 시트)에서만 봅니다.
@@ -122,10 +122,10 @@
     var ref = all.filter(function (a) { return naiKind(a) === '참고'; }).length;
     var lmMode = S.mode === 'lm';
     var hire = all.filter(function (a) { return isLm(a) && lmStatus(a) === '임차인 모집 중'; }).length;
-    return '<div class="nai-head"><div class="nai-title"><h2>' + (lmMode ? '🔑 NAI 임대(LM)' : '🏷️ NAI 매각') + '</h2>' +
+    return '<div class="nai-head"><div class="nai-title"><h2>' + (lmMode ? '🔑 임대 딜(LM)' : '🏷️ 매각 딜') + '</h2>' +
       '<p>' + (lmMode
-        ? 'NAI Korea 가 임대(LM)를 맡은 물건입니다. 임대면적·임대료·입주 시점을 그대로 담았고, 진행상태는 <b>임차인 모집 중 · 임대 진행 중 · 임대 완료</b>로 구분합니다.'
-        : 'NAI Korea 가 실제로 매각을 주관하는 물건입니다. 매각안내문(IM)·Flyer 로 확보한 스펙과 가격을 그대로 담았고, 물건을 누르면 섹터별 밸류에이션 계산기가 열립니다.') + '</p>' +
+        ? '임대자문(LM)을 맡은 물건입니다. 임대면적·임대료·입주 시점을 그대로 담았고, 진행상태는 <b>임차인 모집 중 · 임대 진행 중 · 임대 완료</b>로 구분합니다.'
+        : '매각을 주관하는 물건입니다. 매각안내문(IM)·Flyer 로 확보한 스펙과 가격을 그대로 담았고, 물건을 누르면 섹터별 밸류에이션 계산기가 열립니다.') + '</p>' +
       '<p class="nai-meta">' + (lmMode
         ? 'LM ' + lm + '건 — 임차인 모집 중 ' + hire + '건 · 임대 진행 중 ' + all.filter(function (a) { return isLm(a) && lmStatus(a) === '임대 진행 중'; }).length + '건 · 임대 완료 ' + all.filter(function (a) { return isLm(a) && lmStatus(a) === '임대 완료'; }).length + '건'
         : '매각·개발 ' + sale + '건' + (ref ? ' · 참고 ' + ref + '건' : '')) +
@@ -213,7 +213,7 @@
     var items = list();
     var html = '<div class="nai-shell">' + headerHTML(all) + chipsHTML();
     if (!all.length) {
-      html += '<div class="empty-state">NAI 매각·LM 물건을 불러오는 중입니다. 데이터가 없으면 <b>↻ 새로고침</b>을 눌러 주세요.</div>';
+      html += '<div class="empty-state">매각·임대 딜 물건을 불러오는 중입니다. 데이터가 없으면 <b>↻ 새로고침</b>을 눌러 주세요.</div>';
     } else if (!items.length) {
       html += '<div class="empty-state">조건에 맞는 물건이 없습니다.</div>';
     } else {
@@ -303,7 +303,7 @@
     if (!(window.NAI_DETAIL && window.NAI_DETAIL.open) || !el) return false;
     var card = (el.closest && el.closest('[data-nai-card]')) || el;
     return window.NAI_DETAIL.open(card, id,
-      { backView: 'nai', backLabel: S.mode === 'lm' ? 'NAI 임대' : 'NAI 매각' });
+      { backView: 'nai', backLabel: S.mode === 'lm' ? '임대 딜' : '매각 딜' });
   }
   function gotoMap(id) {
     if (window.naiShowView) window.naiShowView('map');

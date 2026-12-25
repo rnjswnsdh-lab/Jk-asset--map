@@ -1,5 +1,5 @@
 /* =========================================================================
-   딜브릿지 (DealBridge) — 설정 파일 · 풀네임 Open AI Deal Bridge (NAI Korea 통합 지도 프로토타입)
+   딜브릿지 (DealBridge) — 설정 파일 · 풀네임 Open AI Deal Bridge (딜브릿지 통합 지도)
    -------------------------------------------------------------------------
    ▶ 카카오맵을 쓰려면 아래 KAKAO_JS_KEY 에 'JavaScript 키'를 넣으세요.
      1) https://developers.kakao.com → 내 애플리케이션 → 앱 선택
@@ -186,7 +186,7 @@ window.NAI_MAP_CONFIG = {
     operator: "",
     contact: "",
     footer: "",
-    dataSources: { nai: "NAI Korea" }
+    dataSources: { nai: "딜브릿지 리서치" }
   },
 
   /* 🤝 PR(임차의뢰) 공유 파트너 — 물건별 공유는 폐지하고 TR 접수만 공유합니다 (2026-11-27)
@@ -206,7 +206,7 @@ window.NAI_MAP_CONFIG = {
      그룹을 켜면 물건 지도·홈 매각 목록·PR 공유가 같은 필터를 함께 타게 됩니다.
      새 TFT는 여기에 한 줄만 추가하면 됩니다. 수신자·발송은 여기서 정하지 않습니다. */
   SHARE_GROUPS: [
-    /* 2026-12-20 — 물류센터 TFT 공유 그룹 제거(사내 CM·물류TF 권한 폐지). 새 그룹은 여기에 한 줄만 추가합니다. */
+    /* 2026-12-20 — 물류센터 TFT 공유 그룹 제거(내부 CM·물류TF 권한 폐지). 새 그룹은 여기에 한 줄만 추가합니다. */
   ]
 };
 
@@ -218,7 +218,7 @@ window.NAI_MAP_CONFIG = {
    · 지금은 운영 주체가 비어 있어 플랫폼 이름(딜브릿지 (DealBridge))으로 표기됩니다.
    · 풀네임 표기가 필요한 곳(타이틀·부제·메타데이터)은 fullName() 을 씁니다.
      법인 설립 시 NAI_MAP_CONFIG.PLATFORM.operator 만 채우면 전체에 반영됩니다.
-   · NAI Korea 는 '데이터 출처'로만 씁니다 — sourceOf('nai').
+   · 데이터 출처 표기는 아래 dataSources 에 둡니다 — sourceOf('nai').
    ========================================================================= */
 (function () {
   'use strict';
@@ -239,6 +239,16 @@ window.NAI_MAP_CONFIG = {
     contact: function () { return clean(P.contact); },
     footer: function () { return clean(P.footer) || NAME; },
     sourceOf: function (key) { return clean((P.dataSources || {})[key] || ''); },
+    /* 화면 표기용 정리 — 데이터의 출처·문구에 남은 운영 주체명을 플랫폼 표기로 바꿉니다 */
+    cleanText: function (s) {
+      return String(s == null ? '' : s)
+        .replace(/NAI\s*Korea\s*(Research|MarketReview)/gi, '딜브릿지 리서치')
+        .replace(/NAI\s*Korea/gi, '딜브릿지')
+        .replace(/NAI\s*Research/gi, '딜브릿지 리서치')
+        .replace(/NAI\s*코리아/g, '딜브릿지')
+        .replace(/엔에이아이/g, '딜브릿지')
+        .replace(/\bNAI\b/g, '딜브릿지');
+    },
     sourceLine: function (key, detail) {
       var s = window.NAI_PLATFORM.sourceOf(key);
       if (!s) return clean(detail);

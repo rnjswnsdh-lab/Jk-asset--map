@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="딜브릿지 (DealBridge) — 상업용 부동산 통합 플랫폼">
 <meta name="twitter:description" content="오피스·물류센터·데이터센터·호텔·리테일·토지·골프장·시니어하우징 물건 지도와 딜 아티클, 업무 의뢰 접수.">
-<link rel="stylesheet" href="style.css?v=20261220g">
+<link rel="stylesheet" href="style.css?v=20261225e">
 <link rel="stylesheet" href="pool-contacts.css?v=20261128a">
 <link rel="stylesheet" href="ai_inline.css?v=20261219a">
 <link rel="stylesheet" href="mass_study.css?v=20261220b">
@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="auction_adv.css?v=20261221a">
 <link rel="stylesheet" href="auction_analyzer.css?v=20261221c">
 <link rel="stylesheet" href="comments.css?v=20261130b">
-<link rel="stylesheet" href="docstudio.css?v=20261203b">
+<link rel="stylesheet" href="docstudio.css?v=20261225e">
 <link rel="stylesheet" href="dc.css?v=20261219c">
 <link rel="stylesheet" href="demand.css?v=20261202a">
 <link rel="stylesheet" href="insurance.css?v=20261206c">
@@ -220,8 +220,8 @@
   <!-- 🛡️ 보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (관리자 전용, 2026-12-06). 외부에는 숨깁니다. -->
   <button class="vt-btn hidden" type="button" data-view="insurance" role="tab" aria-selected="false" id="btnInsTab" title="보험 견적 — 물류센터 화재·종합보험 요청·회수·비교 (사용 제한)">🛡️ 보험 견적</button>
   <button class="vt-btn hidden" type="button" data-view="match" role="tab" aria-selected="false" title="AI 매물 매칭 (사용 제한)">🤖 AI 매칭</button>
-  <button class="vt-btn hidden" type="button" data-view="nai" role="tab" aria-selected="false" title="NAI 매각">🏷️ NAI 매각</button>
-  <button class="vt-btn hidden" type="button" data-view="lm" role="tab" aria-selected="false" title="NAI 임대(LM)">🔑 NAI 임대</button>
+  <button class="vt-btn hidden" type="button" data-view="nai" role="tab" aria-selected="false" title="매각 딜">🏷️ 매각 딜</button>
+  <button class="vt-btn hidden" type="button" data-view="lm" role="tab" aria-selected="false" title="임대 딜(LM)">🔑 임대 딜</button>
   <button class="vt-btn hidden" type="button" data-view="rfp" role="tab" aria-selected="false" id="btnRfpTab" title="RFP 발주">📑 RFP</button>
   <button class="vt-btn hidden" type="button" data-view="vdr" role="tab" aria-selected="false" title="자문사 VDR">🏢 VDR</button>
   <button class="vt-btn hidden" type="button" data-view="advise" role="tab" aria-selected="false" title="자문사 딜 현황">🧾 자문사 딜</button>
@@ -230,7 +230,7 @@
   <!-- 💼 투자자 Pool — SI · FI · 물류·화주를 한 탭으로 묶었습니다 (2026-11-30). 외부·일반고객에게는 숨깁니다(default hidden). -->
   <button class="vt-btn hidden" type="button" data-view="pool" role="tab" aria-selected="false" id="btnPoolTab" title="투자자 Pool — SI · FI · 물류·화주 (사용 제한)">💼 투자자 Pool</button>
   <button class="vt-btn hidden" type="button" data-view="valuation" role="tab" aria-selected="false" title="밸류에이션">📊 밸류</button>
-  <button class="vt-btn hidden" type="button" data-view="adminhq" role="tab" aria-selected="false" id="btnAdminHqTab" title="NAI 행정">🗂️ 행정</button>
+  <button class="vt-btn hidden" type="button" data-view="adminhq" role="tab" aria-selected="false" id="btnAdminHqTab" title="행정">🗂️ 행정</button>
   <button class="vt-btn hidden" type="button" data-view="admin" role="tab" aria-selected="false" id="btnAdminTab" title="관리자">🛰️ 관리자</button>
   <span id="poolRole" class="role-chip hidden pool-role"></span>
 </div>
@@ -291,7 +291,7 @@
           <span>구분 · 거래</span>
           <button id="btnDealAuction" class="mini-btn" type="button" title="감정가 30억 미만 소액·중소형 경·공매 모드로 전환">소액 경·공매</button>
         </div>
-        <!-- 자산 구분 — 일반자산 / 경·공매 2분류 (NAI 실행 딜은 관리자 탭으로 이동 · 2026-12-19) -->
+        <!-- 자산 구분 — 일반자산 / 경·공매 2분류 (실행 딜은 관리자 탭으로 이동 · 2026-12-19) -->
         <div id="dealTypeFilters" class="deal-chips" role="group" aria-label="물건 구분 (일반자산 / 경·공매)"></div>
         <p id="dealTypeHint" class="deal-hint">불러오는 중…</p>
       </section>
@@ -434,7 +434,7 @@
       <label class="pf-toggle"><input id="poolOnlyEmail" type="checkbox"> 이메일 있는 건만</label>
       <label class="pf-toggle" title="5개년 재무현황이 있는 기업만 보기"><input id="poolFinOnly" type="checkbox"> 📊 재무 있는 건만</label>
       <label class="pf-toggle hidden" id="poolFundOnlyWrap"><input id="poolFundOnly" type="checkbox"> 펀드 정보 있는 건만</label>
-      <select id="poolOwnerSel" class="pf-owner" aria-label="NAI 담당자 필터" title="NAI 담당자별로 보기">
+      <select id="poolOwnerSel" class="pf-owner" aria-label="담당자 필터" title="담당자별로 보기">
         <option value="ALL">담당자 전체</option>
         <option value="__NONE__">담당 미지정</option>
       </select>
@@ -470,8 +470,8 @@
   </div>
 </section>
 
-<!-- ───────────────────── 🏢 NAI 매각·LM (별도 탭) ───────────────────── -->
-<section id="naiView" class="nai-view hidden" aria-label="NAI 매각·LM"></section>
+<!-- ───────────────────── 🏢 매각·임대 딜 (별도 탭) ───────────────────── -->
+<section id="naiView" class="nai-view hidden" aria-label="매각·임대 딜"></section>
 
 <!-- ───────────────────── 🧾 자문사 딜 — 자문사별 진행현황판 (2026-11-28 개편) ───────────────────── -->
 <section id="adviseView" class="advise-view hidden" aria-label="자문사별 매각 자문 진행현황판"></section>
@@ -506,8 +506,8 @@
 <!-- 관리자 · 접속 로그 (관리자 전용 · 2026-11-24) -->
 <section id="adminView" class="admin-view hidden" aria-label="관리자 접속 로그"></section>
 
-<!-- 🗂️ NAI 행정 — 팀장·월간 회의록 (관리자/권한 부여자 전용 · 2026-11-27) -->
-<section id="adminHqView" class="admin-hq-view hidden" aria-label="NAI 행정 · 회의록"></section>
+<!-- 🗂️ 행정 — 팀장·월간 회의록 (관리자/권한 부여자 전용 · 2026-11-27) -->
+<section id="adminHqView" class="admin-hq-view hidden" aria-label="행정 · 회의록"></section>
 
 <div id="poolModal" class="modal hidden" aria-live="polite"></div>
 
@@ -566,7 +566,7 @@
             <label class="ext-field wide"><span>전화번호 *</span><input id="extPhoneA" type="tel" autocomplete="off" placeholder="예) 010-9171-1723 (휴대폰 또는 회사)"></label>
             <label class="ext-field wide"><span>교환한 명함 *</span>
               <select id="extCardA">
-                <option value="nai">NAI Korea 명함 — 지정회원 신청 (관리자 승인 후 사용)</option>
+                <option value="nai">운영자 명함 — 지정회원 신청 (관리자 승인 후 사용)</option>
                 <option value="jk">제이케이딜브릿지 명함 — 일반고객</option>
                 <option value="remember" selected>기타 리멤버 명함 — 멤버쉽</option>
               </select>
@@ -661,7 +661,7 @@
       <button type="button" class="mp-opt" data-mode="commercial">
         <span class="mp-ico">🏢</span>
         <strong>상업용 부동산</strong>
-        <span class="mp-desc">일반자산(오피스·물류·DC·호텔·리테일·토지 등) + 대형 경·공매(감정가 30억 이상) · NAI 매각·임대 딜</span>
+        <span class="mp-desc">일반자산(오피스·물류·DC·호텔·리테일·토지 등) + 대형 경·공매(감정가 30억 이상) · 매각·임대 딜</span>
         <span class="mp-num" data-mp-count="commercial">—</span>
       </button>
       <button type="button" class="mp-opt" data-mode="auction">
@@ -737,75 +737,75 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<script src="config.js?v=20261220c"></script>
+<script src="config.js?v=20261225e"></script>
 <!-- 🔒 담당자 연락처 익명 코드 (2026-12-15) — app.js 보다 먼저 로드되어야 합니다 -->
-<script src="contactmask.js?v=20261220a"></script>
+<script src="contactmask.js?v=20261225e"></script>
 <script src="auction_bid_dates.js?v=20261220b"></script>
 <!-- 🏛️ 경·공매 물건 상세 인덱스(약 4MB)는 auction_analyzer.js ensureIndex()가 경·공매 모드에서 지연 로드합니다 (2026-12-20) -->
-<script src="ai.js?v=20261219a"></script>
+<script src="ai.js?v=20261225e"></script>
 <script src="qrcode_min.js?v=20261208a"></script>
 <script src="reits_quotes.js?v=20261219b"></script>
-<script src="price_chart_20y.js?v=20261220a"></script>
-<script src="data/nlic_tenants.js?v=20261225c"></script>
-<script src="app.js?v=20261225d"></script>
+<script src="price_chart_20y.js?v=20261225e"></script>
+<script src="data/nlic_tenants.js?v=20261225e"></script>
+<script src="app.js?v=20261225e"></script>
 <!-- 🧭 판정 근거·단계 점검 (2026-12-16) — investors.js·advisor.js·match.js 가 읽습니다 -->
-<script src="investors_evidence.js?v=20261220a"></script>
+<script src="investors_evidence.js?v=20261225e"></script>
 <script src="investors_fin.js?v=20261129f"></script>
 <script src="si_roles.js?v=20261219a"></script>
-<script src="investors.js?v=20261220c"></script>
-<script src="valsec.js?v=20261215c"></script>
-<script src="valuation.js?v=20261223a"></script>
+<script src="investors.js?v=20261225e"></script>
+<script src="valsec.js?v=20261225e"></script>
+<script src="valuation.js?v=20261225e"></script>
 <script src="modalgrow.js?v=20261129f"></script>
-<script src="home.js?v=20261220c"></script>
-<script src="advisordata.js?v=20261225a"></script>
-<script src="home-bid.js?v=20261220a"></script>
+<script src="home.js?v=20261225e"></script>
+<script src="advisordata.js?v=20261225e"></script>
+<script src="home-bid.js?v=20261225e"></script>
 <!-- 🏗️ 홈 섹터별 공사비 · LH 표준건축비 — 공개 고시·업계 단가 위젯 (2026-12-20) -->
 <script src="construction_cost.js?v=20261220b"></script>
-<script src="advisor.js?v=20261216b"></script>
+<script src="advisor.js?v=20261225e"></script>
 <script src="entlink.js?v=20261219b"></script>
-<script src="nai.js?v=20261220a"></script>
-<script src="market_review_2026q3.js?v=20261127z"></script>
+<script src="nai.js?v=20261225e"></script>
+<script src="market_review_2026q3.js?v=20261225e"></script>
 <script src="market_report_2026q3.js?v=20261220a"></script>
 <script src="market_dash_2026q3.js?v=20261224d"></script>
 <script src="rtms.js?v=20261219c"></script>
 <script src="auction_report_2026q3.js?v=20261220a"></script>
 <script src="auction_report.js?v=20261220b"></script>
 <script src="report.js?v=20261220b"></script>
-<script src="hub.js?v=20261220a"></script>
+<script src="hub.js?v=20261225e"></script>
 <script src="trmatch_seed.js?v=20261217b"></script>
-<script src="trreview.js?v=20261220a" defer></script>
+<script src="trreview.js?v=20261225e" defer></script>
 <script src="tft.js?v=20261220a"></script>
 <script src="sharelist.js?v=20261220a"></script>
 <script src="share.js?v=20261220a"></script>
-<script src="vdr.js?v=20261220b"></script>
-<script src="docstudio.js?v=20261220a"></script>
+<script src="vdr.js?v=20261225e"></script>
+<script src="docstudio.js?v=20261225e"></script>
 <script src="trmap.js?v=20261208b"></script>
-<script src="crm.js?v=20261220a"></script>
-<script src="rfp_template.js?v=20261129f"></script>
-<script src="rfpcore.js?v=20261220a"></script>
+<script src="crm.js?v=20261225e"></script>
+<script src="rfp_template.js?v=20261225e"></script>
+<script src="rfpcore.js?v=20261225e"></script>
 <script src="rfp.js?v=20261129f"></script>
-<script src="rfpflow.js?v=20261129f"></script>
-<script src="dealroom.js?v=20261129f"></script>
-<script src="deals.js?v=20261220a"></script>
+<script src="rfpflow.js?v=20261225e"></script>
+<script src="dealroom.js?v=20261225e"></script>
+<script src="deals.js?v=20261225e"></script>
 <script src="finance.js?v=20261220a"></script>
-<script src="services.js?v=20261220a"></script>
+<script src="services.js?v=20261225e"></script>
 <script src="portal.js?v=20261215a"></script>
 <!-- vdr.js 는 위(460줄)에서 이미 한 번 로드됩니다. 캐시 버전만 다른 중복 로드라 제거(2026-12-01) -->
-<script src="match.js?v=20261221a"></script>
-<script src="adminlogs.js?v=20261220a"></script>
-<script src="adminhq.js?v=20261219a"></script>
+<script src="match.js?v=20261225e"></script>
+<script src="adminlogs.js?v=20261225e"></script>
+<script src="adminhq.js?v=20261225e"></script>
 <script src="settle.js?v=20261205a"></script>
-<script src="broadcast.js?v=20261129f"></script>
-<script src="acl.js?v=20261220a"></script>
+<script src="broadcast.js?v=20261225e"></script>
+<script src="acl.js?v=20261225e"></script>
 <script src="ai_inline.js?v=20261219a"></script>
 <script src="mass_study.js?v=20261223a"></script>
-<script src="devcase.js?v=20261223a"></script>
+<script src="devcase.js?v=20261225e"></script>
 <!-- 🏗️ 용적률 조사본(NAI_FAR, 2026-12-23) · 용적률 4행 카드 · 수익성/밸류애드 순위 · 🎯 유찰 레이더 -->
 <script src="far_data.js?v=20261224a"></script>
 <script src="far_ui.js?v=20261223a"></script>
-<script src="rent_2026q3.js?v=20261223a"></script>
-<script src="score.js?v=20261223b"></script>
-<script src="auc_radar.js?v=20261223c"></script>
+<script src="rent_2026q3.js?v=20261225e"></script>
+<script src="score.js?v=20261225e"></script>
+<script src="auc_radar.js?v=20261225e"></script>
 <script src="backnav.js?v=20261129g"></script>
 <script src="auction_rights.js?v=20261220b"></script>
 <script src="auction_adv.js?v=20261220c"></script>
@@ -814,22 +814,22 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <script src="auction_market_db.js?v=20261220a"></script>
 <!-- 🏗️ 경·공매 물건 3D 입체 매스 — 외관 사전 생성 캐시 로더 (2026-12-21) -->
 <script src="auction3d.js?v=20261222a"></script>
-<script src="comments.js?v=20261208b"></script>
+<script src="comments.js?v=20261225e"></script>
 <script src="dc_data.js?v=20261221a"></script>
 <script src="dc_power_data.js?v=20261219b"></script>
 <!-- 🏭 산단 입주기업 · SI 매수자 연동 (2026-12-19) — dc.js·app.js·match.js·investors.js 가 읽습니다 -->
 <script src="indtenants.js?v=20261219a"></script>
 <script src="dc.js?v=20261220a"></script>
-<script src="demand_data.js?v=20261209a"></script>
-<script src="demand.js?v=20261220a"></script>
+<script src="demand_data.js?v=20261225e"></script>
+<script src="demand.js?v=20261225e"></script>
 <script src="insurance.js?v=20261220a"></script>
 <script src="cm.js?v=20261218a"></script>
 <!-- 🧩 파트너 매칭 — 종류별 카테고리·호텔 운영사·요청 저장 (2026-12-08) -->
 <script src="partners-data.js?v=20261220a"></script>
-<script src="partners-ui.js?v=20261220a"></script>
-<script src="pipeline_sync.js?v=20261219a"></script>
-<script src="shell.js?v=20261224d"></script>
-<script src="ownpo.js?v=20261220a"></script>
+<script src="partners-ui.js?v=20261225e"></script>
+<script src="pipeline_sync.js?v=20261225e"></script>
+<script src="shell.js?v=20261225e"></script>
+<script src="ownpo.js?v=20261225e"></script>
 <!-- 🏛️ 종전 부동산 — 지방이전 물건 목록·지도 핀 (2026-12-20) -->
 <script src="gov_move_data.js?v=20261223b"></script>
 <!-- 🏢 공제회·공공기관 최근(2023~2026) 인수·개발 자산 — 별도 섹션·지도 핀 (2026-12-23) -->
@@ -845,7 +845,7 @@ window.addEventListener('unhandledrejection', function (e) { window.__errs.push(
 <!-- 🏗️ 블리츠 용산 특계7·특계8 — IM 원문 조감도 · 계획 3D 매스 (2026-12-19) -->
 <script src="blitz3d.js?v=20261222a"></script>
 <!-- 🏢 오피스 층별 투시(스태킹플랜) 시범 — 층별 임차·공실 데이터 파싱·카드 UI (2026-12-20) -->
-<script src="stacking3d.js?v=20261220a"></script>
+<script src="stacking3d.js?v=20261225e"></script>
 <!-- 📷 로드뷰 — 물건 상세·3D HUD [📷 로드뷰] → 카카오 로드뷰 전체 화면 패널 (2026-12-19) -->
 <script src="roadview_panel.js?v=20261220a"></script>
 </body>

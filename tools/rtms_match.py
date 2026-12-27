@@ -760,8 +760,11 @@ def approx_digest(approx, assets_by_id):
     return out
 
 
-def merge(existing_path, new_doc):
-    """기존 파일에 append/upsert(지우지 않음). 파일이 없으면 새로 쓴다."""
+def merge(existing_path, new_doc, assets_by_id=None):
+    """기존 파일에 append/upsert(지우지 않음). 파일이 없으면 새로 쓴다.
+
+    assets_by_id(선택): 자산 id→{name, sector, …} 스냅샷 — meta.assets 요약의 이름·섹터를 채우는 데 쓴다.
+    """
     if existing_path and os.path.isfile(existing_path):
         try:
             old = json.load(open(existing_path, encoding="utf-8"))
@@ -800,10 +803,11 @@ def merge(existing_path, new_doc):
     win_from = min([x for x in (meta_old.get("window", {}).get("from"), meta_new.get("window", {}).get("from")) if x] or [""])
     win_to = max([x for x in (meta_old.get("window", {}).get("to"), meta_new.get("window", {}).get("to")) if x] or [""])
 
-    assets = dict(meta_old.get("assets", {}))
-    assets.update(new_doc.get("meta", {}).get("assets", {}))
-    approx_assets_meta = dict(meta_old.get("approxAssets", {}))
-    approx_assets_meta.update(new_doc.get("meta", {}).get("approxAssets", {}))
+    # 자산별 요약(meta.assets·meta.approxAssets)은 이번 실행 몫을 덧씌우지 않고, 병합이 끝난 최종 배열에서 다시 만든다.
+    # 이번 실행에 빠진 유형(수집 실패)이 있어도 그 유형의 기존 요약이 지워지지 않고 deals 와 항상 같은 건수가 된다
+    # (2026-12-27 수정 — aptrent 수집 실패 런에서 아파트전월세 합계가 2,331→1,216 으로 줄던 덮어쓰기 버그).
+    assets = asset_digest(deals, assets_by_id or {})
+    approx_assets_meta = approx_digest(approx, assets_by_id or {})
 
     # 유형별 집계 (기존 + 새 레코드 전체에서 다시 센다)
     tcount = collections.defaultdict(lambda: {"deals": 0, "assets": set()})
@@ -926,7 +930,7 @@ def main():
         "approx": approx_matched,
         "unmatched": unmatched,
     }
-    merged = merge(a.out, doc)
+    merged = merge(a.out, doc, assets_by_id)
 
     # 내용이 그대로면 파일을 건드리지 않는다(매일 커밋 소음 방지)
     changed = True

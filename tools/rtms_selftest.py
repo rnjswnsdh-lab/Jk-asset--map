@@ -49,7 +49,9 @@ def main():
     out["typed"] = typed
     ar = run_approx_rent()
     out["approxRent"] = ar
-    out["ok"] = (not errs) and typed["ok"] and ar["ok"]
+    mm = run_merge_missing_type()
+    out["mergeMissingType"] = mm
+    out["ok"] = (not errs) and typed["ok"] and ar["ok"] and mm["ok"]
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if out["ok"] else 1
 
@@ -332,6 +334,81 @@ def run_approx_rent():
 
     return {"ok": not errs, "matched": len(matched), "approxRecords": len(approx_matched), "unmatchedStored": len(unmatched),
             "approxByType": stats["approxByType"], "errors": errs}
+
+
+# ───────── 2026-12-27 추가: 한 유형이 빠진(수집 실패) 실행의 merge 회귀 검증 ─────────
+def run_merge_missing_type():
+    """아파트전월세(aptrent)가 빠진 실행이 기존 파일에 merge 돼도 meta.assets 가 줄지 않는지.
+    ① 아파트 매매 + 아파트전월세가 같은 자산(liv-t-apt)에 매칭된 파일을 만들고
+    ② 아파트전월세 없이 새 아파트 매매 1건만 들어온 실행을 돌린 뒤 → meta.assets['liv-t-apt'].types 에
+       아파트전월세가 그대로 남아 있어야 한다(수정 전에는 이번 실행 요약이 덮어써 전월세 건수가 사라졌다).
+    """
+    import shutil, subprocess, tempfile
+    errs = []
+
+    def chk(cond, name, extra=None):
+        if not cond:
+            errs.append({"check": name, **(extra or {})})
+
+    apt_raw = [raw for tk, _, raw in TYPED_RAW if tk == "apt"][0]
+    apt_raw2 = dict(apt_raw)
+    apt_raw2.update({"dealDay": "21", "dealAmount": "130,000"})
+    rent_raw = {"aptNm": "무악현대", "aptSeq": "11110-90", "buildYear": "2000", "contractTerm": "26.12~27.12",
+                "contractType": "신규", "dealDay": "22", "dealMonth": "11", "dealYear": "2026",
+                "deposit": "45,000", "excluUseAr": "84.92", "floor": "5", "jibun": "82", "monthlyRent": "0",
+                "preDeposit": " ", "preMonthlyRent": " ", "roadnm": "통일로", "sggCd": "11110",
+                "umdNm": "무악동", "useRRRight": " "}
+    apt_deal = C.api_item_to_rec("apt", apt_raw, "11110")
+    apt_deal2 = C.api_item_to_rec("apt", apt_raw2, "11110")
+    rent_deal = C.api_item_to_rec("aptrent", rent_raw, "11110")
+
+    tmp = tempfile.mkdtemp(prefix="rtms_merge_selftest_")
+    try:
+        assets_path = os.path.join(tmp, "assets.json")
+        json.dump([{k: (a.get(k, "") or "") for k in ("id", "sector", "sub_type", "name", "address", "region",
+                                                      "scale_info", "notes", "facts")} for a in TYPED_ASSETS],
+                  open(assets_path, "w", encoding="utf-8"), ensure_ascii=False)
+        all_path = os.path.join(tmp, "deals_all.json")
+        nor_path = os.path.join(tmp, "deals_no_aptrent.json")
+        dm = {"source": "api", "months": ["202611", "202612"]}
+        json.dump({"meta": dm, "deals": [apt_deal, rent_deal]},
+                  open(all_path, "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump({"meta": dm, "deals": [apt_deal, apt_deal2]},
+                  open(nor_path, "w", encoding="utf-8"), ensure_ascii=False)
+        out = os.path.join(tmp, "rtms_deals_2026.json")
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rtms_match.py")
+
+        def run(deals_path):
+            r = subprocess.run([sys.executable, script, "--deals", deals_path, "--assets", assets_path,
+                                "--out", out, "--asof", "2026-12-27"], capture_output=True, text=True)
+            chk(r.returncode == 0, "merge_run_rc", {"rc": r.returncode, "err": (r.stderr or "")[-300:]})
+            return json.load(open(out, encoding="utf-8"))
+
+        d1 = run(all_path)
+        e1 = d1["meta"]["assets"].get("liv-t-apt", {})
+        chk(e1.get("dealCount") == 2 and (e1.get("types") or {}) == {"아파트": 1, "아파트전월세": 1},
+            "merge_first_run_assets", {"types": e1.get("types"), "dealCount": e1.get("dealCount")})
+
+        # ② 아파트전월세가 빠지고 새 아파트 매매 1건이 추가된 실행 — deals 배열은 기존 전월세 기록 유지,
+        #    meta.assets 요약도 그 유형을 잃지 않아야 한다(수정 전: types == {'아파트': 2} → 전월세 소실).
+        d2 = run(nor_path)
+        e2 = d2["meta"]["assets"].get("liv-t-apt", {})
+        chk((e2.get("types") or {}).get("아파트전월세") == 1, "merge_keeps_missing_type",
+            {"types": e2.get("types"), "dealCount": e2.get("dealCount")})
+        chk(e2.get("dealCount") == 3 and (e2.get("types") or {}).get("아파트") == 2, "merge_recounts_all_deals",
+            {"types": e2.get("types"), "dealCount": e2.get("dealCount")})
+        chk(d2["meta"]["counts"]["byType"].get("아파트전월세", {}).get("deals") == 1, "merge_byType_kept",
+            d2["meta"]["counts"]["byType"].get("아파트전월세"))
+        chk(sum(sum((e.get("types") or {}).values()) for e in d2["meta"]["assets"].values()) == len(d2["deals"]),
+            "merge_assets_sum_equals_deals",
+            {"sum": sum(sum((e.get("types") or {}).values()) for e in d2["meta"]["assets"].values()),
+             "deals": len(d2["deals"])})
+        st = d2["meta"]["counts"].get("lastRun", {}).get("stats", {})
+        chk(st.get("deals") == 2 and st.get("matched") == 2, "merge_lastRun_this_run",
+            {"deals": st.get("deals"), "matched": st.get("matched")})
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return {"ok": not errs, "errors": errs}
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-27T08:03:12+09:00",
+ "updated_at": "2026-12-28T07:37:04+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,12 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 89,
-  "news": 81,
-  "briefings": 8,
+  "total": 99,
+  "news": 90,
+  "briefings": 9,
   "by_date": {
-   "2026-12-27": 3,
+   "2026-12-28": 6,
+   "2026-12-27": 6,
    "2026-12-26": 6,
    "2026-12-25": 6,
    "2026-12-24": 6,
@@ -43,6 +44,195 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20261228",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-28",
+   "published": "2026-12-28T07:37:04+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 28일(월) 경·공매 데일리 — 오늘 6건 · 최근 7일 42건",
+   "summary": "오늘(12/28)까지 새로 올라온 공개 보도 6건과 최근 7일(12/22~12/28) 수집분 42건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람 (재경일보, 12/28)",
+    "김생민 말 듣고 6억에 낙찰받은 김영철 청담동 아파트, 12년 만에 25억 (주간조선, 12/28)",
+    "6억1000만원에 낙찰받은 청담동 아파트, 12년 만에 18억7000만원 올라 (재경일보, 12/28)",
+    "20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯 (매일경제, 12/28)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/28) 새 소식\n\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 03:44 · [원문](https://news.jkn.co.kr/post/1201394)\n- **김생민 말 듣고 6억에 낙찰받은 김영철 청담동 아파트, 12년 만에 25억** — 주간조선 01:09 · [원문](https://weekly.chosun.com/news/articleView.html?idxno=61133)\n- **6억1000만원에 낙찰받은 청담동 아파트, 12년 만에 18억7000만원 올라** — 재경일보 03:43 · [원문](https://news.jkn.co.kr/post/1201393)\n- **20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯** — 매일경제 05:00 · [원문](https://news.google.com/rss/articles/CBMiWEFVX3lxTE9xQUloTEVUMzZlRG1lVDdYTGZ2eDA4bzJ6R2VNblExRnNMYmRlNFpieFF1ZFFjQjJqRW9fZFc1Q0xDNmVnNG5NWm41eXJRdm9uRDZaZjhuVjc?oc=5)\n- **\"새해 대출 문 다시 열리나\"…5대 은행, 가계대출 영업 재개 셈법** — 더팩트 00:00 · [원문](https://v.daum.net/v/20261228000206049)\n- **교보생명, SBI저축은행 품은 첫해…기업대출 규제 완화 기대** — PRESS9 06:00 · [원문](https://news.google.com/rss/articles/CBMiZkFVX3lxTE5wNUZ3TjgzUXBVTDl4Z0NxcXRKREhlQTlFaV9TWFhlcXhwUjBOUGRSeDBGOUJOX2xJcFlnZm1xVnI1U2tXd0g4LUxnRF9MdnV6WWxiNktYUDNnZWlIRU9DS1N6bGhRZw?oc=5)\n\n## 2. 최근 7일(12/22~12/28) 꼭 볼 헤드라인\n\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[공매 언니, 김동년 대표칼럼] 부동산 공매 이야기 제9편 아파트, 빌라, 오피스텔 무엇부터 시작할까?** — 뉴스N연합 · 12/22 · [원문](https://news.google.com/rss/articles/CBMiT0FVX3lxTE9UeWs1RFRlUTNjcjZ1OW1wdy1MOTdwT2ZGM1JtT2lNbU1GcU5JWDRFRXRSUG51aERwSzZTLVg1SFN1WW5faVgwc1ZqRmtOeTQ?oc=5)\n- **[천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고** — 시사매거진 · 12/23 · [원문](https://news.google.com/rss/articles/CBMiYkFVX3lxTE5HSHNmeTEwNXhlZ095R3pxMm9qaHV2Nl9fMV95aVdrR1RubGdINVdfcFBIVFFqTC1hSVl5a3pZcUcwSHVjamowQXBDMFlxT3dMX1FsYl8wWEZWV3ZLYU5RU3lB?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 10 | 20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯 (매일경제) |\n| 주거경매 | 8 | 강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람 (재경일보) |\n| 상업경매 | 2 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 3 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 7 | HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화 (얼리어답터뉴스) |\n| 규제·세제 | 10 | 교보생명, SBI저축은행 품은 첫해…기업대출 규제 완화 기대 (PRESS9) |\n| PF·금융 | 1 | [NPL NEWS] 한국금융연구원, NPL 매입여력 확대 제언…유암코 증자·부실채권 매각가격 현실화 필요 (https://www.thedailyeconomy.kr/) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n- **PF·금융**: PF·브릿지론 관련 매물은 사업성과 시공·분양 조건이 자산가치를 좌우합니다. 공매·경매로 넘어온 물건은 국가·지자체·신탁·선순위 채권자 범위를 함께 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람",
+     "source": "재경일보 2026-12-28",
+     "url": "https://news.jkn.co.kr/post/1201394"
+    },
+    {
+     "label": "김생민 말 듣고 6억에 낙찰받은 김영철 청담동 아파트, 12년 만에 25억",
+     "source": "주간조선 2026-12-28",
+     "url": "https://weekly.chosun.com/news/articleView.html?idxno=61133"
+    },
+    {
+     "label": "6억1000만원에 낙찰받은 청담동 아파트, 12년 만에 18억7000만원 올라",
+     "source": "재경일보 2026-12-28",
+     "url": "https://news.jkn.co.kr/post/1201393"
+    },
+    {
+     "label": "20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯",
+     "source": "매일경제 2026-12-28",
+     "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9xQUloTEVUMzZlRG1lVDdYTGZ2eDA4bzJ6R2VNblExRnNMYmRlNFpieFF1ZFFjQjJqRW9fZFc1Q0xDNmVnNG5NWm41eXJRdm9uRDZaZjhuVjc?oc=5"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 8,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261228-433f41ebc0",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T06:00:00+09:00",
+   "publisher": "PRESS9",
+   "title": "교보생명, SBI저축은행 품은 첫해…기업대출 규제 완화 기대",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "대출규제"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5wNUZ3TjgzUXBVTDl4Z0NxcXRKREhlQTlFaV9TWFhlcXhwUjBOUGRSeDBGOUJOX2xJcFlnZm1xVnI1U2tXd0g4LUxnRF9MdnV6WWxiNktYUDNnZWlIRU9DS1N6bGhRZw?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5wNUZ3TjgzUXBVTDl4Z0NxcXRKREhlQTlFaV9TWFhlcXhwUjBOUGRSeDBGOUJOX2xJcFlnZm1xVnI1U2tXd0g4LUxnRF9MdnV6WWxiNktYUDNnZWlIRU9DS1N6bGhRZw?oc=5",
+   "source_url": "https://www.press9.kr",
+   "source_query": "가계대출 규제",
+   "score": 1.8,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261228-80eba9ba7a",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T05:00:00+09:00",
+   "publisher": "매일경제",
+   "title": "20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯",
+   "summary": "",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9xQUloTEVUMzZlRG1lVDdYTGZ2eDA4bzJ6R2VNblExRnNMYmRlNFpieFF1ZFFjQjJqRW9fZFc1Q0xDNmVnNG5NWm41eXJRdm9uRDZaZjhuVjc?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9xQUloTEVUMzZlRG1lVDdYTGZ2eDA4bzJ6R2VNblExRnNMYmRlNFpieFF1ZFFjQjJqRW9fZFc1Q0xDNmVnNG5NWm41eXJRdm9uRDZaZjhuVjc?oc=5",
+   "source_url": "https://www.mk.co.kr",
+   "source_query": "법원경매",
+   "score": 2.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20261228-b069db92f1",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T03:44:00+09:00",
+   "publisher": "재경일보",
+   "title": "강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람",
+   "summary": "사진 : 유튜브 연합뉴스경제TV 화면) 강남권 고급 아파트 경매 물건이 잇따라 유찰되며 최저입찰가가 감정가의 절반 안팎까지 낮아...네 번째, 세 번째 매각을 앞두고 있다. 수십억대 주택도 잇따라 유찰 서울 강남구 청담동 청담브르넨 전용면적 171.6㎡는 10월 6일...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "유찰",
+    "아파트"
+   ],
+   "url": "https://news.jkn.co.kr/post/1201394",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE5CN0NlRmlfUnpycXpJYXYyYlBydWUwZjhBbGlKTENwZmFOVk8ySlBVQTFXMzVYYjBXeU9zdHE3UWRJUEIxM0R5MlRxOA?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "아파트 경매",
+   "score": 5.9,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261228-8ef4a8e255",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T03:43:00+09:00",
+   "publisher": "재경일보",
+   "title": "6억1000만원에 낙찰받은 청담동 아파트, 12년 만에 18억7000만원 올라",
+   "summary": "그동안 모은 돈을 보태 서울 강남구 청담동 현대2차 아파트를 6억1000만원에 낙찰받았다. 김영철은 과거 연예인이 되는 것과 강남에...㎡는 5월 7일 24억8000만원에 거래됐다. 김영철이 낙찰받은 가격과 비교하면 명목상 18억7000만원 오른 것으로, 매입가 대비 거래...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "아파트"
+   ],
+   "url": "https://news.jkn.co.kr/post/1201393",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFA3WjFjYlpXWkZNX1JKTEVNck5KbVRqVHJ1YVN6SkJuRmY0Y1JyNjBrOGpjOVJYdHRXdmlrTXhvdk9FNkpLbTNiMk9YQQ?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "강남 아파트 경매",
+   "score": 3.6,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261228-053bceea2c",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T01:09:17+09:00",
+   "publisher": "주간조선",
+   "title": "김생민 말 듣고 6억에 낙찰받은 김영철 청담동 아파트, 12년 만에 25억",
+   "summary": "국토교통부 실거래가 공개시스템에 따르면 서울 강남구 청담동 현대2차 아파트 전용면적 84.76㎡는 지난 5월 7일 24억8000만원에...12년 만에 18억7000만원 오른 셈이다. 김영철은 지난 2014년 방송인 김생민의 조언을 받아 법원 경매에 참여해 6억1000만원에...",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "아파트"
+   ],
+   "url": "https://weekly.chosun.com/news/articleView.html?idxno=61133",
+   "google_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1IZldaLVRNeTcya24yNm83cDh4QXJRaVJOTk5lUTJqY25oZFNxMVdtRWFJRTlkdmhhZG1qVnpsdThfMWxIRTFVeFNlVkZ5anJNYllIN25SdlBHblZpN2FkRFZMSS1wakpha3R3?oc=5",
+   "source_url": "https://weekly.chosun.com",
+   "source_query": "법원경매",
+   "score": 4.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261228-e8a4c2f70c",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-28",
+   "published": "2026-12-28T00:00:02+09:00",
+   "publisher": "더팩트",
+   "title": "\"새해 대출 문 다시 열리나\"…5대 은행, 가계대출 영업 재개 셈법",
+   "summary": "연말 총량 관리에 대출 문턱 높인 은행권…1월 한도 재설정에 완화 기대 가계부채 관리 기조·고금리는 변수 [더팩트ㅣ이선영 기자] 연말 가계대출 총량 관리를 위해 대출 문턱을 높였던 주요 은행들이 새해를 앞두고 영업 정상화에 나설 채비를 하고 있다. 내년 1월 은행별 가계대출 한도가 새롭게 설정되면서 주택담보대출과 신용대출 등의 일부 제한 조치가 완화될",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "가계대출"
+   ],
+   "url": "https://v.daum.net/v/20261228000206049",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1mQXRhT2ZmY1l2SkRKSUYwR3p2VkpUZ2JWTlZMenU5UVNzQlJmZjZnVWpMYTZDMGVSMm13VXBobnhNNzhXUDIwaEJKdGgxZU5xN3lsT1dtOHZsZ9IBVEFVX3lxTE1iajN3ZG41VlFaaUQ0Wm1FanlrMlc4S2RfS1NwVVI2UlZPQThxcW00d1hscUs2WFo0LWxqVGwxcU9MNnI1Q3ZIcHZ1ZkNNSkNUR3otNQ?oc=5",
+   "source_url": "https://news.tf.co.kr",
+   "source_query": "주담대 규제",
+   "score": 1.9,
+   "summary_basis": "publisher_meta_description"
+  },
   {
    "id": "auc-daily-20261227",
    "kind": "briefing",
@@ -97,6 +287,71 @@
    "url": "",
    "reading_minutes": 7,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261227-f85da8871f",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-27",
+   "published": "2026-12-27T23:48:55+09:00",
+   "publisher": "재경일보",
+   "title": "청담동 청담브르넨 경매 3회 유찰…최저가 33억",
+   "summary": "연합뉴스TV 뉴스 화면) 서울 강남구 청담동의 고급 빌라형 아파트 청담브르넨이 세 차례 유찰되면서 최저입찰가가 최초 감정가의 절반...나타난 수요 감소 이번 사례는 강남권 고가 주택 경매에서 유찰이 이어지는 흐름과 맞물려 있다. 12월 27일 지지옥션 발표...",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매",
+    "유찰"
+   ],
+   "url": "https://news.jkn.co.kr/post/1201286",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE1BcVhnZWNOMzhGeGxIcVJnVWZ6cHBGeGg3TmtFMUFqU0taQzlEY1NrVEJVZ1ZMb1UydVdjT3c5cFAwMWFnSmpMbVRKYw?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "경매 낙찰가율",
+   "score": 4.0,
+   "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261227-a860e2d659",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-27",
+   "published": "2026-12-27T09:25:24+09:00",
+   "publisher": "OBC 뉴스",
+   "title": "은행권 대출 여력 2.2조 남았다…새해 주담대 금리 인하 경쟁",
+   "summary": "[OBC뉴스=경제] 연말마다 가계대출 총량 규제에 막혀 대출 창구를 닫았던 은행들이 올해는 정반대의 움직임을 보이고 있습니다. 5대 시중은행의 가계대출 여력이 2조원을 웃도는 가운데 새해 대출 총량 재설정을 앞두고 가산금리 인하와 우대금리 확대에 나섰습니다. 다만 고금리와 고위험 주택",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대",
+    "금리"
+   ],
+   "url": "http://www.theonetv.kr/news/articleView.html?idxno=258470",
+   "google_url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1NbDNMMnFhS3V0ZWVmZTBIdEVIQjZseThsNmIzdndvWnVkZUVrelJOdzdTNVJmNExJT2ZtWnYtWUxVRklKZ1RNMXhDNXhGblVJLTRFd0c1NTZsT0tuMWRxV1QyNXhaaHZ2MlE?oc=5",
+   "source_url": "https://www.theonetv.kr",
+   "source_query": "주담대 규제",
+   "score": 3.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261227-65ec6e1323",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-27",
+   "published": "2026-12-27T08:09:32+09:00",
+   "publisher": "땅집고",
+   "title": "김포 6억대 아파트, 41억 낙찰 대참사…'0’하나 잘못 쓴 대가는",
+   "summary": "[땅집고] 감정가 6억원대인 경기 김포시의 한 아파트가 법원 경매에서 41억원이 넘는 금액에 낙찰됐다. 입찰자가 당초 4억원대 가격을 적으려다 숫자 ‘0’을 하나 더 기재한 것으로 추정된다. 단순 실수로 낙찰을 포기..",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "아파트"
+   ],
+   "url": "https://realty.chosun.com/site/data/html_dir/2026/12/26/2026122600662.html?utm_source=daum&utm_medium=original&utm_campaign=realty",
+   "google_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE14bEFGSjNGUUNiYW4zX2pOaWFoZDNUQTV1ajB3YjB2SHFjWFZiVUIwMEhTMF9jSzlmMXh4a1NRR0FmSldGbFdHOTd0MDFLVllZUDcyRDhOVldzbmFfYlRISEM5TjdENzRiV2V5N2ZsR3BzakNmXy15OGNQWHJtUVXSAXNBVV95cUxOemREX0tqaVBWRE80LUFUZXJMOWk1LXZoeWthelppc0phMkVqM3JiYW90NXBtcnc3Sm5WZnJHM2IwWlN6N2ZTcVNlRUM1dDlRaUVmQ2FIQ2x0WTlIVWV0cWoyUGowcmQ3NVJ6VzJYSmRCeG1n?oc=5",
+   "source_url": "https://realty.chosun.com",
+   "source_query": "법원경매",
+   "score": 4.0,
+   "summary_basis": "publisher_meta_description"
   },
   {
    "id": "auc-20261227-bafb5ae230",

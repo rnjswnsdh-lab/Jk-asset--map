@@ -6,7 +6,7 @@
      물건 DB(NAI_SCORE.propsAll · NAI_SCORE.marketOf · NAI_VAL_CORE)에 맞춰 이식했습니다.
    · 대상: 딜브릿지 물건(오피스·물류·호텔 — 경·공매 제외) 전체.
    · 역산 매각가 = "이 물건을 사려는 매수자가 요구수익률을 맞추는 최대 매수 가능 가격".
-       Core/Core+  : 코어앤코어플러스 IRR 7.0% · CoC 5.5% — 각각 역산해 보수적(작은 값).
+       Core/Core+  : 코어앤코어플러스 IRR 10.0% · CoC 6.0% (2026-12-28 상향) — 각각 역산해 보수적(작은 값).
        Value-Add   : 밸류애드 IRR 12.0% — 증축 · 데이터센터 컨버전 · 호텔 컨버전(4성 ADR 모델).
    · 호텔 컨버전 — 4성급 ADR 모델(2026-12-24): 객실 1실당 연면적 17.6평 · ADR 220,000원 ·
        OCC 85% · 객실 매출 비중 77% · GOP 35% − 건물주 부담 5% → NOI 30% · 성장 3% ·
@@ -89,7 +89,7 @@
   /* ─────────────── 요구수익률 프로필 (기본값) ─────────────── */
   function baseProfile() {
     var P = VC() && VC().VA_PROFILE;
-    var core = (P && P['코어 앤 코어플러스']) || { irr: 7.0, coc: 5.5 };
+    var core = (P && P['코어 앤 코어플러스']) || { irr: 10.0, coc: 6.0 };
     var va = (P && P['밸류애드']) || { irr: 12.0, coc: 7.5 };
     return { coreIrr: Number(core.irr), coreCoc: Number(core.coc), vaIrr: Number(va.irr) };
   }
@@ -1753,7 +1753,7 @@
     return '<section class="scorerank exrank">' +
       '<div class="radar-head"><h3>📈 역산 매각가 · 매도인 IRR 우선순위</h3>' +
       '<span class="scoremut">물건별 Core/Core+ · Value-Add(증축·호텔·DC) 역산 매각가와 매도인 에쿼티 IRR 순위 — 캐피탈마켓 cm-exit.js 이식(2026-12-28)</span></div>' +
-      '<p class="sc-note"><b>가정</b> — Core/Core+ 레버드 IRR 7.0% · CoC 5.5% 보수적 / 밸류애드 IRR 12.0% / LTV 60% · 금리 5.7% · 보유 5년 · 임대면적 100% · 순 OPEX 오피스 5%·물류 10% · ' +
+      '<p class="sc-note"><b>가정</b> — Core/Core+ 레버드 IRR ' + n1(profile().coreIrr) + '% · CoC ' + n1(profile().coreCoc) + '% 보수적 / 밸류애드 IRR 12.0% / LTV 60% · 금리 5.7% · 보유 5년 · 임대면적 100% · 순 OPEX 오피스 5%·물류 10% · ' +
       '취득 부대비용 오피스 6.4%·물류 4.6% · 매각 부대비용 0.5% · Exit Cap 권역·섹터 기준(2026 3Q) · 렌트롤 실측 물건은 실측 기준 · ' +
       '호텔 4성 ADR 220,000원 · OCC 85% · 객실비중 77% · GOP 35% − 건물주 5% → NOI 30% · CapEx 650만원/평 · Exit Cap 5.0% · ' +
       '셰어딜 취득 부대비용 0.5%(취득세 없음) · 지구단위 고시 검증 22건(NAI_FAR 130건 조사본과 함께 적용).</p>' +

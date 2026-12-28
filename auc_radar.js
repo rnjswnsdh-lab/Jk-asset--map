@@ -12,7 +12,7 @@
        - 공매     : 국세징수법 제87조② — 재공매 때마다 최초 공매예정가격의 10%씩,
                     최초의 50%까지 감액 (지방세·캠코 공매 같은 10% 관행 — 공고별 확인 필요)
    · 「다음 회차(유찰 시) 예상 최저가」로 밸류에이션 엔진(NAI_VAL_CORE.calc)을 자동으로 돌립니다.
-     요구수익률은 CM·딜브릿지 밸류에이션과 같은 3프로필(코어 앤 코어플러스 7 · 밸류애드 12 · 오퍼튜닉 18%).
+     요구수익률은 CM·딜브릿지 밸류에이션과 같은 3프로필(코어 앤 코어플러스 10 · 밸류애드 12 · 오퍼튜닉 18%).
    · 평가 대상: 수익환원 지표가 있는 오피스(서울)·물류(창고) 경·공매. 나머지는 추정하지 않고
      '평가 제외 — 사유'로 전수 표에 그대로 남깁니다.
    · 자동 계산입니다 — 하드코딩 추천 목록이 아니라 매번 같은 함수(evalAll)를 돌립니다.
@@ -269,6 +269,7 @@
 
   function html() {
     var arr = evalAll();
+    var RQ = (window.NAI_SCORE && window.NAI_SCORE.req) ? window.NAI_SCORE.req() : { core: 10, va: 12, opp: 18 };
     var scored = arr.filter(function (o) { return o.scored; });
     var recs = scored.filter(function (o) { return o.tier !== 'none'; });
     recs.sort(function (a, b) {
@@ -280,7 +281,7 @@
     arr.forEach(function (o) { cnt[o.tier] = (cnt[o.tier] || 0) + 1; });
 
     var h = '<div class="radar-head">' +
-      '<h1>🎯 유찰 레이더 <span>유찰 시 다음 회차 최저가 기준 자동 밸류에이션 — 요구수익률 코어 앤 코어플러스 7% · 밸류애드 12% · 오퍼튜닉 18%</span></h1>' +
+      '<h1>🎯 유찰 레이더 <span>유찰 시 다음 회차 최저가 기준 자동 밸류에이션 — 요구수익률 코어 앤 코어플러스 ' + n1(RQ.core) + '% · 밸류애드 ' + n1(RQ.va) + '% · 오퍼튜닉 ' + n1(RQ.opp) + '%</span></h1>' +
       '<p class="radar-fresh">기준 — 경·공매 물건 수집 ' + esc((window.NAI_AUC_DETAIL && window.NAI_AUC_DETAIL.asof) || '미상') + ' · 기일 인덱스 ' + esc((window.NAI_AUC_BID_DATES && window.NAI_AUC_BID_DATES.asof) || '미상') + ' · 계산 ' + esc(new Date().toISOString().slice(0, 16).replace('T', ' ')) + ' (화면을 열 때마다 다시 계산 — 별도 저장·하드코딩 없음)</p>' +
       '<p class="radar-lede">경·공매 전수 ' + comma(arr.length) + '건 가운데 수익환원 지표로 평가한 <b>' + comma(scored.length) + '건</b>에서 사업성 확보 <b>' + comma(recs.length) + '건</b>을 잡았습니다. ' +
       '추천은 매번 같은 함수로 계산한 결과입니다(고정 목록 아님) — 물건·회차·기일이 갱신되면 다시 계산됩니다.</p>' +
@@ -295,7 +296,7 @@
 
     h += '<section class="radar-sec"><h2>🔥 지금 추천 <span>점수 순 · 점수 = 수익성(다음 회차 IRR 밴드) 70 + 밸류애드 여지(잔여 용적률) 30</span></h2>';
     if (!recs.length) {
-      h += '<div class="sh-note">지금은 다음 회차 기준으로 코어(7%) 이상이 되는 물건이 없습니다. 아래 전수 평가에서 임박·미달 물건을 확인하세요.</div>';
+      h += '<div class="sh-note">지금은 다음 회차 기준으로 코어(' + n1(RQ.core) + '%) 이상이 되는 물건이 없습니다. 아래 전수 평가에서 임박·미달 물건을 확인하세요.</div>';
     } else {
       h += '<div class="radar-cards">' + recs.slice(0, 30).map(function (o, i) { return cardHTML(o, i + 1); }).join('') + '</div>';
     }
@@ -311,7 +312,7 @@
     h += '<section class="radar-sec"><h2>📋 전수 평가 <span>' + comma(arr.length) + '건 — 평가 제외도 사유와 함께 그대로 둡니다</span></h2>';
     h += '<div class="scorewrap"><table class="anat scoret radart"><thead><tr><th class="num">#</th><th>물건</th><th>회차 · 상태</th>' +
       '<th class="num">현재 → 다음 회차 최저가</th><th class="num">Entry Cap</th><th class="num">Lev. IRR(현재→다음)</th>' +
-      '<th class="num">역산 매수가 @' + n1((window.NAI_SCORE ? window.NAI_SCORE.req().core : 7)) + '%</th><th class="num">잔여 용적률</th><th>판정</th><th>사유</th></tr></thead><tbody>';
+      '<th class="num">역산 매수가 @' + n1(RQ.core) + '%</th><th class="num">잔여 용적률</th><th>판정</th><th>사유</th></tr></thead><tbody>';
     h += allSorted.slice(0, RADAR_PAGE).map(function (o, i) { return rowHTML(o, i + 1); }).join('');
     h += '</tbody></table></div>';
     if (allSorted.length > RADAR_PAGE) {
@@ -323,7 +324,7 @@
       '<li><b>유찰 감액</b> — ' + esc(RULES.court.label) + ': ' + esc(RULES.court.law) + ' · ' + esc(RULES.public.label) + ': ' + esc(RULES.public.law) + '</li>' +
       '<li><b>다음 회차 예상 최저가</b> = 현재 최저입찰가 × (1 − 감액률) — 경매 20%, 공매 10%(최초 공매예정가격의 50% 하한을 감정가 기준으로 적용).</li>' +
       '<li><b>밸류에이션</b> — 딜브릿지 밸류에이션 엔진(NAI_VAL_CORE.calc)을 다음 회차 최저가에 매입·보유 3년·매각 가정으로 돌린 레버리지 IRR. 가정 상수는 CM 잣대 v1과 같습니다: 운영비 25% · 임대료 상승 2%/년 · 보취득 부대비 6.4%(오피스)/4.6%(물류) · 매각 부대비 0.5% · Exit Cap = 권역 시장 Cap · LTV 60% · 금리 오피스 4.6%/물류 5.0%(가정).</li>' +
-      '<li><b>요구수익률</b> — ' + esc('코어 앤 코어플러스 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().core : 7) + '% · 밸류애드 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().va : 12) + '% · 오퍼튜닉 ' + n1(window.NAI_SCORE ? window.NAI_SCORE.req().opp : 18) + '% (운영 기준)') + '. 역산 매수가 = 코어 요구수익률을 맞추는 최대 지불 가능 가격.</li>' +
+      '<li><b>요구수익률</b> — ' + esc('코어 앤 코어플러스 ' + n1(RQ.core) + '% · 밸류애드 ' + n1(RQ.va) + '% · 오퍼튜닉 ' + n1(RQ.opp) + '% (운영 기준)') + '. 역산 매수가 = 코어 요구수익률을 맞추는 최대 지불 가능 가격.</li>' +
       '<li><b>평가 대상</b> — 서울 오피스(업무시설)·물류(창고) 경·공매 가운데 연면적이 공고에서 확인되는 건. 그 밖의 용도(토지·주택·상가·숙박 등)는 수익환원 지표가 없어 추정하지 않고 「평가 제외 — 사유」로 전수 표에 남깁니다.</li>' +
       '<li><b>밸류애드 여지</b> — 용적률 조사본(토지이음 2026-12-23, NAI_FAR)에 있는 건만 잔여 %p를 반영하고 없으면 「용적률 미조회」로 둡니다.</li>' +
       '<li><b>갱신</b> — 경·공매 일일 수집 파이프라인(법원경매정보 기일 인덱스·온비드 공고·국토부 실거래)이 회차·기일·최저가를 갱신하면 이 화면은 열 때마다 같은 함수로 다시 계산합니다. 별도 저장·하드코딩 없음.</li>' +

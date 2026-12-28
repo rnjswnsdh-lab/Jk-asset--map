@@ -49,23 +49,28 @@
 
   /* ─────────────── 가정 상수 (화면 표시용 문자열 포함) — CM 잣대 v2와 동일 ─────────────── */
   var ASSUME = {
-    opexRatio: 0.25,          /* 관리비·운영비 = 유효임대수입의 25% (NOI = 75%) */
+    /* 2026-12-23 산식 정상화 — 관리비 별도 수령 가정: 순 OPEX(= OPEX − 관리비 수익) = 유효임대수입 × 비율.
+       오피스 5% · 물류 10% (실측 보정: 종로플레이스 2025 OPEX 38.68억 vs 관리비수익 70.47억 · 한화리츠 −3.0% · 신한알파리츠 −1.9% · SK리츠 +4.3% · ESR켄달스퀘어 2기 6.2%/12.0%). */
+    opexRatio: { office: 0.05, logistics: 0.10 },   /* 이전: 0.25 일괄 차감(관리비 수입 0) → 이중 할인 */
     rentGrowthPct: 2.0,       /* 임대료·운영비 상승 2.0%/년 */
-    holdYears: 3,             /* 보유 3년 */
+    holdYears: 5,             /* 보유 5년 — 2026-12-24 지시(3년은 지금 시장에서 너무 짧음) */
     exitCostPct: 0.5,         /* 매각 부대비용 0.5% */
     acqCostPct: { office: 6.4, logistics: 4.6 },   /* 취득세·부대비 — 사이트 밸류에이션 관행 */
     ltvDefault: 60,
-    rateDefault: { office: 4.6, logistics: 5.0 },
+    /* 2026-12-24 지시 — 금리 가정 5.7% · LTV 60% 일괄 가정으로 통일.
+       자본구조 기록의 금리·LTV 는 승계하지 않습니다(인수 당시 금리는 지금 차환 금리를 대표하지 못함).
+       종전: 오피스 4.6% · 물류 5.0%, LTV는 기록값 우선. */
+    rateDefault: { office: 5.7, logistics: 5.7 },
     weights: { profit: 40, va: 25, progress: 20, cap: 15 }
   };
-  var ASSUME_TXT = '오피스·물류 가정 상수(' + VER + '): 관리비·운영비 25% · 임대료 상승 2%/년 · 보유 3년 · ' +
+  var ASSUME_TXT = '오피스·물류 가정 상수(' + VER + '): 임대면적 100% · 관리비 별도 수령 가정(순 OPEX 오피스 5%·물류 10%) · 임대료 상승 2%/년 · 보유 5년 · ' +
     '취득 부대비 6.4%(오피스)/4.6%(물류) · 매각 부대비 0.5% · ' +
-    '오피스 임대료·공실 = RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 임대면적 평)·공실률(T3) · ' +
+    '오피스 임대료·공실 = RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 계약면적 평)·공실률(T3) · ' +
     'Exit Cap = 2026 Q3 권역 Cap(BBD는 젠스타 서울 4.2% — BBD 대용치(젠스타 서울 2026 Q3)) · ' +
-    '물류 임대료·공실·Cap = 딜브릿지 시장 대시보드(딜브릿지 리서치 2026 2Q · Rsquare 25.4Q · 2026 3Q Cap) · ' +
-    '임대면적 = 물건 연면적(area, 평) × 70% 환산(기본, 토글 100%) · ' +
-    'LTV·금리 = 물건 기록(facts, 없으면 LTV 60% · 금리 오피스 4.6%/물류 5.0%) · ' +
-    'NOI = 임대면적 × 명목임대료 × (1−공실) × 75%';
+    '물류 임대료·공실·Cap = 딜브릿지 리서치 2026 2Q · Rsquare 물류 25.4Q · 2026 3Q Cap · ' +
+    '임대면적 = 물건 연면적(area, 평) × 100%(계약면적≈연면적 — 70% 환산은 참고 토글) · ' +
+    'LTV·금리 = LTV 60% · 금리 5.7% 일괄 가정(전 물건 · 자본구조 기록 승계 안 함) · ' +
+    'NOI = 임대면적 × 명목임대료 × (1−공실) × (1−순 OPEX) · 렌트롤·실적 자료가 확인된 물건은 렌트롤 Effective 임대료(임대면적 기준)·현행 공실로 대체';
 
   /* 요구수익률 — valuation.js 의 VA_PROFILE 을 그대로 읽습니다(운영 기준, 2026-12-23 대표 확정). */
   function reqProfiles() {
@@ -301,6 +306,44 @@
     return { cap: c, basis: 'Exit Cap ' + n1(c) + '% · ' + reg + ' 26.3Q', src: '2026 3Q ' + reg + ' Cap ' + n1(c) + '%' };
   }
 
+  /* 2026-12-24 지시 — 렌트롤·실적 임대료가 확인되는 물건은 시세 가정 대신
+     임대면적 기준 실적(Effective) 임대료·현행 공실로 NOI·역산 매각가를 계산합니다.
+       rentWon : 렌트롤 Effective Rent(월) ÷ 임대면적(평) — 원/평·월
+       areaPy  : 렌트롤 연면적(임대면적 총계, 평) — props.area 대신 사용
+       vacPct  : 현행 공실(확인된 현행 공실 ÷ 연면적). 렌트롤 스냅숏 공실률은 쓰지 않습니다.
+     · off-061 INNO88 — 렌트롤 2026-05-27 스냅숏: 임대면적 5,857.27평 × Effective 102,975원/평·월
+       (월 603,145,664원, 연 72.4억). 현행 공실은 4층 1개 층(임대 1,305평, 빌딩로그인 2026-12-01)만
+       반영하고, 5월 이후 추가 임대면적(샤넬코리아 등)은 같은 실적 임대료를 가정합니다.
+     · log-049 김포 고촌 KMTC(하나대체86호) — 2026-12-25 지시("렌트롤 기준으로 반영해야지")로
+       하나대체86호 2026년 9월 월간보고서 3.2 Rent roll 실측치를 그대로 넣습니다.
+       명목 47,000원/평·월 × 4,234.5평(13,998.35㎡) · KMTC로지스틱스㈜ 전층 통임차(임대율 100%,
+       2026-08-01~2031-07-31) · RF 연 2개월(0.5개월×4회) · 매년 8/1 1.58% 인상 · 보증금 35.97억.
+       물류는 여기에 월간보고서 P/L 연환산(기타수입 3.18억 · OPEX 4.25억 · CapEx 0.5억)을 함께
+       반영해 1년차 NOI 18.8억(19.90 + 3.18 − 4.25)을 씁니다 — 시장 물류 평균(상온 3.45만·공실 19.3%
+       ·순 OPEX 10%) 대신 실측 렌트롤. Exit Cap 은 물류 공통 기준(수도권 3Q26) 그대로입니다.
+         rentWon(rfMonths 등과 함께 쓰면 명목) · effRentWon : RF 반영 실효(임대면적 기준)
+       rfMonths · growthPct · opex · opexGrowthPct · otherIncome · capexAnnual · depositEok — buildInp 에 적용 */
+  var RENTROLL = {
+    'off-061': {
+      asOf: '2026-05-27', src: '케펠자산운용 INNO88 렌트롤 260527',
+      areaPy: 12029.72, leasedPy: 5857.27, rentWon: 102975,
+      faceWon: 127772, effGfaWon: 50138, monthlyFace: 748393710, monthlyEff: 603145664,
+      vacPy: 1305, vacPct: 10.85,
+      vacNote: '4층 1개 층(임대 1,305평) 즉시 입주 가능 · 빌딩로그인 2026-12-01',
+      note: '임대료 = 렌트롤 Effective 102,975원/평·월(2026-05-27 스냅숏, 임대면적 5,857.27평 기준 연 72.4억) · 면적 = 렌트롤 연면적 12,029.72평 × (1−현행 공실 10.85%) · 5월 이후 추가 임대면적은 같은 실적 임대료를 가정(5월 스냅숏 공실 51.3% 미적용)'
+    },
+    'log-049': {
+      kind: 'logistics',
+      asOf: '2026-09-30', src: '하나대체86호 2026년 9월 월간보고서 3.2 Rent roll',
+      areaPy: 4234.5, leasedPy: 4234.5, rentWon: 47000, effRentWon: 39167,
+      vacPct: 0, rfMonths: 2.0, growthPct: 1.58,
+      opex: 4.25, opexGrowthPct: 2.0, otherIncome: 3.18, capexAnnual: 0.5, depositEok: 36,
+      vacNote: 'KMTC로지스틱스㈜(구 고려해운항공) 전층 통임차(2026-08-01~2031-07-31, 5년 재계약) · 공실 0%',
+      note: '실측 렌트롤(2026-09 월간보고서 3.2): 명목 47,000원/평·월(월 199,020,640원·연 23.88억) · RF 연 2개월(0.5개월×4회) 반영 실질 연 19.90억 · 매년 8/1 1.58% 인상 · 보증금 3,597,277,675원(35.97억) · 관리비 실비 정산 · P/L 연환산 기타수입 3.18억·OPEX 4.25억·CapEx 0.5억 → 1년차 NOI 18.8억'
+    }
+  };
+  function rentrollOf(p) { return (p && RENTROLL[p.id]) ? RENTROLL[p.id] : null; }
+
   /* ─────────────── 시장 지표 (잣대 v2)
      · 오피스 임대료·공실: RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 임대면적 평)·공실률 (rent_2026q3.js · T3)
      · Exit Cap: 2026 Q3 권역 Cap. BBD 는 옛 3.5%(2023 3Q)를 폐기하고 젠스타 서울 4.2%를 ‘BBD 대용치’로 적용.
@@ -314,6 +357,24 @@
       if (!isSeoulRegion(reg)) {
         if (opts.allowNonSeoul === false) return null;
         return { blocked: true, regionLabel: reg, reason: '서울 권역 외(' + reg + ') — RSquare 서울 기준 없음' };
+      }
+      var rro = rentrollOf(p);
+      if (rro) {
+        var rcp = officeCapOf(p, reg);
+        if (rcp.cap == null) return null;
+        return {
+          actual: true, areaPy: rro.areaPy, leasedPy: rro.leasedPy, asOf: rro.asOf, rr: rro,
+          rentWon: rro.rentWon, faceWon: rro.faceWon, effGfaWon: rro.effGfaWon,
+          rentSrc: rro.src, rentBasisShort: '실효(Effective) · 임대면적 기준',
+          monthlyFace: rro.monthlyFace, monthlyEff: rro.monthlyEff,
+          vacPct: rro.vacPct, capPct: rcp.cap,
+          regionLabel: reg, sizeClass: sizeClassOf(rro.areaPy),
+          rentBasis: '렌트롤 실적 Effective ' + comma(rro.rentWon) + '원/평·월(임대면적 기준 · ' + rro.asOf + ' 스냅숏 · ' + rro.src + ') · 임대 5,857.27평 연 72.4억, 현행 공실 외 추가 임대면적은 동일 실적 임대료 가정',
+          vacBasis: '현행 공실 ' + n2(rro.vacPct) + '% (' + rro.vacNote + ') — 렌트롤 ' + rro.asOf + ' 스냅숏 공실 미적용',
+          capBasis: rcp.basis, capSrc: rcp.src,
+          src: rro.src + ' Effective Rent · 빌딩로그인 2026-12-01 · ' + rcp.src,
+          rrNote: rro.note
+        };
       }
       var R = rentRef();
       var sc = sizeClassOf(p.area);
@@ -340,6 +401,21 @@
       var lr = latestOf('logistics', 'rent', '상온'), lv = latestOf('logistics', 'vac', '상온');
       var capKey = opts.capKey || '수도권';
       var lc = latestOf('logistics', 'cap', capKey) || latestOf('logistics', 'cap', '수도권');
+      var lro = rentrollOf(p);
+      if (lro && lro.kind === 'logistics') {
+        if (lc == null) return null;
+        return {
+          actual: true, areaPy: lro.areaPy, leasedPy: lro.leasedPy, asOf: lro.asOf, rr: lro,
+          rentWon: lro.rentWon, effRentWon: lro.effRentWon,
+          rentSrc: lro.src, rentBasisShort: '명목 · RF 연 ' + lro.rfMonths + '개월 반영 실효',
+          vacPct: lro.vacPct, capPct: lc, regionLabel: '상온 · 수도권', sizeClass: '',
+          rentBasis: '실측 렌트롤(2026-09 월간보고서 3.2): 명목 ' + comma(lro.rentWon) + '원/평·월 · RF 연 ' + lro.rfMonths + '개월 · 인상 ' + lro.growthPct + '%/년 · 임대율 100%',
+          vacBasis: lro.vacNote,
+          capBasis: 'Exit Cap ' + n1(lc) + '% · 물류 수도권 26.3Q', capSrc: '2026 3Q 물류 수도권 Cap',
+          src: lro.src + ' · 2026 3Q 물류 수도권 Cap',
+          rrNote: lro.note
+        };
+      }
       if (lr == null || lv == null || lc == null) return null;
       return { rentWon: lr * 10000, vacPct: lv, capPct: lc, regionLabel: '상온 · ' + capKey, sizeClass: '',
         rentBasis: '시장 대시보드 · 물류 상온 26.2Q ' + manwon(lr * 10000), vacBasis: '공실 ' + n1(lv) + '%',
@@ -413,10 +489,17 @@
      매입가만 바꿔 NAI_VAL_CORE.calc 를 다시 호출합니다 — Entry Cap · Levered IRR ·
      수익성 점수 · 판정 · 역산 매수가 대비 갭이 즉시 다시 계산됩니다.
      역산 매수가(핵심 요구수익률)는 매입가와 무관한 값이라 기준 계산 결과를 그대로 씁니다. */
-  var SIM = { bulkPct: 0, per: {}, resort: false, areaPct: 70 };
+  var SIM = { bulkPct: 0, per: {}, resort: false, areaPct: 100 };
   var SIMCACHE = {};
-  function areaPctNow() { return Number(SIM.areaPct) === 100 ? 100 : 70; }
+  /* 임대면적 환산 — 연면적(area) × areaPct%. 기본 100%(연면적 그대로 — 계약면적≈연면적),
+     70% 환산은 전용면적 오적용 시 참고용 토글(2026-12-23 정상화: 70% 기본은 이중 할인이었음). */
+  function areaPctNow() { return Number(SIM.areaPct) === 70 ? 70 : 100; }
   function leasableArea(p) { return (Number(p.area) || 0) * areaPctNow() / 100; }
+  function areaTxtOf(mk) {
+    return (mk && mk.areaPy != null)
+      ? ('면적 렌트롤 연면적 ' + comma(Math.round(mk.areaPy)) + '평 기준(임대면적 기준 실적 임대료)')
+      : (areaPctNow() === 100 ? '면적 100%(연면적)' : '면적 70% 환산(참고)');
+  }
   function hasSim() { return Number(SIM.bulkPct) !== 0 || Object.keys(SIM.per).length > 0; }
   function pctLabel(v) {
     v = Number(v) || 0;
@@ -487,11 +570,12 @@
   function buildInp(p, px, mk, ltv, rate, areaPy) {
     var sec = p.sec === '물류' ? 'logistics' : 'office';
     var acq = sec === 'logistics' ? ASSUME.acqCostPct.logistics : ASSUME.acqCostPct.office;
-    var area = (areaPy != null) ? Number(areaPy) : leasableArea(p);   /* 임대면적 환산 토글(기본 70%) · 유찰 레이더는 areaPy 직접 전달 */
+    var area = (mk && mk.areaPy != null) ? Number(mk.areaPy) : ((areaPy != null) ? Number(areaPy) : leasableArea(p));   /* 렌트롤 실적 물건은 렌트롤 연면적, 그 외 임대면적 환산 토글(기본 100% 연면적) · 유찰 레이더는 areaPy 직접 전달 */
     var eff = area * mk.rentWon * 12 / 1e8;
     var income1 = eff * (1 - mk.vacPct / 100);
-    var opex = income1 * ASSUME.opexRatio;
-    return {
+    var opexRatio = sec === 'logistics' ? ASSUME.opexRatio.logistics : ASSUME.opexRatio.office;
+    var opex = income1 * opexRatio;   /* 관리비 별도 수령 가정 — 순 OPEX만 차감(오피스 5%·물류 10%) */
+    var inp = {
       name: p.name, sector: sec, area_py: area, hold_years: ASSUME.holdYears,
       anchor: 'price', price_eok: px, entry_cap: 0, acq_cost_pct: acq,
       exit_cost_pct: ASSUME.exitCostPct, exit_cap_pct: mk.capPct,
@@ -504,6 +588,20 @@
       m_rate1: 0, m_rate2: 0, m_rate3: 0,
       target_irr: 7, asset_id: p.id
     };
+    /* 2026-12-25 — 렌트롤 실측 항목(렌트프리·인상률·기타수입·OPEX·CapEx·보증금)이 있는 물건은
+       시장 일괄 가정(렌트프리 0 · 성장 2% · 순 OPEX 비율 · 기타수입 0) 대신 그 실측값을 씁니다.
+       off-061 INNO88 처럼 이 항목이 없는 렌트롤은 종전 그대로입니다. */
+    var rr = (mk && mk.rr) ? mk.rr : null;
+    if (rr) {
+      if (rr.rfMonths != null) inp.rf_months = Number(rr.rfMonths);
+      if (rr.growthPct != null) inp.rent_growth_pct = Number(rr.growthPct);
+      if (rr.opex != null) inp.opex = Number(rr.opex);
+      if (rr.opexGrowthPct != null) inp.opex_growth_pct = Number(rr.opexGrowthPct);
+      if (rr.otherIncome != null) inp.other_income = Number(rr.otherIncome);
+      if (rr.capexAnnual != null) inp.capex_annual = Number(rr.capexAnnual);
+      if (rr.depositEok != null) inp.deposit_eok = Number(rr.depositEok);
+    }
+    return inp;
   }
   function coreCalc(inp) {
     var C = window.NAI_VAL_CORE;
@@ -581,11 +679,13 @@
       else if (!window.NAI_VAL_CORE || !window.NAI_VAL_CORE.calc) res.reason = '밸류에이션 엔진 미로드';
       else {
         var secKey = p.sec === '물류' ? 'logistics' : 'office';
-        var ltv = res.cap.ltv != null ? res.cap.ltv : ASSUME.ltvDefault;
-        var rate = res.cap.rate != null ? res.cap.rate : ASSUME.rateDefault[secKey];
+        /* 2026-12-24 지시 — 금리 5.7% · LTV 60% 일괄 가정. res.cap(자본구조 기록)은 정보로만 남깁니다. */
+        var ltv = ASSUME.ltvDefault;
+        var rate = ASSUME.rateDefault[secKey];
         res.ltv = ltv; res.rate = rate;
-        res.ltvAssumed = res.cap.ltv == null;
-        res.rateAssumed = res.cap.rate == null;
+        res.ltvAssumed = true;
+        res.rateAssumed = true;
+        res.finRecord = res.cap;
         res.acqPct = secKey === 'logistics' ? ASSUME.acqCostPct.logistics : ASSUME.acqCostPct.office;
         var inp = buildInp(p, res.price.v, mk, ltv, rate);
         var r = coreCalc(inp);
@@ -791,7 +891,7 @@
     if (adm && c.mk && c.mk.rentBasis) {
       h += '<span class="scoremut scorebasis">' + esc(c.mk.rentBasis) + '</span>' +
         '<span class="scoremut scorebasis">' + esc(c.mk.vacBasis + ' · ' + c.mk.capBasis) + '</span>' +
-        '<span class="scoremut scorebasis">면적 ' + areaPctNow() + '% 환산</span>';
+        '<span class="scoremut scorebasis">' + esc(areaTxtOf(c.mk)) + '</span>';
       if (p && p.sec === '오피스') {
         var R = rentRef();
         var dbr = R && R.dbritz && R.dbritz[p.id];
@@ -934,12 +1034,12 @@
       '</div>';
     h += '<p class="sc-note">판단 — ' + esc(verdictOf(c, adm)) +
       (adm ? (' · 점수 ' + n1(s.total) + '점 (수익성 ' + n1(s.profit) + ' · 밸류애드 ' + n1(s.va) + ' · 진행도 ' + n1(s.progress) + ' · 자본구조 ' + s.cap + ')' +
-        (c.ltvAssumed || c.rateAssumed ? ' · LTV·금리 일부 가정(' + (c.ltvAssumed ? 'LTV ' + n1(c.ltv) + '%' : '') + (c.rateAssumed ? (c.ltvAssumed ? ', ' : '') + '금리 ' + n2(c.rate) + '%' : '') + ')' : '')) : '') + '</p>';
+        (c.ltvAssumed || c.rateAssumed ? ' · LTV ' + n1(c.ltv) + '% · 금리 ' + n2(c.rate) + '% 일괄 가정(전 물건 · 자본구조 기록 승계 안 함)' : '')) : '') + '</p>';
     if (adm) {
       if (c.hotel && c.entrySrc) h += '<p class="sc-note">산정 근거 — 호텔 entry cap 지표 · ' + esc(c.entrySrc) + '</p>';
       else if (c.mk && c.mk.rentBasis) {
         var dbro = (p.sec === '오피스' && rentRef() && rentRef().dbritz) ? rentRef().dbritz[p.id] : null;
-        h += '<p class="sc-note">산정 근거 — ' + esc(c.mk.rentBasis + ' · ' + c.mk.vacBasis + ' · ' + c.mk.capBasis + ' · 면적 ' + areaPctNow() + '% 환산') +
+        h += '<p class="sc-note">산정 근거 — ' + esc(c.mk.rentBasis + ' · ' + c.mk.vacBasis + ' · ' + c.mk.capBasis + ' · ' + areaTxtOf(c.mk)) +
           (dbro ? ' · DBRITZ 참고(임대료+관리비 합계, C등급·산식 미반영): ' + esc(dbro.range + ' · ' + dbro.note) : '') + '</p>';
       }
     }

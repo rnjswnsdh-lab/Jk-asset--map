@@ -1038,6 +1038,8 @@
     'analysis-rights': 'valuation', 'analysis-tenant': 'valuation', 'analysis-market': 'valuation', 'analysis-design': 'valuation',
     /* 📊 수익성·밸류애드 순위(score.js) — 물건분석 범위와 같은 권한 경계 (2026-12-23) */
     score: 'valuation',
+    /* 📈 역산 매각가·매도인 IRR(exit.js) — 물건분석(밸류에이션) 범위와 같은 권한 경계 (2026-12-28) */
+    exit: 'valuation',
     /* 🎯 유찰 레이더 — 경·공매 목록과 같은 공개 범위 (2026-12-23) */
     'auc-radar': 'map',
     /* 📍 강남 18개 블록(임시 등록) — 공개 범위(물건 지도)와 같은 권한 경계를 씁니다 (2026-12-09) */
@@ -4343,6 +4345,10 @@
     /* 데이터·권한이 새로 오면 수익성 순위·유찰 레이더의 계산 캐시를 비립니다 (2026-12-23) */
     if (window.NAI_SCORE && window.NAI_SCORE._clear) { try { window.NAI_SCORE._clear(); } catch (eSC0) { /* noop */ } }
     if (window.NAI_AUC_RADAR && window.NAI_AUC_RADAR._clear) { try { window.NAI_AUC_RADAR._clear(); } catch (eAR0) { /* noop */ } }
+    /* 📈 역산 매각가(exit.js) — 물건 데이터가 새로 오면 계산 캐시를 비우고, 화면이 열려 있으면 다시 계산 (2026-12-28) */
+    if (window.NAI_EXIT && window.NAI_EXIT._clear) { try { window.NAI_EXIT._clear(); } catch (eEX0) { /* noop */ } }
+    var exRoot0 = document.getElementById('exitRoot');
+    if (exRoot0 && window.NAI_EXIT && window.NAI_EXIT.mount) { try { window.NAI_EXIT.mount(exRoot0); } catch (eEX1) { /* noop */ } }
     initFilters();
     applyFilters();
     updateStorageHint();

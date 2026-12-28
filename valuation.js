@@ -2981,7 +2981,7 @@
 
   /* 노드 테스트용 코어 노출 */
   window.NAI_VAL_CORE = { calc: calc, derive: derive, irr: irr, PRESETS: PRESETS, devCalc: devCalc, isDev: isDev,
-    VA_PROFILE: VA_PROFILE, officeRegionOf: officeRegionOf, aucMinBid: aucMinBid, assetFactsMap: assetFactsMap,
+    VA_PROFILE: VA_PROFILE, VA_STRAT: VA_STRAT, officeRegionOf: officeRegionOf, aucMinBid: aucMinBid, assetFactsMap: assetFactsMap,
     /* DC 전환 사업수지 검증용 (2026-12-18) */
     dcfeas: function (p) { return window.NAI_DCFEAS.calc(p || window.NAI_DCFEAS.DEFAULTS); },
     /* 호텔 컨버전(밸류애드) 입력·결과 검증용 (2026-12-15) */

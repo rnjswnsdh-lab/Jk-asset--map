@@ -281,7 +281,9 @@
           { id: 'market', label: '📈 시장분석·사례', view: 'analysis-market' },
           { id: 'design', label: '📐 개략설계·조감도', view: 'analysis-design' },
           /* 📊 매입가 기준 수익성 · 밸류애드 순위 (score.js · 잣대 v1, 2026-12-23) */
-          { id: 'score', label: '📊 수익성·밸류애드 순위', view: 'score' }
+          { id: 'score', label: '📊 수익성·밸류애드 순위', view: 'score' },
+          /* 📈 역산 매각가 · 매도인 IRR 우선순위 (exit.js · 캐피탈마켓 cm-exit 이식, 2026-12-28) */
+          { id: 'exit', label: '📈 역산 매각가·매도인 IRR', view: 'exit' }
         ]
       },
       {
@@ -3453,6 +3455,18 @@
     }
   }
 
+  /* 9-2h. 📈 역산 매각가 · 매도인 IRR 우선순위 — exit.js (2026-12-28 · 캐피탈마켓 cm-exit 이식)
+     물건 전체를 일괄 계산하므로 화면을 그린 뒤 NAI_EXIT.mount 가 청크 단위로 계산하며 집계·표를 채웁니다. */
+  function viewExit() {
+    if (!window.NAI_EXIT) return '<div class="sh-page score-page"><div class="sh-empty">역산 매각가 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
+    try {
+      return '<div class="sh-page score-page" id="exitRoot">' + window.NAI_EXIT.rankBlockHTML() +
+        '<p class="sc-note" style="margin-top:10px">자료 기준: 딜브릿지 물건 목록(현재 불러온 데이터) · 용적률 조사본 2026-12-24(130건) · 오피스 임대료·공실 RSquare 2026 Q3 권역×5규모 · Exit Cap 2026 3Q · 물류 시장 대시보드(딜브릿지 리서치 2026 2Q · Rsquare 25.4Q) · 렌트롤 실측(INNO88·김포 고촌 KMTC) · 지구단위계획 고시 검증 22건. 오피스·물류·호텔 물건만 순위에 올립니다(경·공매 제외).</p></div>';
+    } catch (e) {
+      return '<div class="sh-page score-page"><div class="sh-empty">역산 매각가 표를 그리지 못했습니다.<br><code>' + esc(String(e && e.message || e)) + '</code></div></div>';
+    }
+  }
+
   function viewAucHome() {
     stopAucMktRoll();
     var s = st();
@@ -4131,7 +4145,9 @@
     'auc-rights': viewAucRights,
     'auc-board': viewAucBoard,
     /* 📊 수익성·밸류애드 순위 (score.js) */
-    'score': viewScore
+    'score': viewScore,
+    /* 📈 역산 매각가·매도인 IRR 우선순위 (exit.js) */
+    'exit': viewExit
   };
 
   /* 🏙️ 캐피탈마켓 — 호스트만 만들고 실제 그리기는 cm.js(NAI_CM.mount)가 합니다 */
@@ -4154,6 +4170,10 @@
     }
     if (view === 'cm' && window.NAI_CM && window.NAI_CM.mount) {
       try { window.NAI_CM.mount($('#cmHost', host)); } catch (eCm) { host.innerHTML = emptyBox('캐피탈마켓 화면을 그리지 못했습니다. 새로고침해 주세요.'); return; }
+    }
+    /* 📈 역산 매각가 — 물건 전체를 청크로 계산해 집계·표를 채웁니다 (2026-12-28) */
+    if (view === 'exit' && window.NAI_EXIT && window.NAI_EXIT.mount) {
+      try { window.NAI_EXIT.mount($('#exitRoot', host)); } catch (eEx) { /* noop */ }
     }
     if (view === 'auc-board') {
       var b1 = $('#shStats', host);

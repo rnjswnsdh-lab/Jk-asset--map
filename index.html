@@ -58,6 +58,75 @@
 <link rel="stylesheet" href="roadview_panel.css?v=20261219a">
 <!-- 📈 20년 Cap Rate 지수 · 종목 차트 (시범) — 2026-12-18 -->
 <link rel="stylesheet" href="price_chart_20y.css?v=20261219b">
+<!-- 2026-12-29 — 접속 게이트 로고 워드마크(필기체 'JK 딜브릿지') + 영상 타이틀 인트로 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="gateFonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nanum+Brush+Script&display=swap">
+<script>/* 웹폰트를 못 받아오면(오프라인 등) 대체 글꼴 크기로 줄임 — 넘침 방지 */
+(function(){function fb(){document.documentElement.classList.add('font-fallback');}var f=document.getElementById('gateFonts');if(f)f.addEventListener('error',fb);window.addEventListener('load',function(){setTimeout(function(){var has=false;try{document.fonts.forEach(function(x){if(/Great Vibes|Nanum Brush Script/i.test(x.family))has=true;});}catch(e){}if(!has)fb();},0);});})();</script>
+<style id="gate-brand-css">
+#gate .gate-main{display:flex;flex-direction:column;align-items:center;gap:18px;flex:0 0 auto;width:100%;max-width:468px}
+#gate .gate-main .gate-card{width:100%;max-width:100%}
+#gate > .gate-public{margin-left:0;margin-right:0}
+#gate .gate-hero{position:relative;width:100%;text-align:center;padding:2px 0 0}
+#gate .hero-aura{position:absolute;left:50%;top:46%;width:min(520px,112vw);height:200px;transform:translate(-50%,-50%);
+  background:radial-gradient(50% 50% at 50% 50%,rgba(228,197,137,.22),rgba(228,197,137,0) 70%);filter:blur(4px);pointer-events:none;z-index:-1}
+#gate .gate-wordmark{margin:0;font-weight:400;line-height:1;white-space:nowrap;display:inline-flex;align-items:baseline;justify-content:center;
+  font-size:clamp(42px,13vw,66px);letter-spacing:0}
+#gate .wm-jk{font-family:'Great Vibes','Snell Roundhand','Apple Chancery','Brush Script MT',cursive;font-size:1.2em;line-height:.82;
+  color:#e4c589;letter-spacing:-.01em;text-shadow:0 0 26px rgba(228,197,137,.4),0 2px 14px rgba(0,0,0,.55)}
+#gate .wm-jk + .wm-jk{margin-left:-.03em}
+#gate .wm-ko{font-family:'Nanum Brush Script','Nanum Myeongjo','AppleMyungjo','Batang',serif;font-size:1.44em;color:#f3ecdc;
+  letter-spacing:.012em;margin-left:.12em;text-shadow:0 2px 22px rgba(0,0,0,.6)}
+#gate .wm-ko .ch{display:inline-block}
+#gate .swash-wrap{position:relative;width:min(88%,420px);margin:2px auto 0}
+#gate .gate-swash{display:block;width:100%;height:auto;overflow:visible}
+#gate .gate-swash path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
+#gate .swash-base{stroke:#e4c589;stroke-width:2.8;opacity:.95}
+#gate .swash-bold{stroke:#e4c589;stroke-width:5.6;opacity:.5}
+#gate .swash-flick{stroke:#f7e3b5;stroke-width:1.8;opacity:.9}
+#gate .gate-spark{position:absolute;right:2.5%;top:4%;width:13px;height:13px;fill:#f7e3b5;filter:drop-shadow(0 0 7px rgba(247,227,181,.85));transform-origin:50% 50%}
+#gate .gate-brandsub{margin:12px 0 0;font-size:12px;font-weight:600;letter-spacing:.32em;text-indent:.32em;color:#b9d0e8}
+#gate .gate-card .gate-sub{text-align:center}
+/* 웹폰트 로딩 실패(오프라인 등) — 대체 글꼴이 넓어도 안 넘치게 크기 보정 */
+html.font-fallback #gate .gate-wordmark{font-size:clamp(30px,8.4vw,56px)}
+html.font-fallback #gate .wm-jk{font-size:1.1em}
+html.font-fallback #gate .wm-ko{font-size:1.16em;letter-spacing:-.01em}
+#gate .gate-hero::after{content:"";position:absolute;left:0;top:2%;height:62%;width:30%;opacity:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,236,196,0) 0%,rgba(255,236,196,.08) 35%,rgba(255,247,228,.22) 50%,rgba(255,236,196,.08) 65%,rgba(255,236,196,0) 100%);
+  filter:blur(10px);mix-blend-mode:screen}
+@keyframes dgWmIn{0%{opacity:0;transform:translateY(16px);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes dgChIn{0%{opacity:0;transform:translateY(.28em) scale(.94);filter:blur(5px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes dgSwash{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+@keyframes dgAura{0%{opacity:0;transform:translate(-50%,-50%) scale(.72)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes dgSheen{0%{transform:translateX(-130%) skewX(-18deg);opacity:0}18%{opacity:.9}55%{opacity:.65}100%{transform:translateX(330%) skewX(-18deg);opacity:0}}
+@keyframes dgCardIn{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:none}}
+@keyframes dgFadeUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes dgSpark{0%{opacity:0;transform:scale(.3) rotate(-50deg)}60%{opacity:1;transform:scale(1.18) rotate(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+html.intro-play #gate .wm-jk{animation:dgWmIn .82s cubic-bezier(.16,.84,.28,1) both}
+html.intro-play #gate .wm-jk + .wm-jk{animation-delay:.09s}
+html.intro-play #gate .wm-ko .ch{animation:dgChIn .62s cubic-bezier(.2,.75,.25,1) both}
+html.intro-play #gate .wm-ko .ch:nth-child(1){animation-delay:.22s}
+html.intro-play #gate .wm-ko .ch:nth-child(2){animation-delay:.28s}
+html.intro-play #gate .wm-ko .ch:nth-child(3){animation-delay:.34s}
+html.intro-play #gate .wm-ko .ch:nth-child(4){animation-delay:.40s}
+html.intro-play #gate .hero-aura{animation:dgAura 1.15s ease-out both}
+html.intro-play #gate .gate-swash path{animation:dgSwash .95s cubic-bezier(.3,.6,.2,1) both}
+html.intro-play #gate .swash-base{animation-delay:.42s}
+html.intro-play #gate .swash-bold{animation-delay:.56s}
+html.intro-play #gate .swash-flick{animation-delay:.72s}
+html.intro-play #gate .gate-spark{animation:dgSpark .55s cubic-bezier(.2,.8,.3,1) .95s both}
+html.intro-play #gate .gate-hero::after{animation:dgSheen 1.05s ease-in-out .5s both}
+html.intro-play #gate .gate-brandsub{animation:dgFadeUp .55s ease-out .82s both}
+html.intro-play #gate .gate-card{animation:dgCardIn .62s cubic-bezier(.2,.8,.25,1) .5s both}
+@media (prefers-reduced-motion:reduce){
+  html.intro-play #gate .wm-jk, html.intro-play #gate .wm-ko .ch, html.intro-play #gate .gate-card,
+  html.intro-play #gate .gate-brandsub, html.intro-play #gate .gate-spark{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+  html.intro-play #gate .hero-aura{animation:none!important;opacity:1!important;transform:translate(-50%,-50%)!important}
+  html.intro-play #gate .gate-swash path{animation:none!important;stroke-dashoffset:0!important}
+  html.intro-play #gate .gate-hero::after{display:none!important}
+}
+</style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}
@@ -513,9 +582,23 @@
 
 <!-- ───────────────────── 접속 게이트 (비인가 상태: 데이터 0건) ───────────────────── -->
 <div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-main">
+  <header class="gate-hero">
+    <div class="hero-aura" aria-hidden="true"></div>
+    <h1 id="gateTitle" class="gate-title gate-wordmark" aria-label="JK 딜브릿지">
+      <span class="wm-jk" aria-hidden="true">J</span><span class="wm-jk" aria-hidden="true">K</span><span class="wm-ko" aria-hidden="true"><span class="ch">딜</span><span class="ch">브</span><span class="ch">릿</span><span class="ch">지</span></span>
+    </h1>
+    <div class="swash-wrap" aria-hidden="true">
+      <svg class="gate-swash" viewBox="0 0 640 46" focusable="false">
+        <path class="swash-base" pathLength="100" d="M10 30 C 120 10, 240 40, 372 28 S 560 14, 626 22"/>
+        <path class="swash-bold" pathLength="100" d="M64 32 C 150 22, 238 36, 330 30"/>
+        <path class="swash-flick" pathLength="100" d="M600 13 C 612 15, 622 19, 630 25"/>
+      </svg>
+      <svg class="gate-spark" viewBox="0 0 24 24"><path d="M12 0c.9 6.6 4.5 10.2 12 12-7.5 1.8-11.1 5.4-12 12-.9-6.6-4.5-10.2-12-12C7.5 10.2 11.1 6.6 12 0z"/></svg>
+    </div>
+    <p class="gate-brandsub">DealBridge</p>
+  </header>
   <div id="gateCard" class="gate-card">
-    <span class="brand-mark gate-mark">DEAL<span>BRIDGE</span></span>
-    <h1 id="gateTitle" class="gate-title">딜브릿지<span class="brand-pseudo">(DealBridge)</span></h1>
     <p class="gate-sub"><b class="gate-fullname">Open AI Deal Bridge</b><br>상업용 부동산 DB 기반 프로토타입입니다.<br><b>리멤버 명함 인증</b> 또는 <b>사용 제한 접속코드</b>로 입장하세요.</p>
 
     <div class="gate-tabs" role="tablist" aria-label="접속 방식">
@@ -612,6 +695,7 @@
     <p id="gateError" class="gate-error hidden"></p>
     <p class="gate-note">접속코드·세션은 이 브라우저에만 저장되며, 앱 코드에는 포함되어 있지 않습니다.<br>외부 방문자에게는 담당자 연락처(이름·직책·이메일·전화)가 표시되지 않습니다.</p>
   </div>
+  </div><!-- /.gate-main -->
 
   <!-- 공개 소개(검색엔진·비회원 안내) — 회원 콘텐츠는 인증 후 제공 -->
   <section class="gate-public" aria-label="서비스 소개">
@@ -639,6 +723,26 @@
     </p>
   </section>
 </div>
+
+<script>
+/* 접속 게이트 로고 인트로(2026-12-29) — 게이트가 처음 열릴 때 1회만 재생하고 이 탭에서는 다시 반복하지 않습니다(sessionStorage).
+   앱 동작 변경 없음 — #gate 의 hidden 클래스가 빠질 때를 지켜 클래스만 붙입니다. */
+(function () {
+  var KEY = 'dealbridge:intro:v1', done = false;
+  function arm() {
+    if (done) return;
+    var g = document.getElementById('gate');
+    if (!g || g.classList.contains('hidden')) return;
+    done = true;
+    var seen = false; try { seen = !!sessionStorage.getItem(KEY); } catch (e) { }
+    if (seen) { document.documentElement.classList.add('intro-seen'); }
+    else { try { sessionStorage.setItem(KEY, '1'); } catch (e) { } document.documentElement.classList.add('intro-play'); }
+  }
+  var g0 = document.getElementById('gate');
+  if (g0 && window.MutationObserver) new MutationObserver(arm).observe(g0, { attributes: true, attributeFilter: ['class'] });
+  arm();
+})();
+</script>
 
 <!-- ───────────── 🤖 AI 채팅 · 💬 문의 — 상세 패널에서 분리한 모달 (2026-12-08) ───────────── -->
 <div id="qaModal" class="modal-backdrop qa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qaModalTitle">

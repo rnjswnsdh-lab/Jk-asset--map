@@ -526,7 +526,7 @@
       totalGfa: totalGfa, eff: eff, effArea: effArea, towerEff: towerEff, podEff: podEff,
       podiumFloors: podiumFloors, podiumArea: podiumArea, towerFootprint: towerFootprint,
       towerArea: towerArea, towerFloorsExact: towerFloorsExact, aboveFloorsExact: aboveFloorsExact,
-      aboveFloors: aboveFloors, basement: basement, fh: fh, heightM: heightM,
+      aboveFloors: aboveFloors, basement: basement, fh: fh, heightM: heightM, hLimit: num(i._hLimit, 0),
       units: units, rooms: rooms, avgUnit: avgUnit,
       hotel: hotel, logi: logi, officeM: officeM, retailM: retailM, mixed: mixed,
       siteW: siteW, siteD: siteD, dimsGiven: dimsGiven,
@@ -538,6 +538,8 @@
         farOver: far > ((z.maxFar || z.far || 99999) + 0.001),
         farCapped: !!farCapped,
         bcrOver: bcr > ((z.maxBcr || z.bcr || 101) + 0.001),
+        /* 고시·지구단위계획 높이 제한(NAI_FAR officeBasis·gosiNote 에서 추출) 초과 (2026-12-28) */
+        hOver: (num(i._hLimit) > 0 && heightM > num(i._hLimit) + 0.5),
         lowEff: eff < 55,
         parkShort: !parkFit
       }
@@ -784,6 +786,14 @@
     h += '</div>';
     h += '<p class="ms-hint">' + (z.k === 'custom' ? '직접 입력' : '서울시 도시계획조례 기본 건폐율 ' + z.bcr + '% · 용적률 ' + n0(z.far) + '%') +
       ' · 법정 상한 건폐율 ' + (z.maxBcr || '-') + '% · 용적률 ' + n0(z.maxFar) + '% (국토계획법 시행령 §84·§85) — 조례·지구단위계획으로 더 낮을 수 있음</p>';
+    /* 적용 규정 — 지구단위계획·정비구역·고시 등 (far_data 2026-12-24, seedMass 가 물건에서 넘긴 값) (2026-12-28) */
+    if (i._farSrc || i._districts || num(i._hLimit) > 0) {
+      h += '<div class="ms-farreg" style="border-left:3px solid #9db4cf;background:#f5f8fb;padding:6px 8px;margin:5px 0;font-size:11.5px;line-height:1.45">' +
+        '<b>🏛️ 적용 규정</b>' + (i._farZone ? ' ' + esc(i._farZone) : '') +
+        (i._districts ? '<br>' + esc(i._districts) : '') +
+        (i._farSrc ? '<br>' + esc(i._farSrc) : '') +
+        (num(i._hLimit) > 0 ? '<br>높이 제한 ' + n0(num(i._hLimit)) + 'm 이하(고시 기준)' : '') + '</div>';
+    }
 
     /* ── 조건부 용적률 인센티브 (2026-12-20) ── */
     h += '<div class="ms-sub-h">조건부 용적률 인센티브 <span>기본 용적률에 가산 → 연면적·층수·3D 매스·RLV 연동</span></div>';
@@ -922,7 +932,8 @@
     h += kpi('지하 연면적', n0(d.basementM2) + '㎡', 'B' + d.basement + ' · 지하층당 ' + n0(d.buildM2 * 0.92) + '㎡', '');
     h += kpi('총 연면적', n0(d.totalGfa) + '㎡', n0(d.totalGfa / PY) + '평 (지상+지하)', 'strong');
     h += kpi('추정 전용면적', n0(d.effArea) + '㎡', n0(d.effArea / PY) + '평 · 전용률 ' + n1(d.eff) + '%', '');
-    h += kpi('지상 층수', d.aboveFloors + '층', '높이 약 ' + n0(d.heightM) + 'm (층고 ' + n1(d.fh) + 'm)', '');
+    h += kpi('지상 층수', d.aboveFloors + '층', '높이 약 ' + n0(d.heightM) + 'm (층고 ' + n1(d.fh) + 'm)' +
+      (d.hLimit > 0 ? ' · 고시 높이 제한 ' + n0(d.hLimit) + 'm' + (d.flags.hOver ? ' 초과' : ' 이내') : ''), d.flags.hOver ? 'bad' : '');
     h += kpi('법정 주차', n1(d.parkSlots) + '대', '약 ' + n0(d.parkM2) + '㎡ 필요 · ' + (d.parkFit ? '지하 수용 가능' : '지하 용량 부족'), d.parkFit ? '' : 'bad');
     h += kpi('기준층 면적', n0(d.towerFootprint) + '㎡', '타워 ' + n1(d.towerFloorsExact) + '개층 상당 · ' + n1(d.geo.tW) + '×' + n1(d.geo.tD) + 'm', '');
 
@@ -1702,8 +1713,13 @@
     if (i._usePrev === i.use) return;
     var u = useOf(i.use);
     i.eff = u.eff; i.fh = u.fh; i.tr = u.tr;
-    if (i.use === 'hotel') { i.inhHotel = true; if (!(num(i.inhHotelPct, 0) > 0)) i.inhHotelPct = INH_HOTEL_PCT; }
-    else if (i._usePrev === 'hotel') { i.inhHotel = false; }
+    if (i.use === 'hotel') {
+      if (num(i._hotelFar) > 0) { i.farBase = num(i._hotelFar); i.inhHotel = false; }
+      else { i.inhHotel = true; if (!(num(i.inhHotelPct, 0) > 0)) i.inhHotelPct = INH_HOTEL_PCT; }
+    } else if (i._usePrev === 'hotel') {
+      i.inhHotel = false;
+      if (num(i._officeFar) > 0 && Math.abs(num(i.farBase) - num(i._hotelFar)) < 0.01) i.farBase = num(i._officeFar);
+    }
     i._usePrev = i.use;
   }
   function readInputs(srcEl) {

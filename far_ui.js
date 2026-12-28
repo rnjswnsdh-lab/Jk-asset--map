@@ -171,6 +171,18 @@
   }
 
   /* 개략 가설계가 열리면 허용 용적률·대지면적·용도지역을 시작값으로 넣습니다 (CM seedOf와 같은 규칙). */
+  /* 고시·지구단위계획 높이 제한 — NAI_FAR officeBasis·gosiNote 의 "높이 Nm" 문구에서 숫자만 읽습니다(없으면 0).
+     "높이 30~90m" 처럼 범위면 상한값을 제한으로 봅니다. */
+  function parseHLimit(fd) {
+    if (!fd) return 0;
+    var t = String(fd.officeBasis || '') + ' ' + String(fd.gosiNote || '');
+    var m = t.match(/높이\s*(?:최고\s*)?([\d.]+(?:\s*[~∼]\s*[\d.]+)?)\s*m/);
+    if (!m) return 0;
+    var nums = m[1].split(/[~∼]/).map(function (x) { return Number(String(x).trim()); });
+    nums = nums.filter(function (v) { return v > 0 && isFinite(v); });
+    if (!nums.length) return 0;
+    return Math.max.apply(null, nums);
+  }
   function seedMass(a) {
     var M = window.NAI_MASS;
     if (!M || !M.state || !M.state.inp || !a) return false;
@@ -181,10 +193,25 @@
     var zk = fd && fd.zone ? zoneKey(fd.zone) : '';
     if (zk && zonePreset(zk)) { inp.zone = zk; }
     else if (s.lim.far > 0) inp.zone = 'custom';
-    var farUse = s.allow.far > 0 ? s.allow.far : s.lim.far;
+    var isHotel = String(inp.use || '') === 'hotel';
+    var hotelFar = (fd && fd.hotelFar > 0) ? Number(fd.hotelFar) : 0;
+    var officeFar = s.allow.far > 0 ? Number(s.allow.far) : 0;
+    /* 용적률 시작값 — ① 고시·조례 허용(오피스 업무시설 기준) ② 없으면 법정 상한
+       호텔 용도면 ③ 관광숙박 완화(조례 §51②1호 다목, 해당 용도지역 용적률의 120% 이하)로 시작하고
+       호텔 완화 인센티브(+%p)는 중복 가산하지 않게 끕니다. */
+    var farUse = (isHotel && hotelFar > 0) ? hotelFar : (officeFar > 0 ? officeFar : s.lim.far);
     if (farUse > 0) { inp.farBase = farUse; inp.far = farUse; }
-    if (s.lim.bcr > 0) inp.bcr = s.lim.bcr;
-    else if (fd && fd.bcr > 0) inp.bcr = fd.bcr;
+    if (isHotel && hotelFar > 0) inp.inhHotel = false;
+    /* 건폐율 — 조례·지구단위계획 건폐율(fd.bcr)이 용도지역 프리셋보다 우선합니다(2026-12-28 정정:
+       종전은 용도지역 프리셋 bcr 이 fd.bcr 을 가렸습니다). */
+    if (fd && fd.bcr > 0) inp.bcr = Number(fd.bcr);
+    else if (s.lim.bcr > 0) inp.bcr = s.lim.bcr;
+    /* 적용 규정 메타 — mass_study 화면이 지구단위계획·고시·높이 제한을 그대로 보여 줍니다 */
+    inp._officeFar = officeFar; inp._hotelFar = hotelFar;
+    inp._farSrc = [s.allow.basis || '', (fd && fd.gosiNo) ? ('고시 ' + fd.gosiNo) : '', (fd && fd.gosiStatus) ? fd.gosiStatus : '', (fd && fd.officeGrade) ? fd.officeGrade : ''].filter(Boolean).join(' · ');
+    inp._districts = (fd && fd.districts) ? fd.districts.join(' · ') : '';
+    inp._hLimit = parseHLimit(fd);
+    inp._farZone = fd ? (fd.zone || '') : '';
     try { inp.farManual = false; } catch (e) { /* noop */ }
     try { if (M.render) M.render(); } catch (e2) { /* noop */ }
     return true;

@@ -263,6 +263,16 @@
         if (zs[i].k === z) { o.bcr = zs[i].bcr; o.far = zs[i].far; }
       }
     }
+    /* 지구단위계획·조례 허용(NAI_FAR, 2026-12-24) — 법정 상한 대신 허용 용적률·건폐율을 씁니다 (2026-12-28) */
+    var fd = (window.NAI_FAR && window.NAI_FAR.items && window.NAI_FAR.items[asset.id]) || null;
+    if (fd) {
+      if (Number(fd.bcr) > 0) o.bcr = Number(fd.bcr);
+      if (o.use === 'hotel' && Number(fd.hotelFar) > 0) o.far = Number(fd.hotelFar);
+      else if (Number(fd.officeFar) > 0) o.far = Number(fd.officeFar);
+      if (fd.bld && Number(fd.bld.siteM2) > 0 && !(o.siteM2 > 0)) o.siteM2 = Number(fd.bld.siteM2);
+      o._farSrc = [fd.officeBasis || '', fd.gosiNo ? ('고시 ' + fd.gosiNo) : '', fd.gosiStatus || ''].filter(Boolean).join(' · ');
+      o._districts = (fd.districts || []).join(' · ');
+    }
     return o;
   }
 
@@ -285,10 +295,25 @@
       finRate: 5.2, devYears: 2, ltv: 60, salePct: 4.9, leaseCostPct: 2,
       rentPerPy: 0, vacPct: 0, opexPct: 0,
       occ: 0, adr: 0, fbPct: 2.3, otherRev: 0,
-      salePricePy: 0, effPct: EFF[use] || (d && d.eff) || 65,
+      salePricePy: 0, effPct: (d && num(d.eff) > 0) ? num(d.eff) : (EFF[use] || 65),
       capPct: 0, holdYears: 5, growthPct: 2, stabMonths: 12, opexAdj: 1,
       target: 12
     };
+    /* 개략설계에서 고친 입력(전용률·층고·타워 비율·판·객실 기준·물류 기준)을 그대로 이어받습니다 (2026-12-28).
+       siteM2·far·bcr·basement·donation·use·zone·hotelGrade 는 이 화면 값이 우선하므로 넘기지 않습니다. */
+    if (massInp) {
+      var PASS = ['fh', 'tr', 'roomM2', 'roomBlockPct', 'plateMode', 'plateW', 'plateD', 'plateM2', 'corePct', 'corePos', 'facadeM',
+        'clearH', 'floorLoad', 'rampSlope', 'rampW', 'dockPitch', 'apronD', 'dockPerDay', 'm2PerTruck', 'avgUnitM2', 'parkRegime'];
+      var mi = {};
+      for (var pi = 0; pi < PASS.length; pi++) {
+        var pk = PASS[pi];
+        if (massInp[pk] != null && massInp[pk] !== '') mi[pk] = massInp[pk];
+      }
+      out._mi = mi;
+      if (massInp._farSrc) out._farSrc = massInp._farSrc;
+      if (massInp._districts) out._districts = massInp._districts;
+      if (num(massInp._hLimit) > 0) out._hLimit = num(massInp._hLimit);
+    }
 
     /* 유형별 시장값 (자료에 있는 것만) */
     if (use === 'office') {
@@ -346,11 +371,20 @@
         basement: num(x.basement), eff: num(x.effPct) };
     }
     if (!window.NAI_MASS || !window.NAI_MASS.calc) return null;
-    return window.NAI_MASS.calc({
+    var o = {
       siteM2: x.siteM2, zone: x.zone, use: x.use, far: x.far, bcr: x.bcr,
       basement: x.basement, donation: x.donation, hotelGrade: x.hotelGrade,
       eff: x.effPct, clearH: 10, floorLoad: 2.0
-    });
+    };
+    /* 개략설계 값을 이어받습니다 — 단, 이 화면에서 바꾼 대지·용적률·건폐율·용도·효율이 우선 (2026-12-28) */
+    var mi = x._mi || {};
+    for (var k in mi) if (Object.prototype.hasOwnProperty.call(mi, k) && mi[k] != null && mi[k] !== '') o[k] = mi[k];
+    o.siteM2 = x.siteM2; o.zone = x.zone; o.use = x.use; o.far = x.far; o.bcr = x.bcr;
+    o.basement = x.basement; o.donation = x.donation; o.hotelGrade = x.hotelGrade; o.eff = x.effPct;
+    if (num(x._hLimit) > 0) o._hLimit = num(x._hLimit);
+    if (x._farSrc) o._farSrc = x._farSrc;
+    if (x._districts) o._districts = x._districts;
+    return window.NAI_MASS.calc(o);
   }
 
   /* ─────────────── 6. 수지 엔진 ─────────────── */

@@ -664,6 +664,7 @@
         bldg_per_py: b ? (num(b.b_pm) + num(b.b_fm) + num(b.b_repair)) : 4150,
         tax_ins: b ? Math.round((num(b.b_ins) + num(b.b_tax)) * 10) / 10 : 8,
         exit_cap_pct: b ? b.exit_cap_pct : 5.5, hold_years: num(S.inp.hold_years, 5), ltv_senior: num(S.inp.ltv_senior, 60),
+        noiGrowth: 2.5, rate: 0,
         rooms: 0, roomsAuto: 1, area: area, price: price
       };
       VH.rooms = vhRoomsBy(VH);
@@ -690,9 +691,11 @@
       price_eok: price, capex_eok: Math.round((convCapex + ffeCapex) * 10) / 10,
       convCapex: convCapex, ffeCapex: ffeCapex,
       acq_cost_pct: num(S.inp.acq_cost_pct, 6.4), exit_cost_pct: 0.5, exit_cap_pct: num(v.exit_cap_pct),
-      noi_growth_pct: 2.5, hold_years: num(v.hold_years, 5),
+      noi_growth_pct: num(v.noiGrowth, 2.5), hold_years: num(v.hold_years, 5),
       ltv_senior: num(v.ltv_senior, 60), ltv_mezz: 0,
-      s_rate1: num(S.inp.s_rate1, 5.2), s_rate2: num(S.inp.s_rate2, 4.8), s_rate3: num(S.inp.s_rate3, 4.5),
+      s_rate1: num(v.rate) > 0 ? num(v.rate) : num(S.inp.s_rate1, 5.2),
+      s_rate2: num(v.rate) > 0 ? num(v.rate) : num(S.inp.s_rate2, 4.8),
+      s_rate3: num(v.rate) > 0 ? num(v.rate) : num(S.inp.s_rate3, 4.5),
       m_rate1: num(S.inp.m_rate1, 6.7), m_rate2: num(S.inp.m_rate2, 6.2), m_rate3: num(S.inp.m_rate3, 5.8),
       target_irr: num(S.inp.target_irr, 10)
     };
@@ -833,7 +836,8 @@
     return '<section class="val-block va-vh" id="valVH"><div class="val-block-head"><h3>🏨 오피스→호텔 컨버전 — 개략설계 · 호텔 밸류에이션</h3>' +
       '<span class="va-tag on">호텔 엔진</span><span class="va-tag">개략 가정</span></div>' +
 
-      '<div class="va-vh-sec"><h4>① 개략설계 — 객실 수(Keys)</h4><div class="va-strat">' + gBtns + '</div>' +
+      '<div class="va-vh-sec"><h4>① 개략설계 — 객실 수(Keys)</h4><div class="va-strat">' + gBtns +
+      '<button type="button" class="va-strat-btn" data-vhadr="1" title="캐피탈마켓 4성급 ADR 모델(2026-12-24): 객실 1실당 연면적 17.6평 · ADR 220,000원 · OCC 85% · 객실 매출 비중 77% · GOP 35% − 건물주 부담 5% → NOI 30% · 성장 3%/년 · CapEx 650만원/평(FF&E 포함) · Exit Cap 5.0% · LTV 60% · 금리 5.7% · 보유 5년">📌 4성 ADR 모델 가정 불러오기 (캐피탈마켓 기준)</button></div>' +
       '<div class="va-grid">' +
       vhField('객실 전용면적(㎡)', 'roomM2', v.roomM2, 18, 60, 1, '㎡', '성급별 3성 26~30 · 4성 33~38 · 5성 42~50㎡') +
       vhField('객실부 비율(%)', 'blockPct', v.blockPct, 45, 85, 1, '%', '연면적 중 객실·복도·코어 면적 비중') +
@@ -868,6 +872,8 @@
       vhField('Exit Cap(%)', 'exit_cap_pct', v.exit_cap_pct, 3, 12, 0.05, '%', '서울 호텔 Cap 4.7~5.5%(2026 중간 5.1) → 5.3 [가정]') +
       vhField('보유기간(년)', 'hold_years', v.hold_years, 3, 10, 1, '년', '') +
       vhField('선순위 LTV(%)', 'ltv_senior', v.ltv_senior, 0, 80, 0.5, '%', '조달 금리는 As-Is 입력을 그대로 씁니다') +
+      vhField('NOI 상승률(%/년)', 'noiGrowth', num(v.noiGrowth, 2.5), 0, 10, 0.1, '%', '4성 ADR 모델 3.0 [가정]') +
+      vhField('조달 금리(전 기간, %)', 'rate', num(v.rate, 0), 0, 15, 0.05, '%', '0 이면 As-Is 대출 금리 구간을 그대로 · 4성 ADR 모델 5.7') +
       '</div>' +
       '<p class="mt-hint">호텔 밸류에이션은 valsec.js HOTEL 엔진과 <b>같은 식</b>입니다: 객실매출(' + n0(v.rooms) + '실×365×OCC×ADR) + 식음 + 기타 = 매출 → 운영비(GOP 마진) = GOP → 건물비·FF&E 차감 = NOI. Y1 NOI <b>' + n1(r.noi) + '억</b>(매출의 ' + pct1(r.noiMargin) + '), GOP <b>' + n1(r.gop) + '억</b>(' + pct1(r.gopPct) + '). ' +
       '참고: Exit 가치 ' + n1(r.exitValue) + '억 ÷ ' + n0(v.rooms) + '실 = <b>' + (num(v.rooms) > 0 ? n1(r.exitValue / num(v.rooms)) : '-') + '억/실</b> (서울 운영 호텔 거래 중앙값 5.0억/실 · CBRE 2024~26 41건).</p></div>' +
@@ -929,6 +935,24 @@
         if (!set) return;
         VH.grade = g; VH.roomM2 = set.roomM2; VH.blockPct = set.blockPct; VH.roomEff = set.roomEff;
         VH.ffePerKey = set.ffePerKey; VH.roomsAuto = 1;
+        recalcOnly();
+      });
+    });
+    $$('[data-vhadr]', host).forEach(function (el) {
+      if (el._vhBound) return;
+      el._vhBound = 1;
+      el.addEventListener('click', function () {
+        /* 4성급 ADR 모델 — 캐피탈마켓 cm-exit.js HOTEL_M(2026-12-24)과 같은 가정.
+           객실 1실당 연면적 17.6평(트윈시티 남산 포포인츠 4성급 실측 342실 · 19,899㎡) · ADR 220,000원 ·
+           OCC 85% · 객실 매출 비중 77%(식음+기타 = 객실매출의 29.87%) · GOP 35% − 건물주 부담 5%(FF&E 적립) = NOI 30% ·
+           성장 3%/년 · CapEx 650만원/평(FF&E 포함) · Exit Cap 5.0% · LTV 60% · 금리 5.7% · 보유 5년 */
+        var area = num(S.inp && S.inp.area_py);
+        VH.rooms = area > 0 ? Math.max(1, Math.round(area / 17.6)) : VH.rooms;
+        VH.roomsAuto = 0; VH.area = area;
+        VH.adr = 220000; VH.occ = 85; VH.fb_pct = 29.87; VH.other_rev = 0;
+        VH.gop_pct = 35; VH.ffe_pct = 5; VH.bldg_per_py = 0; VH.tax_ins = 0;
+        VH.exit_cap_pct = 5.0; VH.capexPerPy = 650; VH.ffePerKey = 0; VH.includeFfe = 0;
+        VH.hold_years = 5; VH.ltv_senior = 60; VH.noiGrowth = 3.0; VH.rate = 5.7;
         recalcOnly();
       });
     });

@@ -689,6 +689,25 @@ button { font-family: inherit; }
   .toast { bottom: 18px; }
 }
 
+/* 좁은 화면(≤560px) 헤더 압축 — 390px 넘침 0 (레이아웃 규칙만·색상 없음)
+   2026-12-29 다크 헤더 되돌리기 후, 다크 테마에 있던 이 압축 규칙을 원래 헤더 색 그대로 옮김 */
+@media (max-width: 560px) {
+  .app-header { gap: 4px; padding: 0 6px; }
+  .app-header .brand { flex: 0 0 auto; overflow: visible; }
+  .app-header .brand-text { display: none; }
+  .app-header .brand-mark { width: 32px; height: 27px; font-size: 10px; letter-spacing: 0; }
+  .app-header .brand-mark span { font-size: 5.5px; letter-spacing: .04em; }
+  .app-header .icon-btn { width: 28px; height: 28px; font-size: 13px; }
+  .app-header #btnHeaderRefresh { min-width: 28px; padding-left: 5px; padding-right: 5px; }
+  .app-header #btnAdd,
+  .app-header #btnExportMenu { padding: 4px 4px; }
+  .app-header .role-chip { padding: 2px 5px; }
+  .app-header #btnExtCM,
+  .app-header #btnExtNBL,
+  .app-header #btnPreviewPublic { display: none !important; }
+  .app-header #btnAdd.is-readonly { display: none !important; }
+}
+
 /* ───────────────────────── 접속코드 게이트 ───────────────────────── */
 .gate {
   position: fixed;

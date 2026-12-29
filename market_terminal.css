@@ -1,8 +1,8 @@
 /* =========================================================================
    딜브릿지 — 상단 마켓 티커 바(#dbTicker) + 홈 시장 히트맵(#hcHeat)  (2026-12-29)
    -------------------------------------------------------------------------
-   · ① 상단 티커 바 — header-dark.css 의 딥 네이비-블랙(#070b12~#0c1118)·골드(#e4c589)
-     톤을 그대로 씁니다. header 바로 아래 28px 한 줄, 마우스 올리면 멈춤(pause on hover),
+   · ① 상단 티커 바 — 딥 네이비(#0d2743~#081626)·골드(#e4c589) — 상단 헤더(네이비 #0b2a4a~#123a63)에
+     이어지는 톤. header 바로 아래 28px 한 줄, 마우스 올리면 멈춤(pause on hover),
      우측 '접기' 토글(localStorage 저장). 접으면 20px 얇은 줄 + '시장 시세 펼치기'만 남습니다.
    · body.tk-on 일 때 --header-h 를 (58px + 티커 높이)로 늘려, 기존 화면들이 쓰는
      height: calc(100vh - var(--header-h) - var(--tabs-h)) 계산이 그대로 맞습니다.
@@ -21,7 +21,7 @@ body.tk-on .app-header { height: 58px; }
 #dbTicker { display: none; }
 body.tk-on #dbTicker {
   display: flex; position: relative; z-index: 39; height: var(--tk-h); align-items: stretch;
-  background: linear-gradient(180deg, #070b12 0%, #0b1119 100%);
+  background: linear-gradient(180deg, #0d2743 0%, #081626 100%);
   color: #dbe4ee; border-bottom: 1px solid rgba(228, 197, 137, .26);
   box-shadow: 0 1px 0 rgba(0, 0, 0, .35);
   overflow: hidden; font-size: 11.4px;

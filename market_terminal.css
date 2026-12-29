@@ -1,0 +1,178 @@
+/* =========================================================================
+   딜브릿지 — 상단 마켓 티커 바(#dbTicker) + 홈 시장 히트맵(#hcHeat)  (2026-12-29)
+   -------------------------------------------------------------------------
+   · ① 상단 티커 바 — header-dark.css 의 딥 네이비-블랙(#070b12~#0c1118)·골드(#e4c589)
+     톤을 그대로 씁니다. header 바로 아래 28px 한 줄, 마우스 올리면 멈춤(pause on hover),
+     우측 '접기' 토글(localStorage 저장). 접으면 20px 얇은 줄 + '시장 시세 펼치기'만 남습니다.
+   · body.tk-on 일 때 --header-h 를 (58px + 티커 높이)로 늘려, 기존 화면들이 쓰는
+     height: calc(100vh - var(--header-h) - var(--tabs-h)) 계산이 그대로 맞습니다.
+     (.app-header 자체 높이는 58px 로 고정)
+   · ② 시장 히트맵 — 홈의 밝은 카드 안에 다크 터미널 프레임(#hcHeat .ht-board)을 두고,
+     타일 색은 저채도 딥그린·틸·앰버·뮤트레드(값의 상대 위치)만 씁니다.
+   · 되돌리기: 이 파일·market_terminal.js 삭제 + index.html/home.js 의 참조 몇 줄 제거(커밋 1건 revert).
+   ========================================================================= */
+
+/* ─────────────────────────── ① 상단 마켓 티커 바 ─────────────────────────── */
+:root { --tk-h: 28px; }
+body.tk-on { --tk-h: 28px; --header-h: calc(58px + var(--tk-h)); }
+body.tk-on.tk-collapsed { --tk-h: 20px; }
+body.tk-on .app-header { height: 58px; }
+
+#dbTicker { display: none; }
+body.tk-on #dbTicker {
+  display: flex; position: relative; z-index: 39; height: var(--tk-h); align-items: stretch;
+  background: linear-gradient(180deg, #070b12 0%, #0b1119 100%);
+  color: #dbe4ee; border-bottom: 1px solid rgba(228, 197, 137, .26);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+  overflow: hidden; font-size: 11.4px;
+}
+.tk-brand {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px;
+  font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #e4c589;
+  background: rgba(228, 197, 137, .09); border-right: 1px solid rgba(255, 255, 255, .08);
+  white-space: nowrap;
+}
+.tk-view { position: relative; flex: 1 1 auto; min-width: 0; height: 100%; overflow: hidden; }
+.tk-track {
+  display: flex; align-items: stretch; height: 100%; width: max-content;
+  animation: tkmarquee var(--tk-dur, 70s) linear infinite; will-change: transform;
+}
+.tk-seq { display: flex; align-items: stretch; flex: none; }
+.tk-item {
+  display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 13px;
+  border: 0; background: transparent; color: #dbe4ee; font: inherit; cursor: pointer;
+  white-space: nowrap; position: relative;
+}
+.tk-item:hover, .tk-item:focus-visible { background: rgba(228, 197, 137, .14); outline: none; }
+.tk-item::after {
+  content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  width: 1px; height: 11px; background: rgba(255, 255, 255, .13);
+}
+.tk-i { font-size: 11px; line-height: 1; }
+.tk-k { color: #9fb0c4; font-size: 10.6px; }
+.tk-v { color: #f8fafc; font-weight: 800; font-size: 11.8px; letter-spacing: -.01em; }
+.tk-d { font-size: 10.4px; color: #9fb0c4; font-weight: 700; }
+.tk-d.tk-up { color: #6fd69c; }
+.tk-d.tk-dn { color: #f29090; }
+.tk-as { font-size: 9.2px; color: #78889c; }
+.db-ticker:hover .tk-track, .db-ticker:focus-within .tk-track { animation-play-state: paused; }
+.tk-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 100%; padding: 0 10px;
+  border: 0; border-left: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04);
+  color: #a9b8c8; font-size: 10.2px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.tk-toggle:hover { color: #e4c589; background: rgba(228, 197, 137, .13); }
+body.tk-collapsed #dbTicker { justify-content: flex-end; }
+body.tk-collapsed .tk-brand, body.tk-collapsed .tk-view { display: none; }
+body.tk-collapsed .tk-toggle { border-left: 0; background: transparent; color: #c9a227; }
+@keyframes tkmarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-track { animation: none !important; }
+  .tk-view { overflow-x: auto; scrollbar-width: thin; }
+  .tk-seq[aria-hidden="true"] { display: none; }
+  .tk-item { height: var(--tk-h); }
+}
+@media (max-width: 560px) {
+  .tk-brand { padding: 0 7px; font-size: 9px; letter-spacing: .06em; }
+  .tk-item { padding: 0 9px; gap: 4px; }
+  .tk-k { font-size: 10px; }
+  .tk-v { font-size: 11px; }
+  .tk-d { font-size: 9.6px; }
+  .tk-as { font-size: 8.4px; }
+  .tk-toggle { padding: 0 7px; font-size: 9.4px; }
+}
+
+/* ─────────────────────────── ② 홈 — 시장 히트맵 (권역 × 지표) ─────────────────────────── */
+.hc-heat { margin-top: 14px; }
+.ht-head { align-items: center; }
+.ht-head .hc-hint { flex: 1 1 240px; }
+.ht-mbtns {
+  margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px;
+  background: #0b1119; border: 1px solid rgba(228, 197, 137, .34);
+}
+.ht-mbtn {
+  border: 0; background: transparent; color: #c6d2e0; font-size: 11.2px; font-weight: 700;
+  padding: 5px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+}
+.ht-mbtn:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.ht-mbtn.is-on {
+  background: linear-gradient(180deg, #ecd8a8 0%, #e4c589 55%, #d2ae60 100%);
+  color: #0c1118; box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+.ht-board {
+  margin-top: 2px; padding: 10px 12px 12px; border-radius: 12px; color: #e8eef5;
+  background: radial-gradient(1200px 240px at 0% 0%, #111b29 0%, #0a1018 55%, #070c13 100%);
+  border: 1px solid rgba(228, 197, 137, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 8px 22px rgba(4, 10, 20, .22);
+}
+.ht-group + .ht-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.ht-ghead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.ht-gname { font-size: 12.2px; font-weight: 800; color: #f4e3bd; letter-spacing: -.01em; }
+.ht-gmeta { font-size: 10px; color: #8ea2b8; line-height: 1.4; }
+.ht-row { display: flex; gap: 5px; }
+.ht-tile {
+  flex: var(--ht-w, 1) 1 0%; min-width: 0; height: 66px; padding: 7px 9px 6px; display: flex;
+  flex-direction: column; align-items: flex-start; text-align: left; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .14); background: var(--ht-bg, #1a2432); color: #fff;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; overflow: hidden;
+}
+.ht-tile:hover, .ht-tile:focus-visible {
+  transform: translateY(-1px); border-color: rgba(228, 197, 137, .72);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45); outline: none;
+}
+.ht-tile.is-sel { border-color: #e4c589; box-shadow: 0 0 0 2px rgba(228, 197, 137, .55), 0 6px 16px rgba(0, 0, 0, .45); }
+.ht-tile.is-nd {
+  background: repeating-linear-gradient(135deg, #121a26 0 6px, #172231 6px 12px);
+  border-style: dashed; border-color: rgba(255, 255, 255, .18); color: #93a6bb;
+}
+.ht-r {
+  width: 100%; font-size: 11px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.ht-v { margin-top: auto; font-size: 18.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; white-space: nowrap; }
+.ht-v small { font-size: 9px; font-weight: 700; margin-left: 2px; opacity: .82; letter-spacing: 0; }
+.ht-tile.ht-sm .ht-v { font-size: 14px; }
+.ht-tile.ht-sm .ht-r { font-size: 10px; }
+.ht-m {
+  width: 100%; margin-top: 2px; font-size: 8.4px; color: rgba(255, 255, 255, .62); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.ht-tile.is-nd .ht-m { color: #7f92a8; }
+.ht-none {
+  margin-top: 5px; padding: 8px 10px; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .04); font-size: 10.4px; color: #9db0c5; line-height: 1.5;
+}
+.ht-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 10.4px; color: var(--muted); }
+.ht-lg-t { font-weight: 800; color: var(--text-2); }
+.ht-lg-grad { width: 120px; height: 8px; border-radius: 99px; border: 1px solid rgba(0, 0, 0, .08); }
+.ht-lg-n { font-weight: 700; color: var(--text-2); }
+.ht-lg-hint, .ht-lg-note { flex: 1 1 100%; line-height: 1.5; }
+.ht-lg-hint { color: #8a6d1f; }
+.ht-detail {
+  margin-top: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel-2); font-size: 11.3px; color: var(--text-2); line-height: 1.55; min-height: 42px;
+}
+.htd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.htd-h b { font-size: 12.5px; color: var(--navy); }
+.htd-v { font-size: 17px; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.htd-v.is-nd { color: var(--muted); }
+.htd-q { font-size: 10.8px; font-weight: 700; color: #0b6bcb; }
+.htd-rows { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; font-size: 10.8px; }
+.htd-rows em { font-style: normal; font-weight: 800; color: var(--muted); margin-right: 4px; }
+.htd-note { margin-top: 4px; font-size: 10.6px; color: var(--muted); }
+.htd-empty { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .ht-row { flex-wrap: wrap; }
+  .ht-tile { flex: 1 1 calc(50% - 3px); height: 58px; }
+  .ht-mbtns { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .ht-board { padding: 9px 9px 10px; }
+  .ht-tile { flex-basis: calc(50% - 3px); height: 56px; padding: 6px 8px 5px; }
+  .ht-v { font-size: 16px; }
+  .ht-head .hc-hint { font-size: 10px; }
+  .ht-mbtn { padding: 5px 8px; font-size: 10.6px; }
+  .ht-gmeta { font-size: 9.4px; }
+}

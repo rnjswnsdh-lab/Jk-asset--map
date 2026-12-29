@@ -928,6 +928,9 @@
     /* 섹터별 3Q 지표 — 홈 새로 고침 포인트 (2026-11-28) */
     html += sectorStripHTML();
 
+    /* 🌡️ 시장 히트맵 — 권역 × 지표 (2026-12-29 · market_terminal.js) */
+    html += (window.MarketTerminal && window.MarketTerminal.heatHTML) ? window.MarketTerminal.heatHTML() : '';
+
     /* ⑧ 물건검색 · 오늘의 아티클 — 섹터별 지표 아래로 이동 (2026-12-19 지시) */
     html += '<div class="home-below-mkt">';
     /* ④ 물건검색 — 업무 신청 위 (2026-11-27) */
@@ -1023,6 +1026,7 @@
     /* 입찰 기일 카드의 딜룸 상태(딜룸 참여 가능 / 미개설)를 채웁니다 (2026-12-09) */
     if (window.HomeBid && window.HomeBid.afterRender) { try { window.HomeBid.afterRender(); } catch (e) { /* noop */ } }
     if (window.ConstructionCost && window.ConstructionCost.afterRender) { try { window.ConstructionCost.afterRender(); } catch (e) { /* noop */ } }
+    if (window.MarketTerminal && window.MarketTerminal.afterRender) { try { window.MarketTerminal.afterRender(); } catch (eHm) { /* noop */ } }
 
     /* 섹터·권역 옵션 채우기 */
     var secSel = $('#hsSector');

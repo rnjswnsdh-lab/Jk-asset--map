@@ -122,17 +122,17 @@
   var HM = { metric: 'vac', sel: '', hover: '', groups: [], map: {}, ready: false };
 
   var METRICS = [
-    { id: 'vac',  label: '공실률',   unitShort: '%',     hint: '낮음(딥그린) → 높음(뮤트레드) — 공실이 많을수록 붉게' },
-    { id: 'rent', label: '임대료',   unitShort: '원/평', hint: '낮음(뮤트 브라운) → 높음(딥그린) — 임대료가 높을수록 초록' },
+    { id: 'vac',  label: '공실률',   unitShort: '%',     hint: '낮음(민트그린) → 높음(소프트 코럴) — 공실이 많을수록 붉게' },
+    { id: 'rent', label: '임대료',   unitShort: '원/평', hint: '낮음(샌드) → 높음(그린) — 임대료가 높을수록 초록' },
     { id: 'cap',  label: 'Cap Rate', unitShort: '%',     hint: '낮음(틸) → 높음(앰버) — 중립 스케일(수익률 높을수록 따뜻하게)' },
-    { id: 'vol',  label: '거래금액', unitShort: '억원',   hint: '낮음(딥 그레이) → 높음(딥그린) — 거래금액이 클수록 초록' }
+    { id: 'vol',  label: '거래금액', unitShort: '억원',   hint: '낮음(슬레이트) → 높음(그린) — 거래금액이 클수록 초록' }
   ];
-  /* 저채도 금융 히트맵 팔레트 (low → mid → high) */
+  /* 밝은 카드용 파스텔 히트맵 팔레트 (low → mid → high) — 타일 글자는 짙은 네이비(#0b2a4a 계열), 대비 ≥ 4.5:1 */
   var PAL = {
-    vac:  ['#145848', '#5f5a1e', '#7d333a'],
-    rent: ['#40382f', '#4d5a20', '#1c6b50'],
-    cap:  ['#174f58', '#585222', '#7a4a1f'],
-    vol:  ['#2c3742', '#235348', '#1c6c4e']
+    vac:  ['#a9dcc0', '#f4d98c', '#f0a69d'],
+    rent: ['#e6dbc8', '#cfe4b0', '#a3d8b4'],
+    cap:  ['#b0d9e3', '#f6dc97', '#f0b283'],
+    vol:  ['#d3dfec', '#c2e1cf', '#98d1ac']
   };
   var OFFICE_REGIONS = [
     { key: 'CBD',    label: 'CBD', sub: '' },

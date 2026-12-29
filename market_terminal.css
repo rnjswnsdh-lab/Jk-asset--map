@@ -7,8 +7,10 @@
    · body.tk-on 일 때 --header-h 를 (58px + 티커 높이)로 늘려, 기존 화면들이 쓰는
      height: calc(100vh - var(--header-h) - var(--tabs-h)) 계산이 그대로 맞습니다.
      (.app-header 자체 높이는 58px 로 고정)
-   · ② 시장 히트맵 — 홈의 밝은 카드 안에 다크 터미널 프레임(#hcHeat .ht-board)을 두고,
-     타일 색은 저채도 딥그린·틸·앰버·뮤트레드(값의 상대 위치)만 씁니다.
+   · ② 시장 히트맵 — 홈의 흰 카드(#hcHeat.home-card) 안에 밝은 쿨그레이 보드(.ht-board,
+     #f8fafc)를 두고, 타일은 밝은 배경에 맞춘 파스텔 히트 톤(민트·앰버·소프트 코럴·그린,
+     미공표는 슬레이트)으로 값의 상대 위치를 보여 줍니다. 타일 글자는 짙은 네이비 계열로
+     모든 글자 대비 ≥ 4.5:1. 탭은 라이트 알약 바 + 활성 탭 네이비.
    · 되돌리기: 이 파일·market_terminal.js 삭제 + index.html/home.js 의 참조 몇 줄 제거(커밋 1건 revert).
    ========================================================================= */
 
@@ -83,72 +85,73 @@ body.tk-collapsed .tk-toggle { border-left: 0; background: transparent; color: #
   .tk-toggle { padding: 0 7px; font-size: 9.4px; }
 }
 
-/* ─────────────────────────── ② 홈 — 시장 히트맵 (권역 × 지표) ─────────────────────────── */
-.hc-heat { margin-top: 14px; }
+/* ─────────────────────────── ② 홈 — 시장 히트맵 (권역 × 지표) — 밝은·네이비 톤 ─────────────────────────── */
+.hc-heat { margin-top: 14px; --muted: #5a6b7f; }
+.hc-heat .hc-head h2 { color: var(--navy); }
 .ht-head { align-items: center; }
 .ht-head .hc-hint { flex: 1 1 240px; }
 .ht-mbtns {
   margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px;
-  background: #0b1119; border: 1px solid rgba(228, 197, 137, .34);
+  background: #f1f5f9; border: 1px solid #dbe4ee;
 }
 .ht-mbtn {
-  border: 0; background: transparent; color: #c6d2e0; font-size: 11.2px; font-weight: 700;
+  border: 0; background: transparent; color: #3c4b5f; font-size: 11.2px; font-weight: 700;
   padding: 5px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
 }
-.ht-mbtn:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.ht-mbtn:hover { color: #0b2a4a; background: rgba(11, 42, 74, .07); }
 .ht-mbtn.is-on {
-  background: linear-gradient(180deg, #ecd8a8 0%, #e4c589 55%, #d2ae60 100%);
-  color: #0c1118; box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, #123a63 0%, #0b2a4a 100%);
+  color: #fff; box-shadow: 0 1px 2px rgba(11, 42, 74, .28);
 }
 .ht-board {
-  margin-top: 2px; padding: 10px 12px 12px; border-radius: 12px; color: #e8eef5;
-  background: radial-gradient(1200px 240px at 0% 0%, #111b29 0%, #0a1018 55%, #070c13 100%);
-  border: 1px solid rgba(228, 197, 137, .26);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 8px 22px rgba(4, 10, 20, .22);
+  margin-top: 2px; padding: 10px 12px 12px; border-radius: 12px; color: #0b2a4a;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  box-shadow: inset 0 1px 0 #fff;
 }
-.ht-group + .ht-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.ht-group + .ht-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
 .ht-ghead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
-.ht-gname { font-size: 12.2px; font-weight: 800; color: #f4e3bd; letter-spacing: -.01em; }
-.ht-gmeta { font-size: 10px; color: #8ea2b8; line-height: 1.4; }
+.ht-gname { font-size: 12.2px; font-weight: 800; color: #0b2a4a; letter-spacing: -.01em; }
+.ht-gmeta { font-size: 10px; color: #5a6b7f; line-height: 1.4; }
 .ht-row { display: flex; gap: 5px; }
 .ht-tile {
   flex: var(--ht-w, 1) 1 0%; min-width: 0; height: 66px; padding: 7px 9px 6px; display: flex;
   flex-direction: column; align-items: flex-start; text-align: left; border-radius: 8px; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .14); background: var(--ht-bg, #1a2432); color: #fff;
+  border: 1px solid rgba(11, 42, 74, .16); background: var(--ht-bg, #eef2f7); color: #0b2a4a;
   transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; overflow: hidden;
 }
 .ht-tile:hover, .ht-tile:focus-visible {
-  transform: translateY(-1px); border-color: rgba(228, 197, 137, .72);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .45); outline: none;
+  transform: translateY(-1px); border-color: #0b2a4a;
+  box-shadow: 0 4px 12px rgba(11, 42, 74, .18); outline: none;
 }
-.ht-tile.is-sel { border-color: #e4c589; box-shadow: 0 0 0 2px rgba(228, 197, 137, .55), 0 6px 16px rgba(0, 0, 0, .45); }
+.ht-tile.is-sel { border-color: #0b2a4a; box-shadow: 0 0 0 2px rgba(18, 58, 99, .38), 0 4px 12px rgba(11, 42, 74, .18); }
 .ht-tile.is-nd {
-  background: repeating-linear-gradient(135deg, #121a26 0 6px, #172231 6px 12px);
-  border-style: dashed; border-color: rgba(255, 255, 255, .18); color: #93a6bb;
+  background: repeating-linear-gradient(135deg, #eef2f6 0 6px, #e4eaf1 6px 12px);
+  border-style: dashed; border-color: #b8c4d3; color: #465a70;
 }
 .ht-r {
   width: 100%; font-size: 11px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
 .ht-v { margin-top: auto; font-size: 18.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; white-space: nowrap; }
-.ht-v small { font-size: 9px; font-weight: 700; margin-left: 2px; opacity: .82; letter-spacing: 0; }
+.ht-v small { font-size: 9px; font-weight: 700; margin-left: 2px; color: #2b4663; letter-spacing: 0; }
 .ht-tile.ht-sm .ht-v { font-size: 14px; }
 .ht-tile.ht-sm .ht-r { font-size: 10px; }
 .ht-m {
-  width: 100%; margin-top: 2px; font-size: 8.4px; color: rgba(255, 255, 255, .62); white-space: nowrap;
+  width: 100%; margin-top: 2px; font-size: 8.4px; color: #33465c; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
-.ht-tile.is-nd .ht-m { color: #7f92a8; }
+.ht-tile.is-nd .ht-m { color: #465a70; }
 .ht-none {
-  margin-top: 5px; padding: 8px 10px; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .18);
-  background: rgba(255, 255, 255, .04); font-size: 10.4px; color: #9db0c5; line-height: 1.5;
+  margin-top: 5px; padding: 8px 10px; border-radius: 8px; border: 1px dashed #c3cedb;
+  background: #fff; font-size: 10.4px; color: #4f6278; line-height: 1.5;
 }
-.ht-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 10.4px; color: var(--muted); }
+.ht-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 10.4px; color: #5a6b7f; }
 .ht-lg-t { font-weight: 800; color: var(--text-2); }
-.ht-lg-grad { width: 120px; height: 8px; border-radius: 99px; border: 1px solid rgba(0, 0, 0, .08); }
+.ht-lg-grad { width: 120px; height: 8px; border-radius: 99px; border: 1px solid #cbd5e1; }
 .ht-lg-n { font-weight: 700; color: var(--text-2); }
 .ht-lg-hint, .ht-lg-note { flex: 1 1 100%; line-height: 1.5; }
-.ht-lg-hint { color: #8a6d1f; }
+.ht-lg-hint { color: #123a63; }
 .ht-detail {
   margin-top: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel-2); font-size: 11.3px; color: var(--text-2); line-height: 1.55; min-height: 42px;

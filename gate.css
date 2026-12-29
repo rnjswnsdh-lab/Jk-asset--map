@@ -1,0 +1,624 @@
+/* =========================================================================
+   딜브릿지 접속 게이트 — 다크 · 골드 · 레드 + 3D 서울 스카이라인 (2026-12-29)
+   -------------------------------------------------------------------------
+   · style.css / comments.css 의 게이트 스타일을 #gate 스코프로 덮어씁니다.
+   · 인증 로직·DOM id·클래스(gate-card, gate-tab, gate-stab, gate-qr …)는 그대로라
+     app.js 의 접속코드 · 리멤버 명함 인증 · 게이트 API · 리다이렉트에 영향 없음.
+   · 팔레트: 배경 #07090e~#0d1119 / 흰색 #f8f9fa / 금 #d4af37·#c9a227·#e8c96b /
+             레드 #c92a2a·#d63638·#e03131 (버튼 · 액티브 · 비콘 · 포인트 라인)
+   · 배경 캔버스(#gateSeoul)는 gate_seoul3d.js 가 그립니다.
+   ========================================================================= */
+
+#gate {
+  --g-bg-0: #07090e;
+  --g-bg-1: #0d1119;
+  --g-ink: #f8f9fa;
+  --g-ink-2: rgba(248, 249, 250, .66);
+  --g-ink-3: rgba(248, 249, 250, .44);
+  --g-line: rgba(248, 249, 250, .14);
+  --g-gold: #d4af37;
+  --g-gold-2: #c9a227;
+  --g-gold-hi: #e8c96b;
+  --g-gold-pale: #f7e3b5;
+  --g-red: #c92a2a;
+  --g-red-2: #d63638;
+  --g-red-3: #e03131;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  color: var(--g-ink);
+  color-scheme: dark;
+  background:
+    radial-gradient(120% 78% at 50% 104%, rgba(30, 40, 58, .55) 0%, rgba(10, 14, 22, 0) 62%),
+    linear-gradient(180deg, #090c13 0%, var(--g-bg-1) 46%, var(--g-bg-0) 100%);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, .38) transparent;
+}
+#gate::-webkit-scrollbar { width: 9px; }
+#gate::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, .30); border-radius: 9px; border: 2px solid #0b0e15; }
+#gate::-webkit-scrollbar-track { background: transparent; }
+
+/* ── 배경 레이어: 3D 서울 스카이라인 캔버스 + 가독성 비네팅 ── */
+#gate .gate-seoul {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+#gate .gate-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(56% 52% at 50% 46%, rgba(7, 9, 14, .88) 0%, rgba(7, 9, 14, .58) 44%, rgba(7, 9, 14, 0) 78%),
+    linear-gradient(180deg, rgba(7, 9, 14, .42) 0%, rgba(7, 9, 14, 0) 20%, rgba(7, 9, 14, 0) 62%, rgba(7, 9, 14, .92) 100%);
+}
+
+/* ── 중앙 정렬 셸: 로그인 카드(위) + 서비스 소개(아래 와이드) ── */
+#gate .gate-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1120px;
+  margin: auto;
+  padding: 30px 20px 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+#gate .gate-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 468px;
+}
+#gate .gate-main .gate-card { width: 100%; max-width: 100%; }
+
+/* ───────────── 히어로 워드마크 — 'JK 딜브릿지' ─────────────
+   기존 필기체(Great Vibes · Nanum Brush Script) → Cinzel(로만 세리프 대문자)
+   + Noto Serif KR(명조 계열 900) 조합. 금 그라데이션 · 아이보리 그라데이션. */
+#gate .gate-hero {
+  position: relative;
+  width: 100%;
+  text-align: center;
+  padding: 2px 0 0;
+}
+#gate .hero-aura {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(540px, 100%);
+  height: 210px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(212, 175, 55, .20), rgba(212, 175, 55, 0) 70%);
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: -1;
+}
+#gate .gate-title {
+  margin: 0;
+  font-weight: 400;
+  color: var(--g-ink);
+  letter-spacing: 0;
+}
+#gate .gate-wordmark {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0;
+  white-space: nowrap;
+  line-height: 1;
+  font-weight: 400;
+}
+#gate .wm-jk {
+  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: clamp(37px, 6.6vw, 51px);
+  line-height: .96;
+  letter-spacing: .05em;
+  background: linear-gradient(180deg, #f9ecc9 0%, #e8c96b 36%, #c9a227 68%, #9a7a1c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 3px 16px rgba(212, 175, 55, .28));
+}
+#gate .wm-jk + .wm-jk { margin-left: -.05em; }
+#gate .wm-ko {
+  font-family: 'Noto Serif KR', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
+  font-weight: 900;
+  font-size: clamp(29px, 5.6vw, 42px);
+  line-height: 1;
+  letter-spacing: .05em;
+  margin-left: .16em;
+  color: #f3ecdc;
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .65));
+}
+/* 글자별 그라데이션 — 배경 클립은 자식 인라인 블록(.ch)에 각각 적용해야 그려짐.
+   line-height 를 넉넉히 둬야 글자 상·하단이 배경 페인트 영역 밖으로 잘리지 않음 */
+#gate .wm-ko .ch {
+  display: inline-block;
+  line-height: 1.24;
+  background: linear-gradient(180deg, #ffffff 0%, #f5efe0 52%, #c9bea1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* 웹폰트 로딩 실패(오프라인 등) — 대체 글꼴이 넓어도 넘치지 않게 보정 */
+html.font-fallback #gate .gate-wordmark { font-size: clamp(26px, 7.6vw, 52px); }
+html.font-fallback #gate .wm-jk { font-size: 1.06em; letter-spacing: .02em; }
+html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: 0; }
+
+/* 금빛 구분선 + 붉은 다이아 포인트 */
+#gate .gate-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(74%, 320px);
+  margin: 11px auto 0;
+  height: 10px;
+  transform-origin: 50% 50%;
+}
+#gate .gate-rule::before,
+#gate .gate-rule::after { content: ""; flex: 1; height: 1px; }
+#gate .gate-rule::before { background: linear-gradient(90deg, rgba(212, 175, 55, 0), rgba(212, 175, 55, .88)); }
+#gate .gate-rule::after { background: linear-gradient(90deg, rgba(212, 175, 55, .88), rgba(212, 175, 55, 0)); }
+#gate .gate-rule i {
+  width: 6px;
+  height: 6px;
+  margin: 0 12px;
+  transform: rotate(45deg);
+  background: var(--g-red-3);
+  box-shadow: 0 0 12px rgba(224, 49, 49, .85);
+}
+#gate .gate-brandsub {
+  margin: 9px 0 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .52em;
+  text-indent: .52em;
+  text-transform: uppercase;
+  color: var(--g-gold-hi);
+  opacity: .9;
+}
+
+/* ───────────── 로그인 카드 — 다크 글래스모피즘 ───────────── */
+#gate .gate-card,
+#gate .gate-card.wide {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 468px;
+  padding: 26px 26px 20px;
+  text-align: center;
+  color: var(--g-ink);
+  background: linear-gradient(180deg, rgba(19, 24, 35, .86) 0%, rgba(10, 13, 20, .90) 100%);
+  border: 1px solid rgba(212, 175, 55, .32);
+  border-radius: 20px;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, .60),
+    0 1px 0 rgba(255, 255, 255, .06) inset,
+    0 0 0 1px rgba(255, 255, 255, .02) inset;
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+#gate .gate-card.wide { text-align: left; }
+#gate .gate-card::before {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0), #e8c96b 28%, #f7e3b5 50%, #e8c96b 72%, rgba(212, 175, 55, 0));
+}
+#gate .gate-sub {
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--g-ink-2);
+  text-align: center;
+}
+#gate .gate-sub b { color: var(--g-ink); font-weight: 700; }
+#gate .gate-fullname {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--g-gold-hi);
+}
+
+/* 접속 방식 탭 */
+#gate .gate-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 4px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(248, 249, 250, .10);
+  border-radius: 12px;
+}
+#gate .gate-tab {
+  flex: 1;
+  border: 0;
+  padding: 9px 6px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--g-ink-2);
+  font-family: inherit;
+  font-size: 12.4px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+#gate .gate-tab:hover { color: var(--g-ink); }
+#gate .gate-tab.is-active {
+  background: linear-gradient(180deg, #ecd07a 0%, #d4af37 55%, #b28c26 100%);
+  color: #17120a;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, .28);
+}
+
+/* 비회원 둘러보기 버튼 */
+#gate .gate-browse-btn {
+  width: 100%;
+  margin: 2px 0 10px;
+  padding: 10px 12px;
+  white-space: normal;
+  line-height: 1.45;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(248, 249, 250, .16);
+  color: var(--g-ink);
+  font-weight: 700;
+}
+#gate .gate-browse-btn:hover {
+  background: rgba(212, 175, 55, .10);
+  border-color: rgba(212, 175, 55, .55);
+}
+
+/* 안내문 */
+#gate .gate-hint { margin: 10px 0 0; font-size: 11.3px; line-height: 1.65; color: var(--g-ink-3); }
+#gate .gate-hint b { color: var(--g-gold-hi); font-weight: 700; }
+
+/* 패널 · 접속코드 폼 */
+#gate .gate-panel { text-align: left; }
+#gate #gateForm,
+#gate .gate-panel #gateForm { display: flex; flex-direction: column; gap: 10px; }
+#gate #gateCode {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  color: var(--g-ink);
+  background: rgba(6, 9, 14, .72);
+  border: 1px solid rgba(248, 249, 250, .16);
+  border-radius: 10px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+#gate #gateCode::placeholder { color: var(--g-ink-3); }
+#gate #gateCode:focus {
+  outline: none;
+  border-color: var(--g-gold);
+  background: rgba(6, 9, 14, .92);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16);
+}
+#gate .gate-submit { width: 100%; padding: 12px; font-size: 14.5px; }
+
+/* 주요 버튼 — 붉은색 포인트 (흰 글자 + 금색 헤어라인) */
+#gate .btn-primary,
+#gate .btn.btn-primary {
+  background: linear-gradient(180deg, #d63638 0%, #b02525 52%, #8f1c1c 100%);
+  border: 1px solid rgba(232, 201, 107, .45);
+  color: #ffffff;
+  font-weight: 800;
+  border-radius: 10px;
+  letter-spacing: .01em;
+  box-shadow: 0 8px 22px rgba(201, 42, 42, .26), 0 1px 0 rgba(255, 255, 255, .16) inset;
+  transition: filter .15s, box-shadow .15s;
+}
+#gate .btn-primary:hover {
+  background: linear-gradient(180deg, #e04143 0%, #bd2828 52%, #9a1f1f 100%);
+  border-color: rgba(232, 201, 107, .70);
+  box-shadow: 0 10px 26px rgba(201, 42, 42, .34), 0 1px 0 rgba(255, 255, 255, .18) inset;
+}
+#gate .btn-primary:disabled {
+  background: linear-gradient(180deg, #7a3030 0%, #5c2424 100%);
+  border-color: rgba(232, 201, 107, .20);
+  color: rgba(255, 255, 255, .60);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 오류 · 면책 · 각주 */
+#gate .gate-error { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; color: #ff7b7b; }
+#gate .gate-law {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  text-align: left;
+  background: rgba(201, 42, 42, .09);
+  border: 1px solid rgba(201, 42, 42, .30);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(248, 249, 250, .62);
+}
+#gate .gate-law b { color: #ffb4b4; }
+#gate .gate-note { margin: 14px 0 0; font-size: 11px; line-height: 1.6; color: rgba(248, 249, 250, .42); }
+
+/* 외부 방문자 하위 탭 */
+#gate .gate-stabs { display: flex; border-bottom: 1px solid rgba(248, 249, 250, .12); margin: 2px 0 12px; }
+#gate .gate-stab {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 8px 4px 9px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(248, 249, 250, .45);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+#gate .gate-stab.is-active { color: var(--g-gold-hi); border-bottom-color: var(--g-gold); }
+
+/* 명함 교환 QR */
+#gate .gate-qr {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 2px 0 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(212, 175, 55, .22);
+  border-radius: 12px;
+}
+#gate .gate-qr-code {
+  flex: 0 0 auto;
+  width: 128px;
+  height: 128px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, .45), 0 6px 18px rgba(0, 0, 0, .40);
+}
+#gate .gate-qr-code svg { width: 100%; height: 100%; display: block; }
+#gate .gate-qr-side { min-width: 0; }
+#gate .gate-qr-title { display: block; margin-bottom: 4px; font-size: 12.4px; color: var(--g-gold-hi); }
+#gate .gate-qr-side p { margin: 0 0 6px; font-size: 11.3px; line-height: 1.55; color: var(--g-ink-2); }
+#gate .gate-qr-side p b { color: var(--g-ink); }
+#gate .gate-qr-url { font-size: 10.6px; color: var(--g-ink-3); word-break: break-all; }
+#gate .gate-steps { margin: 0 0 12px; padding: 0; list-style: none; }
+#gate .gate-steps li { font-size: 11.4px; line-height: 1.6; margin-bottom: 3px; color: var(--g-ink-2); }
+#gate .gate-steps li b { color: var(--g-gold-hi); }
+
+/* 명함 인증 · 신규 등록 폼 */
+#gate .ext-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+#gate .ext-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#gate .ext-field.wide { grid-column: span 2; }
+#gate .ext-field span { font-size: 10.8px; font-weight: 700; letter-spacing: .02em; color: rgba(248, 249, 250, .52); }
+#gate .ext-field input,
+#gate .ext-field select {
+  width: 100%;
+  padding: 9px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--g-ink);
+  background: rgba(6, 9, 14, .72);
+  border: 1px solid rgba(248, 249, 250, .16);
+  border-radius: 9px;
+}
+#gate .ext-field input::placeholder { color: rgba(248, 249, 250, .30); }
+#gate .ext-field input:focus,
+#gate .ext-field select:focus {
+  outline: none;
+  background: rgba(6, 9, 14, .92);
+  border-color: var(--g-gold);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16);
+}
+#gate .ext-field select option { background: #0d1119; color: #f8f9fa; }
+#gate .ext-guide {
+  background: rgba(212, 175, 55, .06);
+  border: 1px solid rgba(212, 175, 55, .22);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+#gate .ext-guide b { font-size: 11.8px; color: var(--g-gold-hi); }
+#gate .ext-guide p { margin: 4px 0 0; font-size: 11.6px; line-height: 1.6; color: var(--g-ink-2); }
+#gate .ext-step { display: block; font-size: 11.8px; color: var(--g-gold-hi); margin-bottom: 8px; }
+#gate .ext-check { display: flex; align-items: center; gap: 7px; font-size: 11.6px; color: var(--g-ink-2); margin: 2px 0 10px; }
+#gate .ext-check input[type="checkbox"] { accent-color: var(--g-gold); }
+
+/* ───────────── 서비스 소개 — 로그인 카드 아래 와이드 바/그리드 ───────────── */
+#gate .gate-public {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 26px 20px;
+  text-align: left;
+  color: var(--g-ink);
+  background: linear-gradient(180deg, rgba(16, 20, 30, .74) 0%, rgba(8, 11, 17, .82) 100%);
+  border: 1px solid rgba(248, 249, 250, .10);
+  border-top-color: rgba(212, 175, 55, .50);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .05) inset;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+#gate .gate-public h2 {
+  margin: 0 0 8px;
+  font-family: 'Noto Serif KR', 'Nanum Myeongjo', serif;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  color: #f5efe0;
+}
+#gate .gate-public h2::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 10px;
+  transform: rotate(45deg) translateY(-1px);
+  background: var(--g-red-2);
+  box-shadow: 0 0 10px rgba(224, 49, 49, .8);
+}
+#gate .gate-public p { margin: 0 0 8px; font-size: 12.3px; line-height: 1.7; color: var(--g-ink-2); }
+#gate .gate-public ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 14px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+#gate .gate-public li {
+  position: relative;
+  min-width: 0;
+  padding: 11px 12px 11px 14px;
+  background: rgba(255, 255, 255, .028);
+  border: 1px solid rgba(248, 249, 250, .08);
+  border-radius: 10px;
+  font-size: 11.4px;
+  line-height: 1.58;
+  color: rgba(248, 249, 250, .60);
+}
+#gate .gate-public li b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 12.4px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--g-gold-hi);
+}
+#gate .gate-public li b::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 4px;
+  background: var(--g-red-2);
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(224, 49, 49, .7);
+}
+#gate .gate-public li span { display: block; }
+#gate .gate-public .gp-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--g-ink-3);
+  border-top: 1px dashed rgba(248, 249, 250, .12);
+}
+#gate .gate-public .gp-note b { color: rgba(248, 249, 250, .72); }
+#gate .gate-public .gp-law {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  background: rgba(201, 42, 42, .075);
+  border: 0;
+  border-left: 3px solid var(--g-red-2);
+  border-radius: 0 8px 8px 0;
+  font-size: 11.6px;
+  line-height: 1.65;
+  color: rgba(248, 249, 250, .58);
+}
+#gate .gate-public .gp-law b { color: #ffb4b4; }
+
+/* ───────────── 인트로 모션 (게이트가 처음 열릴 때 1회) ───────────── */
+@keyframes dgWmIn {
+  0% { opacity: 0; transform: translateY(14px); filter: blur(8px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes dgChIn {
+  0% { opacity: 0; transform: translateY(.26em) scale(.95); filter: blur(5px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes dgRuleIn {
+  0% { opacity: 0; transform: scaleX(.15); }
+  100% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes dgCardIn {
+  0% { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes dgFadeUp {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: none; }
+}
+html.intro-play #gate .wm-jk { animation: dgWmIn .80s cubic-bezier(.16, .84, .28, 1) both; }
+html.intro-play #gate .wm-jk + .wm-jk { animation-delay: .08s; }
+html.intro-play #gate .wm-ko .ch { animation: dgChIn .62s cubic-bezier(.2, .75, .25, 1) both; }
+html.intro-play #gate .wm-ko .ch:nth-child(1) { animation-delay: .20s; }
+html.intro-play #gate .wm-ko .ch:nth-child(2) { animation-delay: .26s; }
+html.intro-play #gate .wm-ko .ch:nth-child(3) { animation-delay: .32s; }
+html.intro-play #gate .wm-ko .ch:nth-child(4) { animation-delay: .38s; }
+html.intro-play #gate .gate-rule { animation: dgRuleIn .80s cubic-bezier(.2, .8, .25, 1) .50s both; }
+html.intro-play #gate .gate-brandsub { animation: dgFadeUp .55s ease-out .76s both; }
+html.intro-play #gate .gate-card { animation: dgCardIn .62s cubic-bezier(.2, .8, .25, 1) .42s both; }
+html.intro-play #gate .gate-public { animation: dgCardIn .70s cubic-bezier(.2, .8, .25, 1) .55s both; }
+
+/* ───────────── 반응형 ───────────── */
+@media (max-width: 900px) {
+  #gate .gate-shell { padding: 22px 12px 32px; gap: 18px; }
+  #gate .gate-public { padding: 18px 16px 16px; }
+  #gate .gate-public h2 { font-size: 17px; }
+}
+@media (max-width: 640px) {
+  #gate .gate-public ul { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 520px) {
+  #gate .gate-card,
+  #gate .gate-card.wide { padding: 22px 16px 16px; border-radius: 18px; }
+  #gate .ext-grid { grid-template-columns: 1fr; }
+  #gate .ext-field.wide { grid-column: span 1; }
+  #gate .gate-qr { flex-direction: column; align-items: flex-start; }
+  #gate .gate-qr-code { width: 116px; height: 116px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.intro-play #gate .wm-jk,
+  html.intro-play #gate .wm-ko .ch,
+  html.intro-play #gate .gate-rule,
+  html.intro-play #gate .gate-brandsub,
+  html.intro-play #gate .gate-card,
+  html.intro-play #gate .gate-public {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  #gate * { transition: none !important; }
+}

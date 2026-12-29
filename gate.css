@@ -95,9 +95,10 @@
 }
 #gate .gate-main .gate-card { width: 100%; max-width: 100%; }
 
-/* ───────────── 히어로 워드마크 — 'JK 딜브릿지' ─────────────
-   필기체(Great Vibes) → 세리프(Cinzel + Noto Serif KR) → Pretendard Variable
-   ExtraBold 800 모던 산세리프. 금 그라데이션(JK) · 아이보리 그라데이션(딜브릿지). */
+/* ───────────── 히어로 워드마크 — 'JK Deal Bridge' (2026-12-29) ─────────────
+   · 'JK' = Great Vibes 우아한 필기체 — 금색 그라데이션 유지
+   · 'Deal Bridge' = Plus Jakarta Sans 깔끔한 디자인 산세리프(600) — 화이트~아이보리 그라데이션
+   · 한글 '딜브릿지' 표기 없음. 카드 상단 'OPEN AI DEAL BRIDGE' 와 겹치는 부제 DEALBRIDGE 는 삭제. */
 #gate .gate-hero {
   position: relative;
   width: 100%;
@@ -123,55 +124,52 @@
   letter-spacing: 0;
 }
 #gate .gate-wordmark {
+  --wm-jk-fs: clamp(46px, 7.4vw, 62px);
+  --wm-en-fs: clamp(23px, 3.9vw, 31px);
   margin: 0;
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  gap: 0;
+  gap: calc(var(--wm-jk-fs) * .54);
   white-space: nowrap;
   line-height: 1;
   font-weight: 400;
 }
+/* 'JK' — Great Vibes 필기체. K 의 플러리시가 advance 폭 밖으로 ~0.47em 더 뻗으므로
+   padding-right 로 배경(그라데이션) 페인트 영역을 넓히고 margin-right 로 레이아웃 폭은 되돌림.
+   line-height 1.3 — 글자 상·하단(스와시)이 배경 클립 영역 밖으로 잘리지 않게 */
 #gate .wm-jk {
-  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 800;
-  font-size: clamp(36px, 6.4vw, 50px);
-  line-height: .96;
-  letter-spacing: -.01em;
-  background: linear-gradient(180deg, #f9ecc9 0%, #e8c96b 36%, #c9a227 68%, #9a7a1c 100%);
+  font-family: 'Great Vibes', 'Snell Roundhand', 'Apple Chancery', 'Brush Script MT', cursive;
+  font-weight: 400;
+  font-size: var(--wm-jk-fs);
+  line-height: 1.3;
+  letter-spacing: 0;
+  padding-right: .5em;
+  margin-right: -.5em;
+  background: linear-gradient(180deg, #f9ecc9 0%, #e8c96b 34%, #c9a227 68%, #9a7a1c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  filter: drop-shadow(0 3px 16px rgba(212, 175, 55, .28));
+  filter: drop-shadow(0 3px 16px rgba(212, 175, 55, .30));
 }
-#gate .wm-jk + .wm-jk { margin-left: -.01em; }
-#gate .wm-ko {
-  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 800;
-  font-size: clamp(30px, 5.6vw, 42px);
-  line-height: 1;
-  letter-spacing: -.02em;
-  margin-left: .2em;
-  color: #f3ecdc;
+/* 'Deal Bridge' — Plus Jakarta Sans 600 깔끔한 디자인 산세리프 · 화이트~아이보리 그라데이션 */
+#gate .wm-en {
+  font-family: 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 600;
+  font-size: var(--wm-en-fs);
+  line-height: 1.3;
+  letter-spacing: .015em;
+  background: linear-gradient(180deg, #ffffff 0%, #f5efe0 50%, #c9bea1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
   filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .65));
-}
-/* 글자별 그라데이션 — 배경 클립은 자식 인라인 블록(.ch)에 각각 적용해야 그려짐.
-   line-height 를 넉넉히 둬야 글자 상·하단이 배경 페인트 영역 밖으로 잘리지 않음 */
-#gate .wm-ko .ch {
-  display: inline-block;
-  line-height: 1.24;
-  background: linear-gradient(180deg, #ffffff 0%, #f5efe0 52%, #c9bea1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
 }
 
 /* 웹폰트 로딩 실패(오프라인 등) — 대체 글꼴이 넓어도 넘치지 않게 보정 */
-html.font-fallback #gate .gate-wordmark { font-size: clamp(26px, 7.6vw, 52px); }
-html.font-fallback #gate .wm-jk { font-size: 1.04em; letter-spacing: -.01em; }
-html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: -.02em; }
+html.font-fallback #gate .gate-wordmark { --wm-jk-fs: clamp(34px, 6.4vw, 44px); --wm-en-fs: clamp(17px, 3.6vw, 24px); }
 
 /* 금빛 구분선 + 붉은 다이아 포인트 */
 #gate .gate-rule {
@@ -194,17 +192,6 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: -.02em; }
   transform: rotate(45deg);
   background: var(--g-red-3);
   box-shadow: 0 0 12px rgba(224, 49, 49, .85);
-}
-#gate .gate-brandsub {
-  margin: 9px 0 0;
-  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: .5em;
-  text-indent: .5em;
-  text-transform: uppercase;
-  color: var(--g-gold-hi);
-  opacity: .9;
 }
 
 /* ───────────── 로그인 카드 — 다크 글래스모피즘 ───────────── */
@@ -564,12 +551,12 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: -.02em; }
 
 /* ───────────── 인트로 모션 (게이트가 처음 열릴 때 1회) ───────────── */
 @keyframes dgWmIn {
-  0% { opacity: 0; transform: translateY(14px); filter: blur(8px); }
-  100% { opacity: 1; transform: none; filter: blur(0); }
+  0% { opacity: 0; transform: translateY(14px); filter: blur(8px) drop-shadow(0 3px 16px rgba(212, 175, 55, 0)); }
+  100% { opacity: 1; transform: none; filter: blur(0) drop-shadow(0 3px 16px rgba(212, 175, 55, .30)); }
 }
-@keyframes dgChIn {
-  0% { opacity: 0; transform: translateY(.26em) scale(.95); filter: blur(5px); }
-  100% { opacity: 1; transform: none; filter: blur(0); }
+@keyframes dgEnIn {
+  0% { opacity: 0; transform: translateY(12px); filter: blur(6px) drop-shadow(0 3px 14px rgba(0, 0, 0, 0)); }
+  100% { opacity: 1; transform: none; filter: blur(0) drop-shadow(0 3px 14px rgba(0, 0, 0, .65)); }
 }
 @keyframes dgRuleIn {
   0% { opacity: 0; transform: scaleX(.15); }
@@ -579,19 +566,9 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: -.02em; }
   0% { opacity: 0; transform: translateY(22px); }
   100% { opacity: 1; transform: none; }
 }
-@keyframes dgFadeUp {
-  0% { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: none; }
-}
 html.intro-play #gate .wm-jk { animation: dgWmIn .80s cubic-bezier(.16, .84, .28, 1) both; }
-html.intro-play #gate .wm-jk + .wm-jk { animation-delay: .08s; }
-html.intro-play #gate .wm-ko .ch { animation: dgChIn .62s cubic-bezier(.2, .75, .25, 1) both; }
-html.intro-play #gate .wm-ko .ch:nth-child(1) { animation-delay: .20s; }
-html.intro-play #gate .wm-ko .ch:nth-child(2) { animation-delay: .26s; }
-html.intro-play #gate .wm-ko .ch:nth-child(3) { animation-delay: .32s; }
-html.intro-play #gate .wm-ko .ch:nth-child(4) { animation-delay: .38s; }
-html.intro-play #gate .gate-rule { animation: dgRuleIn .80s cubic-bezier(.2, .8, .25, 1) .50s both; }
-html.intro-play #gate .gate-brandsub { animation: dgFadeUp .55s ease-out .76s both; }
+html.intro-play #gate .wm-en { animation: dgEnIn .72s cubic-bezier(.16, .84, .28, 1) .18s both; }
+html.intro-play #gate .gate-rule { animation: dgRuleIn .80s cubic-bezier(.2, .8, .25, 1) .55s both; }
 html.intro-play #gate .gate-card { animation: dgCardIn .62s cubic-bezier(.2, .8, .25, 1) .42s both; }
 html.intro-play #gate .gate-public { animation: dgCardIn .70s cubic-bezier(.2, .8, .25, 1) .55s both; }
 
@@ -605,6 +582,8 @@ html.intro-play #gate .gate-public { animation: dgCardIn .70s cubic-bezier(.2, .
   #gate .gate-public ul { grid-template-columns: 1fr; gap: 8px; }
 }
 @media (max-width: 520px) {
+  /* 히어로 워드마크 — 좁은 화면에서도 'JK Deal Bridge' 가 폭을 알맞게 채우도록 */
+  #gate .gate-wordmark { --wm-jk-fs: clamp(48px, 13vw, 56px); --wm-en-fs: clamp(24px, 6.5vw, 28px); }
   #gate .gate-card,
   #gate .gate-card.wide { padding: 22px 16px 16px; border-radius: 18px; }
   #gate .ext-grid { grid-template-columns: 1fr; }
@@ -615,9 +594,8 @@ html.intro-play #gate .gate-public { animation: dgCardIn .70s cubic-bezier(.2, .
 
 @media (prefers-reduced-motion: reduce) {
   html.intro-play #gate .wm-jk,
-  html.intro-play #gate .wm-ko .ch,
+  html.intro-play #gate .wm-en,
   html.intro-play #gate .gate-rule,
-  html.intro-play #gate .gate-brandsub,
   html.intro-play #gate .gate-card,
   html.intro-play #gate .gate-public {
     animation: none !important;

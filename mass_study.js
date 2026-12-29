@@ -974,6 +974,7 @@
     h += tabBtn('flr', '🧾 층별 내역', false);
     h += tabBtn('meet', '📋 계획 지표', false);
     h += tabBtn('park', '🅿️ 주차·체크', false);
+    h += tabBtn('dxf', '📐 도면(DXF)', false);
     h += '</div>';
 
     /* 3D 패널 */
@@ -1011,6 +1012,9 @@
 
     /* 주차 */
     h += '<section class="ms-pane hidden" data-pane="park">' + parkHTML(d) + '</section>';
+
+    /* 도면(DXF) 파이프라인 — 8단계 도면 기반 3D·물량·하중·공사비·공정표 (2026-12-29) */
+    h += '<section class="ms-pane hidden" data-pane="dxf"><div id="msDxfRoot" class="ms-dxf-root"></div></section>';
 
     /* 액션 */
     h += '<div class="ms-acts">';
@@ -1702,6 +1706,7 @@
     bindInputs();
     bindOutput();
     bindCanvas();
+    mountDxf();
     /* 3D는 레이아웃 잡힌 뒤 */
     setTimeout(function () { draw(false); }, 30);
     save();
@@ -1994,21 +1999,31 @@
       if (S.inp) { if (!S.inp.farManual) S.inp.far = S.calc.far; }
       try { syncFarUI(); } catch (eS) { /* noop */ }
       var out = $('#msOut');
-      if (out) { out.innerHTML = outputHTML(S.calc); bindOutput(); bindCanvas(); setTimeout(function () { draw(false); }, 20); }
+      if (out) { out.innerHTML = outputHTML(S.calc); bindOutput(); bindCanvas(); mountDxf(); setTimeout(function () { draw(false); }, 20); }
       save();
     }, 140);
   }
 
+  var msActiveTab = 'iso';
   function bindOutput() {
     /* 탭 */
     $$('.ms-tab').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-tab');
+        msActiveTab = k;
         $$('.ms-tab').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
         $$('.ms-pane').forEach(function (p) { p.classList.toggle('hidden', p.getAttribute('data-pane') !== k); });
+        var bodyEl = $('.ms-body');
+        if (bodyEl) bodyEl.classList.toggle('ms-dxf-wide', k === 'dxf');
         if (k === 'iso') setTimeout(function () { draw(false); }, 20);
+        if (k === 'dxf') setTimeout(function () { if (window.NAI_DXF) window.NAI_DXF.show(); }, 30);
       });
     });
+    /* 재렌더 뒤에도 보던 탭을 유지 (도면(DXF) 탭 포함) */
+    if (msActiveTab && msActiveTab !== 'iso') {
+      var actTb = $('.ms-tab[data-tab="' + msActiveTab + '"]');
+      if (actTb) actTb.click();
+    }
     /* 뷰 프리셋 */
     $$('.ms-vb[data-view]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -2699,12 +2714,37 @@
     Array.prototype.forEach.call(list, function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
   }
 
+  /* ─────────────────── 도면(DXF) 파이프라인 연결 (2026-12-29) ───────────────────
+     개략설계 「📐 도면(DXF)」 탭 안에 8단계 파이프라인(dxf_pipeline.js)을 붙이고,
+     「사업수지에 공사비·연면적 반영」을 기존 개략설계→사업수지 경로(NAI_DEVCASE.open)로 이어 줍니다. */
+  function mountDxf() {
+    var root = $('#msDxfRoot');
+    if (!root || !window.NAI_DXF) return;
+    window.NAI_DXF.attach(root, {
+      getCalc: function () { return S.calc || calc(); },
+      getInp: function () { return S.inp; },
+      getAsset: function () { return S.asset; },
+      toCase: function (payload) {
+        if (!window.NAI_DEVCASE) { toast('사업수지 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.', true); return; }
+        var d = S.calc || calc();
+        var p = { asset: S.asset, inp: S.inp, calc: d };
+        if (payload && payload.cost) p.cost = payload.cost;
+        if (payload && payload.area) p.area = payload.area;
+        msActiveTab = 'iso';
+        close();
+        try { window.NAI_DEVCASE.open(p); } catch (e) { toast('사업수지를 열지 못했습니다.', true); }
+      }
+    });
+  }
+
   function open(asset) {
     if (!canUse()) {
       toast('개략 가설계는 사용 제한 권한에서 열립니다.', true);
       return;
     }
     overlay();
+    msActiveTab = 'iso';
+    var bd0 = $('.ms-body'); if (bd0) bd0.classList.remove('ms-dxf-wide');
     loadStore();
     S.asset = asset || null;
     S.assetAreaM2 = 0;

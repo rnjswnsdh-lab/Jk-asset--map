@@ -132,6 +132,12 @@
     }
   };
   var TYPE_ORDER = ['hotel', 'office', 'logistics', 'dc', 'retail', 'mixed'];
+  /* 평당 공사비 출처·등급 — 도면(DXF) 파이프라인 견적이 들어오면(_buildFromDxf) 그 출처를 우선 표시 (2026-12-29) */
+  function buildInfo(x, T) {
+    T = T || TYPES[(x && x.use)] || TYPES.office;
+    if (x && x._buildFromDxf && x._buildSrc) return { src: x._buildSrc, grade: x._buildGrade || '추정(근거)' };
+    return { src: T.buildSrc, grade: T.buildGrade };
+  }
 
   /* ═══════════════ 🖥 DC 전환 사업수지 (2026-12-18) ═══════════════
      개략 가설계 → 데이터센터 → [📊 사업수지] 로 들어오거나, DC 후보지 상세의
@@ -597,7 +603,9 @@
       S.asset ? '물건 시트 scale_info·facts' : '직접 입력', S.asset ? (S.asset.updated_at || '') : '', S.asset ? '확정(시트)' : '미확인');
     push('용도지역 / 용적률', (d.zone ? d.zone.n : '—') + ' / ' + n0(d.far) + '%',
       '국토계획법 시행령 §84·§85 법정 상한(조례·지구단위계획으로 더 낮을 수 있음)', '2026', '확정(법령)');
-    push('연면적(지하 포함)', n0(d.totalGfa / PY) + '평 (' + n0(d.totalGfa) + '㎡)',
+    if (d._dxfArea) push('연면적(DXF 도면 기준)', n0(d.totalGfa / PY) + '평 (' + n0(d.totalGfa) + '㎡)',
+      '도면(DXF) 기준층 면적 × 층수 — 지상층 기준(지하 미반영)', '산출', '실측(DXF)');
+    else push('연면적(지하 포함)', n0(d.totalGfa / PY) + '평 (' + n0(d.totalGfa) + '㎡)',
       '대지 × 용적률 × 지하계수 ' + n1(x.gfaFactor || 1) + ' — 개략설계 산출', '산출', '실측(산출)');
     if (T.rev === 'hotel') {
       push('객실 수', n0(d.rooms) + '실', '개략설계 객실 모듈(성급 ' + (d.hotel && d.hotel.grade ? d.hotel.grade.n : x.hotelGrade + '성') + ')', '산출', '추정(근거)');
@@ -623,7 +631,8 @@
     } else {
       push('Exit Cap', n1(x.capPct) + '%', cc ? (cc.src || 'OAAB 마켓 대시보드') + ' · ' + cc.keyName : '출처 없음 — 직접 입력', cc ? cc.asOf : '', cc ? cc.grade : '미확인');
     }
-    push('평당 공사비', n0(x.buildCost) + '만원', T.buildSrc, '2024~2026', T.buildGrade);
+    var bInfo = buildInfo(x, T);
+    push('평당 공사비', n0(x.buildCost) + '만원', bInfo.src, x._buildFromDxf ? '도면(DXF)' : '2024~2026', bInfo.grade);
     push('취득 부대비용', n1(x.acqPct) + '%', '취득세 4.0% + 지방교육세 0.4%(지방세법 §11) + 등기·법무 0.2%(가정)', '2026', '확정(법령)·일부 가정');
     push('설계·감리·인허가', n1(x.designPct) + '% (공사비 대비)', '출처 없음 — 통상 5~8% 범위(직접 확인)', '', '미확인');
     push('예비비', n1(x.reservePct) + '% (공사비 대비)', '출처 없음 — 통상 3~10% 범위(직접 확인)', '', '미확인');
@@ -688,6 +697,13 @@
       S.autoLand = saved.autoLand !== false;
     }
     S.x = base;
+    /* 🏗 도면(DXF) 파이프라인에서 온 공사비 — 자재 프리셋 기준 총 공사비를 평당 단가로 받아 덮어쓴다 (2026-12-29) */
+    if (payload.cost && num(payload.cost.perPy) > 0) {
+      S.x.buildCost = Math.round(num(payload.cost.perPy) * 10) / 10;
+      S.x._buildSrc = String(payload.cost.src || '도면(DXF) 자재 프리셋 견적 — 일반 현장 범위 가정값');
+      S.x._buildGrade = String(payload.cost.grade || '추정(근거)');
+      S.x._buildFromDxf = 1;
+    }
     if (S.x.use === 'dc' && !S.x.dc) S.x.dc = dcDefaults(asset, S.x.siteM2);
     if (payload.dc) {
       var dc0 = S.x.dc || dcDefaults(asset, S.x.siteM2);
@@ -697,6 +713,23 @@
       S.x.dc = dc0;
     }
     S.d = massOf(base) || massCalc || { siteM2: base.siteM2, aboveGfa: 0, totalGfa: 0, zone: { n: '', far: base.far }, rooms: 0, eff: base.effPct, siteW: 0, siteD: 0 };
+    /* 🏗 도면(DXF) 연면적 — 기준층 면적 × 층수(지상층 기준). 용적률·건폐율도 DXF 값으로 맞춰
+       이후 입력을 바꿔도 같은 기준으로 다시 계산되게 한다 (2026-12-29) */
+    if (payload.area && num(payload.area.totalGfa) > 0) {
+      var ar = payload.area;
+      S.d = Object.assign({}, S.d, {
+        buildM2: num(ar.footprintM2) || S.d.buildM2,
+        aboveGfa: num(ar.aboveGfa) || S.d.aboveGfa,
+        totalGfa: num(ar.totalGfa) || S.d.totalGfa,
+        aboveFloors: num(ar.floors) || S.d.aboveFloors,
+        heightM: num(ar.heightM) || S.d.heightM,
+        far: num(ar.far) || S.d.far,
+        bcr: num(ar.bcr) || S.d.bcr,
+        _dxfArea: 1
+      });
+      if (num(ar.far) > 0) S.x.far = num(ar.far);
+      if (num(ar.bcr) > 0) S.x.bcr = num(ar.bcr);
+    }
 
     /* 매입가 기본값 — ① 물건 시트에 값이 있으면 그 값을 제시 ② 없으면 역산값 */
     var la = landFromAsset(asset);
@@ -798,7 +831,8 @@
     h += '</section>';
 
     h += '<section class="dc-grp"><h4>공사비 <span class="dc-grp-s">수지 필수</span></h4>';
-    h += field('평당 공사비', 'buildCost', x.buildCost, { unit: '만원/평', step: 10, grade: T.buildGrade, src: T.buildSrc });
+    var bInfo2 = buildInfo(x, T);
+    h += field('평당 공사비', 'buildCost', x.buildCost, { unit: '만원/평', step: 10, grade: bInfo2.grade, src: bInfo2.src });
     h += '<div class="dc-ro" id="dcBuild">' + buildLine() + '</div>';
     h += '<div class="dc-grid2">' + field('설계·감리·인허가', 'designPct', x.designPct, { unit: '%', step: 0.5 }) +
       field('예비비', 'reservePct', x.reservePct, { unit: '%', step: 0.5 }) + '</div>';
@@ -962,6 +996,7 @@
     S.x.use = k;
     var T = TYPES[k] || TYPES.office;
     S.x.buildCost = T.build;
+    delete S.x._buildSrc; delete S.x._buildGrade; delete S.x._buildFromDxf;
     S.x.otherRev = 0; S.x.fbPct = 2.3;
     S.x.effPct = ({ office: 65, hotel: 62, logistics: 92, dc: 85, retail: 78, mixed: 68 })[k] || 65;
     if (k === 'office') {
@@ -1091,7 +1126,7 @@
     var rowsCost = [
       ['토지 매입가', o.land, S.autoLand ? '역산값(목표 ' + n1(x.target) + '%)' : '입력/물건 시트', S.autoLand ? '추정(역산)' : '직접입력'],
       ['취득 부대비용 ' + n1(x.acqPct) + '%', o.acq, '취득세·등기', '확정(법령)·일부 가정'],
-      ['공사비 ' + n0(x.buildCost) + '만원/평 × ' + n0(o.gfaPy) + '평', o.build, T.buildSrc.slice(0, 28), T.buildGrade],
+      ['공사비 ' + n0(x.buildCost) + '만원/평 × ' + n0(o.gfaPy) + '평', o.build, buildInfo(x, T).src.slice(0, 28), buildInfo(x, T).grade],
       ['설계·감리·인허가 ' + n1(x.designPct) + '%', o.design, '공사비 대비', '미확인'],
       ['예비비 ' + n1(x.reservePct) + '%', o.reserve, '공사비 대비', '미확인']
     ];

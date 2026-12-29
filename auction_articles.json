@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-29T07:32:00+09:00",
+ "updated_at": "2026-12-29T11:37:41+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 103,
-  "news": 93,
+  "total": 106,
+  "news": 96,
   "briefings": 10,
   "by_date": {
-   "2026-12-29": 3,
+   "2026-12-29": 6,
    "2026-12-28": 6,
    "2026-12-27": 6,
    "2026-12-26": 6,
@@ -50,11 +50,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2026-12-29",
-   "published": "2026-12-29T07:32:00+09:00",
+   "published": "2026-12-29T11:37:41+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "12월 29일(화) 경·공매 데일리 — 오늘 3건 · 최근 7일 39건",
-   "summary": "오늘(12/29)까지 새로 올라온 공개 보도 3건과 최근 7일(12/23~12/29) 수집분 39건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "12월 29일(화) 경·공매 데일리 — 오늘 6건 · 최근 7일 42건",
+   "summary": "오늘(12/29)까지 새로 올라온 공개 보도 6건과 최근 7일(12/23~12/29) 수집분 42건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -64,31 +64,37 @@
     "상업경매"
    ],
    "summary_bullets": [
+    "67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’ (경북매일, 12/29)",
     "DSR 20%부터 연체 위험 가팔라진다 (www.ebn.co.kr, 12/29)",
-    "(2026 금융키워드②대출규제)오락가락 대책에 실수요자 피해 키웠다 (뉴스토마토, 12/29)",
-    "\"전세도 매매도 얼어붙는다\"…전문가가 경고한 '거래 절벽' (뉴시스, 12/29)"
+    "배출권 경매 낙찰가, 상단 도달시 예비분 풀고 하단 미만시 수량 축소 (에너지플랫폼뉴스, 12/29)",
+    "고금리에 움츠러드는 주택시장…내년 매매·전세 거래 위축 전망 (서울뉴스통신, 12/29)"
    ],
    "key_points": [
     "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(12/29) 새 소식\n\n- **DSR 20%부터 연체 위험 가팔라진다** — www.ebn.co.kr 06:00 · [원문](https://v.daum.net/v/20261229060008092)\n- **(2026 금융키워드②대출규제)오락가락 대책에 실수요자 피해 키웠다** — 뉴스토마토 06:00 · [원문](https://news.google.com/rss/articles/CBMiYEFVX3lxTE04aGt2WEdYcWRJdXR3RjBfUE9xYzl4RVcyd05seGI4U2lZUWgtMXlyUkJ5M3pJeGhWQmh2WkZhYzhjX0JPajYtQktGWF9sVGlBSVEtQ2FxQ3pENXhJbklVRA?oc=5)\n- **\"전세도 매매도 얼어붙는다\"…전문가가 경고한 '거래 절벽'** — 뉴시스 06:00 · [원문](https://v.daum.net/v/20261229060245372)\n\n## 2. 최근 7일(12/23~12/29) 꼭 볼 헤드라인\n\n- **DSR 20%부터 연체 위험 가팔라진다** — www.ebn.co.kr · 12/29 · [원문](https://v.daum.net/v/20261229060008092)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고** — 시사매거진 · 12/23 · [원문](https://news.google.com/rss/articles/CBMiYkFVX3lxTE5HSHNmeTEwNXhlZ095R3pxMm9qaHV2Nl9fMV95aVdrR1RubGdINVdfcFBIVFFqTC1hSVl5a3pZcUcwSHVjamowQXBDMFlxT3dMX1FsYl8wWEZWV3ZLYU5RU3lB?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 10 | 20년 만에 최다 물건·사상 첫 50%대 매각가율 … 경매시장 ‘초양극화’의 민낯 (매일경제) |\n| 주거경매 | 7 | 강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 2 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 7 | \"전세도 매매도 얼어붙는다\"…전문가가 경고한 '거래 절벽' (뉴시스) |\n| 규제·세제 | 11 | DSR 20%부터 연체 위험 가팔라진다 (www.ebn.co.kr) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(12/29) 새 소식\n\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 10:47 · [원문](https://v.daum.net/v/20261229104756753)\n- **DSR 20%부터 연체 위험 가팔라진다** — www.ebn.co.kr 06:00 · [원문](https://v.daum.net/v/20261229060008092)\n- **배출권 경매 낙찰가, 상단 도달시 예비분 풀고 하단 미만시 수량 축소** — 에너지플랫폼뉴스 07:32 · [원문](http://www.e-platform.net/news/articleView.html?idxno=108267)\n- **고금리에 움츠러드는 주택시장…내년 매매·전세 거래 위축 전망** — 서울뉴스통신 10:50 · [원문](https://www.snakorea.com/news/articleView.html?idxno=1075275)\n- **(2026 금융키워드②대출규제)오락가락 대책에 실수요자 피해 키웠다** — 뉴스토마토 06:00 · [원문](https://news.google.com/rss/articles/CBMiYEFVX3lxTE04aGt2WEdYcWRJdXR3RjBfUE9xYzl4RVcyd05seGI4U2lZUWgtMXlyUkJ5M3pJeGhWQmh2WkZhYzhjX0JPajYtQktGWF9sVGlBSVEtQ2FxQ3pENXhJbklVRA?oc=5)\n- **\"전세도 매매도 얼어붙는다\"…전문가가 경고한 '거래 절벽'** — 뉴시스 06:00 · [원문](https://v.daum.net/v/20261229060245372)\n\n## 2. 최근 7일(12/23~12/29) 꼭 볼 헤드라인\n\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **종부세 14억원·다주택자 양도세 완화… 2027년 달라지는 부동산 제도** — 리얼캐스트 · 12/23 · [원문](https://www.rcast.co.kr/news/articleView.html?idxno=32377)\n- **[천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고** — 시사매거진 · 12/23 · [원문](https://news.google.com/rss/articles/CBMiYkFVX3lxTE5HSHNmeTEwNXhlZ095R3pxMm9qaHV2Nl9fMV95aVdrR1RubGdINVdfcFBIVFFqTC1hSVl5a3pZcUcwSHVjamowQXBDMFlxT3dMX1FsYl8wWEZWV3ZLYU5RU3lB?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 12 | 67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’ (경북매일) |\n| 주거경매 | 7 | 강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 2 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 시장·지표 | 1 | [천살의 부동산 칼럼] 서울 아파트 낙찰률 4.5% 쇼크… 수도권 496건 폭증 속 '초양극화'가 던지는 경고 (시사매거진) |\n| 전세·HUG | 8 | 고금리에 움츠러드는 주택시장…내년 매매·전세 거래 위축 전망 (서울뉴스통신) |\n| 규제·세제 | 11 | DSR 20%부터 연체 위험 가팔라진다 (www.ebn.co.kr) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **시장·지표**: 지표 발표치는 기준월과 공표일이 다릅니다. 물건 판단에는 발표치보다 최근 1~2개월 같은 권역·유형의 낙찰가율·낙찰률을 우선 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
+    {
+     "label": "67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’",
+     "source": "경북매일 2026-12-29",
+     "url": "https://v.daum.net/v/20261229104756753"
+    },
     {
      "label": "DSR 20%부터 연체 위험 가팔라진다",
      "source": "www.ebn.co.kr 2026-12-29",
      "url": "https://v.daum.net/v/20261229060008092"
     },
     {
-     "label": "(2026 금융키워드②대출규제)오락가락 대책에 실수요자 피해 키웠다",
-     "source": "뉴스토마토 2026-12-29",
-     "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE04aGt2WEdYcWRJdXR3RjBfUE9xYzl4RVcyd05seGI4U2lZUWgtMXlyUkJ5M3pJeGhWQmh2WkZhYzhjX0JPajYtQktGWF9sVGlBSVEtQ2FxQ3pENXhJbklVRA?oc=5"
+     "label": "배출권 경매 낙찰가, 상단 도달시 예비분 풀고 하단 미만시 수량 축소",
+     "source": "에너지플랫폼뉴스 2026-12-29",
+     "url": "http://www.e-platform.net/news/articleView.html?idxno=108267"
     },
     {
-     "label": "\"전세도 매매도 얼어붙는다\"…전문가가 경고한 '거래 절벽'",
-     "source": "뉴시스 2026-12-29",
-     "url": "https://v.daum.net/v/20261229060245372"
+     "label": "고금리에 움츠러드는 주택시장…내년 매매·전세 거래 위축 전망",
+     "source": "서울뉴스통신 2026-12-29",
+     "url": "https://www.snakorea.com/news/articleView.html?idxno=1075275"
     },
     {
      "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
@@ -97,8 +103,73 @@
     }
    ],
    "url": "",
-   "reading_minutes": 6,
+   "reading_minutes": 7,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261229-4969ec1e39",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-29",
+   "published": "2026-12-29T10:50:00+09:00",
+   "publisher": "서울뉴스통신",
+   "title": "고금리에 움츠러드는 주택시장…내년 매매·전세 거래 위축 전망",
+   "summary": "【서울 = 서울뉴스통신】 이성현 기자 = 고금리와 부동산 세제 개편이 맞물리면서 2027년 주택시장의 거래 위축이 심화할 것이라는 전망이 나왔다. 서울과 지방은 물론 지역별·가격대별 부동산 시장의 양극화도 한층 뚜렷해질 것으로 분석됐다.",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세",
+    "금리"
+   ],
+   "url": "https://www.snakorea.com/news/articleView.html?idxno=1075275",
+   "google_url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9jZzRuaXNLY2ZiQ2ZKVzduTVcwXzJMU01nN01Ockp5Mkxqc1lVcV9tTHBxaFplRUhwR2lMT25NSHZaNGYwRVY5R1VWTHBwRW9LQ3ppZzRnWEpKS0FTNFZQTU9SUVNsTXBtRTJN?oc=5",
+   "source_url": "http://www.snakorea.com",
+   "source_query": "부동산 세제",
+   "score": 2.8,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261229-f956ad84ca",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-29",
+   "published": "2026-12-29T10:47:00+09:00",
+   "publisher": "경북매일",
+   "title": "67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’",
+   "summary": "올해 1~11월 포항 부동산 경매시장에서 지난해 같은 기간보다 45건이 더 매각됐지만 전체 매각대금은 오히려 86억원 줄었다. 전체 경매 진행 건수의 5분의 1가량만 매각된 가운데 매각가격도 감정가 총액의 절반을 밑돌았다. 29일 대법원 법원경매정보의 용도별 매각통계를 분석한 결과 올해 1~11월 포항시와 울릉군을 관할하는 대구지방법원 포항지원에서 자동",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매",
+    "유찰"
+   ],
+   "url": "https://v.daum.net/v/20261229104756753",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9mUktYWUhHRGtVU19WbVhCY0d5SzdYNzAyZEF1c3BVZGxSREVsdE1iaTVkZWNmWmdtMzNfbUQwM21tNXljaXdHd0tLb2Vlc2FuUFFhVVp6aEtvUQ?oc=5",
+   "source_url": "https://www.kbmaeil.com",
+   "source_query": "법원경매",
+   "score": 4.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261229-049ed54c64",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-29",
+   "published": "2026-12-29T07:32:27+09:00",
+   "publisher": "에너지플랫폼뉴스",
+   "title": "배출권 경매 낙찰가, 상단 도달시 예비분 풀고 하단 미만시 수량 축소",
+   "summary": "[에너지플랫폼뉴스 김예나 기자]내년부터 온실가스 배출권 가격의 급등락을 방지하기 위한 시장 안정화 제도가 도입, 시행된다.배출권 경매 가격이 기준을 벗어나면 자동으로 경매 공급량을 조절하는 등의 시장 안정화 조치가 도입돼 배출권 가격의 변동성을 완화할 수 있을 것으로 기대된다.",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "http://www.e-platform.net/news/articleView.html?idxno=108267",
+   "google_url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5naXl3WnpBQjlGQjhyME5QYWlkM1BRNGw0VGFpd1NZTWJXa0tTVUxZUVVUcVFxd3RjUU5QUkwwY2Z3eHVRWGtjcWQxd3NlTFROd3Zadmc4R042R3hRMHBmOWFHN1I4NHZkelNMMNIBcEFVX3lxTE81dlF0QmJnQ3hFaXJHRkN1UzhvMVp2ZkJCTEdld3kxRXZrMEJGRnd6WlBSdm8tZzRJNlJBTVF5bFM5TldsdTVkQ20yTXRZUzBIRlZtUE5hZUxkSzdlcDEySFhjLWxUdVhPU291VG1vNC0?oc=5",
+   "source_url": "http://www.e-platform.net",
+   "source_query": "경매 낙찰가율",
+   "score": 3.0,
+   "summary_basis": "publisher_meta_description"
   },
   {
    "id": "auc-20261229-f070e77b20",

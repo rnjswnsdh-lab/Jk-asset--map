@@ -151,7 +151,9 @@
     h += '<div class="scorewrap"><table class="anat fart"><thead><tr><th>구분</th><th class="num">용적률</th><th>근거</th><th>등급</th></tr></thead><tbody>';
     h += '<tr><th>현재(현황)</th><td class="num">' + (s.cur.far > 0 ? n1(s.cur.far) + '%' : '—') + '</td><td class="srcq">' + esc(s.cur.src || '용적률 미확인 — 대지면적·연면적 없음') + '</td><td>' + gbadge(s.cur.far > 0 ? (/산출/.test(s.cur.src) ? '산출' : '확정') : '미입력') + '</td></tr>';
     h += '<tr><th>기준(법정 상한)</th><td class="num">' + (s.lim.far > 0 ? n1(s.lim.far) + '%' : '—') + '</td><td class="srcq">' + esc((s.lim.zoneName ? s.lim.zoneName + ' · ' : '') + (s.lim.src || '용도지역 미조회')) + '</td><td>' + gbadge(s.lim.grade) + '</td></tr>';
-    h += '<tr><th>' + esc(s.allow.label) + ' 허용(조례·지구단위)</th><td class="num">' + (s.allow.far > 0 ? n1(s.allow.far) + '%' : '미조회') + '</td><td class="srcq">' + esc(s.allow.basis) + (fd && fd.districtNote ? ' · ' + esc(fd.districtNote) : '') + '</td><td>' + gbadge(s.allow.far > 0 ? s.allow.grade : '미조회') + '</td></tr>';
+    /* 라벨이 이미 '… 기준 허용'으로 끝나는 항목(far_data useLabel)이 있어 '허용 허용' 중복을 막습니다 (2026-12-29) */
+    var allowLabel = String(s.allow.label || '').replace(/\s*허용\s*$/, '');
+    h += '<tr><th>' + esc(allowLabel) + ' 허용(조례·지구단위)</th><td class="num">' + (s.allow.far > 0 ? n1(s.allow.far) + '%' : '미조회') + '</td><td class="srcq">' + esc(s.allow.basis) + (fd && fd.districtNote ? ' · ' + esc(fd.districtNote) : '') + '</td><td>' + gbadge(s.allow.far > 0 ? s.allow.grade : '미조회') + '</td></tr>';
     h += '<tr><th>호텔 전환 시 (관광숙박)</th><td class="num">' + esc(s.hotel.val) + '</td><td class="srcq">' + esc(s.hotel.src) + '</td><td>' + gbadge(s.hotel.grade) + '</td></tr>';
     h += '</tbody></table></div>';
     var bits = [];

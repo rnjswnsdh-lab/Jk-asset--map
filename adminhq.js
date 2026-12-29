@@ -35,7 +35,8 @@
     /* 📅 일정(2026-12-01) — 같은 admin 탭의 kind='일정' 행. 달력형 목록으로만 보여 줍니다. */
     cal: [], mode: 'meet', calPast: false,
     tab: 'notes',  /* 행정 화면 탭 — notes(회의록·일정) | settle(자문 보수 정산, 관리자만) */
-    capRows: []    /* admin 시트 kind='물류캡레이트' 행 — 관리자 전용 표시에만 씀(공개 응답에는 없음) */
+    capRows: [],   /* admin 시트 kind='물류캡레이트' 행 — 관리자 전용 표시에만 씀(공개 응답에는 없음) */
+    hconvRows: []  /* admin 시트 kind='호텔컨버전' 행 — 관리자 전용 표시에만 씀(공개 응답·파일에 없음) */
   };
   var loadedToken = null;
 
@@ -128,6 +129,9 @@
   /** 물류 캡레이트 참고자료 행 — admin 시트의 kind='물류캡레이트'(share_scope=admin). 관리자 표시에만 씀. */
   function isCapRow(it) { return String((it && it.kind) || '') === '물류캡레이트'; }
 
+  /** 호텔 컨버전 검토 행 — admin 시트의 kind='호텔컨버전'(share_scope=admin). 관리자 표시에만 씀. */
+  function isHconvRow(it) { return String((it && it.kind) || '') === '호텔컨버전'; }
+
   function norm(it) {
     var b = {}, raw = false;
     try { b = JSON.parse(it.body || '{}'); } catch (e) { b = { text: String(it.body || '') }; raw = true; }
@@ -162,7 +166,7 @@
   function clear() {
     S.items = []; S.loaded = false; S.loading = false; loadedToken = null; S.err = ''; S.src = '';
     S.granted = false; S.acl = []; S.aclLoaded = false; S.aclErr = '';
-    S.capRows = [];
+    S.capRows = []; S.hconvRows = [];
     window.NAI_TEAM = null;
     document.body.classList.remove('has-team');
   }
@@ -211,6 +215,8 @@
         if (j && j.ok && Array.isArray(j.items)) {
           S.granted = true; loadedToken = token();
           S.capRows = isAdmin() ? j.items.filter(isCapRow) : [];
+        S.hconvRows = isAdmin() ? j.items.filter(isHconvRow) : [];
+          S.hconvRows = isAdmin() ? j.items.filter(isHconvRow) : [];
           useItems(j.items.filter(isHqRow), 'admin'); syncTab();
           if (built()) { render(); refreshExtTools(); }
           return true;
@@ -228,6 +234,7 @@
       if (j && j.ok && Array.isArray(j.items)) {
         S.loading = false; loadedToken = tk;
         S.capRows = isAdmin() ? j.items.filter(isCapRow) : [];
+        S.hconvRows = isAdmin() ? j.items.filter(isHconvRow) : [];
         useItems(j.items.filter(isHqRow), 'admin');
         if (built()) render();
         refreshExtTools();
@@ -321,6 +328,7 @@
         '</div>' +
       '</div>' +
       capRefHTML() +
+      hconvRefHTML() +
       '</section>';
   }
 
@@ -399,6 +407,74 @@
       tmp.innerHTML = extToolsHTML();
       if (tmp.firstChild) old.parentNode.replaceChild(tmp.firstChild, old);
     }
+  }
+
+  /* 🏗️ 호텔 컨버전 검토 블록 (2026-12-29) — extToolsHTML 안, isAdmin() 일 때만.
+     데이터: admin 시트 kind='호텔컨버전' 행에서 온 S.hconvRows (GET ?type=admin · 관리자 토큰).
+     원본 CAD·도면·NDA 원문은 파일에 넣지 않았습니다 — 검토 요약 수치만 서버 응답으로 그립니다. */
+  function hconvRefHTML() {
+    if (!isAdmin()) return '';
+    var rows0 = S.hconvRows || [];
+    if (!rows0.length) return '';
+    var sum = null, spec = null, legal = null, space = null, eco = null;
+    rows0.forEach(function (r) {
+      try {
+        var b = JSON.parse(r.body || '{}');
+        if (!b) return;
+        if (b.kind === 'yongsan_hotel_summary') sum = b;
+        else if (b.kind === 'yongsan_hotel_spec') spec = b;
+        else if (b.kind === 'yongsan_hotel_legal') legal = b;
+        else if (b.kind === 'yongsan_hotel_space') space = b;
+        else if (b.kind === 'yongsan_hotel_eco') eco = b;
+      } catch (e) { /* 형식이 다른 행은 건너뜀 */ }
+    });
+    if (!sum && !spec && !legal && !space && !eco) return '';
+    var h = '<div class="hxe-nbl" id="hqHotelConv" data-src="admin-hotelconv">' +
+      '<div class="hxe-nbl-head"><h3>🏗️ 호텔 컨버전 검토 — (구)용산 포르쉐센터(이촌동 212-1) <span class="hxe-badge on">연결됨 ' + rows0.length + '건</span> <span class="hxe-badge">관리자 전용 · share_scope=admin</span></h3>' +
+      '<p>admin 시트(kind=호텔컨버전)에서 <b>관리자 토큰으로만</b> 내려오는 검토 요약입니다. 원본 CAD·도면·NDA 원문은 파일에 넣지 않았습니다(비밀유지각서 접수 후 전달 조건).</p></div>';
+    if (sum) {
+      h += '<div style="font-size:12px;line-height:1.75;margin-bottom:6px">' +
+        '<b>' + esc(sum.asset || '') + '</b> <span style="background:#f3e8e6;color:#8c4b3f;padding:1px 5px;border-radius:3px;font-weight:700">' + esc(sum.legal_conclusion || '') + '</span><br>' +
+        esc(sum.scale || '') + '<br><span style="color:var(--muted)">' + esc(sum.zone || '') + '</span><br>' +
+        '<b>' + esc(sum.legal_note || '') + '</b><br>' +
+        '객실 수 추정 <b>' + esc(sum.rooms_est || '') + '</b> · 수익률 <b>' + esc(sum.yield_est || '') + '</b><br>' +
+        '<span style="color:var(--muted)">' + esc(sum.nda || '') + '</span></div>';
+    }
+    if (legal && (legal.items || []).length) {
+      h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr>' +
+        ['구분', '근거', '내용', '판정'].map(function (x) { return '<th style="text-align:left;border-bottom:1px solid var(--line);padding:4px 5px">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+      legal.items.forEach(function (it) {
+        h += '<tr><td style="padding:3px 5px;white-space:nowrap"><b>' + esc(it.k || '') + '</b></td>' +
+          '<td style="padding:3px 5px;color:var(--muted)">' + esc(it.law || '') + '</td>' +
+          '<td style="padding:3px 5px">' + esc(it.txt || '') + '</td>' +
+          '<td style="padding:3px 5px;white-space:nowrap"><b>' + esc(it.r || '') + '</b></td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    if (spec && (spec.floors || []).length) {
+      h += '<div style="margin-top:8px;font-size:11.5px"><b>건물 스펙</b> — ' + esc(spec.structure || '') + ' · 축선 X ' + esc((spec.grid || {}).x || '') + ' / Y ' + esc((spec.grid || {}).y || '') +
+        ' · 코어 ' + esc(spec.core || '') + ' · 주차 ' + esc(spec.parking || '') + ' · 외피 ' + esc(spec.skin || '') + '</div>' +
+        '<div style="overflow-x:auto;margin-top:4px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr>' +
+        ['층', 'EL(m)', '층고(m)', '면적(㎡)', '도면상 용도'].map(function (x) { return '<th style="text-align:left;border-bottom:1px solid var(--line);padding:4px 5px">' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+      spec.floors.forEach(function (f) {
+        h += '<tr><td style="padding:3px 5px"><b>' + esc(f.fl || '') + '</b></td><td style="padding:3px 5px;text-align:right">' + esc(f.el != null ? String(f.el) : '') + '</td><td style="padding:3px 5px;text-align:right">' + esc(f.h != null ? String(f.h) : '') + '</td><td style="padding:3px 5px;text-align:right">' + esc(f.area != null ? Number(f.area).toLocaleString() : '—') + '</td><td style="padding:3px 5px">' + esc(f.use || '') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    if (space) {
+      if ((space.zoning || []).length) {
+        h += '<div style="margin-top:8px;font-size:11.5px"><b>호텔 전환 조닝(안)</b> — ' + (space.zoning || []).map(function (z) { return '<b>' + esc(z.fl || '') + '</b> ' + esc(z.plan || ''); }).join(' · ') + '</div>';
+      }
+      if (space.rooms) h += '<div style="font-size:11.5px;margin-top:3px">객실 수: <b>' + esc(space.rooms) + '</b></div>';
+      if ((space.notes || []).length) h += '<ul style="margin:4px 0 0 16px;padding:0;font-size:11px;color:var(--muted);line-height:1.7">' + space.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>';
+    }
+    if (eco && (eco.rows || []).length) {
+      h += '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left;border-bottom:1px solid var(--line);padding:4px 5px">개략 사업성</th><th style="text-align:left;border-bottom:1px solid var(--line);padding:4px 5px">값</th></tr></thead><tbody>';
+      eco.rows.forEach(function (r2) { h += '<tr><td style="padding:3px 5px">' + esc(r2[0] || '') + '</td><td style="padding:3px 5px"><b>' + esc(r2[1] || '') + '</b></td></tr>'; });
+      h += '</tbody></table></div>' + (eco.note ? '<div style="font-size:10.5px;color:var(--muted)">' + esc(eco.note) + '</div>' : '');
+    }
+    h += '<p style="margin:6px 0 0;font-size:10.5px;color:var(--muted);line-height:1.6">출처: ' + esc((sum && sum.sources) || 'admin 시트 kind=호텔컨버전') + ' — 관리자 전용(대외 공유 금지)</p></div>';
+    return h;
   }
 
   /* NBL 콘텐츠가 준비되면 이 함수로 넘깁니다(지금은 비어 있음). */

@@ -59,14 +59,13 @@
 <link rel="stylesheet" href="roadview_panel.css?v=20261219a">
 <!-- 📈 20년 Cap Rate 지수 · 종목 차트 (시범) — 2026-12-18 -->
 <link rel="stylesheet" href="price_chart_20y.css?v=20261219b">
-<!-- 2026-12-29 — 접속 게이트 전면 개편(다크·골드·레드 + 3D 서울 스카이라인) · 워드마크 'JK 딜브릿지'(Cinzel + Noto Serif KR) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="gateFonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Serif+KR:wght@500;700;900&display=swap">
+<!-- 2026-12-29 — 접속 게이트 워드마크 글꼴: 명조(Cinzel·Noto Serif KR) → Pretendard Variable(ExtraBold 800) 웹폰트 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link id="gateFonts" rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script>/* 웹폰트를 못 받아오면(오프라인 등) 대체 글꼴 크기로 줄임 — 넘침 방지 */
-(function(){function fb(){document.documentElement.classList.add('font-fallback');}var f=document.getElementById('gateFonts');if(f)f.addEventListener('error',fb);window.addEventListener('load',function(){setTimeout(function(){var has=false;try{document.fonts.forEach(function(x){if(/Cinzel|Noto Serif KR/i.test(x.family))has=true;});}catch(e){}if(!has)fb();},0);});})();</script>
+(function(){function fb(){document.documentElement.classList.add('font-fallback');}var f=document.getElementById('gateFonts');if(f)f.addEventListener('error',fb);window.addEventListener('load',function(){setTimeout(function(){var has=false;try{document.fonts.forEach(function(x){if(/Pretendard/i.test(x.family))has=true;});}catch(e){}if(!has)fb();},0);});})();</script>
 <!-- 접속 게이트 전용 스타일(다크·골드·레드 · 글래스 카드 · 하단 와이드 소개) — style.css/comments.css 를 #gate 스코프로 덮어씀 -->
-<link rel="stylesheet" href="gate.css?v=20261229a">
+<link rel="stylesheet" href="gate.css?v=20261229b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a4a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='11' font-weight='800' fill='%23ffffff'%3EDB%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"딜브릿지 (DealBridge)","alternateName":["DealBridge","Open AI Deal Bridge"],"applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://rnjswnsdh-lab.github.io/Jk-asset--map/","description":"상업용 부동산 물건 DB·딜 아티클·공지·임차(TR)·임대(LM)·매각 의뢰 접수 통합 플랫폼","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":["오피스","물류센터","데이터센터","호텔","리테일","토지·개발부지","골프장","시니어 하우징","멀티패밀리·임대주택"]}

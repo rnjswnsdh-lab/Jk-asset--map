@@ -37,6 +37,10 @@
   -webkit-overflow-scrolling: touch;
   color: var(--g-ink);
   color-scheme: dark;
+  /* 2026-12-29 — 명조(Cinzel · Noto Serif KR) → Pretendard Variable(800 ExtraBold) 로그인 화면 글꼴 교체 */
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background:
     radial-gradient(120% 78% at 50% 104%, rgba(30, 40, 58, .55) 0%, rgba(10, 14, 22, 0) 62%),
     linear-gradient(180deg, #090c13 0%, var(--g-bg-1) 46%, var(--g-bg-0) 100%);
@@ -92,8 +96,8 @@
 #gate .gate-main .gate-card { width: 100%; max-width: 100%; }
 
 /* ───────────── 히어로 워드마크 — 'JK 딜브릿지' ─────────────
-   기존 필기체(Great Vibes · Nanum Brush Script) → Cinzel(로만 세리프 대문자)
-   + Noto Serif KR(명조 계열 900) 조합. 금 그라데이션 · 아이보리 그라데이션. */
+   필기체(Great Vibes) → 세리프(Cinzel + Noto Serif KR) → Pretendard Variable
+   ExtraBold 800 모던 산세리프. 금 그라데이션(JK) · 아이보리 그라데이션(딜브릿지). */
 #gate .gate-hero {
   position: relative;
   width: 100%;
@@ -129,11 +133,11 @@
   font-weight: 400;
 }
 #gate .wm-jk {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
-  font-weight: 700;
-  font-size: clamp(37px, 6.6vw, 51px);
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 6.4vw, 50px);
   line-height: .96;
-  letter-spacing: .05em;
+  letter-spacing: -.01em;
   background: linear-gradient(180deg, #f9ecc9 0%, #e8c96b 36%, #c9a227 68%, #9a7a1c 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -141,14 +145,14 @@
   color: transparent;
   filter: drop-shadow(0 3px 16px rgba(212, 175, 55, .28));
 }
-#gate .wm-jk + .wm-jk { margin-left: -.05em; }
+#gate .wm-jk + .wm-jk { margin-left: -.01em; }
 #gate .wm-ko {
-  font-family: 'Noto Serif KR', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
-  font-weight: 900;
-  font-size: clamp(29px, 5.6vw, 42px);
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 800;
+  font-size: clamp(30px, 5.6vw, 42px);
   line-height: 1;
-  letter-spacing: .05em;
-  margin-left: .16em;
+  letter-spacing: -.02em;
+  margin-left: .2em;
   color: #f3ecdc;
   filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .65));
 }
@@ -166,8 +170,8 @@
 
 /* 웹폰트 로딩 실패(오프라인 등) — 대체 글꼴이 넓어도 넘치지 않게 보정 */
 html.font-fallback #gate .gate-wordmark { font-size: clamp(26px, 7.6vw, 52px); }
-html.font-fallback #gate .wm-jk { font-size: 1.06em; letter-spacing: .02em; }
-html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: 0; }
+html.font-fallback #gate .wm-jk { font-size: 1.04em; letter-spacing: -.01em; }
+html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: -.02em; }
 
 /* 금빛 구분선 + 붉은 다이아 포인트 */
 #gate .gate-rule {
@@ -193,11 +197,11 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: 0; }
 }
 #gate .gate-brandsub {
   margin: 9px 0 0;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: .52em;
-  text-indent: .52em;
+  font-weight: 700;
+  letter-spacing: .5em;
+  text-indent: .5em;
   text-transform: uppercase;
   color: var(--g-gold-hi);
   opacity: .9;
@@ -242,13 +246,13 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: 0; }
   text-align: center;
 }
 #gate .gate-sub b { color: var(--g-ink); font-weight: 700; }
-#gate .gate-fullname {
+#gate .gate-sub .gate-fullname {
   display: inline-block;
   margin-bottom: 4px;
-  font-family: 'Cinzel', Georgia, serif;
-  font-weight: 600;
-  font-size: 12.5px;
-  letter-spacing: .18em;
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--g-gold-hi);
 }
@@ -479,11 +483,11 @@ html.font-fallback #gate .wm-ko { font-size: 1em; letter-spacing: 0; }
 }
 #gate .gate-public h2 {
   margin: 0 0 8px;
-  font-family: 'Noto Serif KR', 'Nanum Myeongjo', serif;
-  font-weight: 700;
+  font-family: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  font-weight: 800;
   font-size: 19px;
   line-height: 1.35;
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
   color: #f5efe0;
 }
 #gate .gate-public h2::before {

@@ -34,7 +34,8 @@
     dir: null, dirSrc: '', dirChecked: false,
     /* 📅 일정(2026-12-01) — 같은 admin 탭의 kind='일정' 행. 달력형 목록으로만 보여 줍니다. */
     cal: [], mode: 'meet', calPast: false,
-    tab: 'notes'   /* 행정 화면 탭 — notes(회의록·일정) | settle(자문 보수 정산, 관리자만) */
+    tab: 'notes',  /* 행정 화면 탭 — notes(회의록·일정) | settle(자문 보수 정산, 관리자만) */
+    capRows: []    /* admin 시트 kind='물류캡레이트' 행 — 관리자 전용 표시에만 씀(공개 응답에는 없음) */
   };
   var loadedToken = null;
 
@@ -124,6 +125,9 @@
     return ['일정', 'calendar', 'schedule'].indexOf(String((it && it.kind) || '')) >= 0;
   }
 
+  /** 물류 캡레이트 참고자료 행 — admin 시트의 kind='물류캡레이트'(share_scope=admin). 관리자 표시에만 씀. */
+  function isCapRow(it) { return String((it && it.kind) || '') === '물류캡레이트'; }
+
   function norm(it) {
     var b = {}, raw = false;
     try { b = JSON.parse(it.body || '{}'); } catch (e) { b = { text: String(it.body || '') }; raw = true; }
@@ -158,6 +162,7 @@
   function clear() {
     S.items = []; S.loaded = false; S.loading = false; loadedToken = null; S.err = ''; S.src = '';
     S.granted = false; S.acl = []; S.aclLoaded = false; S.aclErr = '';
+    S.capRows = [];
     window.NAI_TEAM = null;
     document.body.classList.remove('has-team');
   }
@@ -205,8 +210,9 @@
       return apiGet('type=admin').then(function (j) {
         if (j && j.ok && Array.isArray(j.items)) {
           S.granted = true; loadedToken = token();
+          S.capRows = isAdmin() ? j.items.filter(isCapRow) : [];
           useItems(j.items.filter(isHqRow), 'admin'); syncTab();
-          if (built()) render();
+          if (built()) { render(); refreshExtTools(); }
           return true;
         }
         return false;
@@ -221,8 +227,10 @@
     return apiGet('type=admin').then(function (j) {
       if (j && j.ok && Array.isArray(j.items)) {
         S.loading = false; loadedToken = tk;
+        S.capRows = isAdmin() ? j.items.filter(isCapRow) : [];
         useItems(j.items.filter(isHqRow), 'admin');
         if (built()) render();
+        refreshExtTools();
         return true;
       }
       /* 서버에 admin 액션이 아직 없을 때 — 이관 전 원본(articles)에서 회의록만 골라 보여 줍니다. */
@@ -312,7 +320,85 @@
           }).join('') +
         '</div>' +
       '</div>' +
+      capRefHTML() +
       '</section>';
+  }
+
+  /* 📊 물류 캡레이트 참고자료 블록 (2026-12-29) — extToolsHTML 안, isAdmin() 일 때만.
+     데이터: admin 시트 kind='물류캡레이트' 행에서 온 S.capRows (GET ?type=admin · 관리자 토큰).
+     이 파일에는 캡레이트 값이 한 줄도 없습니다 — 서버 응답이 없으면 아무것도 그리지 않습니다. */
+  function capNumPct(v) { return (v == null || v === '' || !isFinite(Number(v))) ? '—' : Number(v).toFixed(2) + '%'; }
+  function capRefHTML() {
+    if (!isAdmin()) return '';
+    var carows = S.capRows || [];
+    if (!carows.length) return '';
+    var sum = null, stats = null, ims = [], deals = [];
+    carows.forEach(function (r) {
+      try {
+        var b = JSON.parse(r.body || '{}');
+        if (!b || !b.v) return;
+        if (b.kind === 'logistics_cap_summary') sum = b;
+        else if (b.kind === 'logistics_cap_stats') stats = b;
+        else if (b.kind === 'logistics_cap_im') ims.push(b);
+        else if (b.kind === 'logistics_cap_deal') deals.push(b);
+      } catch (e) { /* 형식이 다른 행은 건너뜀 */ }
+    });
+    if (!sum && !deals.length && !ims.length && !stats) return '';
+    var badgeIm = '<span style="background:#f3e8e6;color:#8c4b3f;padding:1px 5px;border-radius:3px;font-weight:700">IM 내부 참고</span>';
+    var badgePub = '<span style="background:#e6ecf2;color:#39536b;padding:1px 5px;border-radius:3px;font-weight:700">공개 리서치</span>';
+    var h = '<div class="hxe-nbl" id="hqCapRef" data-src="admin-cap">' +
+      '<div class="hxe-nbl-head"><h3>📊 물류 캡레이트 참고자료 <span class="hxe-badge on">연결됨 ' + carows.length + '건</span> <span class="hxe-badge">관리자 전용 · share_scope=admin</span></h3>' +
+      '<p>admin 시트(kind=물류캡레이트)에서 <b>관리자 토큰으로만</b> 내려오는 값입니다 — 공개 화면·비회원 응답에는 없습니다. ' +
+      badgeIm + '와 ' + badgePub + '를 배지로 구분했습니다.</p></div>';
+    if (sum) {
+      h += '<div style="font-size:11.5px;color:var(--text);line-height:1.75;margin-bottom:6px">' +
+        '개별 거래사례 <b>' + (sum.cap_deals_count || deals.length) + '건</b> · 전체 평균 <b>' + capNumPct(sum.all_avg && sum.all_avg.avg) + '</b>' +
+        ' · 유형별 ' + (sum.type_avg || []).map(function (t) { return esc(t.type) + ' ' + t.n + '건 ' + capNumPct(t.avg); }).join(' · ') +
+        '<br>권역 평균(표본 3건 이상): ' + (sum.zone_avg || []).filter(function (z) { return z.display; }).map(function (z) {
+          return esc(z.zone) + ' ' + z.n + '건 <b>' + capNumPct(z.avg) + '</b>(' + Number(z.min).toFixed(2) + '~' + Number(z.max).toFixed(2) + '%)';
+        }).join(' · ') + '</div>';
+    }
+    if (stats && (stats.zones || []).length) {
+      var zs = stats.zones.filter(function (z) { return z.cap_pct != null && (z.zone === '수도권 평균' || /권$/.test(String(z.zone || ''))); });
+      h += '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:6px">권역별 통계(수도권 상온 2025) — ' +
+        zs.map(function (z) { return esc(z.zone) + ' ' + Number(z.cap_pct) + '%'; }).join(' · ') + ' · 중앙권 수치 없음</div>';
+    }
+    (ims || []).forEach(function (s2) {
+      h += '<div style="border:1px solid var(--line);border-left:3px solid #8c4b3f;border-radius:4px;padding:7px 9px;margin:5px 0;font-size:11.5px;line-height:1.7">' +
+        '<b>' + esc(s2.asset || '') + '</b> ' + badgeIm + ' <span style="color:var(--muted)">' + esc(s2.as_of || '') + ' · ' + esc(s2.doc || '') + '</span><br>' +
+        (s2.caps || []).map(function (c) { return esc(c.label || '') + ' <b>' + capNumPct(c.cap_pct) + '</b>'; }).join(' · ') +
+        (s2.savills_subject_calc ? '<br>+' + esc(s2.savills_subject_calc.label || '') + ' <b>' + capNumPct(s2.savills_subject_calc.cap_pct) + '</b> ' + badgePub : '') +
+        '</div>';
+    });
+    if (deals.length) {
+      h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px">' +
+        '<thead><tr>' + ['자산', '권역', '유형', '시점', '매매가(억)', '평당(만원)', '면적(평)', 'Cap', '매도 → 매수 (투자자)'].map(function (x) {
+          return '<th style="text-align:left;border-bottom:1px solid var(--line);padding:4px 5px;white-space:nowrap">' + x + '</th>';
+        }).join('') + '</tr></thead><tbody>';
+      deals.forEach(function (d) {
+        h += '<tr>' +
+          '<td style="padding:3px 5px;border-bottom:1px solid #eef1f5">' + esc(d.name || '') + ' <span style="color:var(--muted)">' + esc(d.city || '') + '</span></td>' +
+          '<td style="padding:3px 5px">' + esc(d.zone || '') + '</td><td style="padding:3px 5px">' + esc(d.type || '') + '</td>' +
+          '<td style="padding:3px 5px;white-space:nowrap">' + esc(d.deal_date || '') + '</td>' +
+          '<td style="padding:3px 5px;text-align:right">' + (d.price_eok != null ? esc(String(d.price_eok)) : '—') + '</td>' +
+          '<td style="padding:3px 5px;text-align:right">' + (d.ppp_man != null ? esc(String(d.ppp_man)) : '—') + '</td>' +
+          '<td style="padding:3px 5px;text-align:right">' + (d.area_py != null ? esc(String(d.area_py)) : '—') + '</td>' +
+          '<td style="padding:3px 5px;text-align:right"><b>' + capNumPct(d.cap_pct) + '</b></td>' +
+          '<td style="padding:3px 5px">' + esc([d.seller, d.buyer].filter(Boolean).join(' → ')) + (d.investor ? ' (' + esc(d.investor) + ')' : '') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    var srcs = (sum && sum.sources && sum.sources.length) ? sum.sources.join(' / ') : 'admin 시트 kind=물류캡레이트';
+    h += '<p style="margin:6px 0 0;font-size:10.5px;color:var(--muted);line-height:1.6">출처: ' + esc(srcs) + ' — 관리자 전용(대외 공유 금지)</p>';
+    return h + '</div>';
+  }
+  function refreshExtTools() {
+    var old = document.getElementById('hqExtTools');
+    if (old && old.parentNode) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = extToolsHTML();
+      if (tmp.firstChild) old.parentNode.replaceChild(tmp.firstChild, old);
+    }
   }
 
   /* NBL 콘텐츠가 준비되면 이 함수로 넘깁니다(지금은 비어 있음). */

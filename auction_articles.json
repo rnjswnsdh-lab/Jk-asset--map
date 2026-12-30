@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-30T07:26:56+09:00",
+ "updated_at": "2026-12-30T09:58:17+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 110,
-  "news": 99,
+  "total": 112,
+  "news": 101,
   "briefings": 11,
   "by_date": {
-   "2026-12-30": 3,
+   "2026-12-30": 5,
    "2026-12-29": 6,
    "2026-12-28": 6,
    "2026-12-27": 6,
@@ -51,11 +51,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2026-12-30",
-   "published": "2026-12-30T07:26:56+09:00",
+   "published": "2026-12-30T09:58:17+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "12월 30일(수) 경·공매 데일리 — 오늘 3건 · 최근 7일 39건",
-   "summary": "오늘(12/30)까지 새로 올라온 공개 보도 3건과 최근 7일(12/24~12/30) 수집분 39건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "12월 30일(수) 경·공매 데일리 — 오늘 5건 · 최근 7일 41건",
+   "summary": "오늘(12/30)까지 새로 올라온 공개 보도 5건과 최근 7일(12/24~12/30) 수집분 41건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -66,15 +66,16 @@
    ],
    "summary_bullets": [
     "신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트 (땅집고, 12/30)",
+    "신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보, 12/30)",
     "5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다 (뉴시스, 12/30)",
-    "내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집] (한국경제, 12/30)"
+    "전세금으로 리베이트 잔치, 결국 징역 12년 (로톡, 12/30)"
    ],
    "key_points": [
     "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(12/30) 새 소식\n\n- **신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/29/2026122902442.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다** — 뉴시스 06:00 · [원문](https://v.daum.net/v/20261230060325350)\n- **내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집]** — 한국경제 06:30 · [원문](https://v.daum.net/v/20261230063236771)\n\n## 2. 최근 7일(12/24~12/30) 꼭 볼 헤드라인\n\n- **신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트** — 땅집고 · 12/30 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/29/2026122902442.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **서울시, 청년안심주택 보증금 197억원 선지급...선순위·전세사기피해자 요건 알아보기** — 데일리팝 · 12/24 · [원문](http://www.dailypop.kr/news/articleView.html?idxno=106165)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 11 | 67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’ (경북매일) |\n| 주거경매 | 8 | 신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트 (땅집고) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 1 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 전세·HUG | 7 | 내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집] (한국경제) |\n| 규제·세제 | 11 | 5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다 (뉴시스) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(12/30) 새 소식\n\n- **신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/29/2026122902442.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래** — 재경일보 07:51 · [원문](https://news.google.com/rss/articles/CBMiS0FVX3lxTE9lZlZwXzQ4WDlkQ1U2d21ncXA3dmxETTROR2E3MWpHclVqQjNXVVFZQlRVdDdCU09jMkUzN1NkNHJucWw3VmRPVnJ1RQ?oc=5)\n- **5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다** — 뉴시스 06:00 · [원문](https://v.daum.net/v/20261230060325350)\n- **전세금으로 리베이트 잔치, 결국 징역 12년** — 로톡 05:20 · [원문](https://news.google.com/rss/articles/CBMiVkFVX3lxTE8zelVXTWRHT0dfTGJvMTlCUFBPUUdkSm5YYTZONUZMbk5FdzZ6TnpremtNQ2tpUzR5dVlnY2JTWWNEb3Q0bUtPbGJwMFNCbzFUaVVnOFVR?oc=5)\n- **내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집]** — 한국경제 06:30 · [원문](https://v.daum.net/v/20261230063236771)\n\n## 2. 최근 7일(12/24~12/30) 꼭 볼 헤드라인\n\n- **신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트** — 땅집고 · 12/30 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/29/2026122902442.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **고위험 주담대에 위험가중치 최대 4배…은행 '주담대 장사' 공식이 바뀐다** — 투데이e코노믹 · 12/24 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTFA1YTVXVUFOSkNLMloyS05jSENVNmxRa0t0QXNBRkZzenBCVjFYWmV1RVhmNFZBUUhrMkxrWFY4TmFWaFdUQXdKWE9LdVl6ZXNEb3hhclBLQUVEREl3THo3bldERzdqN3M?oc=5)\n- **서울시, 청년안심주택 보증금 197억원 선지급...선순위·전세사기피해자 요건 알아보기** — 데일리팝 · 12/24 · [원문](http://www.dailypop.kr/news/articleView.html?idxno=106165)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 11 | 67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’ (경북매일) |\n| 주거경매 | 9 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 1 | 건설경기 침체에 금융기관의 오락가락 공매 방식까지...\"논란 확산\" (내외경제TV) |\n| 전세·HUG | 8 | 내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집] (한국경제) |\n| 규제·세제 | 11 | 5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다 (뉴시스) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
     {
      "label": "신해철 사망 의료사고 낸 병원의 최후…경매로 넘어간 병원장의 아파트",
@@ -82,14 +83,19 @@
      "url": "https://realty.chosun.com/site/data/html_dir/2026/12/29/2026122902442.html?utm_source=daum&utm_medium=original&utm_campaign=realty"
     },
     {
+     "label": "신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래",
+     "source": "재경일보 2026-12-30",
+     "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE9lZlZwXzQ4WDlkQ1U2d21ncXA3dmxETTROR2E3MWpHclVqQjNXVVFZQlRVdDdCU09jMkUzN1NkNHJucWw3VmRPVnJ1RQ?oc=5"
+    },
+    {
      "label": "5년 전 고정금리 끝나자 '이자 폭탄'…영끌족 경매행 늘어난다",
      "source": "뉴시스 2026-12-30",
      "url": "https://v.daum.net/v/20261230060325350"
     },
     {
-     "label": "내년 집값 떨어진다고 또 전세?…2년 뒤엔 더 힘들어집니다 [최원철의 미래집]",
-     "source": "한국경제 2026-12-30",
-     "url": "https://v.daum.net/v/20261230063236771"
+     "label": "전세금으로 리베이트 잔치, 결국 징역 12년",
+     "source": "로톡 2026-12-30",
+     "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE8zelVXTWRHT0dfTGJvMTlCUFBPUUdkSm5YYTZONUZMbk5FdzZ6TnpremtNQ2tpUzR5dVlnY2JTWWNEb3Q0bUtPbGJwMFNCbzFUaVVnOFVR?oc=5"
     },
     {
      "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
@@ -98,8 +104,30 @@
     }
    ],
    "url": "",
-   "reading_minutes": 6,
+   "reading_minutes": 7,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261230-b58b56ab62",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-30",
+   "published": "2026-12-30T07:51:00+09:00",
+   "publisher": "재경일보",
+   "title": "신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래",
+   "summary": "",
+   "topic": "주거경매",
+   "tags": [
+    "주거경매",
+    "경매",
+    "아파트"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE9lZlZwXzQ4WDlkQ1U2d21ncXA3dmxETTROR2E3MWpHclVqQjNXVVFZQlRVdDdCU09jMkUzN1NkNHJucWw3VmRPVnJ1RQ?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE9lZlZwXzQ4WDlkQ1U2d21ncXA3dmxETTROR2E3MWpHclVqQjNXVVFZQlRVdDdCU09jMkUzN1NkNHJucWw3VmRPVnJ1RQ?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "법원경매",
+   "score": 3.0,
+   "summary_basis": "none"
   },
   {
    "id": "auc-20261230-f646dcd360",
@@ -165,6 +193,27 @@
    "source_query": "법원경매",
    "score": 3.0,
    "summary_basis": "daum_news_snippet"
+  },
+  {
+   "id": "auc-20261230-7c2508116c",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-30",
+   "published": "2026-12-30T05:20:46+09:00",
+   "publisher": "로톡",
+   "title": "전세금으로 리베이트 잔치, 결국 징역 12년",
+   "summary": "",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE8zelVXTWRHT0dfTGJvMTlCUFBPUUdkSm5YYTZONUZMbk5FdzZ6TnpremtNQ2tpUzR5dVlnY2JTWWNEb3Q0bUtPbGJwMFNCbzFUaVVnOFVR?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE8zelVXTWRHT0dfTGJvMTlCUFBPUUdkSm5YYTZONUZMbk5FdzZ6TnpremtNQ2tpUzR5dVlnY2JTWWNEb3Q0bUtPbGJwMFNCbzFUaVVnOFVR?oc=5",
+   "source_url": "https://www.lawtalk.co.kr",
+   "source_query": "빌라 경매",
+   "score": 1.8,
+   "summary_basis": "none"
   },
   {
    "id": "auc-daily-20261229",

@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2026-12-30T09:58:17+09:00",
+ "updated_at": "2026-12-31T07:27:09+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,12 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 112,
-  "news": 101,
-  "briefings": 11,
+  "total": 116,
+  "news": 104,
+  "briefings": 12,
   "by_date": {
-   "2026-12-30": 5,
+   "2026-12-31": 2,
+   "2026-12-30": 6,
    "2026-12-29": 6,
    "2026-12-28": 6,
    "2026-12-27": 6,
@@ -46,6 +47,109 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20261231",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2026-12-31",
+   "published": "2026-12-31T07:27:09+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "12월 31일(목) 경·공매 데일리 — 오늘 2건 · 최근 7일 38건",
+   "summary": "오늘(12/31)까지 새로 올라온 공개 보도 2건과 최근 7일(12/25~12/31) 수집분 38건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "상업경매"
+   ],
+   "summary_bullets": [
+    "내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양 (동아일보, 12/31)",
+    "['26 금융권 결산 下] \"가계대출에서 기업금융으로\"…은행권 성장 공식 달라졌다 (더팩트, 12/31)",
+    "캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상 (FETV, 12/30)",
+    "HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화 (얼리어답터뉴스, 12/26)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(12/31) 새 소식\n\n- **내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양** — 동아일보 00:30 · [원문](https://v.daum.net/v/20261231003308633)\n- **['26 금융권 결산 下] \"가계대출에서 기업금융으로\"…은행권 성장 공식 달라졌다** — 더팩트 00:00 · [원문](https://v.daum.net/v/20261231000303136)\n\n## 2. 최근 7일(12/25~12/31) 꼭 볼 헤드라인\n\n- **내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양** — 동아일보 · 12/31 · [원문](https://v.daum.net/v/20261231003308633)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 부활에 조정대상지역 매물 움직임** — AMEET MEDIA · 12/25 · [원문](https://news.google.com/rss/articles/CBMid0FVX3lxTE5WcnZfTEpBd0taLVhVeEdJWW9fMHFBWWgwU2oyRmVyRGZJUXFFLVVtMEdJaVE1WlprT2pqTFByZFNxOV9uWmZreXFBckl1V3kxMFA1NTBhbzZMR2JEeFlMS0ljeFJvaVhYTmJqTGl1UjhmREJaY0ZB?oc=5)\n- **주택연금 · 전월세 안심신탁 합쳐 월 463만 원…실제 증가액은?** — 창원특례신문 · 12/25 · [원문](https://news.google.com/rss/articles/CBMiZ0FVX3lxTE92UEgtQmhDeWJScWVaNlJ0UTFEemxqR3VEWnRRZWJMMG1QQ1NoNWxlcjAycjJkcklQNTQ2TnlmOGxHbWc5MGxUTjNlcy1oeExlOUJ3M0NJZjMteVRxNXFGTkdrTnpCZGvSAWtBVV95cUxOYUtIOV9wZ25JMWlyVGZ1NU43LVlqM0hpdHh0SUJ0XzBSZEtTdEktcmREZEYyRnNpQ1kxTGxweElMRkpIUmRNUkM3R0lkRWU2dEVxX1N2LW5jWTQyRzYxLTR6bDdjSXFhZDdJOA?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 9 | 67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’ (경북매일) |\n| 주거경매 | 8 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 1 | 캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상 (FETV) |\n| 전세·HUG | 8 | 내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양 (동아일보) |\n| 규제·세제 | 11 | ['26 금융권 결산 下] \"가계대출에서 기업금융으로\"…은행권 성장 공식 달라졌다 (더팩트) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양",
+     "source": "동아일보 2026-12-31",
+     "url": "https://v.daum.net/v/20261231003308633"
+    },
+    {
+     "label": "['26 금융권 결산 下] \"가계대출에서 기업금융으로\"…은행권 성장 공식 달라졌다",
+     "source": "더팩트 2026-12-31",
+     "url": "https://v.daum.net/v/20261231000303136"
+    },
+    {
+     "label": "캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상",
+     "source": "FETV 2026-12-30",
+     "url": "https://www.fetv.co.kr/news/articleView.html?idxno=316226"
+    },
+    {
+     "label": "HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화",
+     "source": "얼리어답터뉴스 2026-12-26",
+     "url": "https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 6,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261231-9513c60d78",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-31",
+   "published": "2026-12-31T00:30:00+09:00",
+   "publisher": "동아일보",
+   "title": "내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양",
+   "summary": "ⓒ뉴시스정부가 내년에 전세사기 피해 주택을 활용해 시세보다 저렴하게 임대하는 든든전세주택을 4500채 공급한다. 고양창릉에서는 3기 신도시 중 처음으로 입주 때 전체 지분 중 일부만 우선 취득해 부담을 낮춘 지분적립형 주택이 분양한다. 국토교통부와 주택도시보증공사(HUG)는 30일부터 서울 446채 등 수도권과 부산에서 든든전세주택 900채 입주자를 모",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세"
+   ],
+   "url": "https://v.daum.net/v/20261231003308633",
+   "google_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9TSDBfNHVsX25JYlRiY3dIdGl3OVZveUZZOWpaRWZSTHBDWm9ydlcwR0NVa1Y4YTdpbmtlVHBlX2NWQ1RtdnhraXJIZVVaTEx6ZFk0c2hoYlZMdkdBMG9uUzdZdUZjNnljM1k1dml5RjBuZ0pKQ3fSAWZBVV95cUxPLXBPek9aQUpPRkpQNG5meU1xQ2NpSU5LVkJ4eUl1UG14b202d1puZlBSckFsZkVfR21ZZTlmZTQ0eHBPSnJUWWxnVnNhLXM0eHJIYkp2ZXFaU2ctUEFEcmFKY1NocGc?oc=5",
+   "source_url": "https://www.donga.com",
+   "source_query": "전세사기 HUG",
+   "score": 3.0,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20261231-b6ca2bafee",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-31",
+   "published": "2026-12-31T00:00:02+09:00",
+   "publisher": "더팩트",
+   "title": "['26 금융권 결산 下] \"가계대출에서 기업금융으로\"…은행권 성장 공식 달라졌다",
+   "summary": "기업대출·투자 1년 새 114조원 증가…가계대출 증가액의 6배 1564조원 생산적 금융 공급계획 가동…내년 수익성·건전성 시험대 2026년 금융권은 익숙했던 성장 공식이 흔들리면서 새로운 전환점을 맞았다. 카드사는 보안 강화와 지급결제 시장 경쟁에 대응했고, 보험사는 손해율과 자본건전성 관리에 주력했다. 은행권은 가계대출 중심의 영업에서 기업금융과",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "가계대출"
+   ],
+   "url": "https://v.daum.net/v/20261231000303136",
+   "google_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBUWGZKNW5PQXNyQnd5bjZZMk1sMG5fT1hGaG00NDNIQmk4MWhpWDRLRnE1aExBX1NhaW80TWRPREg2Z3J5SXJGY2pzLWM0OXNqVC1uU1FjS3NSZ9IBVEFVX3lxTE5fZjRBanVhNmpfbk5mT0d1V21wVlpaUlpsQmlPMlcwbHl6WGRidVB0cUttMl9OQlhrajQycEtETmdnUEpCcGRJM3h4RXRxYVFzSU53Ug?oc=5",
+   "source_url": "https://news.tf.co.kr",
+   "source_query": "가계대출 규제",
+   "score": 1.8,
+   "summary_basis": "publisher_meta_description"
+  },
   {
    "id": "auc-daily-20261230",
    "kind": "briefing",
@@ -106,6 +210,28 @@
    "url": "",
    "reading_minutes": 7,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20261230-b297ce855e",
+   "kind": "news",
+   "daily": false,
+   "date": "2026-12-30",
+   "published": "2026-12-30T16:43:18+09:00",
+   "publisher": "FETV",
+   "title": "캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상",
+   "summary": "캠코(한국자산관리공사)가 8796억원 규모의 국유 비상장증권을 공개입찰 방식으로 매각한다. 캠코는 30일 국유 비상장증권 105개 기업...도·소매업 11개 ▲기타 업종 28개 등 총 105개 기업의 비상장증권이다. 주요 매각 대상에는 금성백조주택과 케이티아이 등이...",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "캠코"
+   ],
+   "url": "https://www.fetv.co.kr/news/articleView.html?idxno=316226",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1zYkI5Tno2d2hLQUx4bVg1UXE3a2MtTXYyX010clZ2Y090eVF5RnBKSHNIbkIwRWlPY2g5ZkM1cGhNZzNVUndNN3FXZWZCNERPRzRLNWJ1SlN5YktDMWpPT1VTUDVWVW1m?oc=5",
+   "source_url": "https://www.fetv.co.kr",
+   "source_query": "온비드 공매",
+   "score": 6.0,
+   "summary_basis": "daum_news_snippet"
   },
   {
    "id": "auc-20261230-b58b56ab62",

@@ -2394,7 +2394,8 @@
       GEO.pin.setMap(state.map);
     } catch (e0) { /* noop */ }
     /* 팝업 기본 위치는 핀 위쪽(yAnchor 1.55). 지도 위·좌우 가장자리에 너무 가깝면 지도 밖(상단 메뉴·사이드)에
-       가리지 않도록 아래쪽 / 안쪽으로 뒤집어 붙입니다 (2026-12-31). */
+       가리지 않도록 아래쪽 / 안쪽으로 뒤집어 붙입니다.
+       좁은 화면(≤900px)에서는 지도 도구(.map-tools)가 오른쪽 기둥으로 떠 있어 그 왼쪽 빈 영역에 붙입니다 (2026-12-31). */
     var xa = 0.5, ya = 1.55;
     try {
       var el = $('#map'), proj = state.map.getProjection();
@@ -2402,7 +2403,16 @@
         var pt = proj.containerPointFromCoords(pos);
         if (pt) {
           if (pt.y < 235) ya = -0.08;
-          if (pt.x < 135) xa = 0;
+          if (window.innerWidth <= 900) {
+            var W = 220, leftMax = el.clientWidth - 6;
+            var tools = document.querySelector('.map-tools');
+            if (tools) {
+              var tr = tools.getBoundingClientRect(), er = el.getBoundingClientRect();
+              if (tr.width > 0 && tr.left > er.left + 60) leftMax = Math.min(leftMax, tr.left - er.left - 6);
+            }
+            var left = Math.max(6, Math.min(pt.x - W / 2, leftMax - W));
+            xa = Math.max(0, Math.min(1, (pt.x - left) / W));
+          } else if (pt.x < 135) xa = 0;
           else if (pt.x > el.clientWidth - 135) xa = 1;
         }
       }

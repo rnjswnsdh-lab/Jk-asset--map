@@ -5561,6 +5561,10 @@ table.vt.dcf-sens tr.is-base td:first-child { color: var(--navy); }
 .gp-btn.rv { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 .gp-btn.rv:hover { background: #1a43bd; }
 .gp-btn[disabled] { opacity: .55; cursor: default; }
+/* 좁은 화면(≤900px) — 지도 도구가 오른쪽 기둥으로 떠 있어 우클릭/길게 누르기 위치 팝업이 가리지 않도록 좌측 빈 영역(220px)에 맞춥니다 (2026-12-31) */
+@media (max-width: 900px) {
+  .gp-card { width: 220px; }
+}
 /* 📷 지도 내 로드뷰 버튼 */
 .map-btn.rv-btn { border-color: #c7d8f0; background: #f4f9ff; color: #1d4ed8; }
 .map-btn.rv-btn:hover { background: #e5f1ff; }

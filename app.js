@@ -2393,8 +2393,22 @@
       GEO.pin = new kakao.maps.Marker({ position: pos, image: geoPinImage(), title: p.title || p.addr || '지도 위치', zIndex: 30 });
       GEO.pin.setMap(state.map);
     } catch (e0) { /* noop */ }
+    /* 팝업 기본 위치는 핀 위쪽(yAnchor 1.55). 지도 위·좌우 가장자리에 너무 가깝면 지도 밖(상단 메뉴·사이드)에
+       가리지 않도록 아래쪽 / 안쪽으로 뒤집어 붙입니다 (2026-12-31). */
+    var xa = 0.5, ya = 1.55;
     try {
-      GEO.popup = new kakao.maps.CustomOverlay({ position: pos, content: geoPopupHtml(p), xAnchor: 0.5, yAnchor: 1.55, zIndex: 31, clickable: true });
+      var el = $('#map'), proj = state.map.getProjection();
+      if (el && proj && typeof proj.containerPointFromCoords === 'function') {
+        var pt = proj.containerPointFromCoords(pos);
+        if (pt) {
+          if (pt.y < 235) ya = -0.08;
+          if (pt.x < 135) xa = 0;
+          else if (pt.x > el.clientWidth - 135) xa = 1;
+        }
+      }
+    } catch (e2) { /* 기본 위치 사용 */ }
+    try {
+      GEO.popup = new kakao.maps.CustomOverlay({ position: pos, content: geoPopupHtml(p), xAnchor: xa, yAnchor: ya, zIndex: 31, clickable: true });
       GEO.popup.setMap(state.map);
     } catch (e1) { /* noop */ }
     GEO.pinData = { lat: p.lat, lng: p.lng, title: p.title || '', addr: p.addr || '', road: p.road || '', building: p.building || '' };

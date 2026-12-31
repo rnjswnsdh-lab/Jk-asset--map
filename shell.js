@@ -318,6 +318,8 @@
       { id: 'a-fav', label: '⭐ 관심물건', view: 'auc-fav' },
       /* 🎯 유찰 레이더 — 유찰 시 다음 회차 최저가 기준 밸류에이션 추천 (2026-12-23) — 별도 화면 */
       { id: 'a-radar', label: '🎯 유찰 레이더', view: 'auc-radar' },
+      /* 🏛️ 지방이전 주거수요·서울 공실 — 이전지 주거 수요와 서울 사무실 공실 가능 물량 (2026-12-31) */
+      { id: 'a-reloc', label: '🏛️ 지방이전·공실', view: 'auc-reloc' },
       { id: 'rights', label: '🧾 권리분석기', view: 'auc-rights' },
       { id: 'match', label: '🤖 AI매칭', view: 'match' },
       /* 2026-12-20 — 상단 '📰 아티클·지표' 탭 제거(준오님 지시). 아티클 전체 검색·분기 리포트·섹터 지표는 홈 안에서 엽니다. */
@@ -2821,8 +2823,8 @@
   var AUC_REGION_ORDER = ['서울', '경기', '인천', '부산', '대구', '대전', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '광주', '제주'];
   var AUC_PAGE_STEP = 60;
   var AUC_SEARCH = {
-    court: { region: 'ALL', sec: 'ALL', fail: 'ALL', ratio: 'ALL', due: 'ALL', size: 'ALL', sort: 'dday', q: '', shown: AUC_PAGE_STEP },
-    onbid: { region: 'ALL', sec: 'ALL', fail: 'ALL', ratio: 'ALL', due: 'ALL', size: 'ALL', method: 'ALL', sort: 'dday', q: '', shown: AUC_PAGE_STEP }
+    court: { region: 'ALL', sec: 'ALL', fail: 'ALL', ratio: 'ALL', due: 'ALL', size: 'ALL', reloc: 'ALL', sort: 'dday', q: '', shown: AUC_PAGE_STEP },
+    onbid: { region: 'ALL', sec: 'ALL', fail: 'ALL', ratio: 'ALL', due: 'ALL', size: 'ALL', method: 'ALL', reloc: 'ALL', sort: 'dday', q: '', shown: AUC_PAGE_STEP }
   };
   var AUC_NEW = { kind: 'ALL', region: 'ALL', shownFresh: 30, shownUp: 30 };
   var AUC_CAL = { ym: '', day: '' };
@@ -2985,6 +2987,8 @@
   function aucFilterPred(a, f) {
     var ai = aucInfoOf(a) || {};
     if (!aucRegionHit(a, f.region)) return false;
+    /* 🏛️ 지방이전 이전지 필터 — 물건 주소가 이전지(2차 확정·1차 혁신도시)일 때만 (2026-12-31) */
+    if (f.reloc === 'Y' && !(window.NAI_RELOC_API && window.NAI_RELOC_API.regionFor(a))) return false;
     if (f.sec && f.sec !== 'ALL' && aucSecOf(a) !== f.sec) return false;
     if (f.fail && f.fail !== 'ALL' && aucFailsBand(ai) !== f.fail) return false;
     if (f.ratio && f.ratio !== 'ALL' && aucRatioBand(ai) !== f.ratio) return false;
@@ -3072,12 +3076,14 @@
         else eqChip = needChip;
       } catch (eEqq) { /* noop */ }
     }
+    var relocChip = '';
+    if (window.NAI_RELOC_API) { try { relocChip = window.NAI_RELOC_API.chipHTML(a); } catch (eRlC) { relocChip = ''; } }
     var chips = '<span class="auc-sec-chip" style="--c:' + aucSecColor(a) + '" title="경·공매 용도">' + esc(aucSecIcon(a) + ' ' + aucSecLabel(a)) + '</span>' +
       (ai.ratio !== null && ai.ratio !== undefined ? '<span class="ar-chip' + (ai.ratio <= 50 ? ' hot' : '') + '" title="최저입찰가 ÷ 감정가">최저가율 ' + ai.ratio + '%</span>' : '') +
       (ai.failsN !== null && ai.failsN !== undefined ? '<span class="ar-chip" title="유찰 횟수">' + (ai.failsN === 0 ? '신건' : '유찰 ' + ai.failsN + '회') + '</span>' : '') +
       aucDdayChipHTML(ai) +
       (kind === 'onbid' && a.status ? '<span class="ar-chip' + (aucMethodOf(a) === 'sole' ? ' sole' : '') + '">' + esc(a.status) + '</span>' : '') +
-      scoreChip + planChip + eqChip;
+      scoreChip + planChip + eqChip + relocChip;
     return '<div class="sh-row auc-srow" role="button" tabindex="0" data-auc-open="' + esc(a.id) + '" aria-label="' + esc(a.name) + ' 권리분석 열기">' +
       '<span class="shr-dot" style="background:' + aucSecColor(a) + '"></span>' +
       '<span class="shr-main"><b>' + esc(a.name) + '</b>' +
@@ -3094,7 +3100,7 @@
     }).join('');
   }
   function aucFilterGroupsHTML(kind, f, all) {
-    var c = { new: 0, '1_2': 0, '3_5': 0, '6': 0, r30: 0, r30_50: 0, r50_70: 0, r70: 0, soon: 0, mid: 0, up: 0, past: 0, none: 0, sole: 0, bid: 0, small: 0, large: 0, local: 0, metro: 0 };
+    var c = { new: 0, '1_2': 0, '3_5': 0, '6': 0, r30: 0, r30_50: 0, r50_70: 0, r70: 0, soon: 0, mid: 0, up: 0, past: 0, none: 0, sole: 0, bid: 0, small: 0, large: 0, local: 0, metro: 0, reloc: 0 };
     all.forEach(function (a) {
       var ai = aucInfoOf(a) || {};
       var fb = aucFailsBand(ai); if (c[fb] !== undefined) c[fb]++;
@@ -3103,6 +3109,7 @@
       if (aucMethodOf(a) === 'sole') c.sole++; else if (aucMethodOf(a) === 'bid') c.bid++;
       if (aucSizeBand(a) === 'small') c.small++; else c.large++;
       if (aucRegionClass(a.region) === 'local') c.local++; else if (aucRegionClass(a.region) === 'metro') c.metro++;
+      if (window.NAI_RELOC_API && window.NAI_RELOC_API.regionFor(a)) c.reloc++;
     });
     var h = '';
     h += '<div class="aucs-frow"><span class="aucs-fh">지역</span><div class="aucs-fchips">' +
@@ -3123,6 +3130,8 @@
       h += '<div class="aucs-frow"><span class="aucs-fh">처분방식</span><div class="aucs-fchips">' +
         aucSelectionBar(f.method, [{ group: 'method', v: 'ALL', label: '전체' }, { group: 'method', v: 'sole', label: '수의계약 가능', n: c.sole }, { group: 'method', v: 'bid', label: '입찰(공매) 진행', n: c.bid }]) + '</div></div>';
     }
+    h += '<div class="aucs-frow"><span class="aucs-fh">🏛️ 지방이전</span><div class="aucs-fchips">' +
+      aucSelectionBar(f.reloc || 'ALL', [{ group: 'reloc', v: 'ALL', label: '전체' }, { group: 'reloc', v: 'Y', label: '🏛️ 이전지 수요', n: c.reloc }]) + '</div></div>';
     h += '<div class="aucs-frow"><span class="aucs-fh">감정가</span><div class="aucs-fchips">' +
       aucSelectionBar(f.size, [{ group: 'size', v: 'ALL', label: '전체' }, { group: 'size', v: 'small', label: '소액·중소형 (<' + esc(String(CFG.AUCTION_LARGE_MIN_EOK || 30)) + '억)', n: c.small }, { group: 'size', v: 'large', label: '대형 (≥' + esc(String(CFG.AUCTION_LARGE_MIN_EOK || 30)) + '억)', n: c.large }]) + '</div></div>';
     return h;
@@ -3444,6 +3453,19 @@
     }
   }
 
+  /* 9-2f-1. 🏛️ 지방이전 주거수요 · 서울 공실 — reloc_demand.js (2026-12-31) */
+  function viewAucReloc() {
+    stopAucMktRoll();
+    if (!window.NAI_RELOC_API) {
+      return '<div class="sh-page auc-reloc"><div class="sh-empty">지방이전·공실 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
+    }
+    try {
+      return '<div class="sh-page auc-reloc">' + window.NAI_RELOC_API.viewHTML() + '</div>';
+    } catch (e) {
+      return '<div class="sh-page auc-reloc"><div class="sh-empty">지방이전·공실 화면을 그리지 못했습니다.<br><code>' + esc(String(e && e.message || e)) + '</code></div></div>';
+    }
+  }
+
   /* 9-2g. 📊 매입가 기준 수익성 · 밸류애드 순위 — score.js (2026-12-23) */
   function viewScore() {
     if (!window.NAI_SCORE) return '<div class="sh-page score-page"><div class="sh-empty">순위 모듈을 불러오지 못했습니다 — 새로고침해 주세요.</div></div>';
@@ -3516,6 +3538,9 @@
       aucKpiBtn('fail1', '1회 유찰', cnt(H.f1) + '건', '다음 기일 재입찰 대기', '') +
       aucKpiBtn('fail2', '2회 이상 유찰', cnt(H.f2) + '건', '최저가율 50% 이하 ' + cnt(H.low50) + '건(' + f2pct + '%)', 'hot') +
       '</div>';
+
+    /* ②-b 🏛️ 지방이전 주거수요 · 서울 공실 카드 (reloc_demand.js, 2026-12-31) — 누르면 auc-reloc 화면 */
+    if (window.NAI_RELOC_API) { try { body += window.NAI_RELOC_API.homeCardHTML(); } catch (eRlH) { /* noop */ } }
 
     /* ③ 법원·기관별 / 용도 섹터별 건수 + 최저가율 분포 — 클릭하면 해당 필터로 이동 */
     var courtList = Object.keys(H.courts).map(function (k) { return { name: k, n: H.courts[k] }; })
@@ -4142,6 +4167,7 @@
     'auc-cal': viewAucCal,
     'auc-fav': viewAucFav,
     'auc-radar': viewAucRadar,
+    'auc-reloc': viewAucReloc,
     'auc-rights': viewAucRights,
     'auc-board': viewAucBoard,
     /* 📊 수익성·밸류애드 순위 (score.js) */
@@ -4193,6 +4219,9 @@
       if (window.NAI_AUC_AN && window.NAI_AUC_AN.ensureIndex) { try { window.NAI_AUC_AN.ensureIndex(); } catch (eIdx2) { /* noop */ } }
     } else {
       stopAucMktRoll();
+    }
+    if (view === 'auc-reloc' && window.NAI_RELOC_API && window.NAI_RELOC_API.mount) {
+      try { window.NAI_RELOC_API.mount(host); } catch (eRlM) { /* noop */ }
     }
     if (view === 'auc-rights' && window.NAI_AUC_AN && window.NAI_AUC_AN.paintTab) {
       try { window.NAI_AUC_AN.paintTab($('#aucRightsTab', host)); } catch (eAnT) { /* noop */ }
@@ -4942,6 +4971,7 @@
 
   window.NAI_SHELL = {
     render: render,
+    go: go,
     mode: function () { return curMode; },
     setMode: function (m) { saveMode(m === 'auction' ? 'auction' : 'commercial'); applyMode(m, { toast: true }); },
     /* 🔨 경·공매 관심물건 (localStorage) — app.js 상세 패널의 ☆ 관심 버튼과 공유 (2026-12-20) */

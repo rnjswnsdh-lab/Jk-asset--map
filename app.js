@@ -1042,6 +1042,8 @@
     exit: 'valuation',
     /* 🎯 유찰 레이더 — 경·공매 목록과 같은 공개 범위 (2026-12-23) */
     'auc-radar': 'map',
+    /* 🏛️ 지방이전 주거수요·서울 공실 — 경·공매 목록과 같은 공개 범위 (2026-12-31) */
+    'auc-reloc': 'map',
     /* 📍 강남 18개 블록(임시 등록) — 공개 범위(물건 지도)와 같은 권한 경계를 씁니다 (2026-12-09) */
     gangnam18: 'map',
     /* 🏙️ 캐피탈마켓 · 사전 마케팅 — 관리자·CM팀(내부) 전용 (2026-12-12) */
@@ -1082,7 +1084,9 @@
     /* 2026-12-20 경매마당 벤치마킹 경·공매 검색 탭 — 비회원도 조회 (경매검색·공매검색·신건·예정·매각·공매일정·관심물건) */
     'auc-court', 'auc-onbid', 'auc-new', 'auc-cal', 'auc-fav',
     /* 2026-12-23 🎯 유찰 레이더 — 경·공매 목록과 같은 접근 권한 */
-    'auc-radar'];
+    'auc-radar',
+    /* 2026-12-31 🏛️ 지방이전 주거수요·서울 공실 — 비회원 공개 */
+    'auc-reloc'];
   /* 📍 강남 18개 블록(gangnam18)은 공개 범위에 넣지 않습니다 — 일반 접속자에게는 지도 핀(가린 값)만 보이고,
      블록 목록·개발 가정 매각가는 권한 게이트 안에서만 봅니다 (2026-12-09) */
   /** 탭을 볼 수 있는가 — 홈은 항상, 일반 접속자는 공개 범위만, 그 외는 부여 범위 */
@@ -1981,6 +1985,8 @@
             if (needW !== null) m2.push(needW <= Number(aEq) * 1e8 ? '<span class="ar-chip ok">💰 실투자금 적합</span>' : '<span class="ar-chip">💰 실투자금 초과</span>');
           } catch (eEqc) { /* noop */ }
         }
+        /* 🏛️ 지방이전 주거수요 배지 — 물건 주소가 이전지(2차 확정·1차 혁신도시)면 표시 (reloc_demand.js, 2026-12-31) */
+        if (window.NAI_RELOC_API) { try { var relChipL = window.NAI_RELOC_API.chipHTML(a); if (relChipL) m2.push(relChipL); } catch (eRlL) { /* noop */ } }
         rowMetaHTML = (m1.length ? '<span class="row-meta ar-m1">' + esc(m1.join(' · ')) + '</span>' : '') +
           (m2.length ? '<span class="row-meta ar-m2">' + m2.join('') + '</span>' : '');
         if (!rowMetaHTML) rowMetaHTML = '<span class="row-meta">' + esc(a.price_info || '') + '</span>';
@@ -2592,6 +2598,13 @@
       }
       if (aucInfo.ratio !== null) badges.push('<span class="badge auc-ratio" title="최저입찰가 ÷ 감정가">최저가율 ' + aucInfo.ratio + '%</span>');
       if (aucInfo.failsN !== null) badges.push('<span class="badge auc-fail">' + (aucInfo.failsN === 0 ? '신건' : '유찰 ' + aucInfo.failsN + '회') + '</span>');
+      /* 🏛️ 지방이전 이전지 배지 (reloc_demand.js, 2026-12-31) */
+      if (window.NAI_RELOC_API) {
+        try {
+          var rlRg = window.NAI_RELOC_API.regionFor(a);
+          if (rlRg) badges.push('<span class="badge rl-chip" title="지방이전 이전지 — 2차 확정 ' + rlRg.p2.orgs + '개 기관 · ALIO 정원 ' + String(rlRg.p2.staff || 0).toLocaleString('ko-KR') + '명 · 추정 이주 가구 ' + String(rlRg.p2.estHouseholds || 0).toLocaleString('ko-KR') + '호(추정)">🏛️ 지방이전 이전지 · ' + esc(rlRg.short) + '</span>');
+        } catch (eRlB) { /* noop */ }
+      }
     }
     badges.push('<span class="badge status" style="background:' + displayStatusColor(a) + '">' + esc(displayStatus(a) || '상태 미정') + '</span>');
     if (a.sub_type && a.sub_type !== a.status_group) badges.push('<span class="badge type">' + esc(a.sub_type) + '</span>');
@@ -2830,6 +2843,8 @@
       html += '</section>';
       /* 📉 유찰·최저가율 추이 + 📊 주변 국토부 실거래 비교 — auction_adv.js 가 이 자리에 채웁니다 */
       html += '<div id="aucAdvGoodsHost" class="auc-adv-goods-host" data-asset="' + esc(a.id) + '"></div>';
+      /* 🏛️ 지방이전 주거수요 · 서울 공실 섹션 (reloc_demand.js, 2026-12-31) — 경·공매 상세 전용 */
+      if (window.NAI_RELOC_API) { try { html += window.NAI_RELOC_API.sectionHTML(a); } catch (eRlS) { /* noop */ } }
     }
 
     /* ── 📋 공시·공공 데이터 (K-REITS · 온비드 · DART 등) */

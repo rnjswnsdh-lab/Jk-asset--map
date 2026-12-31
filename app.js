@@ -2268,11 +2268,13 @@
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
 
-  /* ────────────────────────── 🌐 지도 위치 검색 · 클릭 위치 안내 · 로드뷰 (2026-12-20) ──────────────────────────
-     ① 지도 위 아무 곳이나 클릭 → 그 좌표의 지번·도로명·건물명(카카오 역지오코딩) + 핀 + 정보 팝업(로드뷰 열기)
+  /* ────────────────────────── 🌐 지도 위치 검색 · 우클릭 위치 안내 · 로드뷰 (2026-12-20 → 2026-12-31 좌/우클릭 분리) ──────────────────────────
+     ① 좌클릭: 등록된 자산(마커·레이어 핀)만 상세가 열립니다. 빈 곳 좌클릭은 아무것도 열지 않습니다.
+     ①-2 우클릭(모바일은 길게 누르기): 그 좌표의 지번·도로명·건물명(카카오 역지오코딩) + 핀 + 정보 팝업(로드뷰·카카오맵 열기).
+        등록된 물건이 없는 자리에서도, 자산 마커 위에서도 같은 팝업이 뜹니다.
      ② 검색창: 내부 DB 전체 검색과 함께 카카오 주소(지번·도로명)·장소/건물·사업지 키워드 검색을 병행 →
         "지도에서 찾은 위치" 후보 목록 → 누르면 그 위치로 이동 + 핀 + 정보 팝업
-     ③ 로드뷰: 지도 내 [📷 로드뷰] 버튼(로드뷰 도로 오버레이 + 카카오 로드뷰 패널) · 클릭 팝업 [📷 로드뷰] ·
+     ③ 로드뷰: 지도 내 [📷 로드뷰] 버튼(로드뷰 도로 오버레이 + 카카오 로드뷰 패널) · 우클릭 팝업 [📷 로드뷰] ·
         물건 상세 [📷 로드뷰] 모두 NAI_ROADVIEW 패널 하나로 엽니다. (상단 '지도|로드뷰' 토글은 제거) */
   var GEO = { results: [], seq: 0, timer: 0, geocoder: null, places: null, pin: null, popup: null, pinData: null, rvOn: false, hookSet: false };
   function geoNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
@@ -2415,6 +2417,75 @@
         });
       } catch (e0) { /* noop */ }
     }
+  }
+  /* ── 우클릭(길게 누르기) 위치 메뉴 — 2026-12-31 좌클릭=자산 / 우클릭=주소·로드뷰 분리 ──
+     카카오 지도 오른쪽 클릭은 마커·오버레이 위에서도 컨테이너(#map)로 올라오므로
+     컨테이너의 contextmenu(캡처) 하나로 빈 곳·자산 마커·클러스터를 모두 받습니다.
+     화면 좌표 → 지도 좌표 변환은 카카오 MapProjection.coordsFromContainerPoint 를 씁니다. */
+  function mapLatLngFromClient(clientX, clientY) {
+    if (!state.mapReady || !state.map) return null;
+    var el = $('#map');
+    if (!el) return null;
+    try {
+      var rect = el.getBoundingClientRect();
+      var proj = state.map.getProjection();
+      if (proj && typeof proj.coordsFromContainerPoint === 'function') {
+        var ll = proj.coordsFromContainerPoint(new kakao.maps.Point(clientX - rect.left, clientY - rect.top));
+        if (ll && isFinite(ll.getLat()) && isFinite(ll.getLng())) return { lat: ll.getLat(), lng: ll.getLng() };
+      }
+    } catch (e0) { /* 아래 중심 좌표로 대체 */ }
+    try { var c = state.map.getCenter(); return { lat: c.getLat(), lng: c.getLng() }; } catch (e1) { return null; }
+  }
+  function openPointMenuFromClient(clientX, clientY) {
+    if (!state.mapReady || !state.map) return false;
+    var ll = mapLatLngFromClient(clientX, clientY);
+    if (!ll) return false;
+    var now = Date.now();
+    /* 길게 누르기와 브라우저 contextmenu 가 거의 동시에 올 수 있어 한 번만 엽니다 */
+    if (now - (state._lastPointMenuAt || 0) < 350) return true;
+    state._lastPointMenuAt = now;
+    showMapPoint(ll.lat, ll.lng, {});
+    return true;
+  }
+  var MAP_LP = { timer: 0, x: 0, y: 0 };
+  function cancelMapLongPress() { if (MAP_LP.timer) { clearTimeout(MAP_LP.timer); MAP_LP.timer = 0; } }
+  function onMapContextMenu(e) {
+    var t = e.target;
+    /* 팝업 안에서는 글자 복사용 기본 메뉴를 그대로 둡니다 */
+    if (t && t.closest && t.closest('.gp-card')) return;
+    if (!state.mapReady || !state.map) return;
+    e.preventDefault();
+    cancelMapLongPress();
+    state._suppressMapClickUntil = Date.now() + 900;
+    openPointMenuFromClient(e.clientX, e.clientY);
+  }
+  function onMapTouchStart(e) {
+    cancelMapLongPress();
+    if (!e.touches || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    MAP_LP.x = t.clientX; MAP_LP.y = t.clientY;
+    MAP_LP.timer = setTimeout(function () {
+      MAP_LP.timer = 0;
+      if (!state.mapReady || !state.map) return;
+      state._suppressMapClickUntil = Date.now() + 900;   /* 길게 누르기 뒤 따라오는 탭 클릭 무시 */
+      openPointMenuFromClient(MAP_LP.x, MAP_LP.y);
+    }, 620);
+  }
+  function onMapTouchMove(e) {
+    if (!MAP_LP.timer || !e.touches || !e.touches.length) return;
+    var t = e.touches[0];
+    if (Math.abs(t.clientX - MAP_LP.x) > 10 || Math.abs(t.clientY - MAP_LP.y) > 10) cancelMapLongPress();
+  }
+  function onMapTouchEnd() { cancelMapLongPress(); }
+  function bindMapPointerEvents() {
+    var el = $('#map');
+    if (!el || el.__gpPointerBound) return;
+    el.__gpPointerBound = true;
+    el.addEventListener('contextmenu', onMapContextMenu, true);
+    el.addEventListener('touchstart', onMapTouchStart, { passive: true, capture: true });
+    el.addEventListener('touchmove', onMapTouchMove, { passive: true, capture: true });
+    el.addEventListener('touchend', onMapTouchEnd, { passive: true, capture: true });
+    el.addEventListener('touchcancel', onMapTouchEnd, { passive: true, capture: true });
   }
   function geoMoveTo(p, level) {
     var lv = level || 5;
@@ -3471,6 +3542,7 @@
     kakao.maps.event.addListener(state.map, 'click', function (e) {
       onMapClick(e.latLng.getLat(), e.latLng.getLng());
     });
+    bindMapPointerEvents();   /* 우클릭(모바일 길게 누르기) = 주소·로드뷰 메뉴 (2026-12-31) */
 
     state.clusterer = new kakao.maps.MarkerClusterer({
       map: state.cluster ? state.map : null,
@@ -3532,11 +3604,15 @@
   }
 
   function onMapClick(lat, lng) {
+    /* 길게 누르기(우클릭 대체) 직후 따라오는 클릭은 무시 (2026-12-31) */
+    if (state._suppressMapClickUntil && Date.now() < state._suppressMapClickUntil) return;
     if (!state.addMode) {
-      /* 지도의 빈 곳 클릭 — 상세 패널을 닫고, 클릭한 위치의 지번·도로명·건물명 핀과 정보 팝업을 띄웁니다 (2026-12-20).
-         마커·클러스터 클릭은 카카오 지도가 먼저 처리해 여기로 오지 않습니다. */
+      /* 지도의 빈 곳 좌클릭 — 등록된 자산만 연다 (2026-12-31).
+         빈 곳은 아무것도 열지 않고, 열려 있던 우클릭 위치 팝업만 닫습니다.
+         마커·클러스터 클릭은 카카오 지도가 먼저 처리해 여기로 오지 않습니다.
+         주소·지번·로드뷰는 우클릭(모바일은 길게 누르기) 메뉴에서 엽니다. */
+      if (GEO.pinData && Date.now() - (state._gpUiClickAt || 0) > 600) clearGeoPin();
       if (detailOpen()) closeDetail('map');
-      showMapPoint(lat, lng, {});
       return;
     }
     var form = $('#assetForm');
@@ -4188,6 +4264,7 @@
         (keyOk ? '앱키가 입력되어 있습니다. 지도가 보이지 않으면 카카오 콘솔의 Web 플랫폼 도메인 등록을 확인하세요.'
           : '<code>config.js</code> → <code>KAKAO_JS_KEY</code> 에 JavaScript 키를 넣으세요. 키가 없으면 좌표 미리보기로 동작합니다.') + '</p>' +
         '<p><b>3. 조회</b> — 섹터·진행상태 칩, 지역 선택, 통합 검색(건물명·운용사·주소·임차인·비고)으로 좁힙니다. 마커 숫자는 같은 좌표의 중첩 건수입니다. 지도 왼쪽 아래(모바일은 오른쪽 위) <b>일반 / 🛰️ 위성</b> 버튼으로 스카이뷰 항공사진으로 전환합니다.</p>' +
+        '<p><b>3-1. 지도 클릭</b> — 지도를 <b>좌클릭</b>하면 등록된 물건만 열립니다(빈 곳은 아무것도 열지 않음). <b>우클릭</b>(모바일은 길게 누르기)하면 그 지점의 지번·도로명 주소와 <b>카카오맵</b>·<b>로드뷰</b> 링크를 보여 줍니다.</p>' +
         '<p><b>4. 수정·추가</b> — 상세 패널의 <b>✏️ 수정</b>, 상단 <b>＋ 신규 물건</b>. 저장 즉시 브라우저(localStorage)에 보관되어 새로고침해도 유지됩니다.</p>' +
         '<p><b>5. IM</b> — 수정/추가 폼의 <b>IM 링크</b>에 네이버웍스 드라이브 등 URL을 넣으면 상세 패널에 <b>📄 IM 열기</b> 버튼이 생깁니다.</p>' +
         '<p><b>6. 내보내기</b> — 상단 <b>내보내기</b>에서 전체/변경분을 JSON·CSV로 받습니다. <b>변경사항 초기화</b>로 원본 상태로 되돌립니다.</p>' +
@@ -4933,6 +5010,10 @@
     if (bMapRv) bMapRv.addEventListener('click', toggleMapRoadview);
     setTimeout(ensureRoadviewHook, 900);
     /* 🌐 지도 위치 검색 후보 · 클릭 위치 팝업 버튼 (2026-12-20) — CustomOverlay 내용은 document 위임으로 받습니다 */
+    document.addEventListener('click', function (e) {
+      /* 우클릭 위치 팝업(.gp-card) 안을 누른 것을 지도 빈 곳 클릭으로 오인해 팝업을 닫지 않도록 표시 */
+      if (e.target && e.target.closest && e.target.closest('.gp-card')) state._gpUiClickAt = Date.now();
+    }, true);
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;

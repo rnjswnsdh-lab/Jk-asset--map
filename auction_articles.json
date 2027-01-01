@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2027-01-01T07:31:59+09:00",
+ "updated_at": "2027-01-01T09:57:36+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 124,
-  "news": 111,
+  "total": 127,
+  "news": 114,
   "briefings": 13,
   "by_date": {
-   "2027-01-01": 3,
+   "2027-01-01": 6,
    "2026-12-31": 6,
    "2026-12-30": 6,
    "2026-12-29": 6,
@@ -53,11 +53,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2027-01-01",
-   "published": "2027-01-01T07:31:59+09:00",
+   "published": "2027-01-01T09:57:36+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "1월 1일(금) 경·공매 데일리 — 오늘 3건 · 최근 7일 39건",
-   "summary": "오늘(1/1)까지 새로 올라온 공개 보도 3건과 최근 7일(12/26~1/1) 수집분 39건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "1월 1일(금) 경·공매 데일리 — 오늘 6건 · 최근 7일 42건",
+   "summary": "오늘(1/1)까지 새로 올라온 공개 보도 6건과 최근 7일(12/26~1/1) 수집분 42건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -67,8 +67,9 @@
     "상업경매"
    ],
    "summary_bullets": [
+    "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰 (재경일보, 01/01)",
+    "양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원 (자본시장뉴스, 01/01)",
     "[달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다 (뉴스핌, 01/01)",
-    "7개월 만에 내린 주담대 금리…얼어붙은 강남 녹일까 (아이뉴스24, 01/01)",
     "이자 싸고 한도 1억 더…고정형 주담대 귀환 (www.ebn.co.kr, 01/01)"
    ],
    "key_points": [
@@ -76,17 +77,22 @@
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(1/1) 새 소식\n\n- **[달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다** — 뉴스핌 07:00 · [원문](https://www.newspim.com/news/view/20261230000642)\n- **7개월 만에 내린 주담대 금리…얼어붙은 강남 녹일까** — 아이뉴스24 06:00 · [원문](https://v.daum.net/v/20270101060215185)\n- **이자 싸고 한도 1억 더…고정형 주담대 귀환** — www.ebn.co.kr 06:00 · [원문](https://v.daum.net/v/20270101060008022)\n\n## 2. 최근 7일(12/26~1/1) 꼭 볼 헤드라인\n\n- **[달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다** — 뉴스핌 · 01/01 · [원문](https://www.newspim.com/news/view/20261230000642)\n- **캠코, 압류재산 759건 공매…355건 감정가 70% 이하** — 중도일보 · 12/31 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **다주택자 양도세 중과 2년간 완화…월세 세액공제 한도 1400만원** — 공감신문 · 12/26 · [원문](https://www.gokorea.kr/news/articleView.html?idxno=890616)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 부산공동어시장 1월 2일 정미년 첫 경매…풍어 기원 (핀포인트뉴스) |\n| 주거경매 | 8 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 2 | 캠코, 압류재산 759건 공매…355건 감정가 70% 이하 (중도일보) |\n| 전세·HUG | 6 | 내년 ‘든든전세’ 4500채 공급… 고양창릉 지분적립형 주택 분양 (동아일보) |\n| 규제·세제 | 15 | [달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다 (뉴스핌) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(1/1) 새 소식\n\n- **압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰** — 재경일보 08:09 · [원문](https://news.jkn.co.kr/post/1218197)\n- **양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원** — 자본시장뉴스 09:30 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5)\n- **[달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다** — 뉴스핌 07:00 · [원문](https://www.newspim.com/news/view/20261230000642)\n- **이자 싸고 한도 1억 더…고정형 주담대 귀환** — www.ebn.co.kr 06:00 · [원문](https://v.daum.net/v/20270101060008022)\n- **7개월 만에 내린 주담대 금리…얼어붙은 강남 녹일까** — 아이뉴스24 06:00 · [원문](https://v.daum.net/v/20270101060215185)\n- **김포 등 수도권 든든전세주택 899호 입주자 모집** — www.facton.co.kr 09:21 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTFBYdDZUTnpjZXhLTzg5VkRqTEMxWFc3cnJpMTNlWEZnZWNLWU94eEJFSXJoaHdKTlJ4MV9QU2RzSnBBamJNRExkdVpLUWxfUVI5SEEwaENSb3Q5SFBSX1ZMU0V1T1Y5X2ct?oc=5)\n\n## 2. 최근 7일(12/26~1/1) 꼭 볼 헤드라인\n\n- **압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰** — 재경일보 · 01/01 · [원문](https://news.jkn.co.kr/post/1218197)\n- **캠코, 압류재산 759건 공매…355건 감정가 70% 이하** — 중도일보 · 12/31 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **HUG 전월세 안심신탁, 신청 998건…예치금 운용 펀드 조성 본격화** — 얼리어답터뉴스 · 12/26 · [원문](https://news.google.com/rss/articles/CBMiSkFVX3lxTE1QSmw2ZGlPNUo5YTQtTVR2YW1idkJKSEhPZTFLNXlHU2dGYzBlc0pweTAzeEhfbU9rekItVE1MUkcwcG9Gb1E2RDF3?oc=5)\n- **양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원** — 자본시장뉴스 · 01/01 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 부산공동어시장 1월 2일 정미년 첫 경매…풍어 기원 (핀포인트뉴스) |\n| 주거경매 | 8 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 상업경매 | 1 | 하이퐁, 끼엔민에서 15개 토지 구획 경매 예정, 가격은 m2당 1,200만 동부터 (Laodong.vn) |\n| 공매·온비드 | 3 | 압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰 (재경일보) |\n| 전세·HUG | 7 | 김포 등 수도권 든든전세주택 899호 입주자 모집 (www.facton.co.kr) |\n| 규제·세제 | 16 | 양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원 (자본시장뉴스) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **상업경매**: 상가·업무시설은 공실·임대료·관리비 체납과 상가건물임대차보호법상 대항력(환산보증금)을 함께 봐야 합니다. 낙찰가율이 낮은 구간일수록 인수 권리와 임차인 현황을 먼저 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
+    {
+     "label": "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰",
+     "source": "재경일보 2027-01-01",
+     "url": "https://news.jkn.co.kr/post/1218197"
+    },
+    {
+     "label": "양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원",
+     "source": "자본시장뉴스 2027-01-01",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5"
+    },
     {
      "label": "[달라지는 금융정책] ① 대출액 4억·DSR 35% 넘으면 '고위험'...주담대 기준 바뀐다",
      "source": "뉴스핌 2027-01-01",
      "url": "https://www.newspim.com/news/view/20261230000642"
-    },
-    {
-     "label": "7개월 만에 내린 주담대 금리…얼어붙은 강남 녹일까",
-     "source": "아이뉴스24 2027-01-01",
-     "url": "https://v.daum.net/v/20270101060215185"
     },
     {
      "label": "이자 싸고 한도 1억 더…고정형 주담대 귀환",
@@ -100,8 +106,74 @@
     }
    ],
    "url": "",
-   "reading_minutes": 6,
+   "reading_minutes": 7,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20270101-d27a0aafd3",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-01",
+   "published": "2027-01-01T09:30:00+09:00",
+   "publisher": "자본시장뉴스",
+   "title": "양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원",
+   "summary": "",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "종부세",
+    "양도세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5",
+   "source_url": "https://www.jabon.co.kr",
+   "source_query": "종부세 양도세",
+   "score": 6.9,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20270101-d9f9cf48d4",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-01",
+   "published": "2027-01-01T09:21:43+09:00",
+   "publisher": "www.facton.co.kr",
+   "title": "김포 등 수도권 든든전세주택 899호 입주자 모집",
+   "summary": "",
+   "topic": "전세·HUG",
+   "tags": [
+    "전세·HUG",
+    "전세"
+   ],
+   "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBYdDZUTnpjZXhLTzg5VkRqTEMxWFc3cnJpMTNlWEZnZWNLWU94eEJFSXJoaHdKTlJ4MV9QU2RzSnBBamJNRExkdVpLUWxfUVI5SEEwaENSb3Q5SFBSX1ZMU0V1T1Y5X2ct?oc=5",
+   "google_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBYdDZUTnpjZXhLTzg5VkRqTEMxWFc3cnJpMTNlWEZnZWNLWU94eEJFSXJoaHdKTlJ4MV9QU2RzSnBBamJNRExkdVpLUWxfUVI5SEEwaENSb3Q5SFBSX1ZMU0V1T1Y5X2ct?oc=5",
+   "source_url": "https://www.facton.co.kr",
+   "source_query": "전세사기 HUG",
+   "score": 3.0,
+   "summary_basis": "none"
+  },
+  {
+   "id": "auc-20270101-8b03b20a26",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-01",
+   "published": "2027-01-01T08:09:00+09:00",
+   "publisher": "재경일보",
+   "title": "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰",
+   "summary": "서울 강남구 압구정 현대아파트(자료화면)(사진 : 유튜브 SBS 뉴스 화면) 서울 강남구 압구정 현대아파트 한 채가 감정가 57억3000만 원에 공매로 나왔지만 입찰자가 한 명도 없었다. 1월 4일부터 사흘간 진행되는 다음 입찰은 51억5700만 원부터 시작한다. 가격을...",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "공매",
+    "유찰",
+    "아파트"
+   ],
+   "url": "https://news.jkn.co.kr/post/1218197",
+   "google_url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTFBzTFhfMThkSklVUVRUZE5FYzRVRElOdkpQdTVjQXBwY1c2SHRfeTBFam9WTWFCVjU4NzRUbmxWM2FKMlozUVp4enpabw?oc=5",
+   "source_url": "https://news.jkn.co.kr",
+   "source_query": "법원경매",
+   "score": 8.0,
+   "summary_basis": "daum_news_snippet"
   },
   {
    "id": "auc-20270101-051953d764",

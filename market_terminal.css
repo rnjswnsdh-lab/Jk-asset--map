@@ -58,6 +58,27 @@ body.tk-on #dbTicker {
 .tk-d.tk-dn { color: #f29090; }
 .tk-as { font-size: 9.2px; color: #78889c; }
 .db-ticker:hover .tk-track, .db-ticker:focus-within .tk-track { animation-play-state: paused; }
+/* 🔨 경·공매 모드 티커(2027-01-01) — 시장 지표 대신 경·공매 물건(신건/유찰 배지·최저가율·기일)이 흐릅니다 */
+.db-ticker.tk-auc { background: linear-gradient(180deg, #142b47 0%, #0a1a2e 100%); border-bottom-color: rgba(228, 197, 137, .45); }
+.db-ticker.tk-auc .tk-brand { color: #f3d79c; background: rgba(228, 197, 137, .16); }
+.db-ticker.tk-auc .tk-item:hover, .db-ticker.tk-auc .tk-item:focus-visible { background: rgba(228, 197, 137, .16); }
+.tk-b {
+  flex: none; font-size: 9.3px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 999px;
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.tk-b.new { background: rgba(111, 214, 156, .18); color: #86e2ae; }
+.tk-b.fail { background: rgba(228, 197, 137, .15); color: #e4c589; }
+.tk-b.deep { background: rgba(242, 144, 144, .18); color: #f6a6a6; }
+.tk-due { font-size: 10.2px; font-weight: 800; color: #c9d6e5; letter-spacing: -.01em; white-space: nowrap; }
+.tk-due.hot { color: #ff9f9f; }
+.tk-due.warm { color: #f0cf8f; }
+.tk-due.past { color: #8e9eb3; font-weight: 700; }
+.tk-track.tk-track-msg { animation: none !important; }
+.tk-seq-msg { align-items: center; }
+.tk-msg {
+  display: inline-flex; align-items: center; height: 100%; padding: 0 13px;
+  color: #cfdae8; font-size: 11.2px; font-weight: 700; white-space: nowrap;
+}
 .tk-toggle {
   flex: none; display: inline-flex; align-items: center; gap: 4px; height: 100%; padding: 0 10px;
   border: 0; border-left: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04);
@@ -82,6 +103,8 @@ body.tk-collapsed .tk-toggle { border-left: 0; background: transparent; color: #
   .tk-v { font-size: 11px; }
   .tk-d { font-size: 9.6px; }
   .tk-as { font-size: 8.4px; }
+  .tk-b { font-size: 8.6px; padding: 2px 4px; }
+  .tk-due { font-size: 9.4px; }
   .tk-toggle { padding: 0 7px; font-size: 9.4px; }
 }
 

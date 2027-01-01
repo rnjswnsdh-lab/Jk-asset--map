@@ -569,7 +569,128 @@
   /* =========================================================================
      ① 상단 마켓 티커 바 (#dbTicker)
      ========================================================================= */
-  var TK = { items: [], collapsed: false, bound: false };
+  var TK = { items: [], collapsed: false, bound: false, mode: '', kind: '', sig: '', msg: '', dataKey: '' };
+  var TK_AUC_MAX = 15;
+  var TK_LS_MODE = (CFG.STORAGE_PREFIX || 'nai-map') + ':mode:v1';
+  var TK_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* 화면 모드(상업용/경·공매) — shell.js applyMode 가 body[data-mode] 로 표시합니다.
+     아직 없으면 저장값(localStorage)·NAI_SHELL 순서로 읽고, 기본은 상업용입니다. */
+  function uiMode() {
+    var dm = '';
+    try { dm = document.body.getAttribute('data-mode') || ''; } catch (e0) { /* noop */ }
+    if (dm === 'auction' || dm === 'commercial') return dm;
+    try {
+      if (window.NAI_SHELL && window.NAI_SHELL.mode) {
+        dm = window.NAI_SHELL.mode();
+        if (dm === 'auction' || dm === 'commercial') return dm;
+      }
+    } catch (e1) { /* noop */ }
+    try { dm = localStorage.getItem(TK_LS_MODE) || ''; if (dm === 'auction' || dm === 'commercial') return dm; } catch (e2) { /* noop */ }
+    return 'commercial';
+  }
+  function aucDateLabel(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number(m[2]) + '/' + Number(m[3]) + '(' + TK_DOW[d.getDay()] + ')';
+  }
+  /* 경매 금액 표기 — 1억 미만은 만원 단위(0.1억 → 1,000만) */
+  function fmtEokAuc(v) {
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) return '';
+    if (v >= 10000) return fmtEok(v);
+    if (v < 1) return fmtInt(Math.round(v * 10000)) + '만';
+    return (Math.round(v * 10) / 10).toLocaleString('en-US') + '억';
+  }
+  function shortTxt(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+
+  /* 🔨 경·공매 모드 티커 항목 — 딜브릿지가 이미 들고 있는 라이브 경·공매 데이터에서만 만듭니다.
+       · 원천: window.naiMap.state.base 의 경·공매(소액·중소형 = 경·공매 모드 대상) + window.naiMap.auctionInfo(a)
+               (감정가·최저입찰가·최저가율·유찰 횟수·기일·사건번호 — auction_bid_dates.js / auction_detail_index.js / price_info)
+       · 1순위: 기일이 오늘 이후로 남은 '진행 중' 물건 → 기일 임박순
+       · 기일 미도래 물건이 없으면(기일 인덱스가 오래돼 전부 기일 경과일 때) 최근 기일 물건을 최신순으로 보여 주되
+         각 항목에 '기일경과'를 붙입니다 — 진행 중인 척하지 않고, 상업용 지표로 대체하지도 않습니다. */
+  function buildAuctionTicker() {
+    var NM = window.naiMap;
+    var s = NM && NM.state;
+    var base = (s && s.base) || [];
+    if (!NM || !NM.isAuction || !NM.auctionInfo || !base.length) return { state: 'loading', basis: '', items: [] };
+    var up = [], past = [];
+    for (var i = 0; i < base.length; i++) {
+      var a = base[i];
+      if (!NM.isAuction(a)) continue;
+      if (NM.isSmallAuction && !NM.isSmallAuction(a)) continue;
+      var ai = null;
+      try { ai = NM.auctionInfo(a) || {}; } catch (e0) { ai = {}; }
+      if (!ai.bidIso || ai.dday == null || !isFinite(ai.dday)) continue;
+      var hm = (String(ai.bidDate || '').match(/(\d{1,2}:\d{2})/) || [])[1] || '';
+      var row = { a: a, ai: ai, ck: String(ai.caseNo || a.id), hm: hm };
+      if (ai.dday >= 0) up.push(row); else past.push(row);
+    }
+    var basis = up.length ? 'upcoming' : (past.length ? 'recent' : '');
+    var src = up.length ? up : past;
+    if (!src.length) return { state: 'empty', basis: '', items: [] };
+    src.sort(function (x, y) {
+      if (basis === 'upcoming') {
+        if (x.ai.dday !== y.ai.dday) return x.ai.dday - y.ai.dday;
+      } else if (x.ai.bidIso !== y.ai.bidIso) {
+        return x.ai.bidIso < y.ai.bidIso ? 1 : -1;   /* 최근 기일 먼저 */
+      }
+      if (x.hm !== y.hm) return x.hm < y.hm ? -1 : 1;
+      return (y.ai.appraisal || 0) - (x.ai.appraisal || 0);
+    });
+    var items = [], used = {};
+    for (var j = 0; j < src.length && items.length < TK_AUC_MAX; j++) {
+      var r = src[j];
+      /* 같은 사건(다세대 일괄매각 등)은 한 줄만 — 한 사건이 티커를 채우지 않게 */
+      if (used[r.ck]) continue;
+      used[r.ck] = 1;
+      var q = r.a, ai2 = r.ai;
+      var ratio = (ai2.ratio != null && isFinite(ai2.ratio)) ? ai2.ratio : null;
+      var failsN = (ai2.failsN != null && isFinite(ai2.failsN)) ? ai2.failsN : null;
+      var minBid = (ai2.minBid != null && isFinite(ai2.minBid)) ? ai2.minBid : null;
+      var appr = (ai2.appraisal != null && isFinite(ai2.appraisal)) ? ai2.appraisal : null;
+      var isCourt = /법원/.test(String(ai2.kind || '')) || /^auc-crt-/i.test(String(q.id || ''));
+      var kindTxt = isCourt ? '법원경매' : '공매';
+      var badge = '', badgeCls = '';
+      if (failsN === 0) { badge = '신건'; badgeCls = 'new'; }
+      else if (failsN !== null) { badge = '유찰 ' + failsN + '회'; badgeCls = failsN >= 5 ? 'deep' : 'fail'; }
+      var isUp = basis === 'upcoming';
+      var due = aucDateLabel(ai2.bidIso) + (isUp ? (ai2.dday === 0 ? ' D-DAY' : ' D-' + ai2.dday) : ' 기일경과');
+      var dueCls = isUp ? (ai2.dday <= 3 ? 'hot' : (ai2.dday <= 7 ? 'warm' : '')) : 'past';
+      var courtShort = String(ai2.court || '').replace(/(지방법원|고등법원|가정법원|회생법원)/g, '');
+      var refTxt = [courtShort, ai2.caseNo].filter(Boolean).join(' ');
+      var title = q.name + ' — ' + kindTxt +
+        (appr !== null ? ' · 감정가 ' + fmtEokAuc(appr) : '') +
+        (minBid !== null ? ' · 최저입찰가 ' + fmtEokAuc(minBid) : '') +
+        (ratio !== null ? ' · 감정가 대비 ' + ratio + '%' : '') +
+        (failsN !== null ? ' · ' + (failsN === 0 ? '신건(유찰 0회)' : '유찰 ' + failsN + '회') : '') +
+        ' · 기일 ' + String(ai2.bidDate || ai2.bidIso) +
+        (isUp ? (ai2.dday === 0 ? ' (오늘)' : ' (D-' + ai2.dday + ')') : ' (기일 경과 — 다음 기일 미수집)') +
+        (refTxt ? ' · ' + refTxt : '') + (ai2.usage ? ' · ' + ai2.usage : '') +
+        '. 누르면 물건 상세 카드를 엽니다.';
+      var icon = '⚖️';
+      try { if (NM.auctionSectorOf && NM.auctionSectorIcon) icon = NM.auctionSectorIcon(NM.auctionSectorOf(q)) || icon; } catch (e1) { /* noop */ }
+      if (!isCourt) icon = '🏛️';
+      items.push({
+        icon: icon, badge: badge, badgeCls: badgeCls,
+        k: shortTxt(q.name, 17),
+        v: minBid !== null ? fmtEokAuc(minBid) : '—',
+        d: ratio !== null ? '감정대비 ' + ratio + '%' : '',
+        dir: ratio !== null && ratio <= 50 ? 'up' : '',
+        due: due, dueCls: dueCls,
+        as: ai2.caseNo ? shortTxt(ai2.caseNo, 13) : '',
+        title: title,
+        act: { t: 'auc', id: q.id }
+      });
+    }
+    if (!items.length) return { state: 'empty', basis: '', items: [] };
+    return { state: 'ok', basis: basis, items: items, firstId: items[0].act.id, lastId: items[items.length - 1].act.id };
+  }
 
   function buildTickerItems() {
     var out = [];
@@ -717,9 +838,11 @@
       return '<button type="button" class="tk-item" data-tk="' + i + '"' + (noTab ? ' tabindex="-1"' : '') +
         ' title="' + esc(it.title || '') + '">' +
         '<span class="tk-i" aria-hidden="true">' + (it.icon || '·') + '</span>' +
+        (it.badge ? '<span class="tk-b ' + esc(it.badgeCls || 'fail') + '">' + esc(it.badge) + '</span>' : '') +
         '<span class="tk-k">' + esc(it.k) + '</span>' +
         '<b class="tk-v">' + esc(it.v) + '</b>' +
         (it.d ? '<span class="tk-d' + (it.dir ? ' tk-' + it.dir : '') + '">' + esc(it.d) + '</span>' : '') +
+        (it.due ? '<span class="tk-due ' + esc(it.dueCls || '') + '">' + esc(it.due) + '</span>' : '') +
         (it.as ? '<span class="tk-as">' + esc(it.as) + '</span>' : '') +
         '</button>';
     }).join('');
@@ -727,24 +850,74 @@
 
   function setMarquee() {
     var track = document.getElementById('dbTickerTrack');
-    if (!track) return;
+    if (!track || track.classList.contains('tk-track-msg')) return;
     var seq = track.querySelector('.tk-seq');
     if (!seq) return;
     var w = seq.getBoundingClientRect().width || 0;
     if (w < 60) return;   /* 접힘 상태 등 — 측정 불가 */
-    var dur = Math.max(26, Math.round(w / 52));
+    /* 경매 물건은 글자·배지가 길어 같은 속도(px/s)로 흐르도록 기준을 맞춥니다 */
+    var speed = TK.mode === 'auction' ? 88 : 52;
+    var dur = Math.max(24, Math.round(w / speed));
     track.style.animationDuration = dur + 's';
   }
 
   function applyTicker() {
-    document.body.classList.toggle('tk-on', !!TK.items.length);
+    var isAuc = TK.mode === 'auction';
+    document.body.classList.toggle('tk-on', !!(TK.items.length || TK.msg));
     document.body.classList.toggle('tk-collapsed', !!TK.collapsed);
+    var el = document.getElementById('dbTicker');
+    if (el) {
+      el.classList.toggle('tk-auc', isAuc);
+      el.setAttribute('aria-label', isAuc ? '경매 물건 티커' : '시장 티커');
+    }
+    var brand = el ? el.querySelector('.tk-brand') : null;
+    if (brand) brand.textContent = isAuc ? '🔨 경·공매' : '📈 시장';
     var btn = document.getElementById('dbTickerToggle');
     if (btn) {
       btn.setAttribute('aria-expanded', String(!TK.collapsed));
-      btn.textContent = TK.collapsed ? '▸ 시장 시세 펼치기' : '접기 ▴';
-      btn.title = TK.collapsed ? '시장 티커 바 펼치기' : '시장 티커 바 접기 (접힘 상태는 이 기기에 저장됩니다)';
+      btn.textContent = TK.collapsed ? (isAuc ? '▸ 경매 물건 펼치기' : '▸ 시장 시세 펼치기') : '접기 ▴';
+      btn.title = TK.collapsed ? (isAuc ? '경매 물건 티커 바 펼치기' : '시장 티커 바 펼치기')
+        : (isAuc ? '경매 물건 티커 바 접기 (접힘 상태는 이 기기에 저장됩니다)' : '시장 티커 바 접기 (접힘 상태는 이 기기에 저장됩니다)');
     }
+  }
+
+  function paintTicker() {
+    var track = document.getElementById('dbTickerTrack');
+    if (!track) return;
+    if (TK.items.length) {
+      track.classList.remove('tk-track-msg');
+      track.innerHTML = '<div class="tk-seq">' + tickerSeqHTML(TK.items, false) + '</div>' +
+        '<div class="tk-seq" aria-hidden="true">' + tickerSeqHTML(TK.items, true) + '</div>';
+    } else if (TK.msg) {
+      track.classList.add('tk-track-msg');
+      track.innerHTML = '<div class="tk-seq tk-seq-msg"><span class="tk-msg">' + esc(TK.msg) + '</span></div>';
+    } else {
+      track.classList.remove('tk-track-msg');
+      track.innerHTML = '';
+    }
+  }
+
+  /* 티커를 지금 모드에 맞게 다시 그립니다 — 모드 전환 즉시 · 데이터 도착 시 1초 간격 확인 */
+  function refreshTicker(force) {
+    var mode = uiMode();
+    if (mode !== 'auction') {
+      if (!force && TK.mode === 'commercial' && TK.sig) return;
+      var citems = [];
+      try { citems = buildTickerItems() || []; } catch (e0) { citems = []; }
+      TK.mode = 'commercial'; TK.kind = 'market'; TK.items = citems; TK.msg = '';
+      TK.sig = 'commercial|' + citems.length;
+      paintTicker(); applyTicker(); setMarquee();
+      return;
+    }
+    var s = window.naiMap && window.naiMap.state;
+    var dk = ((s && s.base) ? s.base.length : 0) + '|' + (window.NAI_AUC_DETAIL ? 1 : 0);
+    if (!force && TK.mode === 'auction' && dk === TK.dataKey) return;
+    var res = buildAuctionTicker();
+    TK.mode = 'auction'; TK.kind = res.basis; TK.items = res.items; TK.msg = ''; TK.dataKey = dk;
+    if (res.state === 'loading') TK.msg = '경매 물건 불러오는 중…';
+    else if (res.state === 'empty') TK.msg = '진행 중 경매 물건 없음';
+    TK.sig = 'auction|' + res.state + '|' + res.basis + '|' + res.items.length + '|' + (res.firstId || '') + '|' + (res.lastId || '');
+    paintTicker(); applyTicker(); setMarquee();
   }
 
   function toast(msg) {
@@ -777,6 +950,13 @@
       return;
     }
     if (act.t === 'view') { if (window.naiShowView) { try { window.naiShowView(act.v); } catch (e4) { /* noop */ } } }
+    if (act.t === 'auc') {
+      /* 경매 물건 상세 카드 — shell.js openAucDetail(모달), 없으면 지도 상세로 */
+      var sh = window.NAI_SHELL;
+      if (sh && sh.openAucDetail) { try { sh.openAucDetail(act.id); return; } catch (e5) { /* noop */ } }
+      if (window.naiMap && window.naiMap.select) { try { window.naiMap.select(act.id); } catch (e6) { /* noop */ } }
+      return;
+    }
   }
 
   function bindTicker() {
@@ -802,24 +982,23 @@
 
   function initTicker() {
     if (!document.getElementById('dbTicker')) return;
-    var items = buildTickerItems();
-    if (!items.length) return;
-    TK.items = items;
-    var track = document.getElementById('dbTickerTrack');
-    if (track) {
-      track.innerHTML = '<div class="tk-seq">' + tickerSeqHTML(items, false) + '</div>' +
-        '<div class="tk-seq" aria-hidden="true">' + tickerSeqHTML(items, true) + '</div>';
-    }
     var collapsed = false;
     try { collapsed = localStorage.getItem(STORE_KEY) === '1'; } catch (e) { /* noop */ }
     TK.collapsed = collapsed;
-    applyTicker();
-    setMarquee();
+    bindTicker();
+    refreshTicker(true);
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
       try { document.fonts.ready.then(function () { setMarquee(); }); } catch (e2) { /* noop */ }
     }
     window.addEventListener('resize', debounce(setMarquee, 350));
-    bindTicker();
+    /* 모드 전환(shell.js applyMode → body[data-mode])과 경매 데이터 도착을 지켜봅니다 */
+    if (window.MutationObserver) {
+      try {
+        new MutationObserver(function () { try { refreshTicker(); } catch (e3) { /* noop */ } })
+          .observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+      } catch (e4) { /* noop */ }
+    }
+    setInterval(function () { try { refreshTicker(); } catch (e5) { /* noop */ } }, 1000);
   }
 
   /* ───────────────────────────── 부팅 ───────────────────────────── */
@@ -834,6 +1013,6 @@
     heatHTML: heatHTML,
     afterRender: afterRender,
     setMetric: setMetric,
-    state: function () { return { metric: HM.metric, sel: HM.sel, tickerItems: TK.items.length, collapsed: TK.collapsed }; }
+    state: function () { return { metric: HM.metric, sel: HM.sel, tickerItems: TK.items.length, collapsed: TK.collapsed, mode: TK.mode, kind: TK.kind, msg: TK.msg }; }
   };
 })();

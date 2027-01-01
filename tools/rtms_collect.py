@@ -46,6 +46,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -271,8 +272,10 @@ def load_service_key():
 
 
 # ─────────────────────── ① 공공데이터포털 API ───────────────────────
-API_TIMEOUT = 25      # 요청 1회 소켓 타임아웃(초) — 정상 응답은 0.5~3초
-API_RETRIES = 3       # 타임아웃·네트워크 오류 시 재시도 횟수(백오프 1.5·3초)
+API_TIMEOUT = 35      # 요청 1회 소켓 타임아웃(초) — 정상 응답은 0.5~3초, GitHub 러너에선 수 초~수십 초까지 밀린다
+API_RETRIES = 3       # 타임아웃·네트워크 오류 시 재시도 횟수(지수 백오프 2·6·18초 + 지터)
+BACKOFF_BASE = 2.0    # 실패 i번째 뒤 대기 = min(30, BASE * 3**i) + 지터(0~1.5초)
+BACKOFF_CAP = 30.0
 
 
 class QuotaError(RuntimeError):
@@ -315,7 +318,7 @@ def _api_get(api_url, params, timeout=API_TIMEOUT, retries=API_RETRIES):
         except Exception as e:  # 네트워크 오류·타임아웃은 백오프 후 재시도
             last = "%s: %s" % (type(e).__name__, e)
         if i + 1 < retries:
-            time.sleep(1.5 * (i + 1))
+            time.sleep(min(BACKOFF_CAP, BACKOFF_BASE * (3 ** i)) + random.uniform(0, 1.5))
     raise RuntimeError("API 요청 실패: " + str(last))
 
 
@@ -450,21 +453,35 @@ def _is_quota_msg(msg):
     return "LIMITED_NUMBER" in m or "공공데이터포털 오류 22 " in m
 
 
-def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False, pause=0.08,
-                max_consecutive_errors=8, deadline=None, progress_every=25, progress=None):
+def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False, pause=0.25,
+                max_consecutive_errors=6, deadline=None, progress_every=25, progress=None,
+                passes=3, cooldown=60, cooldown_max=300, max_cooldowns=4,
+                timeout=None, retries=None):
     """유형 × LAWD_CD × 월별로 API를 호출(페이지네이션)해 표준 레코드를 모은다.
 
     캐시: 상업업무용(nrg)은 기존 flat 캐시(cache_dir/<lawd>_<ym>.json)를 그대로 쓰고,
           다른 유형은 cache_dir/<API id>/<lawd>_<ym>.json 에 둔다(기존 캐시와 충돌 없음).
+          성공한 단위(시군구×월)는 그때그때 파일로 저장하므로, 같은 날 다시 돌리면(--refresh 없이)
+          끝난 단위는 건너뛰고 못 받은 단위만 이어서 받는다(resume).
 
-    진행 상황은 stderr 로 조금씩 찍는다(파이프로 감춰져 있어도 바로 보이게 flush).
-    120분 직업 타임아웃까지 매달리지 않도록, 아래에 걸리면 CollectAbort 로 멈춘다.
-      · 한도 초과(HTTP 429 · 코드 22)      → 재시도 없음, 그 유형 즉시 중단
-      · 연속 실패 max_consecutive_errors건  → API·네트워크 장애로 보고 중단
-      · deadline(epoch 초) 도달              → 시간 예산 초과로 중단
+    2027-01-01 보강 — 국토부 API가 GitHub 러너에서 간헐적으로 응답을 끊는다(URLError timed out,
+    RemoteDisconnected). 25초×3회씩 끊기면 한 단위에 80초가 걸리고, 8단위 연속 실패로 바로 포기하니
+    10분 만에 그 유형 전체가 실패했다(nrg·rh·sh·indu 등 순환이동). 그래서:
+      · 요청 timeout 기본 35초, 재시도 지수 백오프(2·6·18초 + 지터)
+      · 단위 실패가 연속 max_consecutive_errors건 이어지면 곧바로 중단하지 않고
+        cooldown(60→120→240→300초) 쉬었다가 이어서 다시 시도한다(최대 max_cooldowns회).
+      · 한 바퀴(pass)를 돈 뒤에도 빠진 단위가 있으면 cooldown 뒤 다시 돈다(기본 3 passes).
+      · 요청 간 pause(기본 0.25초)로 같은 인증키에 대한 연속 요청을 늦춘다.
+      · 한도 초과(HTTP 429 · 코드 22)만 즉시 중단한다(그날 안에는 안 풀림).
+      · 시간 예산·재시도를 다 써서 빠진 단위는 info['failedUnits']에 남기고, 지금까지 모은
+        레코드는 그대로 돌려준다(부분 성공 — main 이 파일로 쓰고 exit 3).
+    반환: (records, info) — info = {calls, errors, failedUnits, complete, aborted}
     """
     types = list(types or ["nrg"])
-    out, calls, errors = [], 0, []
+    timeout = timeout or API_TIMEOUT
+    retries = retries or API_RETRIES
+    out, calls, errors, failed_units = [], 0, [], []
+    aborted = None
     t0 = time.time()
     emit = progress or (lambda s: print(s, file=sys.stderr, flush=True))
     for tk in types:
@@ -472,67 +489,84 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
         api_id = info["id"]
         tdir = cache_dir if tk == "nrg" else os.path.join(cache_dir, api_id)
         os.makedirs(tdir, exist_ok=True)
-        total_units = len(lawds) * len(months)
+        units = [(lawd, ym) for lawd in lawds for ym in months]
+        total_units = len(units)
         done_units = 0
         n_deals = 0
-        consec_errors = 0
-        emit("[%s] 수집 시작 — 시군구 %d × 월 %d = %d건 · timeout=%ds×%d회 · 시간예산 %s" % (
-            tk, len(lawds), len(months), total_units, API_TIMEOUT, API_RETRIES,
+        pending = []
+        for lawd, ym in units:
+            cf = os.path.join(tdir, "%s_%s.json" % (lawd, ym))
+            if os.path.isfile(cf) and not refresh:
+                try:
+                    c = json.load(open(cf, encoding="utf-8"))
+                    if c.get("api") in (None, api_id):      # 기존 nrg 캐시는 api 필드가 없다
+                        lawd0 = c.get("lawd") or lawd
+                        deals = c.get("deals", [])
+                        for r in deals:
+                            ns = fix_cached_sgg(r.get("sgg", ""), lawd0)
+                            if ns != r.get("sgg", ""):
+                                r["sgg"] = ns
+                                r["key"] = deal_key(r)   # 키에 sgg 가 들어가므로 함께 다시 계산
+                            if not r.get("api"):
+                                r["api"] = api_id      # 구버전 캐시 보정(NrgTrade 는 키에 api 미포함)
+                        out.extend(deals)
+                        n_deals += len(deals)
+                        done_units += 1
+                        continue
+                except Exception:
+                    pass
+            pending.append((lawd, ym))
+        emit("[%s] 수집 시작 — 시군구 %d × 월 %d = %d건 (캐시 %d · 요청 필요 %d) · timeout=%ds×%d회 · 지연 %.2fs · 패스 %d · 시간예산 %s" % (
+            tk, len(lawds), len(months), total_units, done_units, len(pending), timeout, retries, pause, passes,
             ("%d초" % max(0, int(deadline - time.time()))) if deadline else "없음"))
-        for lawd in lawds:
-            for ym in months:
-                cf = os.path.join(tdir, "%s_%s.json" % (lawd, ym))
-                if os.path.isfile(cf) and not refresh:
-                    try:
-                        c = json.load(open(cf, encoding="utf-8"))
-                        if c.get("api") in (None, api_id):      # 기존 nrg 캐시는 api 필드가 없다
-                            lawd0 = c.get("lawd") or lawd
-                            deals = c.get("deals", [])
-                            for r in deals:
-                                ns = fix_cached_sgg(r.get("sgg", ""), lawd0)
-                                if ns != r.get("sgg", ""):
-                                    r["sgg"] = ns
-                                    r["key"] = deal_key(r)   # 키에 sgg 가 들어가므로 함께 다시 계산
-                                if not r.get("api"):
-                                    r["api"] = api_id      # 구버전 캐시 보정(NrgTrade 는 키에 api 미포함)
-                            out.extend(deals)
-                            n_deals += len(deals)
-                            done_units += 1
-                            continue
-                    except Exception:
-                        pass
+        consec_errors = 0
+        cooldowns_used = 0
+        for pass_no in range(1, passes + 1):
+            if not pending:
+                break
+            if pass_no > 1:
+                if deadline and (deadline - time.time()) < cooldown + 30:
+                    emit("[%s] 시간 예산이 부족해 %d차 재시도를 건너뛴다 (남은 %d건)" % (tk, pass_no, len(pending)))
+                    break
+                emit("[%s] %d건 남음 — %d차 재시도 전 %.0f초 대기" % (tk, len(pending), pass_no, cooldown))
+                time.sleep(cooldown)
+                consec_errors = 0
+            still, stop_type = [], False
+            i = 0
+            while i < len(pending):
+                lawd, ym = pending[i]
+                i += 1
                 if deadline and time.time() > deadline:
-                    raise CollectAbort("time_budget_exceeded",
-                                       "[%s] 시간 예산 초과 — %d/%d건 처리 후 중단 (경과 %.0f초, calls=%d, errors=%d)" % (
-                                           tk, done_units, total_units, time.time() - t0, calls, len(errors)), errors)
+                    still.extend(pending[i - 1:])
+                    aborted = aborted or "time_budget_exceeded"
+                    emit("[%s] 시간 예산 초과 — %d/%d건 처리 후 중단 (남은 %d건)" % (
+                        tk, done_units, total_units, len(still)))
+                    break
+                cf = os.path.join(tdir, "%s_%s.json" % (lawd, ym))
                 page, total, recs, failed = 1, None, [], False
                 while True:
                     try:
                         body = _api_get(info["url"], {
                             "serviceKey": service_key, "LAWD_CD": lawd, "DEAL_YMD": ym,
                             "numOfRows": 1000, "pageNo": page,
-                        })
+                        }, timeout=timeout, retries=retries)
                         calls += 1
                         items, total = _xml_items(body)
                     except QuotaError as e:
                         err = {"type": tk, "lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]}
                         errors.append(err)
                         emit("[%s] 한도 초과 %s/%s: %s" % (tk, lawd, ym, str(e)[:200]))
-                        raise CollectAbort(
-                            "api_quota_exceeded",
-                            "[%s] 공공데이터포털 일일 호출 한도 초과(HTTP 429 · 코드 22) — %d/%d건 처리 후 중단. "
-                            "이 API 는 하루 한도가 정해져 있어 같은 날 다시 돌려도 풀리지 않는다." % (
-                                tk, done_units, total_units), errors)
+                        aborted = "api_quota_exceeded"
+                        still.extend(pending[i - 1:])
+                        failed = True
+                        break
                     except Exception as e:
                         err = {"type": tk, "lawd": lawd, "ym": ym, "page": page, "error": str(e)[:300]}
                         errors.append(err)
                         emit("[%s] 오류 %s/%s p%d: %s" % (tk, lawd, ym, page, str(e)[:200]))
                         if _is_quota_msg(e):
-                            raise CollectAbort(
-                                "api_quota_exceeded",
-                                "[%s] 공공데이터포털 일일 호출 한도 초과(코드 22) — %d/%d건 처리 후 중단. "
-                                "이 API 는 하루 한도가 정해져 있어 같은 날 다시 돌려도 풀리지 않는다." % (
-                                    tk, done_units, total_units), errors)
+                            aborted = "api_quota_exceeded"
+                            still.extend(pending[i - 1:])
                         failed = True
                         break
                     recs.extend(api_item_to_rec(tk, x, lawd) for x in items)
@@ -540,7 +574,8 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
                         break
                     page += 1
                     time.sleep(pause)
-                done_units += 1
+                if aborted:
+                    break
                 if not failed:
                     consec_errors = 0
                     json.dump({"api": api_id, "lawd": lawd, "ym": ym, "total": total,
@@ -548,20 +583,49 @@ def collect_api(service_key, lawds, months, cache_dir, types=None, refresh=False
                                "deals": recs}, open(cf, "w", encoding="utf-8"), ensure_ascii=False)
                     out.extend(recs)
                     n_deals += len(recs)
+                    done_units += 1
                 else:
+                    still.append((lawd, ym))
                     consec_errors += 1
                     if consec_errors >= max_consecutive_errors:
-                        raise CollectAbort(
-                            "api_failed",
-                            "[%s] 연속 %d건 실패 — 응답 없음·타임아웃이 이어져 수집을 멈춘다 "
-                            "(%d/%d건 처리, calls=%d, 경과 %.0f초)" % (
-                                tk, consec_errors, done_units, total_units, calls, time.time() - t0), errors)
+                        cooldowns_used += 1
+                        left = len(still) + len(pending) - i
+                        if cooldowns_used > max_cooldowns:
+                            emit("[%s] 연속 %d건 실패 — 쿨다운 %d회를 다 써서 남은 %d건을 접는다" % (
+                                tk, consec_errors, max_cooldowns, left))
+                            still.extend(pending[i:])
+                            stop_type = True
+                            break
+                        cool = min(cooldown_max, cooldown * (2 ** (cooldowns_used - 1)))
+                        if deadline and (deadline - time.time()) < cool + 30:
+                            emit("[%s] 연속 %d건 실패 — 시간 예산이 부족해 쿨다운을 건너뛴다 (남은 %d건)" % (
+                                tk, consec_errors, left))
+                            still.extend(pending[i:])
+                            stop_type = True
+                            break
+                        emit("[%s] 연속 %d건 실패 — %.0f초 쉬었다가 이어서 다시 시도 (%d/%d건 완료 · 쿨다운 %d/%d)" % (
+                            tk, consec_errors, cool, done_units, total_units, cooldowns_used, max_cooldowns))
+                        time.sleep(cool)
+                        consec_errors = 0
                 if progress_every and (done_units % progress_every == 0 or done_units == total_units):
                     emit("[%s] %d/%d건 완료 — deals=%d calls=%d err=%d 경과 %.0fs%s" % (
                         tk, done_units, total_units, n_deals, calls, len(errors), time.time() - t0,
                         (" 남은예산 %d초" % max(0, int(deadline - time.time()))) if deadline else ""))
                 time.sleep(pause)
-    return out, {"calls": calls, "errors": errors}
+            pending = still
+            if stop_type:
+                break
+        if pending:
+            failed_units.extend({"type": tk, "lawd": lawd, "ym": ym} for lawd, ym in pending)
+            emit("[%s] 마침 — %d/%d건 성공, %d건 실패(다음 실행 때 같은 날 캐시로 이어받음)" % (
+                tk, done_units, total_units, len(pending)))
+        if aborted:
+            break
+        if deadline and time.time() >= deadline:
+            aborted = aborted or "time_budget_exceeded"
+            break
+    return out, {"calls": calls, "errors": errors, "failedUnits": failed_units,
+                 "complete": not failed_units and not aborted, "aborted": aborted}
 
 
 # ────────────── ② 실거래가 공개시스템 CSV(키 없이) ──────────────
@@ -654,7 +718,15 @@ def main():
     ap.add_argument("--from", dest="date_from", default="")
     ap.add_argument("--to", dest="date_to", default="")
     ap.add_argument("--max-seconds", type=int, default=0,
-                    help="수집 전체 시간 예산(초). 0=제한 없음. 넘으면 멈추고 ok:false(time_budget_exceeded) 로 끝낸다")
+                    help="수집 전체 시간 예산(초). 0=제한 없음. 넘으면 멈추고 지금까지 모은 것을 저장한 뒤 exit 3")
+    ap.add_argument("--pause", type=float, default=0.25, help="단위(시군구×월)·페이지 요청 사이 지연(초). 기본 0.25")
+    ap.add_argument("--timeout", type=int, default=API_TIMEOUT, help="요청 1회 소켓 타임아웃(초). 기본 %d" % API_TIMEOUT)
+    ap.add_argument("--retries", type=int, default=API_RETRIES, help="요청 1회당 재시도 횟수(지수 백오프). 기본 %d" % API_RETRIES)
+    ap.add_argument("--passes", type=int, default=3, help="빠진 단위를 다시 도는 바퀴 수. 기본 3")
+    ap.add_argument("--consecutive-errors", type=int, default=6, help="연속 실패 단위가 이만큼 차면 쿨다운. 기본 6")
+    ap.add_argument("--cooldown", type=int, default=60, help="연속 실패 뒤 첫 쿨다운(초). 60→120→240→300(최대 300)")
+    ap.add_argument("--max-cooldowns", type=int, default=4, help="한 유형에서 쿨다운 최대 횟수. 기본 4")
+    ap.add_argument("--shard", default="", help="지역 분할 실행 'i/n' (0부터) — 시군구 목록을 n조각 내 i번째만 수집")
     a = ap.parse_args()
 
     types = resolve_types(a.types)
@@ -676,22 +748,26 @@ def main():
             return 2
         lawds = a.lawd or [k for k, v in LAWD.items()
                            if not a.only or any(v.startswith(s) for s in a.only)]
+        if a.shard:
+            try:
+                shard_i, shard_n = [int(x) for x in a.shard.split("/")]
+                if shard_n < 1 or shard_i < 0 or shard_i >= shard_n:
+                    raise ValueError
+            except Exception:
+                ap.error("--shard 는 'i/n' 형식이어야 합니다 (예: 0/2)")
+            lawds = [k for j, k in enumerate(lawds) if j % shard_n == shard_i]
+            meta["shard"] = {"index": shard_i, "of": shard_n}
         deadline = (time.time() + a.max_seconds) if a.max_seconds else None
         t0 = time.time()
-        try:
-            recs, info = collect_api(key, lawds, months, a.cache, types=types, refresh=a.refresh,
-                                     deadline=deadline)
-        except CollectAbort as e:
-            print(json.dumps({"ok": False, "code": e.code, "message": e.message,
-                              "errorCount": len(e.errors), "errors": e.errors[:5],
-                              "elapsedSec": round(time.time() - t0)}, ensure_ascii=False))
-            return 3
+        recs, info = collect_api(key, lawds, months, a.cache, types=types, refresh=a.refresh,
+                                 pause=a.pause, passes=a.passes, cooldown=a.cooldown,
+                                 max_consecutive_errors=a.consecutive_errors,
+                                 max_cooldowns=a.max_cooldowns, timeout=a.timeout, retries=a.retries,
+                                 deadline=deadline)
         meta.update({"keySource": key_src, "lawdCount": len(lawds), "calls": info["calls"],
-                     "errors": info["errors"][:20], "errorCount": len(info["errors"])})
-        if not recs and info["errors"]:
-            print(json.dumps({"ok": False, "code": "api_failed", "message": "API 호출 실패",
-                              "errors": info["errors"][:3]}, ensure_ascii=False))
-            return 3
+                     "errors": info["errors"][:20], "errorCount": len(info["errors"]),
+                     "failedUnits": len(info["failedUnits"]), "complete": info["complete"],
+                     "aborted": info.get("aborted"), "failedSample": info["failedUnits"][:10]})
     elif a.source == "csv":
         sido = a.sido or ["서울특별시", "경기도"]
         d_from = a.date_from or (end - dt.timedelta(days=365)).isoformat()
@@ -736,15 +812,34 @@ def main():
     # 해제 건은 남겨 두되(감사용) 개수만 meta 에 표기
     meta["count"] = len(uniq)
     meta["canceled"] = sum(1 for r in uniq if r.get("cancel"))
+    if a.source == "api":
+        # 부분 성공: 못 받은 단위가 남았거나 한도·시간예산으로 멈췄다 — 모은 레코드는 그대로 파일에 쓴다.
+        # (rtms_merge → rtms_match 는 upsert 라, 이 파일로도 받은 만큼은 오늘 바로 반영된다.)
+        incomplete = bool(info.get("failedUnits") or info.get("aborted"))
+        failed_code = info.get("aborted") or ("units_pending" if info.get("failedUnits") else None)
+        if incomplete and not uniq:
+            failed_code = failed_code or "api_failed"
+    else:
+        incomplete, failed_code = False, None
+    meta["complete"] = not incomplete
+    meta["failedUnits"] = (meta.get("failedUnits") or 0) if a.source == "api" else 0
     json.dump({"meta": meta, "deals": uniq}, open(a.out, "w", encoding="utf-8"), ensure_ascii=False)
-    print(json.dumps({"ok": True, "source": a.source, "types": types, "months": months,
-                      "count": len(uniq), "canceled": meta["canceled"],
-                      "errors": len(meta.get("errors", [])), "byType": by_type, "byCategory": by_cat,
-                      "calls": meta.get("calls"),
-                      "errorSamples":(meta.get("errors") or [])[:3],
-                      "elapsedSec": round(time.time() - t0) if a.source == "api" else None},
-                     ensure_ascii=False))
-    return 0
+    summary = {"ok": not incomplete, "partial": incomplete and bool(uniq),
+               "source": a.source, "types": types, "months": months,
+               "count": len(uniq), "canceled": meta["canceled"],
+               "errors": len(meta.get("errors", [])), "byType": by_type, "byCategory": by_cat,
+               "calls": meta.get("calls"),
+               "failedUnits": meta.get("failedUnits") if a.source == "api" else 0,
+               "failedSample": (meta.get("failedSample") or [])[:5] if a.source == "api" else [],
+               "complete": not incomplete,
+               "code": failed_code,
+               "errorSamples": (meta.get("errors") or [])[:3],
+               "elapsedSec": round(time.time() - t0) if a.source == "api" else None}
+    if incomplete:
+        summary["message"] = ("[%s] 미수집 %d건(%s) — 받은 %d건은 저장했다. 같은 날 다시 돌리면 캐시로 이어받는다" % (
+            ",".join(types), meta.get("failedUnits") or 0, failed_code, len(uniq)))
+    print(json.dumps(summary, ensure_ascii=False))
+    return 3 if incomplete else 0
 
 
 if __name__ == "__main__":

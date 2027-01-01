@@ -60,6 +60,16 @@
   function load() {
     if (state.promise) return state.promise;
     state.promise = Promise.all(YEARS.map(loadYear)).then(function (docs) {
+      if (docs.some(Boolean)) return docs;
+      /* 올해 파일이 아직 없을 때(연초 롤오버·수집 지연) 지난해 파일로 대체한다 —
+         2027-01-01에 data/rtms_deals_2027.json 이 없어 404 였고 사이트는 실거래를 못 불러왔다. */
+      var prevYears = [NOW_YEAR - 1].filter(function (y) { return YEARS.indexOf(y) < 0; });
+      if (!prevYears.length) return docs;
+      return Promise.all(prevYears.map(loadYear)).then(function (prev) {
+        docs[0] = prev[0] || null;
+        return docs;
+      });
+    }).then(function (docs) {
       var acc = { meta: {}, deals: [], approx: [], unmatched: [] };
       docs.forEach(function (d) { mergeDoc(acc, d); });
       acc.deals.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });

@@ -1,0 +1,213 @@
+/* ============================================================================
+   딜브릿지 실내외 3D 시뮬레이션 모듈 — db-3d-sim.css (2027-01-01)
+   범위: .n3d 아래로만 적용 (다른 화면 스타일과 충돌하지 않음)
+   ========================================================================== */
+.n3d{
+  --n3d-navy:#0f2743; --n3d-navy2:#17395f; --n3d-gold:#b08d3f; --n3d-gold-l:#e8dcc0;
+  --n3d-ink:#16232f; --n3d-muted:#6b7785; --n3d-line:#e2e6ec; --n3d-bg:#f4f6f9; --n3d-card:#fff;
+  --n3d-blue:#2f6fed; --n3d-green:#1c8a5c; --n3d-amber:#b45309; --n3d-red:#b42318;
+  position:relative; display:flex; flex-direction:column; width:100%; height:100%; min-height:520px;
+  background:var(--n3d-bg); color:var(--n3d-ink); overflow:hidden;
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; box-sizing:border-box;
+}
+.n3d *,.n3d *:before,.n3d *:after{box-sizing:border-box}
+.n3d button{font-family:inherit}
+.n3d .hide{display:none !important}
+
+/* ── 상단 바 ─────────────────────────────── */
+.n3d-top{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 14px; min-height:54px;
+  background:linear-gradient(120deg,var(--n3d-navy) 0%,#1b436e 100%); color:#fff; flex:0 0 auto;
+}
+.n3d-brand{display:flex; align-items:baseline; gap:8px; min-width:0}
+.n3d-brand b{font-size:16.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap}
+.n3d-brand .n3d-sub{font-size:12px; color:#b9cde2; white-space:nowrap}
+.n3d-actions{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto}
+.n3d-btn{
+  display:inline-flex; align-items:center; gap:6px; padding:7px 11px; border-radius:8px; font-size:13px;
+  font-weight:700; cursor:pointer; border:1px solid #3c5f85; background:#1c4066; color:#eaf2fb;
+  white-space:nowrap; transition:background .15s,border-color .15s; text-decoration:none;
+}
+.n3d-btn:hover{background:#27537f; border-color:#5a82ab}
+.n3d-btn.primary{background:var(--n3d-gold); border-color:var(--n3d-gold); color:#1c1405}
+.n3d-btn.primary:hover{background:#c39d49}
+.n3d-btn.gold-line{background:transparent; border-color:var(--n3d-gold); color:var(--n3d-gold-l)}
+.n3d-btn.gold-line:hover{background:rgba(176,141,63,.18)}
+.n3d-btn input[type=file]{display:none}
+.n3d-btn.on{background:var(--n3d-gold); border-color:var(--n3d-gold); color:#1c1405}
+
+/* ── 본문: 스테이지 + 패널 ───────────────── */
+.n3d-main{position:relative; display:flex; flex:1 1 auto; min-height:0}
+.n3d-stage{position:relative; flex:1 1 auto; min-width:0; min-height:0; background:#0c1118; overflow:hidden}
+.n3d-stage canvas{display:block}
+.n3d-stage canvas.n3d-gl{width:100%; height:100%; outline:none}
+.n3d-stage.n3d-draw canvas.n3d-gl{cursor:crosshair}
+
+.n3d-badges{position:absolute; left:12px; top:12px; right:12px; display:flex; gap:6px; flex-wrap:wrap; pointer-events:none; z-index:4}
+.n3d-badge{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px; font-size:11.5px;
+  font-weight:700; background:rgba(12,20,32,.78); color:#e8eef6; border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(4px); white-space:nowrap; max-width:100%;
+}
+.n3d-badge.truth-measure{background:rgba(22,101,52,.86); border-color:rgba(160,230,180,.35)}
+.n3d-badge.truth-est{background:rgba(120,72,12,.88); border-color:rgba(255,210,140,.35)}
+.n3d-badge.truth-assume{background:rgba(64,74,94,.9); border-color:rgba(190,205,225,.3)}
+.n3d-badge.spec{background:rgba(20,44,72,.84); border-color:rgba(150,190,230,.38); white-space:normal; max-width:100%; text-align:left}
+.n3d-badge b{color:#fff}
+
+.n3d-hint{
+  position:absolute; left:12px; bottom:10px; z-index:4; max-width:min(72%,560px); padding:5px 10px; border-radius:8px;
+  background:rgba(12,20,32,.72); color:#c7d5e4; font-size:11.5px; line-height:1.5; backdrop-filter:blur(4px);
+  pointer-events:none;
+}
+.n3d-hint b{color:#fff}
+.n3d-toast{
+  position:absolute; left:50%; top:54px; transform:translateX(-50%); z-index:20; padding:8px 14px; border-radius:9px;
+  background:#0f2743; color:#fff; font-size:12.5px; font-weight:600; box-shadow:0 6px 24px rgba(0,0,0,.35);
+  max-width:min(86%,520px); text-align:center; opacity:0; transition:opacity .2s; pointer-events:none;
+}
+.n3d-toast.show{opacity:1}
+.n3d-toast.err{background:#8f1d14}
+.n3d-toast.warn{background:#7a4a08}
+
+.n3d-drawbar{
+  position:absolute; left:50%; bottom:44px; transform:translateX(-50%); z-index:6; display:none; align-items:center; gap:5px;
+  flex-wrap:wrap; justify-content:center; padding:6px 8px; border-radius:12px; background:rgba(255,255,255,.95);
+  border:1px solid #cfd7e2; box-shadow:0 8px 26px rgba(8,20,36,.28); max-width:94%;
+}
+.n3d-drawbar.show{display:flex}
+.n3d-drawbar .n3d-db{
+  padding:5px 9px; border-radius:7px; border:1px solid #cfd7e2; background:#fff; font-size:12px; font-weight:700;
+  color:#26333f; cursor:pointer; white-space:nowrap;
+}
+.n3d-drawbar .n3d-db.on{background:var(--n3d-navy); border-color:var(--n3d-navy); color:#fff}
+.n3d-drawbar .n3d-db.done{background:var(--n3d-green); border-color:var(--n3d-green); color:#fff}
+.n3d-drawbar .n3d-db.cancel{color:var(--n3d-red)}
+.n3d-drawbar .n3d-dbmsg{font-size:11.5px; color:#5b6a7a; padding:0 4px; white-space:nowrap}
+
+.n3d-nogl{
+  position:absolute; inset:0; display:none; align-items:center; justify-content:center; padding:24px;
+  background:#0c1118; color:#c7d5e4; text-align:center; font-size:13px; line-height:1.7; z-index:5;
+}
+.n3d-nogl.show{display:flex}
+
+/* ── 우측 패널 ───────────────────────────── */
+.n3d-panel{
+  flex:0 0 348px; width:348px; background:var(--n3d-card); border-left:1px solid var(--n3d-line);
+  overflow-y:auto; overflow-x:hidden; padding:0 0 22px; -webkit-overflow-scrolling:touch;
+}
+.n3d-sec{padding:12px 14px 11px; border-bottom:1px solid var(--n3d-line)}
+.n3d-sec:last-child{border-bottom:0}
+.n3d-sec h4{
+  margin:0 0 8px; font-size:12px; font-weight:800; color:#41556b; letter-spacing:.04em;
+  display:flex; align-items:center; gap:6px;
+}
+.n3d-sec h4 .n3d-mini{font-weight:500; color:var(--n3d-muted); font-size:11px; letter-spacing:0}
+.n3d-chips{display:flex; gap:5px; flex-wrap:wrap}
+.n3d-chip{
+  padding:6px 10px; border-radius:8px; border:1px solid #cfd7e2; background:#fff; color:#33475c;
+  font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.n3d-chip:hover{border-color:#9db4cd; background:#f6f9fc}
+.n3d-chip.on{background:var(--n3d-navy); border-color:var(--n3d-navy); color:#fff}
+.n3d-chip.gold.on{background:var(--n3d-gold); border-color:var(--n3d-gold); color:#1c1405}
+.n3d-chip.sm{padding:4px 8px; font-size:11.5px}
+
+.n3d-floorlist{display:flex; flex-direction:column; gap:4px; margin-bottom:8px}
+.n3d-frow{
+  display:flex; align-items:center; gap:8px; width:100%; padding:6px 9px; border-radius:8px; border:1px solid #dbe2ea;
+  background:#fff; cursor:pointer; text-align:left; font-size:12.5px; color:#26333f;
+}
+.n3d-frow:hover{border-color:#9db4cd}
+.n3d-frow.on{border-color:var(--n3d-navy); background:#eef4fb; box-shadow:inset 0 0 0 1px var(--n3d-navy)}
+.n3d-frow .n3d-fk{
+  flex:0 0 auto; font-weight:800; font-size:11.5px; padding:2px 6px; border-radius:5px;
+  background:var(--n3d-navy); color:#fff; min-width:34px; text-align:center;
+}
+.n3d-frow .n3d-fn{flex:1 1 auto; min-width:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.n3d-frow .n3d-fn small{display:block; font-weight:500; color:var(--n3d-muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.n3d-frow .n3d-fh{flex:0 0 auto; font-size:11px; color:#41556b; font-variant-numeric:tabular-nums; text-align:right}
+
+.n3d-slider{width:100%; accent-color:var(--n3d-navy); height:22px; margin:2px 0 0}
+.n3d-sliderrow{display:flex; align-items:center; gap:8px; font-size:11.5px; color:#41556b; margin-top:4px}
+.n3d-sliderrow b{font-variant-numeric:tabular-nums; color:var(--n3d-ink)}
+.n3d-sliderrow .n3d-sl{flex:1 1 auto}
+
+.n3d-toggles{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+.n3d-tg{
+  display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:8px; border:1px solid #dbe2ea; background:#fff;
+  font-size:12px; font-weight:600; color:#33475c; cursor:pointer; user-select:none;
+}
+.n3d-tg input{display:none}
+.n3d-tg .n3d-sw{
+  flex:0 0 auto; width:26px; height:15px; border-radius:999px; background:#c8d1dc; position:relative; transition:background .15s;
+}
+.n3d-tg .n3d-sw:after{
+  content:""; position:absolute; left:2px; top:2px; width:11px; height:11px; border-radius:50%; background:#fff;
+  transition:transform .15s; box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.n3d-tg.on{border-color:var(--n3d-navy); color:var(--n3d-ink)}
+.n3d-tg.on .n3d-sw{background:var(--n3d-navy)}
+.n3d-tg.on .n3d-sw:after{transform:translateX(11px)}
+
+.n3d-form{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px}
+.n3d-form label{font-size:12px; color:#41556b; font-weight:600}
+.n3d-form input[type=number],.n3d-form select{
+  padding:5px 8px; border:1px solid #cfd7e2; border-radius:7px; font-size:12.5px; color:var(--n3d-ink);
+  background:#fff; font-family:inherit; width:86px;
+}
+.n3d-form select{width:auto}
+.n3d-form input:focus,.n3d-form select:focus{outline:2px solid #9fbcdf; border-color:#7fa3cf}
+.n3d-form .n3d-unit{font-size:11.5px; color:var(--n3d-muted)}
+.n3d-note{font-size:11.5px; color:var(--n3d-muted); line-height:1.55; margin:6px 0 0}
+.n3d-note b{color:#33475c}
+.n3d-warn{
+  font-size:11.5px; line-height:1.55; color:#7a4a08; background:#fff8ea; border:1px solid #f0dcb4;
+  border-radius:8px; padding:6px 8px; margin-top:6px;
+}
+.n3d-info{font-size:11.5px; line-height:1.6; color:#41556b; margin:0}
+.n3d-info .n3d-kv{display:flex; justify-content:space-between; gap:8px; padding:2px 0; border-bottom:1px dashed #e6ebf1}
+.n3d-info .n3d-kv:last-child{border-bottom:0}
+.n3d-info .n3d-kv span{color:var(--n3d-muted)}
+.n3d-info .n3d-kv b{font-variant-numeric:tabular-nums; text-align:right}
+
+.n3d-panelTab{display:none}
+.n3d-mobtoggle{display:none}
+.n3d-err{font-size:12px; color:var(--n3d-red); padding:6px 8px; background:#fdecea; border:1px solid #f5c2bd; border-radius:8px}
+
+/* ── 모바일 ─────────────────────────────── */
+@media (max-width: 960px){
+  .n3d{min-height:0}
+  .n3d-top{padding:7px 10px; gap:6px; min-height:0}
+  .n3d-brand b{font-size:15px}
+  .n3d-brand .n3d-sub{display:none}
+  .n3d-actions{gap:4px; margin-left:0; width:100%}
+  .n3d-btn{padding:6px 8px; font-size:12px}
+  .n3d-main{flex-direction:column}
+  .n3d-stage{flex:0 0 auto; height:52vh; min-height:320px}
+  .n3d-panel{flex:1 1 auto; width:100%; border-left:0; border-top:1px solid var(--n3d-line); max-height:none}
+  .n3d-sec{padding:10px 12px}
+  .n3d-toggles{grid-template-columns:1fr 1fr}
+  .n3d-hint{max-width:calc(100% - 24px); bottom:8px}
+  .n3d-drawbar{bottom:40px; max-width:96%}
+}
+@media (max-width: 480px){
+  .n3d-toggles{grid-template-columns:1fr}
+  .n3d-chip{padding:5px 8px; font-size:12px}
+  .n3d-form input[type=number]{width:74px}
+}
+
+/* ── 딜브릿지 물건 상세 오버레이 (db-3d-view.js) ─────────────────────────── */
+.db3sim{position:fixed;inset:0;z-index:9996;background:#0b1420;display:flex;flex-direction:column}
+.db3sim-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0e1c2c;border-bottom:1px solid #22344a;color:#fff;font-size:13px;flex:0 0 auto;min-width:0}
+.db3sim-bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.db3sim-sub{color:#9fb0c4;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.db3sim-bar .sp{flex:1 1 auto}
+.db3sim-x{border:1px solid #2b4159;background:#14263a;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit;font-size:12.5px;white-space:nowrap}
+.db3sim-host{flex:1 1 auto;min-height:0;min-width:0;display:flex}
+.db3sim-host .n3d{min-height:0;height:100%;flex:1 1 auto}
+@media(max-width:560px){
+  .db3sim-sub{display:none}
+  .db3sim-bar b{max-width:56vw}
+}

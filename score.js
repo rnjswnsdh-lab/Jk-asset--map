@@ -3,8 +3,11 @@
    -----------------------------------------------------------------------------
    2026-12-23 대표 지시: "딜브릿지도 반영해줘" → JK 캐피탈마켓 cm-score.js 잣대 v2
    (커밋 f9d0daf) 를 딜브릿지 물건 데이터에 맞춰 그대로 이식.
+   2027-01-02 — 캐피탈마켓 2027-01-01 변경분(v3) 이식: 렌트롤·OPEX 실적(종로플레이스·HJ중공업
+   서울사옥·트윈시티 남산·소노타워·뉴한일빌딩)·계산 입력을 화면 시장 지표 권역 평균으로 통일
+   (RSquare 권역×규모 값 계산 제외)·주주 수익률(종류주·보통주). id 는 딜브릿지 시트 기준으로 재매핑.
 
-   · 잣대 v2 — 모든 물건에 같은 함수(scoreOf)를 적용. 순위는 하드코딩이 아니라 계산 결과.
+   · 잣대 v3 — 모든 물건에 같은 함수(scoreOf)를 적용. 순위는 하드코딩이 아니라 계산 결과.
    · 구성(100점): 수익성 40 · 밸류애드 25 · 만기·매각 진행도 20 · 자본구조 신뢰도 15.
        수익성  = 매입 원본가(없으면 기준가)로 매수했을 때 레버리지 IRR을 요구수익률
                  (VA_PROFILE — 코어 앤 코어플러스 10.0 / 밸류애드 12.0 / 오퍼튜닉 18.0)과 비교
@@ -18,8 +21,8 @@
        ② 매입가 조정 시뮬레이션 — 전체 −10/−5/기준/+5/+10% · 슬라이더(−20~+20) · 행별 −/+ 10억 ·
           직접 입력(억) · 조정됨 배지 · 초기화 → Entry Cap·Levered IRR·역산 매수가 갭·수익성 점수·판정 즉시 재계산
        ③ 표 머리 thead 틀고정 (scorewrap max-height:70vh 세로 스크롤)
-       ④ 오피스 임대료·공실 = RSquare 2026 Q3 권역×5규모 명목임대료·공실률(rent_2026q3.js, T3)
-          · Exit Cap BBD = 젠스타 서울 4.2% 대용치 (옛 3.5% 2023 3Q 폐기)
+       ④ (v3) 오피스 임대료·공실·Exit Cap = 화면 시장 지표(딜브릿지 리서치 시장 집계 권역 평균)로 통일
+          — RSquare 권역×5규모 값은 계산에 쓰지 않습니다 · Exit Cap BBD = 젠스타 서울 4.2% 대용치
        ⑤ 섹터 분리 탭(오피스 기본 / 물류 / 호텔) — 호텔이 오피스 순위에 섞이지 않음
        ⑥ 권역 표준화(주소 기준 · 서대문→Others · 서울 외 수도권·지방은 별도 표기·순위 제외)
        ⑦ 임대면적 환산 토글 (기본 70% / 100% 연면적)
@@ -27,7 +30,8 @@
           · 오매칭 방지(센트럴플레이스 ≠ 딜브릿지 센터플레이스)
        ⑨ 하단 <details> 2종 — 젠스타메이트 2026 Q3 주요 빌딩 임대료 12개 동 · 2026 Q3 기관별 비교표 40행 + DBRITZ
    · 시장 지표: OAAB_MKT_DASH (딜브릿지 리서치 2026 2Q · 2026 3Q Cap · Rsquare 25.4Q 물류) — 딜브릿지 시장데이터 원본.
-     오피스 임대료·공실은 rent_2026q3.js (window.NAI_RENT_2026Q3) 를 씁니다.
+     (v3) 오피스 임대료·공실·Cap 계산 입력은 OAAB_MKT_DASH 최신 분기 권역 평균을 그대로 씁니다.
+     렌트롤 실적(종로플레이스·HJ중공업 서울사옥·트윈시티 남산·소노타워·뉴한일빌딩·INNO88·김포 고촌 KMTC)이 있는 물건은 실적값 우선.
    · 용적률 조사본: far_data.js (window.NAI_FAR, 2026-12-23 토지이음·조례·건축물대장 조회).
    · 권한 경계: 딜브릿지는 화면 단위 가드(VIEW_SCOPE.score = 'valuation', app.js)를 그대로 씁니다.
      v1(6798c76·bc57757)처럼 이 화면을 열 수 있는 사용자에게 순위·시뮬레이션·산정 근거를 모두 보여 줍니다.
@@ -36,7 +40,7 @@
 (function () {
   'use strict';
 
-  var VER = 'v2';
+  var VER = 'v3';   /* 2027-01-02 — 계산 입력을 화면 시장 지표(딜브릿지 리서치 시장 집계 권역 평균)와 같은 값으로 통일 · 렌트롤 실적 우선 · BBD Cap 대용치 */
 
   /* 순위 섹터 — 오피스·물류·호텔을 같은 점수식에 섞어 줄 세우지 않습니다. */
   var SECTORS = ['오피스', '물류', '호텔'];
@@ -65,12 +69,11 @@
   };
   var ASSUME_TXT = '오피스·물류 가정 상수(' + VER + '): 임대면적 100% · 관리비 별도 수령 가정(순 OPEX 오피스 5%·물류 10%) · 임대료 상승 2%/년 · 보유 5년 · ' +
     '취득 부대비 6.4%(오피스)/4.6%(물류) · 매각 부대비 0.5% · ' +
-    '오피스 임대료·공실 = RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 계약면적 평)·공실률(T3) · ' +
-    'Exit Cap = 2026 Q3 권역 Cap(BBD는 젠스타 서울 4.2% — BBD 대용치(젠스타 서울 2026 Q3)) · ' +
+    '오피스 임대료·공실·Exit Cap = 화면 시장 지표(딜브릿지 리서치 시장 집계 권역 평균 · 임대료·공실 2026 2Q / Cap 2026 3Q)을 그대로 입력으로 사용(BBD Cap 은 젠스타 서울 4.2% 대용치) · ' +
     '물류 임대료·공실·Cap = 딜브릿지 리서치 2026 2Q · Rsquare 물류 25.4Q · 2026 3Q Cap · ' +
     '임대면적 = 물건 연면적(area, 평) × 100%(계약면적≈연면적 — 70% 환산은 참고 토글) · ' +
     'LTV·금리 = LTV 60% · 금리 5.7% 일괄 가정(전 물건 · 자본구조 기록 승계 안 함) · ' +
-    'NOI = 임대면적 × 명목임대료 × (1−공실) × (1−순 OPEX) · 렌트롤·실적 자료가 확인된 물건은 렌트롤 Effective 임대료(임대면적 기준)·현행 공실로 대체';
+    'NOI = 임대면적 × 명목임대료 × (1−공실) × (1−순 OPEX) · 렌트롤·실적 자료가 확인된 물건은 렌트롤 Effective 임대료(임대면적 기준)·현행 공실로 대체, 그 외는 시장 임대료 가정(실적 미확인)';
 
   /* 요구수익률 — valuation.js 의 VA_PROFILE 을 그대로 읽습니다(운영 기준, 2026-12-23 대표 확정 · 2026-12-28 코어 앤 코어플러스 10.0%·CoC 6.0% 갱신). */
   function reqProfiles() {
@@ -86,7 +89,11 @@
     'off-063': { v: 1157, basis: '매입가(2024.3Q)', note: '우협 제시 1,460억' },
     'off-rst-025': { v: 2023, basis: '실거래 매입가(2024.06)', note: '거론가 2,400억' },
     'deal-shilla-cheonan': { v: 760, basis: '매입가(2019.07)', note: '장부가 723억 · 시장 예상 800~900억' },
-    'hotel-op-007': { v: 540, basis: '매입가(2023)', note: '매입 Cap Rate 약 7%' }
+    'hotel-op-007': { v: 540, basis: '매입가(2023)', note: '매입 Cap Rate 약 7%' },
+    /* 2027-01-02 — 캐마 off-rst-026(트윈시티남산) → 딜브릿지 off-rst-002 재매핑(far_data ID 재매핑과 같은 기준 · cm_sync.py FAR_ID_REMAP).
+       신한알파남산리츠 취득 2,386억(2020-08-26) — 유형자산취득결정 공시(rcpNo 20200818800454) · 평당 2,100만원 ·
+       총투입 2,541억(감정 2,684억 대비 −11%) · 2020 이지스 IM 제시 2,357억과 구분. exit.js BUY_REC off-rst-002 와 같은 값. */
+    'off-rst-002': { v: 2386, basis: '매입가(취득 공시)', note: '신한알파남산리츠 취득 · 평당 2,100만원 · 총투입 2,541억(감정 2,684억 대비 −11%) · 2020 이지스 IM 제시 2,357억과 구분' }
   };
   /* 매입가 미공개 → 공시 자산총계(장부가) 기준으로만 보여 줍니다(가정 아님, 공시 수치). */
   var FALLBACK_PRICE = {
@@ -137,7 +144,7 @@
 
   /* ─────────────── 오피스 권역 표준화 (젠스타 정의 · 주소 기준) ───────────────
      CBD(종로·중구·용산 동자동) · GBD(강남·서초) · YBD(여의도동) · BBD(분당·판교) · Others(그 외 서울).
-     서울 외는 ‘수도권’(경기·인천) 또는 지역명으로 별도 표기하고 순위 산정에서 제외합니다 (RSquare 서울 기준 없음). */
+     서울 외는 ‘수도권’(경기·인천) 또는 지역명으로 별도 표기하고 순위 산정에서 제외합니다 (서울 권역 평균 기준 없음). */
   function officeRegion(p) {
     var w = String((p && p.where) || '');
     var r = String((p && p.region) || '');
@@ -294,16 +301,32 @@
     }
     return null;
   }
-  function officeCapOf(p, reg) {
+  /* 시계열 최신값 + 기준 분기 라벨 — 화면 시장 지표(OAAB_MKT_DASH)와 같은 원본을 읽습니다. (v3 · 2027-01-02) */
+  function latestInfo(sec, key, label) {
+    var ser = seriesOf(sec, key);
+    if (!ser) return null;
+    var keys = ser.keys || ser.labels || [], idx = -1;
+    for (var i = 0; i < keys.length; i++) if (keys[i] === label) idx = i;
+    if (idx < 0) return null;
+    var vals = (ser.values || [])[idx] || [];
+    for (var j = vals.length - 1; j >= 0; j--) {
+      if (vals[j] !== null && vals[j] !== undefined && isFinite(vals[j])) {
+        return { v: Number(vals[j]), at: (ser.labels || [])[j] || '', asOf: ser.asOf || '', src: ser.src || '', unit: ser.unit || '' };
+      }
+    }
+    return null;
+  }
+  /* Exit Cap — 화면 시장 지표의 Cap rate 와 같은 값. BBD 는 카드·계산 모두 기존 결정대로
+     젠스타 서울 4.2% 대용치를 씁니다(시계열 BBD 값은 2024 1Q 3.5% 에서 멈춰 있음). */
+  function officeCapInfo(reg) {
     var R = rentRef();
     if (reg === 'BBD' && R && R.bbdCapProxy && isFinite(Number(R.bbdCapProxy.value))) {
       var cap = Number(R.bbdCapProxy.value);
-      return { cap: cap, basis: '대용치 Cap ' + n1(cap) + '% · ' + String(R.bbdCapProxy.label || 'BBD 대용치(젠스타 서울 2026 Q3)'),
-        src: String(R.bbdCapProxy.label || 'BBD 대용치(젠스타 서울 2026 Q3)') };
+      return { cap: cap, at: '2026 3Q', asOf: '젠스타 서울 2026 3Q', basis: 'Exit Cap ' + n1(cap) + '% · BBD 대용치(젠스타 서울 2026 Q3)', src: '젠스타메이트 서울 2026 Q3 Cap ' + n1(cap) + '% (BBD 대용치)' };
     }
-    var c = latestOf('office', 'cap', reg);
-    if (c == null) return { cap: null, basis: '', src: '' };
-    return { cap: c, basis: 'Exit Cap ' + n1(c) + '% · ' + reg + ' 26.3Q', src: '2026 3Q ' + reg + ' Cap ' + n1(c) + '%' };
+    var l = latestInfo('office', 'cap', reg);
+    if (!l) return { cap: null, basis: '', src: '' };
+    return { cap: l.v, at: l.at, asOf: l.asOf, basis: 'Exit Cap ' + n1(l.v) + '% · ' + reg + ' ' + l.at, src: '딜브릿지 리서치 시장 집계 Cap · ' + reg + ' ' + l.at };
   }
 
   /* 2026-12-24 지시 — 렌트롤·실적 임대료가 확인되는 물건은 시세 가정 대신
@@ -340,14 +363,109 @@
       opex: 4.25, opexGrowthPct: 2.0, otherIncome: 3.18, capexAnnual: 0.5, depositEok: 36,
       vacNote: 'KMTC로지스틱스㈜(구 고려해운항공) 전층 통임차(2026-08-01~2031-07-31, 5년 재계약) · 공실 0%',
       note: '실측 렌트롤(2026-09 월간보고서 3.2): 명목 47,000원/평·월(월 199,020,640원·연 23.88억) · RF 연 2개월(0.5개월×4회) 반영 실질 연 19.90억 · 매년 8/1 1.58% 인상 · 보증금 3,597,277,675원(35.97억) · 관리비 실비 정산 · P/L 연환산 기타수입 3.18억·OPEX 4.25억·CapEx 0.5억 → 1년차 NOI 18.8억'
+    },
+    /* 2027-01-02 이식(캐마 02d5807 · 2027-01-01 지시) — 종로플레이스(off-008) 렌트롤 등록. 자료실 원문(첨부 3 Rent roll 2026-10-31 계약 체결 기준 ·
+       첨부 4 OPEX 2025 · 첨부 5 WALE · 첨부 6 추가관리비·주차 2025)의 실적값을 그대로 씁니다.
+       실효(Effective) 76,864.16원/평·월(명목 99,787.52원 · RF 안분) · 임대율 100%(9개사 22계약) ·
+       관리비 42,448.50원/평·월(연 70.5억) · 추가관리비·주차 6.0억 · OPEX 38.68억 · CAPEX 0.63억 · 보증금 126.1억. */
+    'off-008': {
+      asOf: '2026-10-31',
+      src: '종로플레이스 첨부 3 Rent roll(2026-10-31 계약 체결 기준) · 첨부 4 OPEX(2025) · 첨부 6 추가관리비·주차(2025)',
+      grade: '확정(렌트롤 2026-10-31 계약 체결 기준)',
+      areaPy: 13835, leasedPy: 13835, rentWon: 76864, vacPct: 0,
+      opex: 38.68, otherIncome: 76.47, capexAnnual: 0.63, depositEok: 126.1,
+      rentBasisShort: '실효(Effective) · 임대면적 기준',
+      rentBasis: '렌트롤 실적 Effective 76,864원/평·월(명목 99,788원 · RF 안분 차감 · 13,835평 × 12 = 연 127.6억) · 2026-10-31 계약 체결 기준 · 첨부 3 Rent roll',
+      vacBasis: '공실 0% — 임대율 100%(2026-10-31 계약 체결 기준 · 9개사 22계약 · 현황은 8F 101.60평 공실로 99.27%)',
+      vacNote: '임대율 100% — 2026-10-31 계약 체결 기준(9개사 22계약 · 현황 99.27%, 8F 101.60평 공실 1건)',
+      note: '명목 99,787.52원/평·월(연 165.7억) · 실효 76,864.16원/평·월(연 127.6억 · RF 안분) · 관리비 42,448.50원/평·월(연 70.5억) · 추가관리비·주차 6.0억(2025 실적) · OPEX 38.68억(2025 실적) · CAPEX 0.63억(2025) · 보증금 126.1억 · WALE 4.01년 · 대상그룹 64.42%(2031-12-31) · 현대건설 12.93%(2027-10-31)'
+    },
+    /* 2027-01-02 이식(캐마 02d5807) — HJ중공업 서울사옥(off-rst-040) 실적 임대료 등록. 공시 재무(Npay 26/02 반기 매출 64.0억·
+       영업이익 51.8억)를 연환산한 값입니다 — 연 임대료 약 128억원 ÷ 9,616평 ÷ 12 = 110,929원/평·월 · OPEX 24.4억
+       (매출 128 − 영업이익 103.6) · 공실 0%(HJ중공업 건설부문 본사가 건물 전체 사용 · 세일앤리스백). */
+    'off-rst-040': {
+      asOf: '2026-12-31',
+      src: 'Npay 비상장 공시 재무(26/02 반기 매출 64.0억 · 영업이익 51.8억) 연환산',
+      grade: '산출(공시 연환산)',
+      areaPy: 9616, leasedPy: 9616, rentWon: 110929, vacPct: 0,
+      opex: 24.4,
+      rentBasisShort: '공시 매출 연환산(명목) · 임대면적 기준',
+      rentBasis: '실적 연환산 110,929원/평·월(연 임대료 약 128억원 = 26/02 반기 매출 64.0억 × 2 ÷ 9,616평 ÷ 12) · Npay 공시 재무',
+      vacBasis: '공실 0% — HJ중공업 건설부문 본사가 건물 전체 사용(세일앤리스백)',
+      vacNote: '공실 0% — HJ중공업 건설부문 본사가 건물 전체 사용(세일앤리스백)',
+      note: '실적 연환산(공시 재무 · 등급 산출) — 연 임대료 약 128억원(26/02 반기 매출 64.0억 × 2) · 영업이익 약 103.6억원(51.8억 × 2) → OPEX 24.4억 · 평당 약 11.1만원/월 · 매입가 2,260억 대비 임대료 수익률 5.7% · 영업이익 기준 4.6%'
+    },
+    /* 2027-01-02 이식(캐마 ee61fbd) — 트윈시티남산(딜브릿지 id off-rst-002 · 캐마 off-rst-026 → 딜브릿지 재매핑) 렌트롤·OPEX 등록.
+       원문은 트윈시티남산 IM(이지스자산운용 2020-03-13) p.9~10 Rent Roll(2020-03-31 기준)·p.22 주요가정 — 2020 이지스 인수 시점의 과거 자료입니다.
+       최신(2026) 수치는 신한알파리츠 사업보고서 2026.09(임대율 99.0%)·반기보고서 2026.06(감정가)·
+       IR 2026-10-14(2026 1Q~3Q 임대료 +19.0%·E.NOC +23.8%)에서 확인해 note 에 구분해 적습니다.
+       · 임대면적 11,360.42평(오피스 9,860.72 · 리테일 1,343.78 · 기타 155.92) · 전용 5,648.96평
+       · 2020-03-31 계약 임대료: 오피스 84,598원/평·월 · 리테일 44,810 · 기타 11,661 → 가중평균 78,891원/평·월(연 107.5억)
+         관리비는 임차인 부담 별도 수령(오피스 38,879원/평·월 · 리테일 22,609)
+       · OPEX 27.4억/년 = 20,108원/평·월(연면적 11,360평 기준) — PM/FM 7,500 · 수도광열 6,000 · 제세공과금 4,696 ·
+         수선유지비/보험료 1,250 · 교통유발 563 · 예비 100(합 20,109). 관리비 별도 수령 가정의 순 OPEX(오피스 5%)와 달리
+         건물 전체가 부담하는 총 OPEX(IM 명목임대 115.3억 대비 23.8% · 렌트롤 임대료 합계 107.5억 대비 25.5%)이므로
+         opex 에 실측값을 그대로 넣습니다(순 OPEX 5% 가정으로 바꾸지 않음).
+       · 부수수익 5.27억/년 = 관리비회입 15.17백만원 + 주차 20.25 + 기타 8.50 (월 합계 43.92백만원)
+       · 공실은 최신 공시(2026-09 임대율 99.0%) 1.0% — 2020 IM 가정은 3.9%(임대율 96%) */
+    'off-rst-002': {
+      asOf: '2020-03-31 (렌트롤) · 2026-09-30 (임대율)',
+      src: '트윈시티남산 IM(이지스자산운용 2020-03-13) p.9~10 Rent Roll·p.22 운영비용 가정 · 신한알파리츠 사업보고서 2026.09(임대율 99.0%)·반기보고서 2026.06(감정가)·IR 2026-10-14(임대차 갱신)',
+      grade: '실측(2020-03-31 이지스 IM 렌트롤·운영비용) — 과거 자료, 최신 임대율·갱신은 공시·IR',
+      areaPy: 11360.42, leasedPy: 11247, rentWon: 78891, vacPct: 1.0,
+      opex: 27.4, opexGrowthPct: 2.0, otherIncome: 5.27,
+      rentBasisShort: '2020-03-31 계약 임대료(가중평균) · 임대면적 기준 — 과거 실측',
+      rentBasis: '2020-03-31 Rent Roll 계약 임대료 가중평균 78,891원/평·월(오피스 84,598·리테일 44,810·기타 11,661 → 연 107.5억) · 2026 1Q~3Q 갱신 9,122평·31건 임대료 +19.0%·E.NOC +23.8%(IR 2026-10-14)로 현 시세는 이보다 높음(미반영) · OPEX는 실측 총 OPEX 27.4억/년(20,108원/평·월) — 관리비 별도 수령 순 OPEX 5% 가정과 기준이 다름',
+      vacBasis: '공실 1.0% — 신한알파리츠 사업보고서 2026.09 임대율 99.0%(2026-03·06 100.0%) · 2020 IM 가정 공실률 3.9%',
+      vacNote: '2026-09 임대율 99.0%(공시) · 2020 IM 공실률 3.9% 가정',
+      note: '실측 총 OPEX 27.4억/년 = 20,108원/평·월(PM/FM 7,500·수도광열 6,000·제세공과금 4,696·수선·보험 1,250·교통유발 563·예비 100) — 관리비 별도 수령 순 OPEX 5% 가정과 기준이 다름 · 부수수익 5.27억(관리비회입·주차·기타) · 렌트프리·TI·CAPEX 미반영(IM TI는 전용평당 150만원·임대기간 3년 반영, 2020년 7.87억·2021년 52.13억 별도) · 2020 이지스 인수 IM(과거) — 최신 공시(2026): 취득 2,386억(2020-08-26)·감정가 3,178억(2025-03-17 삼창)·임대율 99.0%(2026-09)·대출 1,650억 4.0%(만기 2028-08-28)·매입 Cap 3.9%(IR)·매각 검토(RFP 2027-01 예정, 구두 근거 C)'
+    },
+    /* 2027-01-02 이식(캐마 ee61fbd) — 소노타워(off-rst-034 · 서울 송파구 문정동 641-3 · 연면적 34,140㎡) 렌트롤 등록.
+       원문: [KPMG] 렌트롤 「임차현황」(2023-09-05 · 1쪽) — 2023-09-05 스냅숏이며 최신 임대 현황은 미확인입니다.
+       · 임대면적 34,114.54㎡(10,319.65평) · 전용 17,266.69㎡(5,223.17평) · 전용률 50.6%
+       · 계약기준 평단가: 보증금 625,151원/평 · 임대료 58,896원/평·월 · 관리비 21,638원/평·월 · NOC 160,967원/전용평·월
+       · 공실 B1 463.18㎡(140.11평) 1건 → 임대면적 대비 1.36%
+       · 관리비 21,638원/평·월은 임차인 부담 회입분이고 건물주 OPEX 분해는 원문에 없습니다 → opex 미입력(전역 오피스 순 OPEX 5% 가정 유지) */
+    'off-rst-034': {
+      asOf: '2023-09-05',
+      src: '[KPMG] 렌트롤 「임차현황」 2023-09-05 스냅숏(소노타워 · 1쪽) · 같은 날 [KPMG] 소노타워_TM_ver0.1(2023-09-04)',
+      grade: '실측(렌트롤 2023-09-05 스냅숏 — 최신 임대 현황 미확인)',
+      areaPy: 10319.65, leasedPy: 10179.54, rentWon: 58896, vacPct: 1.36,
+      rentBasisShort: '계약기준 임대료(2023-09-05 스냅숏) · 임대면적 기준',
+      rentBasis: '계약기준 평단가 58,896원/평·월(2023-09-05 렌트롤 · 임대면적 10,319.65평 × 12 = 연 72.9억) · 보증금 625,151원/평 · 관리비 21,638원/평·월(임차인 부담) · NOC 160,967원/전용평',
+      vacBasis: '공실 1.36% — B1 463.18㎡(140.11평) 1건(2023-09-05 스냅숏 · 현행 공실 미확인)',
+      vacNote: 'B1 463.18㎡(140.11평) 공실 1건 · 2023-09-05 스냅숏',
+      note: '임대면적 34,114.54㎡(10,319.65평)·전용 5,223.17평 · 공실 B1 1건(1.36%) · 2023-09 기준 9·14·15층은 앵커 임차인이 2025년 말까지 사용하는 조건으로 협의 필요(이후 재계약 미확인) · 관리비 21,638원/평·월은 임차인 부담 회입분으로 건물주 OPEX 아님 → 순 OPEX 오피스 5% 가정 유지 · 최근 거래 2025-11-14 2,500억(리서치 거래사례 261030)'
+    },
+    /* 2027-01-02 이식(캐마 ee61fbd) — 뉴한일빌딩(서울 마포구 백범로 130 · 염리동 156-1, 155-25) 렌트롤 등록.
+       딜브릿지 물건 id 는 mtg-1019-yeomri-newhanil(염리동 뉴한일빌딩) — 캐마 임시 id off-newhanil 은 아래 별칭으로 같은 값을 연결합니다.
+       원문: 뉴한일빌딩 IM(2026-07) p.12 Stacking Plan·p.22 Rent Roll(2026-06-30 기준·매도인 제공자료)·p.8 Highlights·p.10 Property Overview.
+       · 연면적 4,809.71㎡(1,454.94평) · 임대면적 4,313.11㎡(1,304.72평 · 연면적의 89.7%) · 지상 6층·지하 2층(1985-04-11 준공)
+       · 보증금 합계 820,000,000원(8.2억) · 월임대료 합계 77,240,000원(평당 59,201원·연 9.27억) · 11개사 11개 호실 · 공실 0%
+       · WALE 약 1.0년(면적가중·2026-03-31) · 임대면적의 약 94%가 2027년 내 만기(2026년 806㎡·2027년 3,275㎡·2028년 231㎡)
+       · IM에 건물 OPEX·관리비 자료가 없습니다 → opex 미입력(전역 오피스 순 OPEX 5% 가정 유지) */
+    'mtg-1019-yeomri-newhanil': {
+      asOf: '2026-06-30',
+      src: '뉴한일빌딩 IM(2026-07) p.12 Stacking Plan·p.22 Rent Roll(2026-06-30 기준 · 매도인 제공자료) · p.8·p.10',
+      grade: '실측(IM 렌트롤 2026-06-30 기준) — OPEX·관리비 원문 없음',
+      areaPy: 1304.72, leasedPy: 1304.72, rentWon: 59201, vacPct: 0,
+      rentBasisShort: '계약 임대료(2026-06-30 Rent Roll) · 임대면적 기준',
+      rentBasis: '렌트롤 실적 59,201원/평·월(월 77,240,000원 ÷ 1,304.72평 = 연 9.27억 · 보증금 8.2억) · 2026-06-30 기준 · 11개사 11개 호실',
+      vacBasis: '공실 0% — 2026-06-30 Rent Roll 전 호실 임대(IM p.8 공실률 0% · 2026.3 기준)',
+      vacNote: '공실 0% — 11개사 11개 호실(2026-06-30 기준)',
+      note: 'WALE 약 1.0년(면적가중·2026-03-31) · 임대면적의 약 94%가 2027년 내 만기(2026년 806㎡·2027년 3,275㎡·2028년 231㎡) · 보증금 8.2억 · 호가 450억원(VAT 별도 · 연면적 평당 약 3,093만원 · 대지 평당 약 1.12억원) · 용적률 255.59%(법정 상한 약 307% → 연면적 약 960㎡ 증축 여력) · IM에 OPEX·관리비 없음 → 순 OPEX 오피스 5% 가정 유지 · 매입가·매수 조건 미확인'
     }
   };
+  /* 캐마 임시 id · 캐마 id 별칭 — 딜브릿지 물건 id 로 재매핑한 값과 같은 객체를 가리킵니다. */
+  RENTROLL['off-newhanil'] = RENTROLL['mtg-1019-yeomri-newhanil'];
+  RENTROLL['off-rst-026'] = RENTROLL['off-rst-002'];
   function rentrollOf(p) { return (p && RENTROLL[p.id]) ? RENTROLL[p.id] : null; }
 
-  /* ─────────────── 시장 지표 (잣대 v2)
-     · 오피스 임대료·공실: RSquare 2026 Q3 권역×5규모 명목임대료(원/평·월, 임대면적 평)·공실률 (rent_2026q3.js · T3)
-     · Exit Cap: 2026 Q3 권역 Cap. BBD 는 옛 3.5%(2023 3Q)를 폐기하고 젠스타 서울 4.2%를 ‘BBD 대용치’로 적용.
-     · 서울 외(수도권·지방) 오피스는 RSquare 서울 기준이 없어 blocked 로 돌려 순위에서 제외합니다.
+  /* ─────────────── 시장 지표 (잣대 v3)
+     · 오피스 임대료·공실·Exit Cap: 화면 시장 지표(OAAB_MKT_DASH 딜브릿지 리서치 시장 집계)의 최신 분기 권역 평균
+       (임대료·공실 2026 2Q · Cap 2026 3Q)을 그대로 입력으로 씁니다. RSquare 권역×규모 값은 계산에 쓰지 않습니다(표시 = 계산).
+     · Exit Cap: BBD 는 시계열 값(2024 1Q 3.5%)을 폐기하고 젠스타 서울 4.2%를 ‘BBD 대용치’로 적용.
+     · 서울 외(수도권·지방) 오피스는 서울 권역 평균 기준이 없어 blocked 로 돌려 순위에서 제외합니다.
      · 물류는 v1 과 같습니다 (딜브릿지 시장 대시보드 · 물류 상온 26.2Q · 2026 3Q Cap). */
   function marketOf(p, opts) {
     if (!p) return null;
@@ -356,46 +474,39 @@
       var reg = officeRegion(p);
       if (!isSeoulRegion(reg)) {
         if (opts.allowNonSeoul === false) return null;
-        return { blocked: true, regionLabel: reg, reason: '서울 권역 외(' + reg + ') — RSquare 서울 기준 없음' };
+        return { blocked: true, regionLabel: reg, reason: '서울 권역 외(' + reg + ') — 시장 지표(서울 권역 평균) 없음' };
       }
+      /* 렌트롤 실적이 있는 물건은 언제나 실적값 — 시장 가정으로 떨어지지 않습니다. */
       var rro = rentrollOf(p);
       if (rro) {
-        var rcp = officeCapOf(p, reg);
-        if (rcp.cap == null) return null;
+        var rcp = officeCapInfo(reg);
         return {
           actual: true, areaPy: rro.areaPy, leasedPy: rro.leasedPy, asOf: rro.asOf, rr: rro,
           rentWon: rro.rentWon, faceWon: rro.faceWon, effGfaWon: rro.effGfaWon,
-          rentSrc: rro.src, rentBasisShort: '실효(Effective) · 임대면적 기준',
+          rentSrc: rro.src, rentBasisShort: rro.rentBasisShort || '실효(Effective) · 임대면적 기준',
+          rentGrade: rro.grade || '',
           monthlyFace: rro.monthlyFace, monthlyEff: rro.monthlyEff,
           vacPct: rro.vacPct, capPct: rcp.cap,
           regionLabel: reg, sizeClass: sizeClassOf(rro.areaPy),
-          rentBasis: '렌트롤 실적 Effective ' + comma(rro.rentWon) + '원/평·월(임대면적 기준 · ' + rro.asOf + ' 스냅숏 · ' + rro.src + ') · 임대 5,857.27평 연 72.4억, 현행 공실 외 추가 임대면적은 동일 실적 임대료 가정',
-          vacBasis: '현행 공실 ' + n2(rro.vacPct) + '% (' + rro.vacNote + ') — 렌트롤 ' + rro.asOf + ' 스냅숏 공실 미적용',
+          rentBasis: rro.rentBasis || ('렌트롤 실적 Effective ' + comma(rro.rentWon) + '원/평·월(임대면적 기준 · ' + rro.asOf + ' 스냅숏 · ' + rro.src + ') · 임대 5,857.27평 연 72.4억, 현행 공실 외 추가 임대면적은 동일 실적 임대료 가정'),
+          vacBasis: rro.vacBasis || ('현행 공실 ' + n2(rro.vacPct) + '% (' + rro.vacNote + ') — 렌트롤 ' + rro.asOf + ' 스냅숏 공실 미적용'),
           capBasis: rcp.basis, capSrc: rcp.src,
-          src: rro.src + ' Effective Rent · 빌딩로그인 2026-12-01 · ' + rcp.src,
+          src: (rro.src || '') + (rro.rentBasisShort ? '' : ' Effective Rent') + (rro.src ? ' · ' : '') + rcp.src,
           rrNote: rro.note
         };
       }
-      var R = rentRef();
-      var sc = sizeClassOf(p.area);
-      var row = (R && R.rsquare && R.rsquare[reg]) ? R.rsquare[reg][sc] : null;
-      var cp = officeCapOf(p, reg);
-      if (row && isFinite(row.rent) && isFinite(row.vac) && cp.cap != null) {
-        return {
-          rentWon: row.rent, vacPct: row.vac, capPct: cp.cap,
-          regionLabel: reg, sizeClass: sc,
-          rentBasis: 'T3 · RSquare 26.3Q · ' + reg + ' ' + sc + ' ' + manwon(row.rent),
-          vacBasis: '공실 ' + n1(row.vac) + '%', capBasis: cp.basis, capSrc: cp.src,
-          src: 'RSquare 2026 Q3 ' + reg + '×' + sc + ' 명목임대료·공실 · ' + cp.src
-        };
-      }
-      /* rent_2026q3.js 가 없을 때만 기존 딜브릿지 시장 대시보드 권역 평균으로 되돌아갑니다. */
-      var rent = latestOf('office', 'rent', reg), vac = latestOf('office', 'vac', reg);
-      if (rent == null || vac == null || cp.cap == null) return null;
-      return { rentWon: rent * 1000, vacPct: vac, capPct: cp.cap, regionLabel: reg, sizeClass: sc,
-        rentBasis: 'T3(대체) · 시장 대시보드 26.2Q · ' + reg + ' 평균 ' + manwon(rent * 1000), vacBasis: '공실 ' + n1(vac) + '%',
-        capBasis: cp.basis, capSrc: cp.src,
-        src: '딜브릿지 시장 대시보드(딜브릿지 리서치 2026 2Q) 임대료·공실 · 2026 3Q Cap · ' + reg };
+      /* 시장 임대료 — 화면 시장 지표(딜브릿지 리서치 시장 집계)에 표시되는 권역 평균을 그대로 입력으로 씁니다. (v3 · 2027-01-02)
+         화면에 표시되지 않는 RSquare 권역×규모 값은 계산에 쓰지 않습니다(표시 = 계산). */
+      var rentL = latestInfo('office', 'rent', reg), vacL = latestInfo('office', 'vac', reg), capI = officeCapInfo(reg);
+      if (!rentL || !vacL || capI.cap == null) return null;
+      var rentWon = Math.round(rentL.v * 1000);
+      return {
+        rentWon: rentWon, vacPct: vacL.v, capPct: capI.cap, regionLabel: reg, sizeClass: '',
+        rentBasis: '시장 지표 권역 평균(실적 미확인) · ' + reg + ' ' + comma(rentWon) + '원/평·월 · 딜브릿지 리서치 시장 집계 ' + rentL.at,
+        vacBasis: '공실 ' + n1(vacL.v) + '% · 딜브릿지 리서치 시장 집계 ' + vacL.at,
+        capBasis: capI.basis, capSrc: capI.src,
+        src: '화면 시장 지표와 같은 값 — 딜브릿지 리서치 시장 집계 · ' + reg + ' 임대료·공실 ' + rentL.at + ' · ' + capI.src
+      };
     }
     if (p.sec === '물류') {
       var lr = latestOf('logistics', 'rent', '상온'), lv = latestOf('logistics', 'vac', '상온');
@@ -951,7 +1062,7 @@
     var o = ownerNameOf(p);
     return '<td class="scoreowner">' + (o === '미확인' ? '<span class="scoremut">미확인</span>' : esc(o)) + '</td>';
   }
-  /* 권역·규모 — 오피스는 젠스타 정의 표준 권역(주소 기준)과 RSquare 5규모 구분.
+  /* 권역·규모 — 오피스는 젠스타 정의 표준 권역(주소 기준)과 규모 구분(면적).
      기존 region 라벨을 보정한 건(예: 서대문 타워50 CBD→Others)은 ‘보정’을 붙입니다. */
   function regionCell(p) {
     if (p.sec === '오피스') {
@@ -991,6 +1102,43 @@
       '<td class="scoreverdict">' + esc(verdictOf(c, adm)) + '</td></tr>';
   }
 
+  /* ─────────────── 주주 수익률 — 보통주 · 종류주(우선주) (2027-01-02 이식 · 캐마 02d5807) ───────────────
+     HJ중공업 서울사옥(off-rst-040) — 실적 배당과 취득 당시 제시 배당을 구분해 보여 주고,
+     실적 임대료·기록 자본구조로 계산한 배당가능액은 '참고 계산(확정 수익률 아님)'으로만 병기합니다. */
+  var EQUITY_RET = {
+    'off-rst-040': {
+      pref: {
+        name: '종류주(우선주)',
+        amt: '844억원 (529억 + 2024-03 유상증자 315억 · 1,688,000주 × 50,000원)',
+        real: '연 7.20% — 주당 연 3,600원(2026-02 반기 1,785원 + 2026-08 반기 1,815원) ÷ 발행가 50,000원 · 배당총액 연 약 60.8억원(2026-08 반기 30.63억원)',
+        offer: '연 7.2% (취득 당시 2024-01 사모 발행 제시)'
+      },
+      common: {
+        name: '보통주',
+        amt: '400,000주 · 150억원',
+        real: '2026-02 반기 주당 91원(0.18%) — 확인된 배당 1회 · 연환산 0.36%',
+        offer: '연 0.68% · 매각차익 포함 에퀴티 IRR 9.58% (2024-01 제시)'
+      },
+      ref: '실적 임대료 연 128억원(Npay 26/02 반기 매출 64.0억 × 2)과 공시 영업이익 103.6억원(51.8억 × 2), 기록 자본구조(선순위 1,469억원 연 5.0% → 이자 73.5억원 · 종류주 844억원 · 보통주 150억원)로 보면 배당가능액 30.1억원 = 종류주 원금의 3.6%, 보통주 몫 0원. 실제 종류주 배당(연 60.8억원·7.2%)보다 재원이 30.7억원 적어 배당 재원(감가상각 전 현금흐름·유보 등) 확인이 필요합니다.',
+      src: '케이원제24호용산 감사보고서(제6기 2026-08-31 · DART 2026-11-23): 종류주 주당 1,785원(2026-02)·1,815원(2026-08), 보통주 91원(2026-02), 배당총액 30.63억원 · 취득 당시 제시(2024-01 사모 발행): 종류주 7.2% · 보통주 0.68% · 매각차익 포함 에퀴티 IRR 9.58% · Npay 26/02 반기 매출 64.0억·영업이익 51.8억'
+    }
+  };
+  function equityRetHTML(p) {
+    var e = (p && EQUITY_RET[p.id]) || null;
+    if (!e) return '';
+    function half(sv) { var a = String(sv || '').split(' — '); return { main: a[0], sub: a.slice(1).join(' — ') }; }
+    function row(o) {
+      var r = half(o.real);
+      return '<tr><th>' + esc(o.name) + '</th><td class="num"><b>' + esc(r.main) + '</b>' + (r.sub ? '<span class="scoremut">' + esc(r.sub) + '</span>' : '') + '</td><td>' + esc(o.offer) + '</td><td>' + esc(o.amt) + '</td></tr>';
+    }
+    return '<div class="dsec2 eqret" id="eqret-' + esc(p.id) + '" style="margin:8px 0 2px">' +
+      '<h4 style="margin:0 0 6px;font-size:13px;font-weight:700">주주 수익률 — 종류주(우선주) · 보통주 <span class="sub2" style="font-weight:400">실적 배당 · 취득 당시 제시 구분</span></h4>' +
+      '<div class="scorewrap"><table class="anat"><thead><tr><th>주주</th><th class="num">수익률 — 실적</th><th>수익률 — 제시</th><th>원금 · 주식수</th></tr></thead><tbody>' +
+      row(e.pref) + row(e.common) +
+      '</tbody></table></div>' +
+      '<p class="kv-note">참고 계산(확정 수익률 아님) — ' + esc(e.ref) + '</p>' +
+      '<p class="kv-note srcq">출처 — ' + esc(e.src) + '</p></div>';
+  }
   /* ─────────────── ① 물건 상세 — 카드 ─────────────── */
   function assetCardHTML(a) {
     var p = (a && a._raw) ? a : propOf(a);
@@ -1032,6 +1180,7 @@
       '<div><span>역산 매수가' + (adm ? ' @' + n1(c.req.core) + '%' : '') + '</span><b>' + (c.solve7 != null && isFinite(c.solve7) ? comma(c.solve7) + '억' : '—') + '</b><i>' + gapTxt + '</i></div>' +
       (adm ? '<div><span>잔여 용적률</span><b class="' + (c.far.headroom != null && c.far.headroom >= 100 ? 'scoregood' : (c.far.headroom != null && c.far.headroom < 0 ? 'scorebad' : '')) + '">' + esc(farMain) + '</b><i>' + esc(farSub) + '</i></div>' : '') +
       '</div>';
+    h += equityRetHTML(p);
     h += '<p class="sc-note">판단 — ' + esc(verdictOf(c, adm)) +
       (adm ? (' · 점수 ' + n1(s.total) + '점 (수익성 ' + n1(s.profit) + ' · 밸류애드 ' + n1(s.va) + ' · 진행도 ' + n1(s.progress) + ' · 자본구조 ' + s.cap + ')' +
         (c.ltvAssumed || c.rateAssumed ? ' · LTV ' + n1(c.ltv) + '% · 금리 ' + n2(c.rate) + '% 일괄 가정(전 물건 · 자본구조 기록 승계 안 함)' : '')) : '') + '</p>';
@@ -1092,14 +1241,14 @@
 
   /* ─────────────── 2026 Q3 기관별 오피스 임대료 · 공실 · Cap 비교 ───────────────
      연구 표 01 40행 전수 + DBRITZ 개별 3건·권역 중앙값. 소스마다 표본·기준이 다르므로
-     표 상단에 반드시 주석을 달고, 순위 산식에는 RSquare(권역×5규모 명목)+BBD Cap 대용치만 씁니다. */
+     표 상단에 반드시 주석을 달고, 순위 산식에는 화면 시장 지표 권역 평균(딜브릿지 리서치 시장 집계)+BBD Cap 대용치만 씁니다. */
   function sourceCompareHTML() {
     var R = rentRef();
     if (!R || !R.sourceCompare || !R.sourceCompare.length) return '';
     var rows = R.sourceCompare;
     function cell(v) { return (v == null || !isFinite(v)) ? '—' : comma(v); }
     var h = '<details class="srcxref"><summary>📊 2026 Q3 기관별 오피스 임대료 · 공실 · Cap 비교 (RSquare · 젠스타 · 세빌스 · CBRE · C&W · JLL · DBRITZ)</summary>' +
-      '<p class="sc-note"><b>표본·기준이 서로 다릅니다 — 섞어 곱하지 마세요.</b> 순위 산식 기본값은 RSquare 2026 Q3 권역×5규모 명목임대료(전 빌딩 평균, 임대면적 평, T3)이고, BBD Exit Cap 은 젠스타 서울 4.2% 대용치입니다. ' +
+      '<p class="sc-note"><b>표본·기준이 서로 다릅니다 — 섞어 곱하지 마세요.</b> 순위 산식 기본값은 화면 시장 지표의 권역 평균(딜브릿지 리서치 시장 집계 · 임대료·공실 2026 2Q / Cap 2026 3Q)이고, BBD Exit Cap 은 젠스타 서울 4.2% 대용치입니다. ' +
       '세빌스 프라임·CBRE A급·C&W Grade A·JLL Grade A 는 프라임/A급 표본만(전체 빌딩 평균보다 높음), CBRE 실질은 무상임대 반영·JLL Net Effective 는 인센티브 반영값이며 C&W 는 Asking Rent, JLL 은 Net Effective Rent 입니다. ' +
       'DBRITZ 는 임대료+관리비 합계 고정비(범위값)로 순수 임대료가 아니며 참고 C등급·순위 산식 미반영입니다. 원문 ㎡당 금액은 ×3.305785 로 평 환산했습니다.</p>' +
       '<div class="scorewrap"><table class="anat scoret xsrt"><thead><tr>' +
@@ -1163,13 +1312,13 @@
           '<details class="scoreall"><summary>전체 ' + arr.length + '건 펼치기</summary><div class="scorewrap"><table class="anat scoret">' + tableHead(adm, true) + '<tbody>' + rows(arr) + '</tbody></table></div></details>'
         : '<p class="sc-note">' + esc(RANK_SECTOR) + ' 섹터에 산정 가능한 물건이 없습니다.</p>') +
       (blocked.length
-        ? '<p class="sc-note">산정 제외 — 서울 권역 외(수도권·지방' + (adm ? ', RSquare 서울 권역 기준 없음' : '') + '): ' +
+        ? '<p class="sc-note">산정 제외 — 서울 권역 외(수도권·지방' + (adm ? ', 시장 지표(서울 권역 평균) 기준 없음' : '') + '): ' +
           blocked.map(function (p) { var pr = calcOf(p).price; return esc(p.name) + (pr ? '(' + comma(pr.v) + '억)' : ''); }).join(' · ') + '</p>'
         : '') +
       (adm ? genstarRefHTML() : '') +
       (adm ? sourceCompareHTML() : '') +
       (adm
-        ? '<p class="sc-note">점수 = 수익성 ' + ASSUME.weights.profit + ' + 밸류애드 ' + ASSUME.weights.va + ' + 만기·매각 진행도 ' + ASSUME.weights.progress + ' + 자본구조 신뢰도 ' + ASSUME.weights.cap + '. ' + esc(ASSUME_TXT) + ' · 오피스 권역은 젠스타 정의(주소 기준)로 재분류(예: 서대문 타워50 CBD→Others 보정), 수도권·지방은 별도 표기(순위 제외) · 판단은 가정에 기반한 참고치입니다.</p>'
+        ? '<p class="sc-note">점수 = 수익성 ' + ASSUME.weights.profit + ' + 밸류애드 ' + ASSUME.weights.va + ' + 만기·매각 진행도 ' + ASSUME.weights.progress + ' + 자본구조 신뢰도 ' + ASSUME.weights.cap + '. ' + esc(ASSUME_TXT) + ' · 오피스 권역은 젠스타 정의(주소 기준)로 분류(예: 서대문 타워50 CBD→Others 보정), 시장 지표는 화면 「시장분석·사례」 대시보드와 같은 값(딜브릿지 리서치 시장 집계 권역 평균)을 씁니다, 수도권·지방은 별도 표기(순위 제외) · 판단은 가정에 기반한 참고치입니다.</p>'
         : '<p class="sc-note">매입 원본가 기준으로 매수했을 때의 수익률이며 판단은 참고치입니다.</p>') +
       '</div>';
     HTML_CACHE[ck] = h;
@@ -1208,7 +1357,7 @@
       '<div class="scoresim-row simarea-row">' +
         '<span class="simtitle">임대면적 환산</span>' +
         '<span class="simqbtns" role="group" aria-label="임대면적 환산">' + abtns + '</span>' +
-        '<span class="simarea-note">물건 연면적(area, 평) × 70% = 임대면적 환산 가정(기본) · 100%는 연면적 그대로 — 토글하면 전체 순위·점수가 바로 재계산됩니다</span>' +
+        '<span class="simarea-note">물건 연면적(area, 평) × 70% = 임대면적 환산 가정(기본) · 100%는 연면적 그대로 · 시장 지표 임대료는 평당·월 기준 · 70% 환산은 전용면적 오적용 참고용 — 토글하면 전체 순위·점수가 바로 재계산됩니다</span>' +
       '</div>' +
       '<div class="scoresim-note"><span class="siminfo">' + esc(simInfoText()) + '</span> · 행의 −/+ (10억 단위) 또는 숫자 입력으로 개별 매입가를 바꾸면 Entry Cap·IRR·역산 갭·점수·판정이 즉시 다시 계산됩니다. 일괄 조정을 바꾸면 개별 조정은 지워집니다.</div>' +
     '</div>';
@@ -1431,6 +1580,9 @@
     solve: solveOf,
     verdict: verdictOf,
     marketOf: marketOf,
+    officeCap: officeCapInfo,
+    mkLatest: latestInfo,
+    mkRegion: officeRegion,
     farOf: farOf,
     buildInp: buildInp,
     solvePrice: solvePrice,

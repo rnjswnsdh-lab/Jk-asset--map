@@ -1,5 +1,8 @@
 # 딜브릿지 (DealBridge) — Open AI Deal Bridge
 
+> **세 사이트 동기화** — 딜브릿지·JK 캐피탈마켓·NBL 기능·기준값 대조표와 규칙은 [SYNC.md](SYNC.md)에 있습니다. 한 사이트에 기능을 넣으면 같은 작업에서 나머지 사이트를 대조합니다.
+
+
 > **2026-11-29 브랜드명 개편** — 기존 이름 `Open AI Asset Bridge`(약칭 `OAAB`)에서 화면 표기를 **딜브릿지 (DealBridge)** 로 바꿨습니다. 풀네임은 `Open AI Deal Bridge`이며, 저장소·파일·`localStorage` 키·`window.OAAB_*` 모듈명 등 기능 식별자는 그대로 둡니다.
 
 NAI Korea의 상업용 부동산 물건 DB(호텔 · 물류센터 · 오피스 · 데이터센터 · 화주·임차수요)와

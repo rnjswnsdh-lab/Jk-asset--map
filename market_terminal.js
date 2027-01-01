@@ -5,8 +5,9 @@
    ② 홈 시장 히트맵 (#hcHeat)      — 권역 × 지표 (Finviz식 타일)
 
    데이터 원칙 — 저장소에 이미 있는 공개 데이터 파일만 읽어 씁니다(새 수치를 만들지 않음):
-     · window.NAI_RENT_2026Q3.rsquare       RSquare 2026 Q3 오피스 마켓리포트 (945개 동) — 권역 공실·임대료·NOC
-     · window.OAAB_MKT_DASH.sectors         딜브릿지 리서치 시장 집계 — 권역 Cap Rate(2026 3Q)
+     · window.OAAB_MKT_DASH.sectors.office  딜브릿지 리서치 시장 집계 — 권역 오피스 공실률·평당 임대료(최신 2026 2Q)·Cap Rate(2026 3Q)
+                                             잣대 v3(score.js) 계산 입력과 같은 원본·같은 값입니다(2027-01-02 통일). NOC는 이 집계에 없어 표시하지 않습니다(미공개).
+     · window.OAAB_MKT_DASH.sectors         딜브릿지 리서치 시장 집계 — 물류·리테일·호텔 지표
      · window.OAAB_MARKET_REPORT_2026Q3     2026 3Q 통합 마켓 리포트 — 물류·리테일·호텔 지표, 오피스 거래금액, 거시
      · window.NAI_REITS_QUOTES              상장리츠(K-REITS) 주가 (2026-12-18 종가)
      · window.NAI_ADVISOR_DATA              자문사 딜 현황 (asOf 2026-12-29)
@@ -115,6 +116,25 @@
     }
     return out;
   }
+  /* 시리즈에서 마지막 '유효값'을 찾습니다 — 임대료 시리즈는 끝 두 분기(2026 3Q·4Q)가 원본 공란이라
+     맨 끝 라벨만 보면 값이 없습니다. 직전 유효값까지 거슬러 올라가 값과 그 라벨을 돌려줍니다(score.js v3 latestInfo 와 같은 규칙). */
+  function seriesLastValue(s, key) {
+    if (!s) return null;
+    var keys = s.keys || s.labels || [];
+    var ki = keys.indexOf(key);
+    if (ki < 0) return null;
+    var vals = (s.values || [])[ki] || [];
+    var labels = s.labels || [];
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (vals[i] !== null && vals[i] !== undefined && isFinite(vals[i])) return { v: Number(vals[i]), label: labels[i] || '' };
+    }
+    return null;
+  }
+  /* 분기 라벨 표기 통일 — 공실률 시리즈는 '2026Q2', 임대료 시리즈는 '2026 2Q' → 모두 '2026 2Q' */
+  function qtrLabel(lbl) {
+    var m = String(lbl || '').match(/^(\d{4})\s*Q(\d)$/);
+    return m ? (m[1] + ' ' + m[2] + 'Q') : String(lbl || '');
+  }
 
   /* =========================================================================
      ② 홈 — 시장 히트맵 (권역 × 지표)
@@ -170,9 +190,12 @@
     return (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '%p';
   }
 
-  /* ── 그룹 1: 오피스 (CBD·GBD·YBD·BBD·기타) ─────────────────────────────── */
+  /* ── 그룹 1: 오피스 (CBD·GBD·YBD·BBD·기타) — 딜브릿지 리서치 시장 집계(OAAB_MKT_DASH) ──
+     공실률·평당 임대료 = OAAB_MKT_DASH.sectors.office 최신 분기(2026 2Q) · Cap Rate = 2026 3Q
+     — 잣대 v3(score.js) 계산 입력과 같은 원본·같은 값입니다(표시 = 계산 · 2027-01-02 통일). */
   function buildOfficeGroup() {
-    var rsq = (window.NAI_RENT_2026Q3 && window.NAI_RENT_2026Q3.rsquare) || null;
+    var vacS = dashSeries('office', 'vac');
+    var rentS = dashSeries('office', 'rent');
     var R = rep() || {};
     var capS = dashSeries('office', 'cap');
     var dealReg = {};
@@ -180,7 +203,8 @@
 
     var g = { id: 'office', icon: '🏢', name: '오피스', tiles: [] };
     OFFICE_REGIONS.forEach(function (rg) {
-      var rq = (rsq && rsq[rg.key] && rsq[rg.key]['전체']) ? rsq[rg.key]['전체'] : null;
+      var vl = seriesLastValue(vacS, rg.key);
+      var rl = seriesLastValue(rentS, rg.key);
       var dr = dealReg[rg.key] || null;
       var cap = seriesLatest(capS, rg.key);
       var t = {
@@ -188,22 +212,24 @@
         weight: (dr && dr.eok > 0) ? dr.eok : 1, dealCount: dr ? dr.count : null, cells: {}
       };
       t.cells.vac = {
-        v: rq ? num(rq.vac) : null,
-        unit: '%', badge: '945동',
-        asof: '2026-09-30', asofLabel: '2026 3Q',
-        src: 'RSquare 2026 Q3 오피스 마켓리포트 (945개 동)',
-        grade: '확정(원문 표)',
-        sample: '945개 동 · 전체 오피스(5개 규모 합산)',
-        note: '권역 정의 — CBD(종로·중구·용산 동자동) · GBD(강남·서초) · YBD(여의도동) · BBD(분당·판교) · Others(그 외 서울).'
+        v: vl ? vl.v : null,
+        unit: '%', badge: '딜브릿지',
+        asof: vacS ? (vacS.asOf || '2026-06-30') : '2026-06-30',
+        asofLabel: vl ? qtrLabel(vl.label) : '2026 2Q',
+        src: (vacS && vacS.src) || '딜브릿지 리서치 시장 집계 · 3.임대시장 / 3-1.공실률 Raw',
+        grade: (vacS && vacS.grade) || '확정(원본)',
+        sample: '딜브릿지 리서치 시장 집계 · 서울 오피스 권역 평균(' + rg.key + ') · 공실률 Raw 원본 표',
+        note: '권역 정의 — CBD(종로·중구·용산 동자동) · GBD(강남·서초) · YBD(여의도동) · BBD(분당·판교) · Others(그 외 서울). 2026 3Q 공실률은 원본 미공표(최신 2026 2Q).'
       };
       t.cells.rent = {
-        v: rq ? num(rq.rent) : null,
-        unit: '원/평·월', badge: '945동',
-        asof: '2026-09-30', asofLabel: '2026 3Q',
-        src: 'RSquare 2026 Q3 오피스 마켓리포트 (945개 동)',
-        grade: '확정(원문 표)',
-        sample: '945개 동 · 권역 전체(5개 규모 합산) · 명목임대료(임대면적 평, 렌트프리 제외)',
-        note: '같은 표의 NOC(전용면적 평) — ' + (rq && rq.noc != null ? fmtInt(rq.noc) + '원/평·월' : '—') + '. 명목임대료와 NOC는 기준 면적이 달라 직접 비교하지 않습니다(전용률 배율).'
+        v: rl ? Math.round(rl.v * 1000) : null,   /* 원본 천원/평·월 → 원/평·월 (score.js v3 와 같은 환산) */
+        unit: '원/평·월', badge: '딜브릿지',
+        asof: rentS ? (rentS.asOf || '2026-06-30') : '2026-06-30',
+        asofLabel: rl ? qtrLabel(rl.label) : '2026 2Q',
+        src: (rentS && rentS.src) || '딜브릿지 리서치 시장 집계 · 3.임대시장',
+        grade: (rentS && rentS.grade) || '확정(원본)',
+        sample: '딜브릿지 리서치 시장 집계 · 서울 오피스 권역 평균(' + rg.key + ') · 원본 천원/평·월을 원/평·월로 환산',
+        note: '2026 3Q·4Q 평당 임대료는 원본 공란(미공표). NOC(전용면적 평 기준)는 딜브릿지 리서치 시장 집계에 수록되지 않아 표시하지 않습니다(미공개).'
       };
       t.cells.cap = {
         v: cap ? num(cap.v) : null,
@@ -215,7 +241,7 @@
         src: capS ? capS.src : '딜브릿지 리서치 시장 집계',
         grade: capS ? capS.grade : '',
         sample: '권역별 분기 Cap Rate (딜브릿지 리서치 시장 집계)',
-        note: cap && cap.v != null ? '' : '원본 공란 — BBD 권역 Cap Rate는 2023 3Q 이후 미기재(미확인). 참고: 젠스타메이트 2026 Q3 서울 Cap 4.2%를 BBD 대용치로 쓰는 값이 「잣대 v2」에 있으나 공식 권역 수치는 아닙니다.'
+        note: cap && cap.v != null ? '' : '원본 공란 — BBD 권역 Cap Rate는 딜브릿지 리서치 시장 집계에 2023 3Q 이후 미기재(미확인). 계산(잣대 v3)에서 BBD만 젠스타메이트 서울 2026 Q3 Cap 4.2%를 대용치로 쓰지만 공식 권역 수치는 아닙니다.'
       };
       t.cells.vol = dr ? {
         v: num(dr.eok),
@@ -374,9 +400,18 @@
         (g.id === 'logistics' ? ('5권역 · 권역별 ' + d.label + ' 공표 없음') : ('6대 상권 · 상권별 ' + d.label + ' 공표 없음'));
     }
     if (g.id === 'office') {
-      var base = m === 'cap' ? '2026 3Q · 딜브릿지 리서치 시장 집계'
-        : (m === 'vol' ? '2026 누적(10월 포함) · 딜브릿지 리서치 거래 집계'
-          : '2026 3Q · RSquare 945개 동(전체 오피스)');
+      var base;
+      if (m === 'cap') base = '2026 3Q · 딜브릿지 리서치 시장 집계';
+      else if (m === 'vol') base = '2026 누적(10월 포함) · 딜브릿지 리서치 거래 집계';
+      else {
+        /* 공실률·임대료 — 타일과 같은 기준 분기(OAAB_MKT_DASH 최신 분기 = 2026 2Q) */
+        var lab = '';
+        for (var gi = 0; gi < g.tiles.length; gi++) {
+          var gc = g.tiles[gi].cells[m];
+          if (gc && gc.asofLabel) { lab = gc.asofLabel; break; }
+        }
+        base = (lab || '2026 2Q') + ' · 딜브릿지 리서치 시장 집계(서울 오피스 권역 평균)';
+      }
       return '5권역 · ' + base + ' · 타일 크기 = 2026 거래금액 비례';
     }
     if (g.id === 'logistics') {
@@ -695,19 +730,24 @@
   function buildTickerItems() {
     var out = [];
     var R = rep();
-    var rsq = (window.NAI_RENT_2026Q3 && window.NAI_RENT_2026Q3.rsquare) || null;
-    var seoul = (rsq && rsq['서울 전체'] && rsq['서울 전체']['전체']) ? rsq['서울 전체']['전체'] : null;
+    var vacS = dashSeries('office', 'vac');
+    var rentS = dashSeries('office', 'rent');
+    var seoulVac = seriesLastValue(vacS, '서울 전체');
+    var seoulRent = seriesLastValue(rentS, '서울 전체');
 
-    /* 1) 오피스 공실·임대료 (서울 전체) — RSquare 2026 Q3 */
-    if (seoul) {
+    /* 1) 오피스 공실·임대료 (서울 전체) — 딜브릿지 리서치 시장 집계(OAAB_MKT_DASH) 최신 분기 = 2026 2Q */
+    if (seoulVac) {
       out.push({
-        icon: '📊', k: '오피스 공실(서울)', v: fmt1(seoul.vac) + '%', as: 'RSquare 2026 Q3',
-        title: '서울 오피스 공실률 ' + fmt1(seoul.vac) + '% — RSquare 2026 Q3 오피스 마켓리포트(945개 동, 전체 오피스). 누르면 홈 히트맵 공실률로 이동',
+        icon: '📊', k: '오피스 공실(서울)', v: fmt1(seoulVac.v) + '%', as: '딜브릿지 ' + qtrLabel(seoulVac.label),
+        title: '서울 오피스 공실률 ' + fmt1(seoulVac.v) + '% — 딜브릿지 리서치 시장 집계(' + qtrLabel(seoulVac.label) + ', 서울 전체). 누르면 홈 히트맵 공실률로 이동',
         act: { t: 'heat', m: 'vac' }
       });
+    }
+    if (seoulRent) {
+      var seoulRentWon = Math.round(seoulRent.v * 1000);   /* 원본 천원/평·월 → 원/평·월 */
       out.push({
-        icon: '📊', k: '오피스 임대료(서울)', v: fmtInt(seoul.rent) + '원/평', as: 'RSquare 2026 Q3',
-        title: '서울 오피스 명목임대료 ' + fmtInt(seoul.rent) + '원/평·월 — RSquare 2026 Q3 (945개 동, 임대면적 평, 렌트프리 제외). 누르면 홈 히트맵 임대료로 이동',
+        icon: '📊', k: '오피스 임대료(서울)', v: fmtInt(seoulRentWon) + '원/평', as: '딜브릿지 ' + qtrLabel(seoulRent.label),
+        title: '서울 오피스 평당 임대료 ' + fmtInt(seoulRentWon) + '원/평·월 — 딜브릿지 리서치 시장 집계(' + qtrLabel(seoulRent.label) + ', 서울 전체 · 원본 천원/평·월). 누르면 홈 히트맵 임대료로 이동',
         act: { t: 'heat', m: 'rent' }
       });
     }

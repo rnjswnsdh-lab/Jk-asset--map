@@ -2320,6 +2320,16 @@
     'govmove': 1,
     'cm': 1
   };
+  /* 화면 ↔ 주소 해시. 뒤로가기(backnav.js)가 칸을 되돌릴 때 지금 화면의 해시로 다시 맞추는 데도 씁니다 (2027-01-01) */
+  var VIEW_HASH = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', partner: '#partner', valuation: '#valuation',
+    sector: '#sector', sectorlist: '#sector-list', occupy: '#occupy', govmove: '#govmove', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
+    'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
+    'auc-home': '#auction', 'auc-court': '#auction-court', 'auc-onbid': '#auction-onbid', 'auc-new': '#auction-new', 'auc-cal': '#auction-cal', 'auc-fav': '#auction-fav', 'auc-rights': '#auction-rights', 'auc-radar': '#auction-radar', 'auc-reloc': '#auction-reloc', 'auc-board': '#auction-board',
+    contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai', cm: '#cm' };
+  var shownView = 'home';
+  window.NAI_HASH_SYNC = function () {
+    try { history.replaceState(history.state, '', VIEW_HASH[shownView] || (location.pathname + location.search)); } catch (e) { /* noop */ }
+  };
   function showView(view) {
     if (VIEWS.indexOf(view) < 0) view = 'home';
     /* 🛡️ 역할별 공개 범위의 단일 판정은 app.js 의 canView 입니다 (2026-12-02).
@@ -2482,13 +2492,9 @@
       window.naiLog('tab', VIEW_LABEL[view] || view);
     }
     try {
-      var HASHES = { home: '#home', dc: '#dc', demand: '#demand', insurance: '#insurance', nai: '#nai', lm: '#lm', rfp: '#rfp', vdr: '#vdr', advise: '#advise', portal: '#portal', match: '#match', admin: '#admin', adminhq: '#adminhq', ship: '#ship', pool: '#pool', fi: '#fi', partner: '#partner', valuation: '#valuation',
-        sector: '#sector', sectorlist: '#sector-list', occupy: '#occupy', govmove: '#govmove', pipeline: '#pipeline', 'owner-holdings': '#owner', 'owner-lease': '#owner-lease', 'owner-docs': '#owner-docs', partners: '#partners', bidroom: '#bidroom',
-        'analysis-rights': '#analysis-rights', 'analysis-tenant': '#analysis-tenant', 'analysis-market': '#analysis-market', 'analysis-design': '#analysis-design',
-        'auc-home': '#auction', 'auc-court': '#auction-court', 'auc-onbid': '#auction-onbid', 'auc-new': '#auction-new', 'auc-cal': '#auction-cal', 'auc-fav': '#auction-fav', 'auc-rights': '#auction-rights', 'auc-radar': '#auction-radar', 'auc-reloc': '#auction-reloc', 'auc-board': '#auction-board',
-        contracts: '#contracts', dealcycle: '#dealcycle', 'dealroom-nai': '#dealroom-nai', cm: '#cm' };
+      shownView = view;
       /* history.state 는 보존합니다 — 뒤로가기 처리(backnav.js)가 상태 표시를 씁니다 */
-      history.replaceState(history.state, '', HASHES[view] || (location.pathname + location.search));
+      history.replaceState(history.state, '', VIEW_HASH[view] || (location.pathname + location.search));
     } catch (e) { /* noop */ }
   }
   window.naiShowView = showView;

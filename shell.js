@@ -576,11 +576,9 @@
     syncMapLayersMode();
     if (!opts.quiet) {
       var cur = currentView();
-      if (!tabForView(m, cur)) {
-        go(MODES[m].home);
-        return;
-      }
-      renderNav();
+      /* 현재 화면이 새 모드의 탭에 없으면 그 모드의 홈으로 — 이때도 아래 모드 안내(toast)는 그대로 띄웁니다 (2027-01-01) */
+      if (!tabForView(m, cur)) go(MODES[m].home);
+      else renderNav();
     }
     if (opts.toast) toast(m === 'auction' ? '🔨 경·공매 모드 — 감정가 30억 미만 소액·중소형 경·공매만 표시합니다.' : '🏢 상업용 부동산 모드 — 일반자산과 대형 경·공매(감정가 30억 이상)를 함께 표시합니다.');
   }
@@ -4299,7 +4297,12 @@
       var b = e.target.closest('[data-mode]');
       if (!b) return;
       var m = b.getAttribute('data-mode');
-      if (m === curMode) return;
+      if (m === curMode) {
+        /* 이미 그 모드인데 화면이 그 모드 탭에 없는 화면이면(예: 모드만 경·공매인데 상업용 홈이 떠 있던 상태)
+           누를 때 그 모드의 홈으로 바로 옮깁니다 (2027-01-01). */
+        if (!tabForView(m, currentView())) go(MODES[m].home);
+        return;
+      }
       saveMode(m);
       applyMode(m, { toast: true });
     });
@@ -4831,17 +4834,28 @@
   }
 
   /* ─────────────────────────── 11. 부팅 ─────────────────────────── */
+  /* 🔨 경·공매 홈을 볼 수 있는 권한인지 — 제한 계정(scope 에 map 없음)에게는 상업용 홈으로 남겨 둡니다 */
+  function canSeeAucHome() {
+    try { return !(window.naiMap && window.naiMap.canView) || !!window.naiMap.canView(MODES.auction.home); } catch (e) { return true; }
+  }
+
   function wrapShowView() {
     if (!window.naiShowView || window.naiShowView.__dbShell) return;
     var orig = window.naiShowView;
     var wrapped = function (v) {
-      var r = orig.apply(window, arguments);
+      var args = Array.prototype.slice.call(arguments);
+      /* 🔨 경·공매 모드에서 'home' 은 상업용 부동산 홈이 아니라 경·공매 홈이다 (2027-01-01).
+         권한 재판정(app.js applyRoleUI) · 로그인 뒤 홈 자동 열기(home.js autoOpen) · 뒤로가기(backnav.js)가
+         모두 'home' 을 부르므로, 여기서 모드에 맞는 홈으로 바꿔 화면이 상업용 홈으로 되돌아가지 않게 합니다. */
+      if (args[0] === 'home' && curMode === 'auction' && canSeeAucHome()) args[0] = MODES.auction.home;
+      var r = orig.apply(window, args);
+      var opened = args[0] || v;
       try {
-        navState.lastView = v;
+        navState.lastView = opened;
         renderNav();
       } catch (e) { /* noop */ }
       /* 지도를 떠나면 종전 부동산 핀을 내립니다 (2026-12-20) */
-      if (v !== 'map' && window.NAI_GOVMOVE && window.NAI_GOVMOVE.mapClear) { try { window.NAI_GOVMOVE.mapClear(); } catch (eGm) { /* noop */ } }
+      if (opened !== 'map' && window.NAI_GOVMOVE && window.NAI_GOVMOVE.mapClear) { try { window.NAI_GOVMOVE.mapClear(); } catch (eGm) { /* noop */ } }
       return r;
     };
     wrapped.__dbShell = true;
@@ -4861,6 +4875,9 @@
     if (window.naiMap && window.naiMap.setMode) { try { window.naiMap.setMode(curMode); } catch (e) { /* noop */ } }
     renderNav();
     syncMapLayersMode();
+    /* 저장된 모드가 경·공매면 첫 화면도 경·공매 홈으로 (2027-01-01) — investors.js boot() 가 늘 'home'(상업용 홈)을
+       먼저 열기 때문에, 새로고침·재방문 때 모드 버튼만 경·공매이고 화면은 상업용 홈이 뜨던 버그. */
+    if (curMode === 'auction' && canSeeAucHome()) { try { go(MODES.auction.home); } catch (eHome0) { /* noop */ } }
     /* 🗺️ 레이어 팝오버 — 바깥 클릭·Esc 로 닫기 */
     document.addEventListener('click', function (e) {
       if (!layerPopOpen()) return;
@@ -4973,6 +4990,12 @@
     render: render,
     go: go,
     mode: function () { return curMode; },
+    /* 지금 열린 화면 — 2모드 셸 화면(auc-* 등)은 .vt-btn 이 없어 backnav.js 가 알 수 없으므로 여기서 알려 줍니다 (2027-01-01) */
+    view: function () {
+      if (document.body.classList.contains('view-shell')) return LAST_VIEW || '';
+      var b = document.querySelector('.vt-btn.is-active');
+      return (b && b.getAttribute('data-view')) || LAST_VIEW || '';
+    },
     setMode: function (m) { saveMode(m === 'auction' ? 'auction' : 'commercial'); applyMode(m, { toast: true }); },
     /* 🔨 경·공매 관심물건 (localStorage) — app.js 상세 패널의 ☆ 관심 버튼과 공유 (2026-12-20) */
     aucFavToggle: aucFavToggle,

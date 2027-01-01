@@ -70,12 +70,17 @@
   }
 
   function activeView() {
+    /* 2모드 화면(shell.js)부터 봅니다 — 경·공매 화면(auc-*)은 .vt-btn 이 없어 종전에는 늘 홈으로
+       판정돼 뒤로가기가 동작하지 않았습니다 (2027-01-01). */
+    if (window.NAI_SHELL && window.NAI_SHELL.view) {
+      try { var sv = window.NAI_SHELL.view(); if (sv) return sv; } catch (e0) { /* noop */ }
+    }
     var b = document.querySelector('.vt-btn.is-active');
     return (b && b.getAttribute('data-view')) || '';
   }
   function isHome() {
     var v = activeView();
-    return !v || v === 'home';
+    return !v || v === 'home' || v === 'auc-home';
   }
   function homeTab() { return document.querySelector('.vt-btn[data-view="home"]'); }
   function showHome() {
@@ -200,7 +205,12 @@
   }
 
   function onPop() {
-    if (ignorePop > 0) { ignorePop--; lastCnt = layers(); return; }
+    if (ignorePop > 0) {
+      ignorePop--; lastCnt = layers();
+      /* 우리가 부른 history.back() 이 직전 칸의 옛 주소(#home 등)를 되살리면 지금 화면의 해시로 되돌립니다 (2027-01-01) */
+      if (window.NAI_HASH_SYNC) { try { window.NAI_HASH_SYNC(); } catch (eH) { /* noop */ } }
+      return;
+    }
     if (depth > 0) depth--;
     suppressUntil = Date.now() + 500;
     if (hasDialog()) {

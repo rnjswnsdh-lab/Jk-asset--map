@@ -5788,6 +5788,14 @@
       initFilters();
       applyFilters();
       buildLegend();
+      /* 모드를 바꿀 때 이전 모드에서 걸어 둔 '고른 물건만 보기'(ids) 필터는 풉니다 — 남겨 두면 새 모드에서 빈 지도·빈 목록이 됩니다 (2027-01-01) */
+      if (state.filters.ids && state.filters.ids.length) { state.filters.ids = []; state.filters.idsLabel = ''; initFilters(); applyFilters(); }
+      /* 고른 물건이 새 모드에 없으면(상업용 물건 ↔ 소액 경·공매) 상세 패널을 닫습니다 — 모드 경계가 목록·지도에만 걸리고 상세는 남던 문제 (2027-01-01) */
+      if (state.selectedId) {
+        var selM = state.index && state.index[state.selectedId];
+        var selOk = selM && (m === 'auction' ? isSmallAuction(selM) : !isSmallAuction(selM));
+        if (!selOk) { try { closeDetail('mode'); } catch (eCl) { /* noop */ } }
+      }
       /* 경·공매 상세 인덱스(auction_detail_index.js, 약 4MB)는 경·공매 모드에서만 필요할 때 지연 로드 (2026-12-20) */
       if (m === 'auction' && window.NAI_AUC_AN && window.NAI_AUC_AN.ensureIndex) { try { window.NAI_AUC_AN.ensureIndex(); } catch (eIdx) { /* noop */ } }
     },

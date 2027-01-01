@@ -17,10 +17,10 @@
 </head>
 <body>
 
-<h3 style="margin:0 0 10px">QA — 🤝 파트너 매칭 (6축 · 쌍방 등록 · 자동 매칭 · 연락처 게이트 — 배포 후 남겨 두는 내부 점검용)</h3>
+<h3 style="margin:0 0 10px">QA — 🤝 파트너 매칭 (8축 · 쌍방 등록 · 자동 매칭 · 연락처 게이트 — 배포 후 남겨 두는 내부 점검용)</h3>
 <div id="log">검사 준비…</div>
 
-<div class="qa-sec">① 6개 축 카드(실제 화면과 같은 클래스로 미리보기)</div>
+<div class="qa-sec">① 축 카드(실제 화면과 같은 클래스로 미리보기)</div>
 <div class="ph-grid" id="qaGrid"></div>
 
 <div class="qa-sec">② 자동 매칭 결과(요청 1 ↔ 제공 1)</div>
@@ -43,13 +43,13 @@
   }
   function head(t) { out.push('\n<span class="qa-head">' + t + '</span>'); }
 
-  /* ── 1. 6개 축 ── */
-  head('6개 축');
+  /* ── 1. 축 (2027-01-01 — 8개: 자문사·법무·증권·보험·감정평가·DC 전력·계통영향평가·개발 PM·CM·개인 전문가) ── */
+  head('축');
   var cats = P.categories || [];
-  line('카테고리 6개', cats.length === 6, String(cats.length));
-  var want = ['자문사', '법무법인', '증권사', '보험', '감정평가법인', '개인 전문가'];
+  line('카테고리 8개', cats.length === 8, String(cats.length));
+  var want = ['자문사', '법무법인', '증권사', '보험', '감정평가법인', 'DC 전력·계통영향평가', '개발 PM·CM', '개인 전문가'];
   var labels = cats.map(function (c) { return c.label; });
-  line('이름 6종 일치', want.every(function (w) { return labels.indexOf(w) >= 0; }), labels.join(' · '));
+  line('이름 8종 일치', want.every(function (w) { return labels.indexOf(w) >= 0; }), labels.join(' · '));
   var bad = [];
   cats.forEach(function (c) {
     if (!c.key || !c.icon || !c.line || !c.wants) bad.push(c.label + ': 기본값');

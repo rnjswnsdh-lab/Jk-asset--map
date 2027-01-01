@@ -3,7 +3,7 @@
    -------------------------------------------------------------------------
    shell.js 의 viewPartners() 가 이 파일의 view() 를 부릅니다.
    데이터·매칭 엔진은 partners-data.js (window.NAI_PARTNERS) 가 맡습니다.
-   · 첫 화면: KPI → 내 자동 매칭 → 받은 연결 요청 → 최근 요청·제공 → 6개 축 카드
+   · 첫 화면: KPI → 내 자동 매칭 → 받은 연결 요청 → 최근 요청·제공 → 축 카드(partners-data.js categories)
    · 축 상세: 요청 글 / 제공 글 / 매칭 / 확인 풀
    · 등록 마법사: 쌍(요청·제공) → 축 → 조건 → 연락처(비공개)
    · 연락처는 연결 '성립' 후에만 — 목록에는 절대 넣지 않습니다.
@@ -133,7 +133,7 @@
         '<button type="button" class="sh-mini" data-pw-new="supply">🛠 제공 등록</button>');
     } else if (!mp.length) {
       body += emptyBox('내 글과 조건이 맞는 반대편 글이 아직 없습니다. ' +
-        (sup.length === 0 ? '<b>등록된 제공 글이 0건</b>입니다 — 공급자(자문사·법무·증권·보험·감정평가·개인 전문가)에게 제공 글 등록을 요청하세요.' :
+        (sup.length === 0 ? '<b>등록된 제공 글이 0건</b>입니다 — 공급자에게 제공 글 등록을 요청하세요.' :
           '같은 축·서비스가 겹치는지 확인해 보세요.') +
         ' <button type="button" class="sh-mini" data-pw-refresh="1">🔄 다시 계산</button>');
     } else {
@@ -156,8 +156,8 @@
       body += '<div class="sh-list">' + needs.slice(0, 8).map(needRow).join('') + '</div>';
     }
 
-    /* 6개 축 카드 */
-    body += '<h3 class="sh-h3">6개 축 — 자문사 · 법무 · 증권 · 보험 · 감정평가 · 개인 전문가</h3>';
+    /* 축 카드 — 축 목록은 partners-data.js categories 에서 그대로 읽습니다 */
+    body += '<h3 class="sh-h3">' + cnt(d.categories.length) + '개 축 — ' + d.categories.map(function (c) { return c.label; }).join(' · ') + '</h3>';
     body += '<div class="ph-grid pw-grid">' + d.categories.map(function (c) {
       var dn = dem.filter(function (n) { return n.cat === c.key; }).length;
       var sn = sup.filter(function (n) { return n.cat === c.key; }).length;
@@ -348,7 +348,7 @@
     var mp = pairs.filter(function (p) { return p.demand.cat === c.key; });
     var mineMp = myPairs(mp, d);
     var body = pageHead(c.icon + ' ' + c.label, esc(c.line || ''),
-      '<button type="button" class="sh-btn" data-pw-back="1">← 6개 축</button>' +
+      '<button type="button" class="sh-btn" data-pw-back="1">← 축 목록</button>' +
       '<button type="button" class="sh-btn primary" data-pw-new="demand">➕ 요청 등록</button>' +
       '<button type="button" class="sh-btn" data-pw-new="supply">🛠 제공 등록</button>');
     if (c.wants) body += '<div class="sh-note">' + esc(c.wants) + '</div>';

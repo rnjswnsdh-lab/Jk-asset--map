@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2027-01-01T09:57:36+09:00",
+ "updated_at": "2027-01-02T07:30:17+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,10 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 127,
-  "news": 114,
-  "briefings": 13,
+  "total": 130,
+  "news": 116,
+  "briefings": 14,
   "by_date": {
+   "2027-01-02": 2,
    "2027-01-01": 6,
    "2026-12-31": 6,
    "2026-12-30": 6,
@@ -48,6 +49,110 @@
   }
  },
  "articles": [
+  {
+   "id": "auc-daily-20270102",
+   "kind": "briefing",
+   "daily": true,
+   "date": "2027-01-02",
+   "published": "2027-01-02T07:30:17+09:00",
+   "publisher": "딜브릿지 경·공매 데스크",
+   "author": "딜브릿지 리서치",
+   "title": "1월 2일(토) 경·공매 데일리 — 오늘 2건 · 최근 7일 38건",
+   "summary": "오늘(1/2)까지 새로 올라온 공개 보도 2건과 최근 7일(12/27~1/2) 수집분 38건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "topic": "데일리",
+   "tags": [
+    "데일리",
+    "경·공매",
+    "법원경매",
+    "주거경매",
+    "공매·온비드"
+   ],
+   "summary_bullets": [
+    "송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매? (땅집고, 01/02)",
+    "“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수 (중앙일보, 01/02)",
+    "캠코, 압류재산 759건 공매…355건 감정가 70% 이하 (중도일보, 12/31)",
+    "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰 (재경일보, 01/01)"
+   ],
+   "key_points": [
+    "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
+    "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
+    "온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요."
+   ],
+   "body_markdown": "## 1. 오늘(1/2) 새 소식\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수** — 중앙일보 06:00 · [원문](https://v.daum.net/v/20270102060251895)\n\n## 2. 최근 7일(12/27~1/2) 꼭 볼 헤드라인\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 · 01/02 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰** — 재경일보 · 01/01 · [원문](https://news.jkn.co.kr/post/1218197)\n- **캠코, 압류재산 759건 공매…355건 감정가 70% 이하** — 중도일보 · 12/31 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원** — 자본시장뉴스 · 01/01 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 6 | 부산공동어시장 1월 2일 정미년 첫 경매…풍어 기원 (핀포인트뉴스) |\n| 주거경매 | 7 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 공매·온비드 | 4 | 송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매? (땅집고) |\n| 전세·HUG | 6 | 김포 등 수도권 든든전세주택 899호 입주자 모집 (www.facton.co.kr) |\n| 규제·세제 | 15 | “주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수 (중앙일보) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "data_citations": [
+    {
+     "label": "송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?",
+     "source": "땅집고 2027-01-02",
+     "url": "https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty"
+    },
+    {
+     "label": "“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수",
+     "source": "중앙일보 2027-01-02",
+     "url": "https://v.daum.net/v/20270102060251895"
+    },
+    {
+     "label": "캠코, 압류재산 759건 공매…355건 감정가 70% 이하",
+     "source": "중도일보 2026-12-31",
+     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5"
+    },
+    {
+     "label": "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰",
+     "source": "재경일보 2027-01-01",
+     "url": "https://news.jkn.co.kr/post/1218197"
+    },
+    {
+     "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
+     "source": "news.google.com",
+     "url": "https://news.google.com/"
+    }
+   ],
+   "url": "",
+   "reading_minutes": 5,
+   "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20270102-8307f98688",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-02",
+   "published": "2027-01-02T06:00:00+09:00",
+   "publisher": "중앙일보",
+   "title": "“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수",
+   "summary": "중소사업체를 운영하는 50대 Y씨는 일터와 가까운 곳으로 이사하기 위해 새해를 기다렸다. 지난해 말에는 은행권의 가계대출 총량규제로 필요한 자금을 마련하기 어려울 것이라는 걱정에 이사를 미뤄왔다. Y씨는 “해가 바뀌면 대출이 좀 풀릴 줄 알았는데 오히려 심사가 더 까다로워진다고 하니 걱정”이라며 “사업자라 소득이 일정하지 않은데 대출이 얼마나 나올지 모르",
+   "topic": "규제·세제",
+   "tags": [
+    "규제·세제",
+    "주담대"
+   ],
+   "url": "https://v.daum.net/v/20270102060251895",
+   "google_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5RVGdPemtXZlFhZUhZYm9IUlA2ekg3aG4yT1pBdnctN185Sk92ay1MeXRLVTlUQXozU08zbGZwc0VQa1d6M2d2VDBIaGdSTmtFdmhVREhn?oc=5",
+   "source_url": "https://www.joongang.co.kr",
+   "source_query": "주담대 규제",
+   "score": 3.9,
+   "summary_basis": "publisher_meta_description"
+  },
+  {
+   "id": "auc-20270102-5c397710eb",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-02",
+   "published": "2027-01-02T06:00:00+09:00",
+   "publisher": "땅집고",
+   "title": "송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?",
+   "summary": "배우 송승헌씨가 서울 강남 한복판에서 공매와 공유물 분할 경매를 활용해 830억원 상당의 부동산을 확보한 투자 사례가 재조명받고...채널 ‘빌딩탭’에 따르면 송씨는 2006년 10월 서울 서초구 잠원동 강남대로변에 있는 빌딩을 114억원에 매입했다. 지하철 3호선...",
+   "topic": "공매·온비드",
+   "tags": [
+    "공매·온비드",
+    "경매",
+    "공매"
+   ],
+   "url": "https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty",
+   "google_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBINmw3RllvWU9obDdnamVnZHV5T3RYR0Y4cjZOby1DVWlNcXc5WnhZR3hobU1PMGJuSC1ocTFTVzh1UTJicUNLNnNnYy1PQW94M0htR3lhZE5mWTVlMVVCT1ZrWGlNQ0tXNEJUSWltSThsYUh2UVlSNzlJSklvNmPSAXNBVV95cUxPaV9IdzdaNm5adnl0bjZqQzRNU2ZFSWxXZ0xKRFNUX3hqa1Izdkl4UnYzeWlvNUsyREt2Rkw5b2tJeUNCUWVYWVZGY3VFMnJXQVRhRFNtUW45dVczM3liRzRhRTVla2VvQzdLcFl2alJxd3RN?oc=5",
+   "source_url": "https://realty.chosun.com",
+   "source_query": "법원경매",
+   "score": 4.0,
+   "summary_basis": "daum_news_snippet"
+  },
   {
    "id": "auc-daily-20270101",
    "kind": "briefing",

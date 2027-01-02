@@ -7,8 +7,9 @@
    데이터 원칙 — 저장소에 이미 있는 공개 데이터 파일만 읽어 씁니다(새 수치를 만들지 않음):
      · window.OAAB_MKT_DASH.sectors.office  딜브릿지 리서치 시장 집계 — 권역 오피스 공실률·평당 임대료(최신 2026 2Q)·Cap Rate(2026 3Q)
                                              잣대 v3(score.js) 계산 입력과 같은 원본·같은 값입니다(2027-01-02 통일). NOC는 이 집계에 없어 표시하지 않습니다(미공개).
-     · window.OAAB_MKT_DASH.sectors         딜브릿지 리서치 시장 집계 — 물류·리테일·호텔 지표
-     · window.OAAB_MARKET_REPORT_2026Q3     2026 3Q 통합 마켓 리포트 — 물류·리테일·호텔 지표, 오피스 거래금액, 거시
+     · window.OAAB_MKT_DASH.sectors         섹터별 표준 데이터 — 물류(Rsquare 물류 DB 25.4Q)·호텔(CBRE 호텔 리포트·CoStar 2025)·리테일(한국부동산원 2026 3Q)·DC(CBRE Research 2026-07)·골프(KGBA)
+                                             홈 「섹터별 3Q 지표」 스트립(OAAB_MARKET_REPORT_2026Q3.sectors_home_metrics)도 이 데이터와 같은 값으로 맞췄습니다(2027-01-02 통일).
+     · window.OAAB_MARKET_REPORT_2026Q3     2026 3Q 통합 마켓 리포트 — 오피스 거래금액(딜브릿지 리서치 거래 집계)·거시, 스트립 데이터 원본
      · window.NAI_REITS_QUOTES              상장리츠(K-REITS) 주가 (2026-12-18 종가)
      · window.NAI_ADVISOR_DATA              자문사 딜 현황 (asOf 2026-12-29)
      · window.OAAB_MKT_DASH …comps          공개 거래사례
@@ -782,16 +783,16 @@
       }
     }
 
-    /* 4) 3Q 통합 리포트의 섹터 지표 (물류·호텔·오피스 거래·리테일) */
-    var m = repMetric('logistics', '수도권 공실률');
+    /* 4) 섹터 지표 (물류·호텔·오피스 거래·리테일) — 물류는 OAAB_MKT_DASH 표준 데이터(Rsquare 물류 DB 25.4Q)로 2027-01-02 통일 */
+    var m = repMetric('logistics', '상온 공실률');
     if (m) out.push({
-      icon: '🚚', k: '물류 공실(수도권)', v: m.value + m.unit, d: m.delta, as: m.src + ' 2026 3Q',
-      title: '물류센터 수도권 공실률 ' + m.value + m.unit + ' — ' + m.src + ' (' + m.as_of + ') · ' + m.delta + '. 누르면 홈 히트맵 공실률로 이동',
+      icon: '🚚', k: '물류 공실(상온)', v: m.value + m.unit, d: m.delta, as: m.src,
+      title: '물류센터 상온 공실률 ' + m.value + m.unit + ' — ' + m.src + ' (' + m.as_of + ') · ' + m.delta + '. 누르면 홈 히트맵 공실률로 이동',
       act: { t: 'heat', m: 'vac' }
     });
     m = repMetric('logistics', 'Cap Rate');
     if (m) out.push({
-      icon: '🚚', k: '물류 Cap', v: m.value + m.unit, d: m.delta, as: m.src + ' 2026 3Q',
+      icon: '🚚', k: '물류 Cap(수도권)', v: m.value + m.unit, d: m.delta, as: m.src,
       title: '물류센터 Cap Rate ' + m.value + m.unit + ' — ' + m.src + ' (' + m.as_of + ') · ' + m.delta + '. 누르면 3Q 리포트 물류 섹션',
       act: { t: 'report', s: 'logistics' }
     });

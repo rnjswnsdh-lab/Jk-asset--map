@@ -1526,19 +1526,19 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
     "icon": "🏢",
     "metrics": [
       {
-        "label": "A급 공실률",
-        "value": "3.1",
+        "label": "공실률 (서울 전체)",
+        "value": "6.9",
         "unit": "%",
-        "delta": "CBD 5.1 · GBD 1.0 · YBD 1.7",
-        "src": "CBRE 3Q",
-        "as_of": "2026-09-30"
+        "delta": "CBD 6.8 · GBD 3.5 · YBD 2.8 · BBD 3.7 · 기타 13.3",
+        "src": "딜브릿지 리서치 시장 집계 · 2026 2Q",
+        "as_of": "2026-06-30"
       },
       {
-        "label": "Cap Rate",
-        "value": "4.2~4.5",
+        "label": "Cap Rate (서울 전체)",
+        "value": "4.2",
         "unit": "%",
-        "delta": "5개사 수렴 · 국고5년 4.10%",
-        "src": "딜브릿지 리서치·CBRE·세빌스",
+        "delta": "CBD 4.2 · GBD 4.1 · YBD 4.2 · 기타 4.4",
+        "src": "딜브릿지 리서치 시장 집계 · 2026 3Q",
         "as_of": "2026-09-30"
       },
       {
@@ -1546,23 +1546,23 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "value": "290,534",
         "unit": "원/평",
         "delta": "GBD 309,248 · YBD 223,207",
-        "src": "딜브릿지 리서치",
+        "src": "딜브릿지 리서치 3Q 리포트(별도 집계)",
         "as_of": "2026-09-30"
       },
       {
-        "label": "명목 임대료 YoY",
-        "value": "+5.5",
-        "unit": "%",
-        "delta": "CBD +6.4 · GBD +4.8 · YBD +4.6",
-        "src": "세빌스 3Q",
-        "as_of": "2026-09-30"
+        "label": "평당 임대료 (서울 전체)",
+        "value": "103,380",
+        "unit": "원/평·월",
+        "delta": "CBD 118,110 · GBD 118,660 · YBD 99,490 · BBD 89,700 · 기타 72,030",
+        "src": "딜브릿지 리서치 시장 집계 · 2026 2Q",
+        "as_of": "2026-06-30"
       },
       {
         "label": "2026 거래금액",
         "value": "12.59",
         "unit": "조원",
         "delta": "35건 · 3Q 4.80조",
-        "src": "딜브릿지 리서치",
+        "src": "딜브릿지 리서치 거래 집계",
         "as_of": "2026-10-31"
       }
     ]
@@ -1573,35 +1573,35 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
     "icon": "🚚",
     "metrics": [
       {
-        "label": "수도권 공실률",
-        "value": "13.1",
+        "label": "상온 공실률",
+        "value": "19.3",
         "unit": "%",
-        "delta": "QoQ −2.47%p · 남부 8.2%",
-        "src": "JLL 3Q",
-        "as_of": "2026-09-30"
+        "delta": "저온 37.6 · 권역 평균",
+        "src": "Rsquare 물류 DB 25.4Q · 임대시장 통계",
+        "as_of": "2025-12-31"
       },
       {
-        "label": "Cap Rate",
-        "value": "5.3~5.4",
+        "label": "Cap Rate (수도권)",
+        "value": "5.28",
         "unit": "%",
-        "delta": "2년여 만의 상승 전환",
-        "src": "JLL 5.3 · CBRE 5.4",
-        "as_of": "2026-09-30"
+        "delta": "전국 5.33",
+        "src": "Rsquare 물류 DB 25.4Q · 매매통계",
+        "as_of": "2025-12-31"
       },
       {
-        "label": "A급 상온 임대료",
-        "value": "36,500",
-        "unit": "원/평",
-        "delta": "YoY +2.6% · 서부 +5.1%",
-        "src": "JLL 3Q",
-        "as_of": "2026-09-30"
+        "label": "상온 평당 임대료",
+        "value": "34,500",
+        "unit": "원/평·월",
+        "delta": "저온 60,700 · 권역 평균",
+        "src": "Rsquare 물류 DB 25.4Q · 임대시장 통계",
+        "as_of": "2025-12-31"
       },
       {
         "label": "권역 공실 (상온)",
         "value": "5.2~24.3",
         "unit": "%",
         "delta": "중앙 5.2 · 동남 6.7 · 서북 24.3",
-        "src": "RSQUARE 1H",
+        "src": "RSQUARE 2026 1H",
         "as_of": "2026-06-30"
       },
       {
@@ -1614,11 +1614,11 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
       },
       {
         "label": "저온 공실률",
-        "value": "33.7",
+        "value": "37.6",
         "unit": "%",
-        "delta": "상온과 21.4%p 격차",
-        "src": "RSQUARE 1H",
-        "as_of": "2026-06-30"
+        "delta": "상온과 18.3%p 격차",
+        "src": "Rsquare 물류 DB 25.4Q · 임대시장 통계",
+        "as_of": "2025-12-31"
       }
     ]
   },
@@ -1631,8 +1631,8 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "label": "서울 OCC",
         "value": "76",
         "unit": "%",
-        "delta": "2015년 이후 최고",
-        "src": "CoStar·CBRE 2025",
+        "delta": "2015년 이후 최고 · 2019년 대비 +4%p",
+        "src": "CBRE 호텔 리포트(2026-11) · CoStar 2025",
         "as_of": "2025-12-31"
       },
       {
@@ -1640,16 +1640,16 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "value": "248,000",
         "unit": "원",
         "delta": "2019년 대비 +61%",
-        "src": "CoStar·CBRE 2025",
+        "src": "CBRE 호텔 리포트(2026-11) · CoStar 2025",
         "as_of": "2025-12-31"
       },
       {
-        "label": "전국 RevPAR YoY",
-        "value": "+10.1",
-        "unit": "%",
-        "delta": "ADR +9.0 · OCC +1.0",
-        "src": "야놀자리서치 3Q",
-        "as_of": "2026-09-30"
+        "label": "서울 RevPAR",
+        "value": "189,000",
+        "unit": "원",
+        "delta": "2019년 대비 +69%",
+        "src": "CBRE 호텔 리포트(2026-11) · CoStar 2025",
+        "as_of": "2025-12-31"
       },
       {
         "label": "호텔 Cap Rate",
@@ -1702,9 +1702,9 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "label": "일반상가 공실률",
         "value": "13.7",
         "unit": "%",
-        "delta": "역대 최고 · 1층 6.9%",
-        "src": "한국부동산원 3Q",
-        "as_of": "2026-10-29"
+        "delta": "2015년 통계 작성 이후 최고 · 1층 6.9%",
+        "src": "한국부동산원 2026 3Q 임대동향조사",
+        "as_of": "2026-09-30"
       },
       {
         "label": "1층 임대료",
@@ -1718,9 +1718,9 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "label": "Cap Rate",
         "value": "미확보",
         "unit": "",
-        "delta": "CBRE −50bp(2023.03~2026.03)만 공개",
-        "src": "CBRE",
-        "as_of": "2026-11"
+        "delta": "공표 시계열 원본 미확보 · CBRE −50bp만 공개",
+        "src": "딜브릿지 리서치 시장 집계 · CBRE",
+        "as_of": "2026-09-30"
       }
     ]
   },
@@ -1733,16 +1733,16 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "label": "수도권 공실률",
         "value": "<5",
         "unit": "%",
-        "delta": "IT Load 기준",
-        "src": "CBRE",
+        "delta": "IT Load 기준 · 코로케이션",
+        "src": "CBRE Research 2026-07",
         "as_of": "2026-07-13"
       },
       {
-        "label": "상면 임대료",
+        "label": "수도권 상면 임대료",
         "value": "25",
-        "unit": "만원/kW",
-        "delta": "2019년 14만원 → +70%",
-        "src": "CBRE",
+        "unit": "만원/kW·월",
+        "delta": "2019년 14만원 → +78.6%",
+        "src": "CBRE Research 2026-07 · 파이낸셜뉴스",
         "as_of": "2025-12-31"
       },
       {
@@ -1762,12 +1762,12 @@ window.OAAB_MARKET_REPORT_2026Q3 = {
         "as_of": "2026-03-31"
       },
       {
-        "label": "Cap Rate",
-        "value": "미확보",
-        "unit": "",
-        "delta": "3Q 대형 클로징 없음",
-        "src": "—",
-        "as_of": "2026-09-30"
+        "label": "Cap Rate (수도권 하이퍼스케일)",
+        "value": "5.3~6.5",
+        "unit": "%",
+        "delta": "2026Q1 5.25~6.00 · 리서치 보도값",
+        "src": "CBRE Research 2026-07",
+        "as_of": "2026-07"
       }
     ]
   },

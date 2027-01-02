@@ -5,7 +5,7 @@
  "description": "경·공매 모드의 최신 아티클. Google 뉴스 RSS에서 최근 7일 내 관련 기사를 자동 수집해 append-only 로 누적하며(제목·매체·발행일·요약·원문 링크만, 전문 복제 금지), 하루 1건 데일리 브리핑(daily:true)을 함께 만든다.",
  "collector": "tools/pull_auction_articles.py",
  "generated_at": "2026-12-20T07:27:52+09:00",
- "updated_at": "2027-01-02T07:30:17+09:00",
+ "updated_at": "2027-01-02T09:56:15+09:00",
  "window_days": 7,
  "sources": [
   {
@@ -22,11 +22,11 @@
   "데일리 브리핑의 '실무 체크포인트'는 일반 점검 항목(해석)이며 수치 출처가 아니다."
  ],
  "stats": {
-  "total": 130,
-  "news": 116,
+  "total": 131,
+  "news": 117,
   "briefings": 14,
   "by_date": {
-   "2027-01-02": 2,
+   "2027-01-02": 3,
    "2027-01-01": 6,
    "2026-12-31": 6,
    "2026-12-30": 6,
@@ -54,11 +54,11 @@
    "kind": "briefing",
    "daily": true,
    "date": "2027-01-02",
-   "published": "2027-01-02T07:30:17+09:00",
+   "published": "2027-01-02T09:56:15+09:00",
    "publisher": "딜브릿지 경·공매 데스크",
    "author": "딜브릿지 리서치",
-   "title": "1월 2일(토) 경·공매 데일리 — 오늘 2건 · 최근 7일 38건",
-   "summary": "오늘(1/2)까지 새로 올라온 공개 보도 2건과 최근 7일(12/27~1/2) 수집분 38건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
+   "title": "1월 2일(토) 경·공매 데일리 — 오늘 3건 · 최근 7일 39건",
+   "summary": "오늘(1/2)까지 새로 올라온 공개 보도 3건과 최근 7일(12/27~1/2) 수집분 39건을 주제별로 정리한 경·공매 데일리 브리핑입니다. 해석은 실무 체크포인트에만 표시했습니다.",
    "topic": "데일리",
    "tags": [
     "데일리",
@@ -70,15 +70,14 @@
    "summary_bullets": [
     "송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매? (땅집고, 01/02)",
     "“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수 (중앙일보, 01/02)",
-    "캠코, 압류재산 759건 공매…355건 감정가 70% 이하 (중도일보, 12/31)",
-    "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰 (재경일보, 01/01)"
+    "부산공동어시장 정미년 첫 경매…해수부 장관 사상 첫 참석 (뉴스1, 01/02)"
    ],
    "key_points": [
     "입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.",
     "지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.",
     "온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요."
    ],
-   "body_markdown": "## 1. 오늘(1/2) 새 소식\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수** — 중앙일보 06:00 · [원문](https://v.daum.net/v/20270102060251895)\n\n## 2. 최근 7일(12/27~1/2) 꼭 볼 헤드라인\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 · 01/02 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰** — 재경일보 · 01/01 · [원문](https://news.jkn.co.kr/post/1218197)\n- **캠코, 압류재산 759건 공매…355건 감정가 70% 이하** — 중도일보 · 12/31 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원** — 자본시장뉴스 · 01/01 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 6 | 부산공동어시장 1월 2일 정미년 첫 경매…풍어 기원 (핀포인트뉴스) |\n| 주거경매 | 7 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 공매·온비드 | 4 | 송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매? (땅집고) |\n| 전세·HUG | 6 | 김포 등 수도권 든든전세주택 899호 입주자 모집 (www.facton.co.kr) |\n| 규제·세제 | 15 | “주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수 (중앙일보) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
+   "body_markdown": "## 1. 오늘(1/2) 새 소식\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 06:00 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **“주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수** — 중앙일보 06:00 · [원문](https://v.daum.net/v/20270102060251895)\n- **부산공동어시장 정미년 첫 경매…해수부 장관 사상 첫 참석** — 뉴스1 08:47 · [원문](https://v.daum.net/v/20270102084904343)\n\n## 2. 최근 7일(12/27~1/2) 꼭 볼 헤드라인\n\n- **송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?** — 땅집고 · 01/02 · [원문](https://realty.chosun.com/site/data/html_dir/2026/12/31/2026123100831.html?utm_source=daum&utm_medium=original&utm_campaign=realty)\n- **압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰** — 재경일보 · 01/01 · [원문](https://news.jkn.co.kr/post/1218197)\n- **캠코, 압류재산 759건 공매…355건 감정가 70% 이하** — 중도일보 · 12/31 · [원문](https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5)\n- **캠코, 국유 비상장증권 8796억원 공매…105개 기업 대상** — FETV · 12/30 · [원문](https://www.fetv.co.kr/news/articleView.html?idxno=316226)\n- **67억 온천 7억9000에도 유찰…포항 경매시장 ‘빙하기’** — 경북매일 · 12/29 · [원문](https://v.daum.net/v/20261229104756753)\n- **강남 고급 아파트 경매 잇단 유찰…수십억 주택도 찬바람** — 재경일보 · 12/28 · [원문](https://news.jkn.co.kr/post/1201394)\n- **12/2 법원경매 브리핑** — 브런치 · 12/27 · [원문](https://news.google.com/rss/articles/CBMiTEFVX3lxTE81M2RsLXlvQk5pRkloSUp1OVlyRXctQjVCcVdhTVZYYVJLUER5YWpWNlR6U0VmeHRZS2JJRjRoV19nV3dDTnlSNlhhVDE?oc=5)\n- **양도세 중과 2주택자 5%P로 인하…종부세 기준 14억원** — 자본시장뉴스 · 01/01 · [원문](https://news.google.com/rss/articles/CBMiaEFVX3lxTE9DcWlqazVsMk93Y3JjQ2FlWTdPYjlQb0toZ0h0azNvMWxGT3FGbWpWSmtqRTg5a3JHekNJYnhvQVhEcHV1eU5ZMVJZTjhBU3c3Um1CLWNQQlZkR1VxS0U1NHpjVmxldEta?oc=5)\n\n## 3. 주제별 수집 현황\n\n| 주제 | 건수 | 최신 헤드라인 |\n| --- | --- | --- |\n| 법원경매 | 7 | 부산공동어시장 정미년 첫 경매…해수부 장관 사상 첫 참석 (뉴스1) |\n| 주거경매 | 7 | 신해철 의료사고 낸 스카이병원장 아파트…경매 거쳐 26억 거래 (재경일보) |\n| 공매·온비드 | 4 | 송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매? (땅집고) |\n| 전세·HUG | 6 | 김포 등 수도권 든든전세주택 899호 입주자 모집 (www.facton.co.kr) |\n| 규제·세제 | 15 | “주담대 한도 왜이래”…성과급 1억 직장인, 새해 뜻밖 변수 (중앙일보) |\n\n## 4. 실무 체크포인트 (해석 · 일반 점검 항목)\n\n- **법원경매**: 입찰 전 최저매각가격·유찰 횟수·입찰보증금(최저매각가격의 10% 수준)을 사건 단위로 확인하고, 기일입찰표 금액 자릿수는 두 번 확인하세요. 금액 오기재는 매각불허 사유로 인정되기 어려워 보증금을 잃을 수 있습니다.\n- **주거경매**: 지역 평균 낙찰가율·낙찰률은 단지 일괄매각에 왜곡될 수 있으니 같은 단지 최근 실거래와 최저매각가를 나란히 놓고 감정가와 시세의 간격을 확인하세요.\n- **공매·온비드**: 온비드 공매는 공고별 입찰기간이 짧고 회차·수의계약 전환 조건이 물건마다 다릅니다. 공고번호와 마감 시각, 감정가 대비 최저입찰가 비율을 원문 공고에서 확인하세요.\n- **전세·HUG**: 보증금 반환보증·안심신탁 가입 가능 여부와 전세가율(깡통전세) 위험은 계약 전 HUG 공시와 등기부·시세로 확인하세요.\n- **규제·세제**: 대출 규제와 세제는 발표 시점과 적용 시점(시행일·유예기간)이 다릅니다. 본인 주택 수·지역·가격·대출 조건에 해당하는 시행일을 원문 공고에서 확인하세요.\n\n---\n\n수집: Google 뉴스 RSS 최근 7일 · 쿼리 20개. 항목마다 제목·매체·발행일·요약(매체 메타 설명 또는 뉴스 검색 스니펫)·원문 링크만 보관하며 기사 전문은 복제하지 않습니다. 수치는 원문 보도 기준으로 입찰 전 공고·등기부로 재확인하세요.\n",
    "data_citations": [
     {
      "label": "송승헌이 잠원동 830억 건물주 된 결정적 비결..장기보유? 경매? 공매?",
@@ -91,14 +90,9 @@
      "url": "https://v.daum.net/v/20270102060251895"
     },
     {
-     "label": "캠코, 압류재산 759건 공매…355건 감정가 70% 이하",
-     "source": "중도일보 2026-12-31",
-     "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9nTTZGcjNrT0hRVHZScDBSZ2ZpcmFWRnpEMlpDQlVqR3Q2dmhyc3Mxd28xZVVWWkVNamdMWVpfSzJXR0ZNLUllWWNmVEkxejUtVDhoaGdyYzlYOGdUcFlGQ2FYUHI?oc=5"
-    },
-    {
-     "label": "압구정 현대아파트 공매 유찰, 새해 4일 51억대로 재입찰",
-     "source": "재경일보 2027-01-01",
-     "url": "https://news.jkn.co.kr/post/1218197"
+     "label": "부산공동어시장 정미년 첫 경매…해수부 장관 사상 첫 참석",
+     "source": "뉴스1 2027-01-02",
+     "url": "https://v.daum.net/v/20270102084904343"
     },
     {
      "label": "Google 뉴스 RSS — 최근 7일, 쿼리 20개 수집분",
@@ -107,8 +101,29 @@
     }
    ],
    "url": "",
-   "reading_minutes": 5,
+   "reading_minutes": 6,
    "generated_by": "tools/pull_auction_articles.py"
+  },
+  {
+   "id": "auc-20270102-c4760be172",
+   "kind": "news",
+   "daily": false,
+   "date": "2027-01-02",
+   "published": "2027-01-02T08:47:57+09:00",
+   "publisher": "뉴스1",
+   "title": "부산공동어시장 정미년 첫 경매…해수부 장관 사상 첫 참석",
+   "summary": "(부산=뉴스1) 홍윤 기자 = 지난해 4000억 원가량의 위판고로 14년 만에 최고치를 기록한 부산공동어시장이 정미년 첫 경매를 실시했다. 황종우 장관이 해양수산부 장관으로서는 처음으로 초매식에 참석한 가운데 내빈들은 수산업이 해양수도 부산의 미래를 이끌어 나갈 것이라고 입을 모았다. 2일 국내 최대 수산물 위판장 공동어시장에서는 한 해 첫 경매를 기념",
+   "topic": "법원경매",
+   "tags": [
+    "법원경매",
+    "경매"
+   ],
+   "url": "https://v.daum.net/v/20270102084904343",
+   "google_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFBteElpdURCeEhQZTVIOFhtandQLTkwMURHbUJQZ0FDOWJvcFQ2UkVlUWxDcXdGSEs0WWllZjIydWlBOWtXNG8xczYtb2dWcy1CeFBhbi1xVzUxbXpEbEFj?oc=5",
+   "source_url": "https://www.news1.kr",
+   "source_query": "아파트 경매",
+   "score": 1.9,
+   "summary_basis": "publisher_meta_description"
   },
   {
    "id": "auc-20270102-8307f98688",

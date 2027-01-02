@@ -30,7 +30,7 @@ var PUBLIC_ASSET_FIELDS = ['id', 'sector', 'sub_type', 'name', 'address', 'regio
   'coord_precision', 'owner_amc', 'scale_info', 'price_info', 'status', 'status_group', 'updated_at'];
 
 var PUBLIC_POST_LIMIT = 400;      // 최근 400건
-var PUBLIC_ASSET_LIMIT = 25000;  /* 2027-01-02 v31 — 주거용 법원경매 2,714행 반영(총 21,071행)으로 20,000 → 25,000 */
+var PUBLIC_ASSET_LIMIT = 35000;  /* 2027-01-02 v32 — 상업·산업·토지 법원경매 4,644행 추가 반영(총 25,715행)으로 25,000 → 35,000 */
 
 /* ───────────────────────── 공통 ───────────────────────── */
 

@@ -1129,7 +1129,11 @@
     }
     if (S.hemi) { S.hemi.color.setHex(cfg.hemiSky); S.hemi.groundColor.setHex(cfg.hemiGnd); S.hemi.intensity = cfg.hemiInt; }
     if (S.fill) { S.fill.color.setHex(cfg.fillColor); S.fill.intensity = cfg.fillInt; S.fill.position.set(-S.sunDirV.x * 500, 220, -S.sunDirV.z * 500); }
-    if (S.scene.fog) { S.scene.fog.color.setHex(cfg.fog); S.scene.fog.near = cfg.fogNear; S.scene.fog.far = cfg.fogFar; }
+    if (S.scene.fog) {
+      /* 큰 물건은 카메라가 멀리 물러나므로 안개 시작·끝도 그만큼 늦춥니다 (뿌연 화면 방지) */
+      var fk = clamp(fitDistance() / 230, 0.9, 4.2);
+      S.scene.fog.color.setHex(cfg.fog); S.scene.fog.near = cfg.fogNear * fk; S.scene.fog.far = cfg.fogFar * fk * 1.15;
+    }
     if (S.groundMat) S.groundMat.color.setHex(cfg.ground != null ? cfg.ground : 0x8d959e);
     if (S.renderer) { try { S.renderer.toneMappingExposure = cfg.exposure; } catch (e0) { } }
     /* 환경맵 */

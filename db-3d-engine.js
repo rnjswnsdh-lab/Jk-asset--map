@@ -11,7 +11,8 @@
         · 조명: ☀️ 주간 / 🌇 노을 / 🌙 야간 — 하늘·태양 방향·그림자·환경맵·창문 불빛 전환
         · 카메라: OrbitControls(감쇠) + 조감/정면/측면/탑뷰 프리셋 + 부드러운 전환
         · 바닥: 🛰️ 브이월드 위성지도(Hybrid 영상+라벨 / Satellite) — config.js 의 VWORLD_KEY 로
-          WMTS 타일을 받아 지면에 매핑, 실패·타임아웃 시 기본 지형으로 자동 폴백 (2027-01-02)
+          WMTS 타일을 받아 지면에 매핑. 2027-01-02 부터 3D 입체 보기 진입 시 **기본 ON** —
+          실패·타임아웃 시 기본 지형으로 자동 폴백 (토글 OFF 가능)
         · 폴백: WebGL/THREE/컨텍스트 실패 시 검은 화면 대신 2D Canvas 입체도로 대체
    원칙
         · 값은 물건 데이터에 적힌 것만 씁니다(면적 없으면 매스를 만들지 않음).
@@ -50,8 +51,9 @@
     compassNeedle: null, canvas2d: null, fbMsg: null, lastAz: null,
     onKey: null, noteEl: null, loadEl: null, loadTxt: null, noteBase: '',
     hasHero: false, nBuildings: 0, nRoads: 0, nGreen: 0, nWater: 0,
-    /* 🛰️ 브이월드 위성지도 바닥 레이어 (2027-01-02) */
-    sat: { on: false, loading: false, token: 0, group: null, loaded: 0, failed: 0, tiles: 0, source: '', zoom: 0, timer: 0, texs: [] },
+    /* 🛰️ 브이월드 위성지도 바닥 레이어 (2027-01-02) — want=true 이면 3D 입체 보기 진입 시 자동으로 ON 시도 */
+    sat: { on: false, loading: false, want: true, token: 0, group: null, prevGroup: null, loaded: 0, failed: 0, tiles: 0, source: '', zoom: 0, R: 0, timer: 0, texs: [], planAt: 0, lastD: 0, stillAt: 0 },
+    satDefault: true,
     satBtn: null
   };
 
@@ -792,8 +794,8 @@
           '<button type="button" data-act="spin-l" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" data-act="spin-r" title="오른쪽으로 회전">⟳</button>' +
           '<span class="vsep"></span>' +
-          /* 🛰️ 브이월드 위성지도 바닥 레이어 토글 (2027-01-02) — 인증키는 config.js 의 VWORLD_KEY 를 그대로 읽습니다 */
-          '<button type="button" class="db3e-satbtn" data-act="sat" aria-pressed="false" title="브이월드 위성지도(영상+라벨)를 3D 바닥에 깝니다 — 불러오지 못하면 기본 지형으로 자동 복귀">🛰️ 위성지도</button>' +
+          /* 🛰️ 브이월드 위성지도 바닥 레이어 토글 (2027-01-02 기본 ON) — 인증키는 config.js 의 VWORLD_KEY 를 그대로 읽습니다 */
+          '<button type="button" class="db3e-satbtn" data-act="sat" aria-pressed="false" title="브이월드 위성지도(영상+라벨)를 3D 바닥에 깝니다(기본 ON) — 불러오지 못하면 기본 지형으로 자동 복귀">🛰️ 위성지도</button>' +
         '</div>' +
         '<div class="db3e-legend" aria-hidden="true">' +
           '<span><i class="db3e-sw" style="background:#6f93b8"></i>대상 물건</span>' +
@@ -1246,6 +1248,7 @@
     try { S.controls.update(); } catch (e) { }
     try { S.renderer.render(S.scene, S.camera); } catch (e2) { }
     updateCompass();
+    try { if (S.sat.on && S.sat.loaded) maybeReplanSat(); } catch (eSatR) { }
   }
 
   /* ───────────────────────────── 2D Canvas 폴백 ───────────────────────────── */
@@ -1523,16 +1526,19 @@
     b.textContent = S.sat.loading ? '🛰️ 위성 불러오는 중…' : (S.sat.on ? '🛰️ 위성지도 ON' : '🛰️ 위성지도');
   }
   function setSatNote(msg) { if (S.noteEl) S.noteEl.textContent = (msg || S.noteBase); }
+  function killSatGroup(g) {
+    if (!g) return;
+    if (S.scene) { try { S.scene.remove(g); } catch (e2) { } }
+    g.traverse(function (o) {
+      if (o.geometry) { try { o.geometry.dispose(); } catch (eg) { } }
+      if (o.material) { try { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } catch (em) { } }
+    });
+  }
   function clearSat() {
     try { clearTimeout(S.sat.timer); } catch (e) { }
-    var g = S.sat.group;
-    if (g && S.scene) {
-      try { S.scene.remove(g); } catch (e2) { }
-      g.traverse(function (o) {
-        if (o.geometry) { try { o.geometry.dispose(); } catch (eg) { } }
-        if (o.material) { try { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } catch (em) { } }
-      });
-    }
+    killSatGroup(S.sat.group);
+    killSatGroup(S.sat.prevGroup);
+    S.sat.prevGroup = null;
     S.sat.group = null; S.sat.loaded = 0; S.sat.failed = 0; S.sat.tiles = 0;
   }
   function setGroundVisible(on) {
@@ -1552,10 +1558,13 @@
   }
   function buildSat(plan, C, src, centerImg, centerTile, tok) {
     var T = S.T, sat = S.sat;
+    /* 다시 계획할 때(확대/축소)는 새 타일이 다 올 때까지 기존 위성 타일을 그대로 두고,
+       새 그룹을 살짝 위(y +0.0015)에 겹쳐 그려 빈 바닥이 번쩍이지 않게 합니다. */
     var oldG = sat.group;
+    sat.prevGroup = oldG || null;
     sat.group = null;
-    if (oldG && S.scene) { try { S.scene.remove(oldG); oldG.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e0) { } } if (o.material) { try { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } catch (e1) { } } }); } catch (e2) { } }
     var grp = new T.Group(); grp.name = 'satellite';
+    if (oldG) grp.position.y = 0.0015;
     sat.group = grp;
     S.scene.add(grp);
     setGroundVisible(false);
@@ -1566,6 +1575,8 @@
       try { clearTimeout(sat.timer); } catch (e) { }
       updateSatBtn();
       if (!sat.loaded) { satFail('타일을 받지 못했습니다'); return; }
+      if (sat.prevGroup) { killSatGroup(sat.prevGroup); sat.prevGroup = null; }
+      grp.position.y = 0;
       setSatNote('바닥: 브이월드 위성지도(' + (src.layer === 'Hybrid' ? '영상·라벨' : '영상') + ') © VWorld(국토교통부) · 대상 매스는 물건 스펙(연면적·층수·층고) 기반 추정 — 실제 설계 도면이 아닙니다.' + (sat.failed ? ' · 일부 타일 누락 ' + sat.failed + '장' : ''));
       try { if (S.renderer && S.renderer.shadowMap) S.renderer.shadowMap.needsUpdate = true; } catch (eS) { }
     }
@@ -1593,25 +1604,35 @@
       });
     });
   }
-  function setSatellite(on) {
+  function setSatellite(on, auto) {
     if (!S.ov) return;
-    if (S.fallback) { toast('2D 대체 표시 중에는 위성지도를 켤 수 없습니다.', true); return; }
-    if (!S.renderer || !S.camera) return;
     var sat = S.sat;
-    var tok = ++sat.token;
     if (!on) {
-      sat.on = false; sat.loading = false;
+      /* 사용자가 토글을 끄면 같은 3D 보기 안에서는 다시 자동으로 켜지 않습니다(기본 지형 복귀) */
+      sat.want = false;
+      if (S.fallback) return;
+      sat.token++; sat.on = false; sat.loading = false;
       clearSat(); setGroundVisible(true); updateSatBtn(); setSatNote('');
       return;
     }
+    if (S.fallback) { if (!auto) toast('2D 대체 표시 중에는 위성지도를 켤 수 없습니다.', true); return; }
+    if (!S.renderer || !S.camera) return;
+    sat.want = true;
+    var tok = ++sat.token;
     var C = vwCfg();
-    if (!C.key) { toast('브이월드 인증키(VWORLD_KEY)가 설정되지 않아 위성지도를 켤 수 없습니다.', true); updateSatBtn(); return; }
+    if (!C.key) {
+      sat.on = false; sat.loading = false;
+      toast('브이월드 인증키(VWORLD_KEY)가 설정되지 않아 위성지도를 표시할 수 없습니다 — 기본 지형으로 표시합니다.', true);
+      updateSatBtn(); return;
+    }
     sat.on = true; sat.loading = true; sat.source = '';
     sat.loaded = 0; sat.failed = 0;
+    sat.planAt = nowMs(); sat.lastD = 0; sat.stillAt = 0;
     updateSatBtn();
     var dist = S.controls ? S.camera.position.distanceTo(S.controls.target) : fitDistance();
+    sat.lastD = dist;
     var plan = satPlan(S.tgt, dist);
-    sat.zoom = plan.z; sat.tiles = plan.tiles.length;
+    sat.zoom = plan.z; sat.tiles = plan.tiles.length; sat.R = plan.R;
     var center = null, bestD = 1e18;
     plan.tiles.forEach(function (t) { var d = t.cx * t.cx + t.cz * t.cz; if (d < bestD) { bestD = d; center = t; } });
     var si = 0;
@@ -1635,6 +1656,21 @@
     }, 11000);
   }
 
+  /* 🛰️ 위성지도가 기본 ON 이므로 확대/축소로 보이는 범위가 달라지면 타일 계획을 다시 잡습니다.
+     카메라가 멈춘 뒤(약 0.4초) 현재 시야 거리에 맞는 반경이 기존 계획과 22% 이상 다를 때만 —
+     축소하면 넓게(낮은 줌), 확대하면 더 선명하게(높은 줌) 다시 받습니다. 실패하면 기존처럼 기본 지형 폴백. */
+  function maybeReplanSat() {
+    var sat = S.sat;
+    if (!sat.on || sat.loading || !sat.loaded || !S.controls || !S.camera) return;
+    var t = nowMs();
+    var d = S.camera.position.distanceTo(S.controls.target);
+    if (Math.abs(d - sat.lastD) > 1.5) { sat.lastD = d; sat.stillAt = t; }
+    if (!sat.stillAt || t - sat.stillAt < 420 || sat.stillAt <= sat.planAt) return;
+    var wantR = clamp(d * 1.8, 230, 780);
+    if (!sat.R || Math.abs(wantR / sat.R - 1) < 0.22) return;
+    setSatellite(true, true);
+  }
+
   /* ───────────────────────────── 열기 / 닫기 ───────────────────────────── */
   function onKey(ev) {
     if (!ev || ev.key !== 'Escape') return;
@@ -1649,7 +1685,7 @@
     try { if (S.renderer) S.renderer.dispose(); } catch (e1) { }
     S.sat.token++; S.sat.on = false; S.sat.loading = false;
     try { clearTimeout(S.sat.timer); } catch (eSat) { }
-    clearSat(); S.sat.source = ''; S.sat.zoom = 0; S.satBtn = null; S.noteBase = '';
+    clearSat(); S.sat.source = ''; S.sat.zoom = 0; S.sat.R = 0; S.sat.planAt = 0; S.sat.lastD = 0; S.sat.stillAt = 0; S.sat.want = true; S.satBtn = null; S.noteBase = '';
     if (S.scene) { try { S.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (eg) { } } }); } catch (e2) { } }
     try { if (S.sky) S.sky.geometry.dispose(); } catch (e2b) { }
     Object.keys(S.mats).forEach(function (k) { try { S.mats[k].dispose(); } catch (e3) { } });
@@ -1707,6 +1743,9 @@
       switchToFallback((e && e.message) ? e.message : '3D 엔진을 시작하지 못했습니다');
     }
     loadContext(tgt);
+    /* 🛰️ 위성지도 기본 ON (2027-01-02) — 3D 입체 보기에 들어오면 브이월드 위성 타일(Hybrid→Satellite)을 바로 시도합니다.
+       키 없음·네트워크/CORS 오류·403·타임아웃이면 satFail 이 기본 지형으로 되돌리고 안내 토스트만 남깁니다. */
+    if (started && S.satDefault) { try { setSatellite(true, true); } catch (eSat0) { /* noop */ } }
     return started;
   }
 
@@ -1722,7 +1761,7 @@
         name: S.tgt ? S.tgt.name : '', mode: S.tgt ? S.tgt.mode : '', nomass: S.tgt ? !!S.tgt.nomass : null,
         heightM: S.tgt ? S.tgt.heightM : 0, footW: S.tgt ? S.tgt.footW : 0, footD: S.tgt ? S.tgt.footD : 0,
         floors: S.tgt ? S.tgt.floors : 0, hasEnv: !!Object.keys(S.envCache).length,
-        sat: { on: !!S.sat.on, loading: !!S.sat.loading, loaded: S.sat.loaded, failed: S.sat.failed, tiles: S.sat.tiles, source: S.sat.source, zoom: S.sat.zoom },
+        sat: { on: !!S.sat.on, loading: !!S.sat.loading, loaded: S.sat.loaded, failed: S.sat.failed, tiles: S.sat.tiles, source: S.sat.source, zoom: S.sat.zoom, R: Math.round(S.sat.R || 0), want: !!S.sat.want, defaultOn: !!S.satDefault },
         canvas: S.renderer ? { w: S.renderer.domElement.width, h: S.renderer.domElement.height } : null,
         cam: S.camera ? { x: Math.round(S.camera.position.x), y: Math.round(S.camera.position.y), z: Math.round(S.camera.position.z),
           fov: S.camera.fov, aspect: Math.round(S.camera.aspect * 100) / 100,

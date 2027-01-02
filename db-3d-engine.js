@@ -28,7 +28,7 @@
   var TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
   var TILE_FALLBACK = 'https://tiles.openfreemap.org/planet/20261227_080001_pt/{z}/{x}/{y}.pbf';
   var TILE_Z = 14;
-  var RADIUS = 430;          /* 주변 건물 반경(m) */
+  var RADIUS = 560;          /* 주변 건물 반경(m) — 가까운 동 + 블록 너머 맥락까지 */
   var ROAD_RADIUS = 640;
   var M_PER_LAT = 110540, M_PER_LNG = 111320;
   var HERO_TILE_W = 14.4;    /* 텍스처 1타일 가로 = 4베이(3.6m×4) */
@@ -1415,8 +1415,8 @@
     var xf = (t.lng + 180) / 360 * n, yf = lat2y(t.lat, TILE_Z);
     var x = Math.floor(xf), y = Math.floor(yf);
     var xs = [x], ys = [y];
-    if (xf - x < 0.30) xs.push(x - 1); else if (xf - x > 0.70) xs.push(x + 1);
-    if (yf - y < 0.30) ys.push(y - 1); else if (yf - y > 0.70) ys.push(y + 1);
+    if (xf - x < 0.34) xs.push(x - 1); else if (xf - x > 0.66) xs.push(x + 1);
+    if (yf - y < 0.34) ys.push(y - 1); else if (yf - y > 0.66) ys.push(y + 1);
     var cells = [];
     xs.forEach(function (xx) { ys.forEach(function (yy) { cells.push({ x: xx, y: yy }); }); });
     tileTemplate().then(function (tpl) {

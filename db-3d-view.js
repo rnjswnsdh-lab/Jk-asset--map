@@ -106,7 +106,7 @@
 
   /* ───────────────────────────── 버튼 주입 ───────────────────────────── */
   function removeBtn() {
-    var b = document.querySelectorAll('.db3d-open-btn');
+    var b = document.querySelectorAll('.db3d-open-btn, .db3d-city-btn');
     Array.prototype.forEach.call(b, function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
   }
   function inject() {
@@ -114,10 +114,18 @@
     if (!dp || dp.classList.contains('hidden') || dp.querySelector('#assetForm')) { removeBtn(); return; }
     var acts = dp.querySelector('.detail-actions');
     if (!acts) return;
-    if (acts.querySelector('.db3d-open-btn')) return;
     var id = selectedId();
     var a = assetById(id);
     if (!a) return;
+    /* 🧊 3D 입체 보기 — 물건 매스 + 주변 건물·도로·시간대 조명 (2027-01-02 · NAI_DB3D) */
+    if (!acts.querySelector('.db3d-city-btn') && window.NAI_DB3D) {
+      var c = document.createElement('button');
+      c.type = 'button'; c.className = 'action-btn db3d-city-btn'; c.setAttribute('data-db3d-city', id);
+      c.title = '이 물건의 매스와 주변 건물·도로를 3D 입체로 봅니다 — 주간/노을/야간 조명 · 포르쉐타워 3D와 같은 방식(외부 키 없이 동작)';
+      c.textContent = '🧊 3D 입체 보기';
+      acts.appendChild(c);
+    }
+    if (acts.querySelector('.db3d-open-btn')) return;
     var on = !!specFootprint(a);
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'action-btn db3d-open-btn'; b.setAttribute('data-db3d-open', '1');
@@ -138,6 +146,15 @@
   function onClick(e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    var c = t.closest('[data-db3d-city]');
+    if (c) {
+      e.preventDefault(); e.stopPropagation();
+      var cid = c.getAttribute('data-db3d-city') || selectedId();
+      if (window.NAI_DB3D && typeof window.NAI_DB3D.open === 'function') {
+        try { window.NAI_DB3D.open({ assetId: cid }); } catch (eC) { /* noop */ }
+      } else { toast('3D 입체 보기 엔진을 불러오지 못했습니다 — 새로 고침해 주세요.', true); }
+      return;
+    }
     var b = t.closest('[data-db3d-open]');
     if (b) { e.preventDefault(); e.stopPropagation(); open(b.getAttribute('data-db3d-id') || selectedId()); return; }
   }

@@ -39,7 +39,10 @@
   var VW_KEY = String(CFG.VWORLD_3D_KEY || '').trim();
   var VW_DOMAIN = String(CFG.VWORLD_3D_DOMAIN || CFG.VWORLD_DOMAIN || 'dealbridge.co.kr').trim();
   var VW_PAGE = 'pilot3d/vworld3d.html';
-  var USE_VWORLD = !!VW_KEY;
+  /* 2027-01-02 — 브이월드 3D(외부 인증키·Cesium iframe) 의존을 끄고, 키가 필요 없는 내부 3D
+     엔진(MapLibre GL + OpenFreeMap 벡터 타일)을 기본으로 씁니다. 외부 키·망이 막혀도 3D 화면이
+     비거나 검게 되지 않습니다. (브이월드 코드·설정은 남겨 두고 이 스위치로만 분기합니다) */
+  var USE_VWORLD = false;
   var SECTORS = CFG.SECTORS || {
     hotel: { label: '호텔', color: '#e5484d' },
     logistics: { label: '물류센터', color: '#2f6fed' },
@@ -63,6 +66,7 @@
     map: null, lib: null, libPromise: null, ready: false,
     groups: {}, sig: '', cardKey: '', selectedUnit: 10000,
     poll: 0, baseZoom: 14, baseLevel: 8, error: '',
+    cityTod: 'day', detailKeep: false,
     /* 📍 내 위치(GPS) — 좌표는 이 브라우저 메모리 안에서만 씁니다. 서버 전송·저장 없음 */
     geo: null, geoPending: false,
     /* 💰 공개 거래가 배지 (시범) — price_chart_20y.js 공개 데이터만 사용 */
@@ -184,6 +188,12 @@
           /* 📷 로드뷰 — 현재 3D 위치(아바타·시점 중심) 또는 선택 물건 좌표로 카카오 로드뷰를 엽니다 (2026-12-19) */
           '<button type="button" class="p3-btn p3-rv-btn" data-act="roadview" title="현재 3D 위치(아바타·보고 있는 지점) 또는 선택 물건 주변의 카카오 로드뷰를 엽니다">📷 로드뷰</button>' +
           '<button type="button" class="p3-btn p3-price-btn on" data-act="price-badge" aria-pressed="true" title="공개 확인 거래가 배지 표시 (시범) — 확대 시 표시">💰 가격 배지</button>' +
+          /* 🌆 시간대 조명 — 3D 도시 배경을 주간/노을/야간으로 (2027-01-02) */
+          '<span class="p3-tod" role="group" aria-label="3D 도시 시간대 조명">' +
+            '<button type="button" class="p3-btn p3-tod-btn on" data-act="city-tod" data-tod="day" aria-pressed="true" title="주간 조명">☀️ 주간</button>' +
+            '<button type="button" class="p3-btn p3-tod-btn" data-act="city-tod" data-tod="dusk" aria-pressed="false" title="노을 조명">🌇 노을</button>' +
+            '<button type="button" class="p3-btn p3-tod-btn" data-act="city-tod" data-tod="night" aria-pressed="false" title="야간 조명">🌙 야간</button>' +
+          '</span>' +
           '<button type="button" class="p3-btn" data-act="buildings" title="건물이 입체로 보이는 배율로 확대 — 물건이 많은 곳을 중심으로">🏙️ 건물 보기</button>' +
           '<button type="button" class="p3-btn" data-act="reset" title="북쪽·기울기 55°·처음 배율로">↺ 리셋</button>' +
           /* 🏗️ 개략 가설계 3D 매스 컨트롤 — 매스가 있을 때만 표시 (2026-12-19) */
@@ -238,6 +248,7 @@
       if (act === 'geo') { locate3d(); return; }
       if (act === 'roadview') { openRoadviewFrom3D(); return; }
       if (act === 'price-badge') { togglePriceBadge(); return; }
+      if (act === 'city-tod') { applyCityTod(b.getAttribute('data-tod') || 'day'); return; }
       /* 모바일 확인 대화상자 */
       if (act === 'v3-ok') { save('mobileAck', true); hideMobileConfirm(); startVWorldLoad(); return; }
       if (act === 'v3-cancel') { close3d(true); toast('2D 지도로 돌아왔습니다.'); return; }
@@ -332,6 +343,42 @@
       if (!best || c.n > best.n) best = { n: c.n, lat: c.lat / c.n, lng: c.lng / c.n };
     });
     return best;
+  }
+
+  /* ── 🌆 3D 도시 배경 시간대 조명 (주간/노을/야간) — 2027-01-02 ───────────
+     · MapLibre 하늘(sky layer)과 조명(light)을 시간대 값으로 바꿉니다.
+     · 캔버스 색조는 CSS 필터로 보정합니다(핀·라벨까지 같은 톤으로).
+     · 외부 타일은 그대로 OpenFreeMap — 키 없음. */
+  var CITY_TOD = {
+    day: { sky: null, light: { anchor: 'map', color: '#ffffff', intensity: 0.42, position: [1.2, 210, 40] }, filter: '' },
+    dusk: {
+      sky: { 'sky-color': '#34316e', 'sky-horizon-blend': 0.7, 'horizon-color': '#ff9a56', 'horizon-fog-blend': 0.45, 'fog-color': '#b9785c', 'fog-ground-blend': 0.6, 'atmosphere-blend': 0.75 },
+      light: { anchor: 'map', color: '#ffb07a', intensity: 0.62, position: [1.5, 258, 78] },
+      filter: 'saturate(.94) brightness(.93) sepia(.14) hue-rotate(-6deg)'
+    },
+    night: {
+      sky: { 'sky-color': '#0a1328', 'sky-horizon-blend': 0.55, 'horizon-color': '#1b2e52', 'horizon-fog-blend': 0.6, 'fog-color': '#0a1322', 'fog-ground-blend': 0.55, 'atmosphere-blend': 0.8 },
+      light: { anchor: 'map', color: '#6f8fd0', intensity: 0.30, position: [1.2, 200, 56] },
+      filter: 'brightness(.70) saturate(.78) contrast(1.06) hue-rotate(8deg)'
+    }
+  };
+  function applyCityTod(name) {
+    name = CITY_TOD[name] ? name : 'day';
+    S.cityTod = name;
+    if (S.root) {
+      Array.prototype.forEach.call(S.root.querySelectorAll('.p3-tod-btn'), function (b) {
+        var on = b.getAttribute('data-tod') === name;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
+    }
+    if (!S.map) return;
+    var cfg = CITY_TOD[name];
+    try {
+      /* MapLibre 는 null 을 받지 않고 "sky: object expected" 오류를 냅니다 — 주간은 빈 객체로 하늘 레이어를 기본값으로 되돌립니다 */
+      if (typeof S.map.setSky === 'function') S.map.setSky(cfg.sky || {});
+    } catch (e) { /* noop */ }
+    try { if (typeof S.map.setLight === 'function') S.map.setLight(cfg.light); } catch (e2) { /* noop */ }
+    try { var cv = S.map.getCanvas(); if (cv) cv.style.filter = cfg.filter || ''; } catch (e3) { /* noop */ }
   }
 
   function showBuildings() {
@@ -832,7 +879,15 @@
   }
   function openMass(spec) {
     if (!spec || !isFinite(spec.lat) || !isFinite(spec.lng)) { toast('매스 위치 좌표가 없습니다.', true); return false; }
-    if (!USE_VWORLD) { toast('브이월드 3D 키가 없어 3D 매스를 띄울 수 없습니다.', true); return false; }
+    /* 2027-01-02 — 외부 키 없이 동작하는 3D 입체 보기 엔진(NAI_DB3D)이 가설계·경매·블리츠 매스를 그립니다 */
+    if (window.NAI_DB3D && typeof window.NAI_DB3D.open === 'function') {
+      try {
+        var aid = spec.assetId || '';
+        if (!aid) { var stM = appState(); aid = (stM && stM.selectedId) ? String(stM.selectedId) : ''; }
+        if (window.NAI_DB3D.open({ mass: spec, assetId: aid })) return true;
+      } catch (eM) { /* noop */ }
+    }
+    if (!USE_VWORLD) { toast('3D 매스를 띄울 수 없습니다 — 새로 고침 후 다시 시도해 주세요.', true); return false; }
     S.pendingMass = spec;
     S.massVisible = true;
     if (S.open) {
@@ -1187,6 +1242,7 @@
         paintPins(true);
         ensureGeoLayers();
         applyPriceBadgeLayer();
+        applyCityTod(S.cityTod || 'day');
         if (S.geo) {
           paintGeoData(S.geo);
           if (S.geoPending) { S.geoPending = false; applyGeo3d(S.geo, true); }
@@ -1463,8 +1519,9 @@
         '<p class="p3-addr">' + esc(a.address || '주소 미등록') + (a.region ? ' · ' + esc(a.region) : '') + '</p>' +
         '<dl class="p3-kv">' + kv.join('') + '</dl>' +
         (window.NAI_PC20Y && window.NAI_PC20Y.chipsForAsset ? window.NAI_PC20Y.chipsForAsset(a, false, { quote: true }) : '') +
-        '<div class="p3-detail-row">' +
+        '<div class="p3-detail-row p3-detail-row2">' +
           '<button type="button" class="p3-join p3-detail-btn" data-act="open-detail" title="이 물건의 딜브릿지 자산 상세(임대·공시·배당·20년 차트)를 엽니다 — 현재 권한에 맞는 내용만 표시됩니다">📋 자산 상세 보기</button>' +
+          '<button type="button" class="p3-join p3-model-btn" data-act="open-3dmodel" title="이 물건의 매스와 주변 건물·도로를 3D 입체로 봅니다 — 주간/노을/야간 조명 · 포르쉐타워 3D와 같은 방식">🧊 3D 입체 보기</button>' +
         '</div>' +
         sibs +
         (window.NAI_PC20Y && window.NAI_PC20Y.pilotSection ? window.NAI_PC20Y.pilotSection(a) : '') +
@@ -1496,6 +1553,15 @@
   function openCard(key) {
     if (!S.cardEl) return;
     if (!S.groups[key]) return;
+    /* 다른 물건 카드로 바뀌면 앞서 열어 둔 자산 상세는 닫고 유지 플래그도 해제 (2027-01-02) */
+    if (S.detailKeep && S.cardKey !== key) {
+      var dpO = $('#detailPanel');
+      if (dpO && !dpO.classList.contains('hidden')) {
+        var dcO = dpO.querySelector('.detail-close');
+        if (dcO) { try { dcO.click(); } catch (eO) { /* noop */ } }
+      }
+      S.detailKeep = false;
+    }
     S.cardKey = key;
     S.cardEl.innerHTML = cardHtml(key);
     S.cardEl.classList.remove('hidden');
@@ -1518,6 +1584,7 @@
   function closeCard() {
     S.cardKey = '';
     S.lastBlitzSel = '';
+    S.detailKeep = false;
     if (S.stackOn || S.stackSpec) clearStack();
     if (S.cardEl) { S.cardEl.classList.add('hidden'); S.cardEl.innerHTML = ''; }
     document.body.classList.remove('p3-card-open');
@@ -1567,13 +1634,28 @@
     if (act === 'stack-toggle') { if (e && e.stopPropagation) e.stopPropagation(); toggleStackForCard(); return; }
     if (act === 'open-detail') {
       /* 3D 카드 → 딜브릿지 자산 상세 패널(#detailPanel, 렌더 권한 가드 그대로 적용)을 3D 위에 띄웁니다.
-         닫기(×·Esc)하면 상세만 닫히고 3D 시범 화면과 카드는 그대로 남습니다. */
+         닫기(×·Esc)하면 상세만 닫히고 3D 시범 화면과 카드는 그대로 남습니다.
+         2027-01-02 — 3D 폴링(0.8초)이 상세를 곧바로 닫던 버그 수정: S.detailKeep 로 유지. */
       var gd = S.groups[S.cardKey] || [];
       var idd = gd[0] && gd[0].id;
       if (idd && window.naiMap && window.naiMap.select) {
-        try { window.naiMap.select(idd); } catch (eDT) { /* noop */ }
+        S.detailKeep = true;
+        try { window.naiMap.select(idd); } catch (eDT) { S.detailKeep = false; }
       } else if (window.naiToast) {
         window.naiToast('자산 상세를 열 수 없습니다.', true);
+      }
+      if (e && e.stopPropagation) e.stopPropagation();
+      return;
+    }
+    if (act === 'open-3dmodel') {
+      /* 3D 카드 → 포르쉐타워 3D급 입체 보기 엔진(NAI_DB3D)으로 이 물건을 띄웁니다 (2027-01-02).
+         3D 화면·카드는 그대로 두고 그 위에 전체 화면 오버레이로 엽니다. */
+      var g3d = S.groups[S.cardKey] || [];
+      var id3d = g3d[0] && g3d[0].id;
+      if (id3d && window.NAI_DB3D && typeof window.NAI_DB3D.open === 'function') {
+        try { window.NAI_DB3D.open({ assetId: id3d }); } catch (e3d) { /* noop */ }
+      } else if (window.naiToast) {
+        window.naiToast('3D 입체 보기 엔진을 불러오지 못했습니다 — 새로 고침해 주세요.', true);
       }
       if (e && e.stopPropagation) e.stopPropagation();
       return;
@@ -1672,6 +1754,23 @@
   }
 
   /* ── 열기 / 닫기 ────────────────────────────────────────────────────── */
+  /* 3D 진입 시 — 선택 물건이 있으면 그 위치로, 없으면 물건이 가장 많은 곳으로 확대해
+     입체 건물이 바로 보이게 합니다(2027-01-02). 2D 지도로 돌아갈 시점(S.origin)은 그대로 둡니다. */
+  function focusView(v0) {
+    var st = appState();
+    var selId = st && st.selectedId ? String(st.selectedId) : '';
+    var a = (selId && st.index) ? st.index[selId] : null;
+    if (a && a.lat !== '' && a.lng !== '' && isFinite(Number(a.lat)) && isFinite(Number(a.lng))) {
+      return { lat: Number(a.lat), lng: Number(a.lng), zoom: Math.max(Number(v0.zoom) || 0, 16.2), level: v0.level || 8 };
+    }
+    if ((Number(v0.zoom) || 0) < 14.2) {
+      var t = null;
+      try { t = densestTarget(); } catch (e) { t = null; }
+      if (t && isFinite(t.lat) && isFinite(t.lng)) return { lat: t.lat, lng: t.lng, zoom: 16.2, level: v0.level || 8 };
+    }
+    return v0;
+  }
+
   function open3d() {
     if (S.open) return;
     if (USE_VWORLD) { enterVWorldFlow(); return; }
@@ -1679,10 +1778,14 @@
     if (!st) { toast('지도 화면을 먼저 열어 주세요.', true); return; }
     var root = buildRoot();
     if (!root) { toast('지도 화면을 찾지 못했습니다.', true); return; }
-    var v = viewFrom2d();
+    /* 내부 MapLibre 3D 경로 — 브이월드 전용(HUD 버드뷰·아바타) 버튼은 숨깁니다 (2027-01-02) */
+    root.classList.add('p3-mapmode');
+    var v0 = viewFrom2d();
+    var v = focusView(v0);
+    S.detailKeep = false;
     S.baseZoom = v.zoom; S.baseLevel = v.level;
-    S.origin = { lat: v.lat, lng: v.lng, level: v.level };
-    S.start = { lat: v.lat, lng: v.lng, zoom: v.zoom };
+    S.origin = { lat: v0.lat, lng: v0.lng, level: v0.level };
+    S.start = { lat: v0.lat, lng: v0.lng, zoom: v0.zoom };
     S.open = true;
     root.classList.remove('hidden');
     root.setAttribute('aria-hidden', 'false');
@@ -1707,11 +1810,11 @@
         S.sig = '';
         paintPins(true);
         status('');
+        applyCityTod(S.cityTod || 'day');
       } else {
         initMap(v);
       }
       startPoll();
-      if (v.zoom < 14.2) toast('확대하면 건물이 입체로 보입니다 — [🏙️ 건물 보기] 로 한 번에 내려갈 수 있습니다.');
     }).catch(function (err) {
       status(esc(err && err.message || '3D 엔진을 불러오지 못했습니다.') +
         '<br><button type="button" class="p3-btn p3-back" data-act="back">2D 지도로 돌아가기</button>', true, true);
@@ -1722,6 +1825,7 @@
   function close3d(silent) {
     if (!S.open) return;
     S.open = false;
+    S.detailKeep = false;
     stopPoll();
     var v = null;
     if (S.v3) {
@@ -1785,12 +1889,18 @@
       var body = $('.app-body');
       if (!body || body.classList.contains('hidden')) { close3d(true); return; }
       /* 3D 보는 동안 상세 패널은 닫힌 상태 유지 — 뒤로가기 히스토리 복원(hashchange)으로
-         상세가 다시 열리면 닫습니다 (2026-12-19). */
+         상세가 다시 열리면 닫습니다 (2026-12-19).
+         2027-01-02 — 카드의 「📋 자산 상세 보기」를 눌러 직접 연 상세(S.detailKeep)는 유지하고,
+         사용자가 상세를 닫으면 그때 해제합니다. (열자마자 0.8초 안에 닫히던 버그 수정) */
       var dp = $('#detailPanel');
       var selBefore = (appState() && appState().selectedId) || '';
       if (dp && !dp.classList.contains('hidden')) {
-        var dc = dp.querySelector('.detail-close');
-        if (dc) { try { dc.click(); } catch (e0) { /* noop */ } }
+        if (!S.detailKeep) {
+          var dc = dp.querySelector('.detail-close');
+          if (dc) { try { dc.click(); } catch (e0) { /* noop */ } }
+        }
+      } else if (S.detailKeep) {
+        S.detailKeep = false;
       }
       if (S.v3) { if (S.v3.ready) paintPins(false); }
       else if (S.map && S.ready) paintPins(false);

@@ -196,6 +196,19 @@
 .p3-detail-row { margin-top: 9px; }
 .p3-detail-btn { background: #0f766e; }
 .p3-detail-btn:hover { background: #0b5f59; }
+/* 🧊 3D 입체 보기 — 자산 상세 보기 옆 (2027-01-02) */
+.p3-detail-row2 { display: flex; gap: 6px; }
+.p3-detail-row2 .p3-join { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 12px; white-space: nowrap; }
+.p3-model-btn { background: #123a63; }
+.p3-model-btn:hover { background: #0b2a4a; }
+
+/* ── 🌆 3D 도시 시간대 조명 토글 (주간/노을/야간) — 2027-01-02 ─────────── */
+.p3-tod { display: inline-flex; align-items: center; gap: 2px; }
+.p3-btn.p3-tod-btn { padding: 6px 7px; font-size: 11px; }
+.p3-btn.p3-tod-btn.on { background: #e8b25a; border-color: #e8b25a; color: #1c1405; }
+.p3-root.p3-vworld .p3-tod { display: none; }
+/* 2027-01-02 — 내부 MapLibre 3D 경로에서는 브이월드 전용(버드뷰·아바타·이동 D-pad)을 숨깁니다 */
+.p3-root.p3-mapmode .p3-seg, .p3-root.p3-mapmode .p3-dpad { display: none !important; }
 
 /* ── 🗺️ 브이월드 3D iframe (2026-12-19) ───────────────────────────────── */
 .p3-v3frame {

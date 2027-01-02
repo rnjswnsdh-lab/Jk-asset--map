@@ -259,7 +259,11 @@
         PL('dpm-hanmi', '한미글로벌', '건설사업관리(PM·CM) · 프리콘', '국내 최초로 건설사업관리(PM)를 도입한 PM 전문기업 — 물류센터 프로젝트 100여 곳 수행(보도)', 'hanmiglobal.com 공식 홈페이지', '건설사업관리', false),
         PL('dpm-lnd', 'LND(로지스틱스앤드벨럽먼트)', '물류센터 건설 프로젝트 관리(PM)', '물류센터 건설 전 과정(토지획득·사업방식·시공·준공·물류기업 유치) 프로젝트 관리 전문', 'lndkorea.com 공식 홈페이지', '프로젝트 관리 부문', false),
         PL('dpm-baum', '범CM', '건설사업관리(CM) · QS · 대주단 기술자문', 'QS 기반 CM — 쿠팡 인천 BRF FC·컨리 김포 FC 등 물류센터 수행', 'baumcm.co.kr 공식 홈페이지', '건설사업관리 부문', false),
-        PL('dpm-talent', '달란트에셋', '호텔·물류센터 개발 PM · 지주공동개발', '호텔·물류센터·창고 개발사업 사업성 검토와 개발 PM — 유한킴벌리 김천물류센터 개발 PM 수행(홈페이지)', 'talentdev.co.kr 공식 홈페이지', '개발 PM', false)
+        PL('dpm-talent', '달란트에셋', '호텔·물류센터 개발 PM · 지주공동개발', '호텔·물류센터·창고 개발사업 사업성 검토와 개발 PM — 유한킴벌리 김천물류센터 개발 PM 수행(홈페이지)', 'talentdev.co.kr 공식 홈페이지', '개발 PM', false),
+        /* 2027-01-02 — 보류 명칭 '페이버'의 상호가 'Favor'로 확인되어 개발 PM·CM 축에 추가.
+           공식 홈페이지·법인 정보·대표 사업분야는 공개 자료로 확인되지 않아 상호와 확인 상태만 적었습니다(동명 업체 다수).
+           '케이브'는 아직 미확인이라 넣지 않았습니다. */
+        PL('dpm-favor', 'Favor', '개발 PM·CM — 상세 확인 필요', '상호 Favor 확인(기존 보류 명칭 페이버) — 공식 홈페이지·법인 정보·대표 사업분야·수행 실적은 공개 자료로 미확인', '내부 확인(2027-01-02) · 공개 자료 미확인', '', false, '', '', '공식 상호(법인명)·홈페이지·사업분야 확인 필요 — 동명 업체 다수')
       ]
     },
     {
@@ -837,8 +841,8 @@
   migrate();
 
   window.NAI_PARTNERS = {
-    asOf: '2027-01-01',
-    version: 7,
+    asOf: '2027-01-02',
+    version: 8,
     categories: PARTNER_CATEGORIES,
     players: {
       list: listPlayers, get: getPlayer, save: savePlayer, remove: removePlayer, defaults: defaultPlayers

@@ -55,6 +55,10 @@
 .db3e-views button:hover{background:rgba(255,255,255,.12)}
 .db3e-views button.on{background:#e8b25a; color:#1c1405}
 .db3e-views .vsep{width:1px; height:20px; background:rgba(255,255,255,.17); margin:0 2px}
+/* 🛰️ 브이월드 위성지도 토글 (2027-01-02) */
+.db3e-views button.db3e-satbtn{border-color:rgba(120,180,255,.45); color:#cfe4ff}
+.db3e-views button.db3e-satbtn.on{background:#2f6fed; border-color:#2f6fed; color:#fff}
+.db3e-views button.db3e-satbtn.busy{opacity:.72; cursor:default}
 
 .db3e-legend{
   position:absolute; right:12px; bottom:16px; display:flex; gap:12px; align-items:center;

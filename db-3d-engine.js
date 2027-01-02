@@ -10,6 +10,8 @@
         · 지형: 지면 + 도로망 + 녹지/수면 + 안개. (실측 DEM 아님 — 평평한 지면)
         · 조명: ☀️ 주간 / 🌇 노을 / 🌙 야간 — 하늘·태양 방향·그림자·환경맵·창문 불빛 전환
         · 카메라: OrbitControls(감쇠) + 조감/정면/측면/탑뷰 프리셋 + 부드러운 전환
+        · 바닥: 🛰️ 브이월드 위성지도(Hybrid 영상+라벨 / Satellite) — config.js 의 VWORLD_KEY 로
+          WMTS 타일을 받아 지면에 매핑, 실패·타임아웃 시 기본 지형으로 자동 폴백 (2027-01-02)
         · 폴백: WebGL/THREE/컨텍스트 실패 시 검은 화면 대신 2D Canvas 입체도로 대체
    원칙
         · 값은 물건 데이터에 적힌 것만 씁니다(면적 없으면 매스를 만들지 않음).
@@ -46,8 +48,11 @@
     raf: 0, tween: null, loadSeq: 0, loading: true,
     ctx: null, tpl: '', tplAt: 0,
     compassNeedle: null, canvas2d: null, fbMsg: null, lastAz: null,
-    onKey: null, noteEl: null, loadEl: null, loadTxt: null,
-    hasHero: false, nBuildings: 0, nRoads: 0, nGreen: 0, nWater: 0
+    onKey: null, noteEl: null, loadEl: null, loadTxt: null, noteBase: '',
+    hasHero: false, nBuildings: 0, nRoads: 0, nGreen: 0, nWater: 0,
+    /* 🛰️ 브이월드 위성지도 바닥 레이어 (2027-01-02) */
+    sat: { on: false, loading: false, token: 0, group: null, loaded: 0, failed: 0, tiles: 0, source: '', zoom: 0, timer: 0, texs: [] },
+    satBtn: null
   };
 
   /* ───────────────────────────── 공통 유틸 ───────────────────────────── */
@@ -786,6 +791,9 @@
           '<button type="button" data-act="zout" title="축소">−</button>' +
           '<button type="button" data-act="spin-l" title="왼쪽으로 회전">⟲</button>' +
           '<button type="button" data-act="spin-r" title="오른쪽으로 회전">⟳</button>' +
+          '<span class="vsep"></span>' +
+          /* 🛰️ 브이월드 위성지도 바닥 레이어 토글 (2027-01-02) — 인증키는 config.js 의 VWORLD_KEY 를 그대로 읽습니다 */
+          '<button type="button" class="db3e-satbtn" data-act="sat" aria-pressed="false" title="브이월드 위성지도(영상+라벨)를 3D 바닥에 깝니다 — 불러오지 못하면 기본 지형으로 자동 복귀">🛰️ 위성지도</button>' +
         '</div>' +
         '<div class="db3e-legend" aria-hidden="true">' +
           '<span><i class="db3e-sw" style="background:#6f93b8"></i>대상 물건</span>' +
@@ -1090,11 +1098,14 @@
     ];
     meshes.forEach(function (p) {
       if (!p[1]) return;
+      p[1].name = 'ctx-' + p[0];
       if (p[0] === 'osm' || p[0] === 'roof') { p[1].castShadow = true; p[1].receiveShadow = true; }
       else p[1].receiveShadow = true;
       grp.add(p[1]);
     });
     S.ctxGroup = grp; S.scene.add(grp);
+    /* 위성지도가 켜져 있으면 새로 그린 벡터 바닥(도로·녹지·수면)은 숨긴 채로 둡니다 */
+    if (S.sat && S.sat.on) grp.children.forEach(function (ch) { if (ch.name === 'ctx-road' || ch.name === 'ctx-green' || ch.name === 'ctx-water') ch.visible = false; });
     S.nBuildings = nb; S.nRoads = nr; S.nGreen = ng; S.nWater = nw;
     try { if (S.renderer && S.renderer.shadowMap) S.renderer.shadowMap.needsUpdate = true; } catch (eS) { }
   }
@@ -1242,6 +1253,9 @@
     if (S.fallback) return;
     S.fallback = true; S.fallbackReason = String(reason || 'WebGL을 사용할 수 없습니다');
     if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+    S.sat.token++; S.sat.on = false; S.sat.loading = false;
+    try { clearTimeout(S.sat.timer); } catch (eSat) { }
+    S.sat.group = null;
     try { if (S.controls) S.controls.dispose(); } catch (e) { }
     try { if (S.renderer) S.renderer.dispose(); } catch (e2) { }
     if (S.host) S.host.innerHTML = '';
@@ -1443,6 +1457,184 @@
     });
   }
 
+  /* ══════════════════════════════════════════════════════════════════════
+     🛰️ 브이월드(VWorld) 위성지도 바닥 레이어 — 2027-01-02
+     ----------------------------------------------------------------------
+     · 인증키: config.js 의 window.NAI_MAP_CONFIG.VWORLD_KEY / VWORLD_DOMAIN 를
+       그대로 읽습니다 (키 원문은 이 파일에 적지 않습니다 — 딜브릿지 도메인 제한 키).
+     · 엔드포인트: VWorld WMTS 1.0.0
+         https://api.vworld.kr/req/wmts/1.0.0/{key}/{layer}/{z}/{y}/{x}.{ext}
+       Hybrid(영상+라벨) → Satellite(영상) 순서로 첫 타일을 탐사해 되는 소스만 씁니다.
+     · 바닥: 대상 주변을 덮는 타일을 3D 지면에 깝니다(태양·그림자·안개·조명 영향 받음).
+       위성지도가 켜지면 기본 지면·도로·녹지·수면 벡터 레이어는 숨깁니다.
+     · 폴백: 키 없음 / 네트워크·CORS 오류 / 타일 타임아웃 / 전 타일 실패 →
+       자동으로 기본 지형으로 되돌리고 안내(토스트·노트)만 남깁니다. 검은 화면 없음.
+     ══════════════════════════════════════════════════════════════════════ */
+  var SAT_LAYERS = [
+    { layer: 'Hybrid', ext: 'png' }, { layer: 'Hybrid', ext: 'jpg' },
+    { layer: 'Satellite', ext: 'jpeg' }, { layer: 'Satellite', ext: 'jpg' }
+  ];
+  function vwCfg() {
+    var C = window.NAI_MAP_CONFIG || {};
+    return { key: String(C.VWORLD_KEY || '').trim(), domain: String(C.VWORLD_DOMAIN || 'dealbridge.co.kr').trim() };
+  }
+  function latFromTileY(ty, n) { var s = Math.PI * (1 - 2 * ty / n); return Math.atan(Math.sinh(s)) * 180 / Math.PI; }
+  function satUrl(key, layer, ext, z, x, y) {
+    return 'https://api.vworld.kr/req/wmts/1.0.0/' + encodeURIComponent(key) + '/' + layer + '/' + z + '/' + y + '/' + x + '.' + ext;
+  }
+  function loadImg(url, ms) {
+    return new Promise(function (resolve) {
+      var img = new Image(), done = false;
+      img.crossOrigin = 'anonymous';
+      var t = setTimeout(function () { if (done) return; done = true; try { img.src = ''; } catch (e) { } resolve(null); }, ms || 9000);
+      img.onload = function () { if (done) return; done = true; clearTimeout(t); resolve(img && img.width ? img : null); };
+      img.onerror = function () { if (done) return; done = true; clearTimeout(t); resolve(null); };
+      try { img.src = url; } catch (e) { clearTimeout(t); if (!done) { done = true; resolve(null); } }
+    });
+  }
+  function satPlan(tgt, dist) {
+    var latR = tgt.lat * Math.PI / 180;
+    var R = clamp(dist * 1.8, 230, 780);
+    var z = 18;
+    while (z > 13) { var span = 256 * 156543.03392 * Math.cos(latR) / Math.pow(2, z); if (Math.ceil(2 * R / span) <= 6) break; z--; }
+    var dLat = R / 110540, dLng = R / (111320 * Math.max(0.2, Math.cos(latR)));
+    var n = Math.pow(2, z);
+    var x0 = Math.floor((tgt.lng - dLng + 180) / 360 * n), x1 = Math.floor((tgt.lng + dLng + 180) / 360 * n);
+    var y0 = Math.floor(lat2y(tgt.lat + dLat, z)), y1 = Math.floor(lat2y(tgt.lat - dLat, z));
+    var mLng = M_PER_LNG * Math.cos(latR), mLat = M_PER_LAT;
+    var tiles = [];
+    for (var tx = x0; tx <= x1; tx++) for (var ty = y0; ty <= y1; ty++) {
+      var lon0 = tx / n * 360 - 180, lon1 = (tx + 1) / n * 360 - 180;
+      var latN = latFromTileY(ty, n), latS = latFromTileY(ty + 1, n);
+      tiles.push({
+        x: tx, y: ty,
+        cx: ((lon0 + lon1) / 2 - tgt.lng) * mLng, cz: -(((latN + latS) / 2) - tgt.lat) * mLat,
+        w: (lon1 - lon0) * mLng * 1.004, h: (latN - latS) * mLat * 1.004
+      });
+    }
+    return { z: z, tiles: tiles, R: R };
+  }
+  function updateSatBtn() {
+    if (!S.satBtn) return;
+    var b = S.satBtn;
+    b.classList.toggle('on', !!S.sat.on);
+    b.classList.toggle('busy', !!S.sat.loading);
+    b.setAttribute('aria-pressed', String(!!S.sat.on));
+    b.textContent = S.sat.loading ? '🛰️ 위성 불러오는 중…' : (S.sat.on ? '🛰️ 위성지도 ON' : '🛰️ 위성지도');
+  }
+  function setSatNote(msg) { if (S.noteEl) S.noteEl.textContent = (msg || S.noteBase); }
+  function clearSat() {
+    try { clearTimeout(S.sat.timer); } catch (e) { }
+    var g = S.sat.group;
+    if (g && S.scene) {
+      try { S.scene.remove(g); } catch (e2) { }
+      g.traverse(function (o) {
+        if (o.geometry) { try { o.geometry.dispose(); } catch (eg) { } }
+        if (o.material) { try { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } catch (em) { } }
+      });
+    }
+    S.sat.group = null; S.sat.loaded = 0; S.sat.failed = 0; S.sat.tiles = 0;
+  }
+  function setGroundVisible(on) {
+    if (!S.scene) return;
+    S.scene.traverse(function (o) { if (o.name === 'ground') o.visible = on; });
+    if (S.ctxGroup) S.ctxGroup.children.forEach(function (ch) {
+      if (ch.name === 'ctx-road' || ch.name === 'ctx-green' || ch.name === 'ctx-water') ch.visible = on;
+    });
+  }
+  function satFail(msg) {
+    var sat = S.sat;
+    if (!sat.on && !sat.loading) return;
+    sat.token++;
+    sat.on = false; sat.loading = false;
+    clearSat(); setGroundVisible(true); updateSatBtn(); setSatNote('');
+    toast('브이월드 위성지도를 불러오지 못해 기본 지형으로 표시합니다 — ' + (msg || '오류'), true);
+  }
+  function buildSat(plan, C, src, centerImg, centerTile, tok) {
+    var T = S.T, sat = S.sat;
+    var oldG = sat.group;
+    sat.group = null;
+    if (oldG && S.scene) { try { S.scene.remove(oldG); oldG.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e0) { } } if (o.material) { try { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } catch (e1) { } } }); } catch (e2) { } }
+    var grp = new T.Group(); grp.name = 'satellite';
+    sat.group = grp;
+    S.scene.add(grp);
+    setGroundVisible(false);
+    var pending = plan.tiles.length;
+    function finish() {
+      if (tok !== sat.token || !sat.on) return;
+      sat.loading = false;
+      try { clearTimeout(sat.timer); } catch (e) { }
+      updateSatBtn();
+      if (!sat.loaded) { satFail('타일을 받지 못했습니다'); return; }
+      setSatNote('바닥: 브이월드 위성지도(' + (src.layer === 'Hybrid' ? '영상·라벨' : '영상') + ') © VWorld(국토교통부) · 대상 매스는 물건 스펙(연면적·층수·층고) 기반 추정 — 실제 설계 도면이 아닙니다.' + (sat.failed ? ' · 일부 타일 누락 ' + sat.failed + '장' : ''));
+      try { if (S.renderer && S.renderer.shadowMap) S.renderer.shadowMap.needsUpdate = true; } catch (eS) { }
+    }
+    plan.tiles.forEach(function (t) {
+      var p = (t === centerTile) ? Promise.resolve(centerImg) : loadImg(satUrl(C.key, src.layer, src.ext, plan.z, t.x, t.y), 11000);
+      p.then(function (img) {
+        if (tok !== sat.token || !sat.on) return;
+        if (!img) { sat.failed++; pending--; if (pending <= 0) finish(); return; }
+        try {
+          var tex = new T.Texture(img);
+          tex.needsUpdate = true;
+          try { tex.encoding = T.sRGBEncoding; } catch (e3) { }
+          tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter;
+          tex.anisotropy = 8;
+          var mat = new T.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.08 });
+          var geo = new T.PlaneGeometry(t.w, t.h);
+          var m = new T.Mesh(geo, mat);
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(t.cx, 0.04, t.cz);
+          m.receiveShadow = true;
+          grp.add(m);
+          sat.loaded++;
+        } catch (e4) { sat.failed++; }
+        pending--; if (pending <= 0) finish();
+      });
+    });
+  }
+  function setSatellite(on) {
+    if (!S.ov) return;
+    if (S.fallback) { toast('2D 대체 표시 중에는 위성지도를 켤 수 없습니다.', true); return; }
+    if (!S.renderer || !S.camera) return;
+    var sat = S.sat;
+    var tok = ++sat.token;
+    if (!on) {
+      sat.on = false; sat.loading = false;
+      clearSat(); setGroundVisible(true); updateSatBtn(); setSatNote('');
+      return;
+    }
+    var C = vwCfg();
+    if (!C.key) { toast('브이월드 인증키(VWORLD_KEY)가 설정되지 않아 위성지도를 켤 수 없습니다.', true); updateSatBtn(); return; }
+    sat.on = true; sat.loading = true; sat.source = '';
+    sat.loaded = 0; sat.failed = 0;
+    updateSatBtn();
+    var dist = S.controls ? S.camera.position.distanceTo(S.controls.target) : fitDistance();
+    var plan = satPlan(S.tgt, dist);
+    sat.zoom = plan.z; sat.tiles = plan.tiles.length;
+    var center = null, bestD = 1e18;
+    plan.tiles.forEach(function (t) { var d = t.cx * t.cx + t.cz * t.cz; if (d < bestD) { bestD = d; center = t; } });
+    var si = 0;
+    function probe() {
+      if (tok !== sat.token || !sat.on) return;
+      if (si >= SAT_LAYERS.length) { satFail('타일 응답 없음'); return; }
+      var s = SAT_LAYERS[si++];
+      loadImg(satUrl(C.key, s.layer, s.ext, plan.z, center.x, center.y), 6000).then(function (img) {
+        if (tok !== sat.token || !sat.on) return;
+        if (!img) { probe(); return; }
+        sat.source = s.layer + '/' + s.ext;
+        sat.zoom = plan.z;
+        buildSat(plan, C, s, img, center, tok);
+      });
+    }
+    probe();
+    try { clearTimeout(sat.timer); } catch (e0) { }
+    sat.timer = setTimeout(function () {
+      if (tok !== sat.token || !sat.on) return;
+      if (!sat.loaded) satFail('응답 시간 초과');
+    }, 11000);
+  }
+
   /* ───────────────────────────── 열기 / 닫기 ───────────────────────────── */
   function onKey(ev) {
     if (!ev || ev.key !== 'Escape') return;
@@ -1455,6 +1647,9 @@
     window.removeEventListener('resize', onResize);
     try { if (S.controls) S.controls.dispose(); } catch (e0) { }
     try { if (S.renderer) S.renderer.dispose(); } catch (e1) { }
+    S.sat.token++; S.sat.on = false; S.sat.loading = false;
+    try { clearTimeout(S.sat.timer); } catch (eSat) { }
+    clearSat(); S.sat.source = ''; S.sat.zoom = 0; S.satBtn = null; S.noteBase = '';
     if (S.scene) { try { S.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (eg) { } } }); } catch (e2) { } }
     try { if (S.sky) S.sky.geometry.dispose(); } catch (e2b) { }
     Object.keys(S.mats).forEach(function (k) { try { S.mats[k].dispose(); } catch (e3) { } });
@@ -1482,6 +1677,8 @@
     S.stage = $('.db3e-stage', ov); S.host = $('.db3e-host', ov);
     S.loadEl = $('.db3e-load', ov); S.loadTxt = $('.db3e-loadtx', ov); S.noteEl = $('.db3e-note', ov); S.fbMsg = $('.db3e-fbmsg', ov);
     S.compassNeedle = $('.db3e-compass .ndl', ov);
+    S.noteBase = S.noteEl ? S.noteEl.textContent : '';
+    S.satBtn = $('.db3e-satbtn', ov);
     /* 버튼 연결 */
     ov.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
@@ -1492,6 +1689,7 @@
       if (vw) { setView(vw); return; }
       var act = b.getAttribute('data-act');
       if (act === 'close') { close(); return; }
+      if (act === 'sat') { setSatellite(!S.sat.on); return; }
       if (act === 'zin') { zoomBy(0.8); return; }
       if (act === 'zout') { zoomBy(1.25); return; }
       if (act === 'spin-l') { spinBy(-35); return; }
@@ -1524,6 +1722,7 @@
         name: S.tgt ? S.tgt.name : '', mode: S.tgt ? S.tgt.mode : '', nomass: S.tgt ? !!S.tgt.nomass : null,
         heightM: S.tgt ? S.tgt.heightM : 0, footW: S.tgt ? S.tgt.footW : 0, footD: S.tgt ? S.tgt.footD : 0,
         floors: S.tgt ? S.tgt.floors : 0, hasEnv: !!Object.keys(S.envCache).length,
+        sat: { on: !!S.sat.on, loading: !!S.sat.loading, loaded: S.sat.loaded, failed: S.sat.failed, tiles: S.sat.tiles, source: S.sat.source, zoom: S.sat.zoom },
         canvas: S.renderer ? { w: S.renderer.domElement.width, h: S.renderer.domElement.height } : null,
         cam: S.camera ? { x: Math.round(S.camera.position.x), y: Math.round(S.camera.position.y), z: Math.round(S.camera.position.z),
           fov: S.camera.fov, aspect: Math.round(S.camera.aspect * 100) / 100,
